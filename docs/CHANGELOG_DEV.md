@@ -13,6 +13,56 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 - Neu: langes ſ mit `{ot=hist}`, Zentrierung an der Versalhöhe (`TextButton.setCapHeightCentering`), Farbschrift-
   Paletten je Theme, EPUB3-Skriptbuch (`EpubScriptExporter`) und `FontOptimizer` für kleinere Schriften.
 
+## [Kapitel 12] Gates für Draw-Calls, Font-Atlas und UI-Layout
+
+- Abgehakt: #3254, #3255, #3261. Beleg: `DrawCallBatchBenchmarkTest`, `FontAtlasBenchmarkTest`,
+  `UiLayoutAuditGateTest`.
+- Behoben: abgeschnittene oder überlappende Beschriftungen in Dialog, Speichern/Laden, Einstellungen, Galerie und
+  Schnellmenü.
+- Gebaut, aber offen: #3252 und #3253 messen ohne echtes Rendern, #3260 misst den Start ohne Fenster,
+  #3256 überschreitet auf der Cloud-Maschine die 2 ms (3,9 ms).
+
+## [Kapitel 11] Module für RPG-, Detektiv-, Koop- und Deckbuilder-Vorlage
+
+- Abgehakt: #3054, #3058, #3059, #3060, #3064, #3066, #3067, #3068. Beleg: je ein gleichnamiger Test.
+- Grenzen: Brett-Verknüpfung, Alibi-Zeitachse und Koop-Kamera sind Logik mit Anbindung an die Vorlage, noch ohne
+  eigene Darstellung. Die Netz-Synchronisation ist mit simulierter Leitung getestet.
+- Offen: #3065 (Lobby-Logik da, gezeichneter Screen fehlt), #3069 (Vorschauwert da, Anzeige über dem Gegner fehlt).
+
+## [Kapitel 7] Speicherprofil, Routen-Poster und Kosmetik-Felder
+
+- Abgehakt: #2317, #2324, #2366. Beleg: `ProfilerPosterVisualTest`.
+- Neu: Felder mit `@TransientVisual` werden weder gespeichert noch in Zustandsvergleiche einbezogen.
+  `TimelineMemoryProfiler` listet den Speicherbedarf je Spielstand und Variable (Flamegraph-Format).
+  `TimelinePosterExporter` zeichnet einen Save-Baum als SVG und PDF.
+- Noch ohne Oberfläche im Studio: Profil nur über die Kommandozeile, Poster nur über die Java-Schnittstelle.
+
+## [Kapitel 7] Zur nächsten neuen Wahl spulen, Demo-Übernahme, Altdaten-Upgrade
+
+- Abgehakt: #2264, #2311, #2372. Beleg: `BranchSkipAndDemoCarryTest`.
+- Eingebaut: Taste `N` spult bis zum nächsten Menü mit einer noch nie gewählten Antwort und nimmt an bekannten
+  Menüs die letzte Wahl. Beim ersten Start übernimmt das Spiel Speicherstände und Freischaltungen aus
+  `<Spielordner>-demo/saves`.
+- Nicht eingebaut: `LegacyV1SaveUpgrader` läuft nicht beim Spielstart, weil das Spiel `.ksav` liest, nicht `.kstate`.
+
+## [Kapitel 7] Einbau in Sync und Release-Audit, Diagnose-Export, NDJSON und Importe
+
+- Abgehakt: #2281, #2289, #2326, #2350, #2381, #2383. Belege: `WiringBlocksTest`, `SaveAuditWiringTest`.
+- Eingebaut: Als geschummelt oder flüchtig markierte Slots fehlen im Cloud-Manifest. Das Release-Audit meldet
+  Spielstände unter `saves/`, deren Label es nicht mehr gibt. `KStateV2` kann `BigDecimal`. Ein Hot-Reload legt
+  neue `default`-Variablen an.
+- Gebaut, nicht abgehakt: #2375 (der `git diff`-Treiber ist eingerichtet und der Konverter geprüft, aber nicht mit
+  einem echten `git diff` im Test), #2349 (noch nicht mit einem Studio-Playtest verbunden).
+- Offen: #2365 verlangt ausgeblendete Slot-Notizen, Kapitel 5 verlangt sie mit maskierten Pfaden sichtbar. Das
+  bisherige Verhalten bleibt.
+## [Kapitel 18] Block 1: Behavior-Trees, Utility-AI und GOAP
+
+- Subtrees mit eigenen Blackboard-Schlüsseln, zur Laufzeit belegbare Plätze (`slot`, `inject`), Weckliste für
+  schlafende Bäume, binäre Blackboard-Sicherung (`#4452`–`#4455`).
+- Utility-AI: Trägheitsbonus in den ersten zwei Sekunden und vier Normalisierer (`#4456`, `#4457`).
+- GOAP: Action-Builder mit Prozedural-Check und Kosten-Callback, `goap_action` in `.vjava`, Zielauswahl und
+  Suchbaum-Anzeige `GoapPlanInspector` (`#4458`–`#4460`). Die Anzeige ist noch nicht an ein laufendes Spiel gehängt.
+
 ## [Kapitel 9] Sehr viele verschiedene Zeichen
 
 - Behoben: Wuchs der Glyph-Atlas (ab einigen hundert verschiedenen Zeichen), zeigten schon gesetzte Texte falsche

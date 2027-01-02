@@ -1,5 +1,7 @@
 package de.swfdtf.core;
 
+import de.swfdtf.graphics.TransientVisual;
+
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
 import java.lang.reflect.InaccessibleObjectException;
@@ -326,7 +328,8 @@ public final class DesyncInspector {
         for (Class<?> c : chain) {
             for (Field f : c.getDeclaredFields()) {
                 int mod = f.getModifiers();
-                if (!Modifier.isStatic(mod) && !Modifier.isTransient(mod) && !f.isSynthetic()) {
+                if (!Modifier.isStatic(mod) && !Modifier.isTransient(mod) && !f.isSynthetic()
+                        && !(f.isAnnotationPresent(TransientVisual.class) && !c.isRecord())) {
                     fields.add(f);
                 }
             }

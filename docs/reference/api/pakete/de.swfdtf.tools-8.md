@@ -1,8 +1,964 @@
-# `de.swfdtf.tools`: StudioCliRunner bis TerrainSculptor
+# `de.swfdtf.tools`: StoryGuardSatisfiability bis TbxGlossary.LangSet
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `StoryGuardSatisfiability`
+
+```text
+final class StoryGuardSatisfiability
+```
+
+Statischer Erfüllbarkeitsprüfer für `ConditionGuard`-Ausdrücke an `ChoiceEdge`-Kanten (`#4229`). Der Prüfer nimmt an, dass jede Variable (`GuardExpr.Ref`) einen booleschen Wert hat, und probiert alle Belegungen durch. Ausdrücke mit Zahlen, Zeichenketten, Aufrufen, Feldzugriffen oder `GuardExpr.Raw` werden mit dem Wert unbekannt ausgewertet. Eine Kante gilt nur dann als unerfüllbar (`{@value #CODE_UNSAT}`), wenn jede Belegung sicher `false` ergibt. Dadurch gibt es keine falschen Meldungen für unbekannte Konstrukte. Geprüft werden nur Kanten, deren Quellknoten vom Startknoten erreichbar ist. Eine Pfadkonjunktion über mehrere Kanten wird nicht modelliert.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CODE_UNSAT` | `String` | `"NAR004_UNSAT_GUARD"` | Diagnosecode für eine unerfüllbare Bedingung. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<StoryReachabilityAnalyzer.Diagnostic> analyze(StoryGraph graph, String entryKey)` | Prüft alle Kanten mit Bedingung, deren Quelle vom Startknoten aus erreichbar ist. | `graph`: Graph<br>`entryKey`: Schlüssel des Startknotens | je unerfüllbarer Kante eine Diagnose, sortiert nach Kanten-ID | – |
+| `static boolean isUnsatisfiable(ConditionGuard guard)` | Prüft, ob ein Ausdruck unter keiner booleschen Belegung wahr sein kann. | `guard`: Bedingung | `true`, wenn sicher unerfüllbar; `false` bei Erfüllbarkeit oder Unbekanntem | – |
+
+## `StoryPathSampler`
+
+```text
+final class StoryPathSampler
+```
+
+Monte-Carlo-Analyse einer Story (`#5408`): spielt das Projekt viele Male mit gleichverteilt zufälligen Menüentscheidungen in der echten `ScriptRuntime` und schätzt End-Häufigkeiten und Pfadlängen. Flags und Bedingungen wirken wie im Spiel. Für die ersten `{@value #QUASI_DIMENSIONS}` Entscheidungen kommt eine zufällig verschobene Halton-Folge zum Einsatz (randomisiertes Quasi-Monte-Carlo, deutlich kleinerer Schätzfehler als unabhängige Ziehungen), danach Pseudozufall. Ein „Ende“ ist das Label, in dem die Story endet. Eingaben erhalten den Vorgabewert, Zeitlimits laufen nicht ab.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `QUASI_DIMENSIONS` | `int` | `16` | Anzahl der Entscheidungen mit Halton-Folge. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StoryPathSampler(VJavaAst.ProjectAst project, String entryLabel)` | Erzeugt den Sampler. | `project`: geladenes Projekt<br>`entryLabel`: Startlabel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `StoryPathSampler.Report sample(int samples, long seed)` | Zieht Stichproben. | `samples`: Anzahl Durchläufe (mindestens 1)<br>`seed`: Startwert; gleiche Werte liefern gleiche Ergebnisse | Schätzung | – |
+
+## `StoryPathSampler.Report`
+
+```text
+static final record StoryPathSampler.Report
+```
+
+Schätzung aus einer Stichprobe.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `samples` | `int` | Anzahl gespielter Durchläufe |
+| `endFrequencies` | `Map<String, Double>` | End-Label auf relative Häufigkeit |
+| `meanDecisions` | `double` | mittlere Zahl der Entscheidungen |
+| `meanSteps` | `double` | mittlere Zahl gezeigter Dialoge, Menüs und Eingaben |
+| `maxSteps` | `int` | längster Pfad in Schritten |
+| `unfinished` | `int` | Durchläufe, die das Entscheidungslimit erreichten (in keiner Häufigkeit enthalten) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(int samples, Map<String, Double> endFrequencies, double meanDecisions, double meanSteps, int maxSteps, int unfinished)` | – | `samples`<br>`endFrequencies`<br>`meanDecisions`<br>`meanSteps`<br>`maxSteps`<br>`unfinished` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int samples()` | – | – | – | – |
+| `Map<String, Double> endFrequencies()` | – | – | – | – |
+| `double meanDecisions()` | – | – | – | – |
+| `double meanSteps()` | – | – | – | – |
+| `int maxSteps()` | – | – | – | – |
+| `int unfinished()` | – | – | – | – |
+
+## `StoryPlaythroughFuzzer`
+
+```text
+final class StoryPlaythroughFuzzer
+```
+
+Deterministischer, grafikfreier Story-Fuzzer (`#4251`). Simuliert Playthroughs über einen `StoryGraph`: Ausgehend vom Einstiegsknoten wird pro Schritt eine ausgehende Kante gewählt, bis ein Ende (Knoten ohne Ausgang) oder das Schrittlimit erreicht ist. Jeder Playthrough hat einen eigenen, aus Startseed und Laufnummer abgeleiteten Zufallsstrom, daher ist der Bericht für gleiche Eingaben identisch. Jeder Lauf wird vollständig abgefangen; Fehler zählen als `failures`. Zwei Strategien: `Strategy#MONTE_CARLO` wählt gleichverteilt, `Strategy#COVERAGE_GUIDED` bevorzugt die bisher seltenste Kante und bricht Gleichstände zufällig.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StoryPlaythroughFuzzer.Report fuzz(StoryGraph graph, String entryKey, StoryPlaythroughFuzzer.Options options)` | Simuliert Playthroughs über den Graphen. | `graph`: Story-Graph<br>`entryKey`: Schlüssel des Einstiegsknotens<br>`options`: Parameter | Bericht | `IllegalArgumentException`: wenn der Einstiegsknoten fehlt |
+
+## `StoryPlaythroughFuzzer.Options`
+
+```text
+static final record StoryPlaythroughFuzzer.Options
+```
+
+Parameter eines Fuzz-Laufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `seed` | `long` | Startseed; gleiche Werte liefern gleiche Berichte |
+| `playthroughs` | `int` | Anzahl simulierter Playthroughs (positiv) |
+| `maxSteps` | `int` | Schrittlimit je Playthrough (positiv) |
+| `strategy` | `StoryPlaythroughFuzzer.Strategy` | Auswahlstrategie |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Options(long seed, int playthroughs, int maxSteps, StoryPlaythroughFuzzer.Strategy strategy)` | Prüft die Parameter. | `seed`<br>`playthroughs`<br>`maxSteps`<br>`strategy` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long seed()` | – | – | – | – |
+| `int playthroughs()` | – | – | – | – |
+| `int maxSteps()` | – | – | – | – |
+| `StoryPlaythroughFuzzer.Strategy strategy()` | – | – | – | – |
+
+## `StoryPlaythroughFuzzer.Report`
+
+```text
+static final record StoryPlaythroughFuzzer.Report
+```
+
+Ergebnis eines Fuzz-Laufs. Enthält keine Laufzeitwerte, damit der Bericht reproduzierbar bleibt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `playthroughs` | `int` | simulierte Playthroughs |
+| `completed` | `int` | Läufe, die ein Ende erreichten |
+| `capped` | `int` | Läufe, die das Schrittlimit erreichten |
+| `failures` | `int` | Läufe, die mit einem Fehler abbrachen |
+| `firstFailure` | `String` | Beschreibung des ersten Fehlers oder leer |
+| `steps` | `long` | Summe aller Schritte |
+| `nodesVisited` | `int` | besuchte Knoten |
+| `nodeCount` | `int` | Knoten im Graphen |
+| `edgesVisited` | `int` | besuchte Kanten |
+| `edgeCount` | `int` | Kanten im Graphen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(int playthroughs, int completed, int capped, int failures, String firstFailure, long steps, int nodesVisited, int nodeCount, int edgesVisited, int edgeCount)` | Setzt leeren Fehlertext als Standard. | `playthroughs`<br>`completed`<br>`capped`<br>`failures`<br>`firstFailure`<br>`steps`<br>`nodesVisited`<br>`nodeCount`<br>`edgesVisited`<br>`edgeCount` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int playthroughs()` | – | – | – | – |
+| `int completed()` | – | – | – | – |
+| `int capped()` | – | – | – | – |
+| `int failures()` | – | – | – | – |
+| `String firstFailure()` | – | – | – | – |
+| `long steps()` | – | – | – | – |
+| `int nodesVisited()` | – | – | – | – |
+| `int nodeCount()` | – | – | – | – |
+| `int edgesVisited()` | – | – | – | – |
+| `int edgeCount()` | – | – | – | – |
+
+## `StoryPlaythroughFuzzer.Strategy`
+
+```text
+static final enum StoryPlaythroughFuzzer.Strategy
+```
+
+Auswahlstrategie für ausgehende Kanten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MONTE_CARLO` | Gleichverteilte Zufallswahl unter den ausgehenden Kanten. |
+| `COVERAGE_GUIDED` | Bevorzugt die bisher am seltensten besuchte Kante (Coverage-Guided). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StoryPlaythroughFuzzer.Strategy[] values()` | – | – | – | – |
+| `static StoryPlaythroughFuzzer.Strategy valueOf(String name)` | – | `name` | – | – |
+
+## `StoryReachabilityAnalyzer`
+
+```text
+final class StoryReachabilityAnalyzer
+```
+
+Erkennt unerreichbare Szenen, unbeabsichtigte Sackgassen und Fallen in einem `StoryGraph` (`#4228`). Die Analyse läuft per Breitensuche ab dem Startknoten (erreichbare Knoten) und per iterativem Tarjan-SCC-Verfahren (Zyklen ohne Ausgang). Diagnosen: • `{@value #CODE_UNREACHABLE}`: Ein vom Startknoten nicht erreichbarer, in sich zusammenhängender Teilgraph. Es wird eine Diagnose je Teilgraph gemeldet (ungerichteter Zusammenhang), nicht je Knoten. • `{@value #CODE_DEAD_END}`: Erreichbarer Knoten ohne ausgehende Kante, der kein Ending ist. • `{@value #CODE_TRAP}`: Erreichbare Zyklen-Komponente ohne Ausgang und ohne Ending. Ending-Konvention: vJava kennt kein eigenes Ending-Tag. Ein Ending ist eine `SceneNode`, deren Label mit `{@value #ENDING_PREFIX}` beginnt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CODE_UNREACHABLE` | `String` | `"NAR001"` | Diagnosecode für unerreichbare Teilgraphen. |
+| `CODE_DEAD_END` | `String` | `"NAR002"` | Diagnosecode für erreichbare Sackgassen ohne Ending. |
+| `CODE_TRAP` | `String` | `"NAR003"` | Diagnosecode für erreichbare Fallen (Zyklus ohne Ausgang und ohne Ending). |
+| `ENDING_PREFIX` | `String` | `"ending"` | Label-Präfix, das ein Ending kennzeichnet. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<StoryReachabilityAnalyzer.Diagnostic> analyze(StoryGraph graph, String entryKey)` | Analysiert den Graphen ab dem Startknoten. | `graph`: zu prüfender Graph<br>`entryKey`: Schlüssel des Startknotens | Diagnosen, sortiert nach Code und Knotenschlüssel | `IllegalArgumentException`: wenn der Startknoten nicht existiert |
+
+## `StoryReachabilityAnalyzer.Diagnostic`
+
+```text
+static final record StoryReachabilityAnalyzer.Diagnostic
+```
+
+Eine Diagnose der Erreichbarkeitsanalyse.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `String` | Diagnosecode, z. B. `{@value #CODE_UNREACHABLE}` |
+| `nodeKey` | `String` | Schlüssel des ersten betroffenen Knotens |
+| `message` | `String` | menschenlesbare Beschreibung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Diagnostic(String code, String nodeKey, String message)` | Prüft die Komponenten. | `code`<br>`nodeKey`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String code()` | – | – | – | – |
+| `String nodeKey()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `StoryRouteWordCounter`
+
+```text
+final class StoryRouteWordCounter
+```
+
+Berechnet je Ending die minimale, maximale und mediane Wortanzahl aller Routen vom Start (`#4236`). Eine Route ist ein einfacher Pfad (kein Knoten wiederholt sich) vom Startknoten bis zu einem Ending; die Route endet am ersten Ending. Die Wortanzahl einer Route ist die Summe der Wortzahlen aller Knoten auf dem Pfad, einschließlich Start und Ending. Median-Definition (ganzzahlig): bei ungerader Routenzahl der mittlere Wert der sortierten Liste, bei gerader Routenzahl das abgerundete arithmetische Mittel der beiden mittleren Werte.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_ROUTES` | `int` | `100000` | Obergrenze der aufgezählten Routen; darüber bricht die Analyse mit einer Ausnahme ab. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StoryRouteWordCounter()` | Erzeugt einen zustandslosen Zähler. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `StoryRouteWordCounter.Report analyze(StoryGraph graph, String entryKey, Map<String, Integer> wordsByNodeKey, Set<String> endingKeys)` | Berechnet die Routenstatistik. | `graph`: Graph<br>`entryKey`: Schlüssel des Startknotens<br>`wordsByNodeKey`: Wortzahl je Knotenschlüssel; fehlende Schlüssel zählen als 0<br>`endingKeys`: Schlüssel aller Endings | Bericht | `IllegalArgumentException`: bei unbekanntem Start, negativen Wortzahlen oder kein Ending<br>`IllegalStateException`: wenn mehr als `MAX_ROUTES` Routen existieren |
+| `String toJson(StoryRouteWordCounter.Report report)` | Serialisiert einen Bericht als kompaktes JSON. | `report`: Bericht | JSON-Text mit Feldern `entryKey` und `endings` | – |
+
+## `StoryRouteWordCounter.EndingStats`
+
+```text
+static final record StoryRouteWordCounter.EndingStats
+```
+
+Statistik für ein Ending.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `endingKey` | `String` | Schlüssel des Endings |
+| `routeCount` | `int` | Anzahl der Routen zu diesem Ending |
+| `minWords` | `int` | kleinste Routenwortzahl |
+| `maxWords` | `int` | größte Routenwortzahl |
+| `medianWords` | `int` | ganzzahliger Median (siehe Klassen-Javadoc) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EndingStats(String endingKey, int routeCount, int minWords, int maxWords, int medianWords)` | Prüft die Komponenten. | `endingKey`<br>`routeCount`<br>`minWords`<br>`maxWords`<br>`medianWords` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String endingKey()` | – | – | – | – |
+| `int routeCount()` | – | – | – | – |
+| `int minWords()` | – | – | – | – |
+| `int maxWords()` | – | – | – | – |
+| `int medianWords()` | – | – | – | – |
+
+## `StoryRouteWordCounter.Report`
+
+```text
+static final record StoryRouteWordCounter.Report
+```
+
+Gesamtbericht, sortiert nach Ending-Schlüssel.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `entryKey` | `String` | Schlüssel des Startknotens |
+| `endings` | `List<StoryRouteWordCounter.EndingStats>` | Statistik je Ending |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(String entryKey, List<StoryRouteWordCounter.EndingStats> endings)` | Prüft die Komponenten und macht die Liste unveränderlich. | `entryKey`<br>`endings` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String entryKey()` | – | – | – | – |
+| `List<StoryRouteWordCounter.EndingStats> endings()` | – | – | – | – |
+
+## `StrengthReductionPlugin`
+
+```text
+final class StrengthReductionPlugin implements CompilerPluginHost.Plugin
+```
+
+Beispiel-Plugin zur Compiler-Plugin-API (`#5344`): der Pass `strength-reduce` ersetzt die Ganzzahlmultiplikation `x * 2` durch `x + x`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PASS` | `String` | `"strength-reduce"` | Name des Passes in Pipeline und KIR-Explorer. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StrengthReductionPlugin()` | Erzeugt das Plugin. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String id()` | – | – | – | – |
+| `void register(CompilerPluginHost.Registry registry)` | – | `registry` | – | – |
+
+## `StructuralAstReplace`
+
+```text
+final class StructuralAstReplace
+```
+
+Strukturelles Suchen-und-Ersetzen mit Pattern-Variablen wie `show $c at $pos` (`#1314`). Muster werden tokenweise gegen ganze Anweisungen verglichen: Leerraum, Einrückung und Zeilenumbrüche innerhalb von Klammern spielen keine Rolle. `$name` bindet einen Ausdruck (bis zum nächsten festen Token des Musters); ein alleinstehendes `$` ist wörtlich gemeint. Ersetzt wird nur der Trefferbereich, alles andere bleibt byteweise erhalten. Ergibt die Ersetzung keinen gültigen AST, wird nichts geändert.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StructuralAstReplace()` | Erzeugt den Dienst. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `StructuralAstReplace.Result replace(Path file, String source, String pattern, String template)` | Ersetzt alle Treffer von `pattern` durch `template`. | `file`: Dateipfad für Parsermeldungen<br>`source`: Quelltext<br>`pattern`: Muster mit Pattern-Variablen<br>`template`: Ersatz mit denselben Variablen | Ergebnis | `IllegalArgumentException`: bei leerem Muster oder unbekannter Variable im Ersatz |
+
+## `StructuralAstReplace.Result`
+
+```text
+static final record StructuralAstReplace.Result
+```
+
+Ergebnis einer Ersetzung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `source` | `String` | neuer Quelltext (bei Fehler unverändert) |
+| `matches` | `int` | Anzahl der Treffer |
+| `error` | `String` | Parserfehler oder `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(String source, int matches, String error)` | – | `source`<br>`matches`<br>`error` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String source()` | – | – | – | – |
+| `int matches()` | – | – | – | – |
+| `String error()` | – | – | – | – |
+
+## `Studio3DInspectorService`
+
+```text
+final class Studio3DInspectorService
+```
+
+Studio-only 3D authoring and inspection service (`#0323`, `#0324`, `#0325`, `#0327`, `#0331`). Provides a live `Camera3D` parameter inspector, X/Y/Z axis gizmo prop dragging with `.vjava` snippet formatting, live `Material3D` uniform editing and JSON export, and Studio-gated 3D nav-path debug line generation.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Studio3DInspectorService()` | Creates a new Studio 3D inspector service with debug visualization enabled. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setStudioDebugEnabled(boolean enabled)` | Enables or disables Studio-only 3D debug visualizations (`#0331`). | `enabled`: `true` when running inside Studio debug view | – | – |
+| `boolean isStudioDebugEnabled()` | Returns whether Studio 3D debug overlays are currently enabled. | – | `true` if Studio debug lines may be emitted | – |
+| `Studio3DInspectorService.CameraSnapshot inspectCamera(Camera3D camera)` | Captures live parameters from `camera` (`#0323`). | `camera`: active 3D camera | immutable `CameraSnapshot` | – |
+| `Studio3DInspectorService.CameraSnapshot applyCameraEdit(Camera3D camera, float x, float y, float z, float fovDegrees)` | Applies edited position and FOV values directly to `camera` in real time (`#0323`). | `camera`: target 3D camera<br>`x`: new world X<br>`y`: new world Y<br>`z`: new world Z<br>`fovDegrees`: new vertical FOV (clamped cleanly by `Camera3D`) | refreshed `CameraSnapshot` | – |
+| `Studio3DInspectorService.PropDragResult dragNodeAlongAxis(Scene3DWorld world, String nodeId, Studio3DInspectorService.GizmoAxis axis, float delta, float snapStep)` | Moves an existing prop node in `world` along a single gizmo axis with optional grid snapping and returns an updated `spawn3d` DSL snippet (`#0324`). | `world`: active 3D scene world<br>`nodeId`: identifier of the prop node to move<br>`axis`: selected gizmo axis<br>`delta`: signed distance delta in world units<br>`snapStep`: grid snap increment in world units (`<= 0` disables snapping) | `PropDragResult` with updated coordinates and DSL snippet | – |
+| `Material3D updateNodeMaterial(Scene3DWorld world, String nodeId, Material3D.ShaderStyle style, String albedoHex, Float metallic, Float roughness, Float emissiveFactor)` | Edits material shader style and uniform parameters on a 3D node at runtime (`#0325`). | `world`: active 3D scene world<br>`nodeId`: node identifier<br>`style`: optional new shader style (null preserves existing)<br>`albedoHex`: optional hex tint override (null preserves existing)<br>`metallic`: optional metallic override in `[0..1]` (null preserves existing)<br>`roughness`: optional roughness override in `[0..1]` (null preserves existing)<br>`emissiveFactor`: optional emissive multiplier (`>= 0`, null preserves existing) | updated `Material3D` instance attached to the node | – |
+| `String exportMaterialsJson(Scene3DWorld world)` | Serializes all node material configurations in `world` to formatted JSON (`#0325`). | `world`: source 3D scene world | pretty-printed JSON map keyed by node ID | – |
+| `List<Studio3DInspectorService.DebugLine3D> buildNavPathLines(List<Vector3f> waypoints, float halfWidth)` | Generates Studio-only debug segments for a 3D navigation path and waypoint markers (`#0331`). Returns an empty list when Studio debug visualization is disabled (e.g., standalone release builds). | `waypoints`: ordered 3D path points<br>`halfWidth`: corridor half-width indicator around waypoints | list of `DebugLine3D` segments, empty outside Studio debug mode | – |
+
+## `Studio3DInspectorService.CameraSnapshot`
+
+```text
+static final record Studio3DInspectorService.CameraSnapshot
+```
+
+Immutable snapshot of `Camera3D` parameters for live Studio UI binding (`#0323`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `float` | camera world X position |
+| `y` | `float` | camera world Y position |
+| `z` | `float` | camera world Z position |
+| `yawDegrees` | `float` | camera yaw angle in degrees |
+| `pitchDegrees` | `float` | camera pitch angle in degrees |
+| `fovDegrees` | `float` | vertical FOV in degrees |
+| `nearClip` | `float` | near plane distance |
+| `farClip` | `float` | far plane distance |
+| `projectionMode` | `Camera3D.ProjectionMode` | active projection mode |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CameraSnapshot(float x, float y, float z, float yawDegrees, float pitchDegrees, float fovDegrees, float nearClip, float farClip, Camera3D.ProjectionMode projectionMode)` | – | `x`<br>`y`<br>`z`<br>`yawDegrees`<br>`pitchDegrees`<br>`fovDegrees`<br>`nearClip`<br>`farClip`<br>`projectionMode` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String formatSummary()` | Formats a human-readable Studio inspector summary string. | – | formatted camera inspector text | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float z()` | – | – | – | – |
+| `float yawDegrees()` | – | – | – | – |
+| `float pitchDegrees()` | – | – | – | – |
+| `float fovDegrees()` | – | – | – | – |
+| `float nearClip()` | – | – | – | – |
+| `float farClip()` | – | – | – | – |
+| `Camera3D.ProjectionMode projectionMode()` | – | – | – | – |
+
+## `Studio3DInspectorService.DebugLine3D`
+
+```text
+static final record Studio3DInspectorService.DebugLine3D
+```
+
+Debug line segment rendered exclusively in Studio for nav-path and collider inspection (`#0331`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `ax` | `float` | start X |
+| `ay` | `float` | start Y |
+| `az` | `float` | start Z |
+| `bx` | `float` | end X |
+| `by` | `float` | end Y |
+| `bz` | `float` | end Z |
+| `colorHex` | `String` | hex color tag |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DebugLine3D(float ax, float ay, float az, float bx, float by, float bz, String colorHex)` | – | `ax`<br>`ay`<br>`az`<br>`bx`<br>`by`<br>`bz`<br>`colorHex` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float ax()` | – | – | – | – |
+| `float ay()` | – | – | – | – |
+| `float az()` | – | – | – | – |
+| `float bx()` | – | – | – | – |
+| `float by()` | – | – | – | – |
+| `float bz()` | – | – | – | – |
+| `String colorHex()` | – | – | – | – |
+
+## `Studio3DInspectorService.GizmoAxis`
+
+```text
+static final enum Studio3DInspectorService.GizmoAxis
+```
+
+Gizmo translation axis for 3D prop dragging in Studio.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `X` | World X axis. |
+| `Y` | World Y axis. |
+| `Z` | World Z axis. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Studio3DInspectorService.GizmoAxis[] values()` | – | – | – | – |
+| `static Studio3DInspectorService.GizmoAxis valueOf(String name)` | – | `name` | – | – |
+
+## `Studio3DInspectorService.PropDragResult`
+
+```text
+static final record Studio3DInspectorService.PropDragResult
+```
+
+Result of dragging a 3D scene node along a gizmo axis (`#0324`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `nodeId` | `String` | moved node identifier |
+| `x` | `float` | updated world X position |
+| `y` | `float` | updated world Y position |
+| `z` | `float` | updated world Z position |
+| `vjavaSnippet` | `String` | copy-ready `spawn3d` line for scripts |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PropDragResult(String nodeId, float x, float y, float z, String vjavaSnippet)` | – | `nodeId`<br>`x`<br>`y`<br>`z`<br>`vjavaSnippet` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String nodeId()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float z()` | – | – | – | – |
+| `String vjavaSnippet()` | – | – | – | – |
+
+## `StudioAuthoringToolkit`
+
+```text
+final class StudioAuthoringToolkit
+```
+
+Authoring utilities for KAGAYAKI Studio covering LayeredImage preview &amp; snippet building (`#0113`), keyframe timeline scrubbing (`#0114`), aspect-ratio Screen simulation (`#0123`), WCAG AA character contrast validation (`#0124`), form-based `project.vjava.json` editing (`#0134`), voice auto-matching (`#0137`), LipSync calibration (`#0142`), Transform presets (`#0143`), pixel screenshot diff (`#0152`), audio clipping diagnostics (`#0160`), and Character/Codex Markdown export (`#0167`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioAuthoringToolkit()` | Creates a new `StudioAuthoringToolkit`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Map.Entry<List<String>, String> buildLayeredPreviewAndSnippet(VJavaAst.LayeredImageDef def, List<String> attributes, String position)` | Resolves LayeredImage asset layer paths and builds the matching `show` command (`#0113`). | `def`: parsed `VJavaAst.LayeredImageDef`<br>`attributes`: selected attribute list<br>`position`: optional position name (nullable) | resolved layer asset list plus formatted `show` snippet | – |
+| `List<StudioAuthoringToolkit.TimelineCue> buildTimelineCues(VJavaAst.LabelNode label)` | Extracts keyframe cues from a script label into a linear timeline (`#0114`). | `label`: source script label node | immutable list of `TimelineCue` entries | – |
+| `float[] sampleStageAt(List<StudioAuthoringToolkit.TimelineCue> cues, String targetTag, double timeSeconds, float originX, float originY)` | Deterministically samples a sprite's interpolated X/Y position along timeline `move` cues at `timeSeconds` (`#0114`). | `cues`: timeline cue list<br>`targetTag`: sprite tag<br>`timeSeconds`: scrub timestamp in seconds<br>`originX`: initial sprite X<br>`originY`: initial sprite Y | interpolated `[x, y]` array | – |
+| `List<StudioAuthoringToolkit.ScreenAspectSimulation> simulateScreenAspects()` | Simulates letterbox viewport and anchor coordinates across all `ScreenAspectPreset` ratios (`#0123`). | – | list of aspect ratio simulations | – |
+| `StudioAuthoringToolkit.CharacterColorCheck checkCharacterContrast(String characterId, String colorHex, String backgroundHex)` | Checks character display color against `backgroundHex` for WCAG 2.1 AA contrast compliance (`#0124`). | `characterId`: character identifier<br>`colorHex`: foreground color hex<br>`backgroundHex`: panel background hex (defaults to `ThemePalette#PANEL_SURFACE`) | `CharacterColorCheck` result | – |
+| `List<StudioAuthoringToolkit.VoiceMatchProposal> matchVoiceFiles(VJavaAst.ProjectAst project)` | Matches numbered voice files under `assets/audio/voice/` sequentially against project dialogue lines (`#0137`). | `project`: scanned project AST | ordered list of `VoiceMatchProposal` entries | – |
+| `StudioAuthoringToolkit.LipSyncCalibration calibrateLipSync(Path audioFile)` | Computes an RMS curve and recommends optimal `closed`, `half_open`, and `open` mouth animation thresholds from a voice WAV/OGG asset (`#0142`). | `audioFile`: path to WAV/OGG file | `LipSyncCalibration` profile | `IOException`: if decoding fails |
+| `String buildTransformPresetBlock(String presetName, float xalign, float yalign, float zoom)` | Generates a valid `transform <name>:` DSL block for built-in or custom positions (`#0143`). | `presetName`: transform identifier<br>`xalign`: horizontal align fraction<br>`yalign`: vertical align fraction<br>`zoom`: sprite zoom factor | valid parser-ready `.vjava` transform block | – |
+| `StudioAuthoringToolkit.ScreenshotDiffResult diffRgbaImages(int width, int height, byte[] reference, byte[] candidate, int tolerance)` | Compares two equal-sized RGBA buffers pixel-by-pixel and returns high-contrast visual diff data (`#0152`). | `width`: image width<br>`height`: image height<br>`reference`: reference RGBA bytes<br>`candidate`: candidate RGBA bytes<br>`tolerance`: per-channel delta tolerance (`>= 0`) | `ScreenshotDiffResult` | – |
+| `List<StudioAuthoringToolkit.AudioPeakDiagnostic> checkAudioClipping(Path projectDir)` | Checks all WAV/OGG audio files in `projectDir` for PCM clipping (`> 0.99f` FS) and returns structured `AUDIO_CLIPPING` diagnostics (`#0160`). | `projectDir`: project root directory | immutable list of audio diagnostics across discovered audio assets | `IOException`: if scanning or decoding fails |
+| `String exportCharacterAndCodexMarkdown(VJavaAst.ProjectAst project, Map<String, String> codexEntries)` | Generates a Markdown character sheet &amp; Codex glossary export from AST and Codex entries (`#0167`). | `project`: parsed project AST<br>`codexEntries`: optional map of codex entry ID to description | formatted Markdown overview | – |
+
+## `StudioAuthoringToolkit.AudioPeakDiagnostic`
+
+```text
+static final record StudioAuthoringToolkit.AudioPeakDiagnostic
+```
+
+Audio clipping / peak diagnostic entry emitted when a WAV sample exceeds `0.99f` FS (`#0160`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `assetPath` | `String` | relative asset path |
+| `code` | `String` | diagnostic code (`"AUDIO_CLIPPING"` or `"OK"`) |
+| `peakLevel` | `float` | peak absolute normalized sample amplitude |
+| `rmsLevel` | `float` | overall RMS amplitude |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AudioPeakDiagnostic(String assetPath, String code, float peakLevel, float rmsLevel)` | – | `assetPath`<br>`code`<br>`peakLevel`<br>`rmsLevel` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String assetPath()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+| `float peakLevel()` | – | – | – | – |
+| `float rmsLevel()` | – | – | – | – |
+
+## `StudioAuthoringToolkit.CharacterColorCheck`
+
+```text
+static final record StudioAuthoringToolkit.CharacterColorCheck
+```
+
+WCAG AA character color check result (`#0124`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `characterId` | `String` | character identifier |
+| `colorHex` | `String` | configured display color hex |
+| `contrastRatio` | `double` | contrast against `backgroundHex` |
+| `wcagAaPassed` | `boolean` | `true` if `contrastRatio >= 4.5` |
+| `warningText` | `String` | human-readable warning when failing WCAG AA, else empty |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CharacterColorCheck(String characterId, String colorHex, double contrastRatio, boolean wcagAaPassed, String warningText)` | – | `characterId`<br>`colorHex`<br>`contrastRatio`<br>`wcagAaPassed`<br>`warningText` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String characterId()` | – | – | – | – |
+| `String colorHex()` | – | – | – | – |
+| `double contrastRatio()` | – | – | – | – |
+| `boolean wcagAaPassed()` | – | – | – | – |
+| `String warningText()` | – | – | – | – |
+
+## `StudioAuthoringToolkit.LipSyncCalibration`
+
+```text
+static final record StudioAuthoringToolkit.LipSyncCalibration
+```
+
+Lip-sync RMS curve &amp; recommended thresholds calibrated from a WAV sample (`#0142`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rmsCurve` | `List<Float>` | sampled RMS envelope windows |
+| `peakRms` | `float` | maximum measured RMS |
+| `recommendedClosedMax` | `float` | suggested noise floor (`closed`) threshold |
+| `recommendedHalfOpen` | `float` | suggested `half_open` threshold |
+| `recommendedOpen` | `float` | suggested `open` threshold |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LipSyncCalibration(List<Float> rmsCurve, float peakRms, float recommendedClosedMax, float recommendedHalfOpen, float recommendedOpen)` | – | `rmsCurve`<br>`peakRms`<br>`recommendedClosedMax`<br>`recommendedHalfOpen`<br>`recommendedOpen` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<Float> rmsCurve()` | – | – | – | – |
+| `float peakRms()` | – | – | – | – |
+| `float recommendedClosedMax()` | – | – | – | – |
+| `float recommendedHalfOpen()` | – | – | – | – |
+| `float recommendedOpen()` | – | – | – | – |
+
+## `StudioAuthoringToolkit.ProjectDescriptorFormModel`
+
+```text
+static final class StudioAuthoringToolkit.ProjectDescriptorFormModel
+```
+
+Form-backed editable model for `project.vjava.json` avoiding raw JSON typos (`#0134`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProjectDescriptorFormModel(ProjectDescriptor descriptor)` | Initializes a form model from an existing `ProjectDescriptor`. | `descriptor`: source descriptor | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `StudioAuthoringToolkit.ProjectDescriptorFormModel setTitle(String title)` | Sets the project display title. | `title`: updated title | `this` for fluent chaining | – |
+| `StudioAuthoringToolkit.ProjectDescriptorFormModel setVersion(String version)` | Sets the semantic project version string. | `version`: updated version string | `this` for fluent chaining | – |
+| `StudioAuthoringToolkit.ProjectDescriptorFormModel setAuthor(String author)` | Sets the author or studio name. | `author`: updated author | `this` for fluent chaining | – |
+| `StudioAuthoringToolkit.ProjectDescriptorFormModel setEntryLabel(String entryLabel)` | Sets the initial entry script label. | `entryLabel`: updated entry label | `this` for fluent chaining | – |
+| `StudioAuthoringToolkit.ProjectDescriptorFormModel setResolution(int logicalWidth, int logicalHeight)` | Updates target logical canvas dimensions. | `logicalWidth`: width in pixels (`> 0`)<br>`logicalHeight`: height in pixels (`> 0`) | `this` | – |
+| `StudioAuthoringToolkit.ProjectDescriptorFormModel setIconPath(String iconPath)` | Sets the relative window icon asset path. | `iconPath`: relative icon path | `this` for fluent chaining | – |
+| `StudioAuthoringToolkit.ProjectDescriptorFormModel setRenderMode(String renderMode)` | Sets the target render mode (`"2D"` or `"3D"`). | `renderMode`: `"2D"` or `"3D"` | `this` for fluent chaining | – |
+| `ProjectDescriptor applyAndSave(Path projectDir)` | Validates fields and persists normalized `project.vjava.json` into `projectDir`. | `projectDir`: target project root directory | normalized `ProjectDescriptor` saved to disk | `IOException`: if validation or saving fails |
+
+## `StudioAuthoringToolkit.ScreenAspectPreset`
+
+```text
+static final enum StudioAuthoringToolkit.ScreenAspectPreset
+```
+
+Target aspect ratio presets supported by the Studio Screen preview simulator (`#0123`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `RATIO_16_9` | Standard 16:9 widescreen (`1920x1080`). |
+| `RATIO_16_10` | Tall 16:10 laptop/tablet viewport (`1920x1200`). |
+| `RATIO_4_3` | Classic 4:3 viewport (`1600x1200`). |
+| `RATIO_21_9` | Ultrawide 21:9 cinema viewport (`2560x1080`). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StudioAuthoringToolkit.ScreenAspectPreset[] values()` | – | – | – | – |
+| `static StudioAuthoringToolkit.ScreenAspectPreset valueOf(String name)` | – | `name` | – | – |
+| `String label()` | Returns the human-readable aspect ratio label. | – | aspect ratio label | – |
+| `int width()` | Returns the simulated viewport width in pixels. | – | simulated viewport width in pixels | – |
+| `int height()` | Returns the simulated viewport height in pixels. | – | simulated viewport height in pixels | – |
+
+## `StudioAuthoringToolkit.ScreenAspectSimulation`
+
+```text
+static final record StudioAuthoringToolkit.ScreenAspectSimulation
+```
+
+Computed letterbox viewport &amp; anchor simulation result (`#0123`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `preset` | `StudioAuthoringToolkit.ScreenAspectPreset` | tested aspect preset |
+| `letterboxViewport` | `Rect2f` | letterboxed stage rectangle inside simulated screen |
+| `hasLetterboxBars` | `boolean` | `true` when vertical or horizontal pillarbox/letterbox bars appear |
+| `centerAnchorX` | `float` | center anchor X in screen pixels |
+| `centerAnchorY` | `float` | center anchor Y in screen pixels |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScreenAspectSimulation(StudioAuthoringToolkit.ScreenAspectPreset preset, Rect2f letterboxViewport, boolean hasLetterboxBars, float centerAnchorX, float centerAnchorY)` | – | `preset`<br>`letterboxViewport`<br>`hasLetterboxBars`<br>`centerAnchorX`<br>`centerAnchorY` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `StudioAuthoringToolkit.ScreenAspectPreset preset()` | – | – | – | – |
+| `Rect2f letterboxViewport()` | – | – | – | – |
+| `boolean hasLetterboxBars()` | – | – | – | – |
+| `float centerAnchorX()` | – | – | – | – |
+| `float centerAnchorY()` | – | – | – | – |
+
+## `StudioAuthoringToolkit.ScreenshotDiffResult`
+
+```text
+static final record StudioAuthoringToolkit.ScreenshotDiffResult
+```
+
+Pixel-level screenshot comparison report with RGBA diff visualization buffer (`#0152`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `int` | image width in pixels |
+| `height` | `int` | image height in pixels |
+| `differedPixels` | `int` | number of pixels exceeding channel tolerance |
+| `diffPercentage` | `double` | percentage of differing pixels in `[0, 100]` |
+| `diffRgba` | `byte[]` | high-contrast highlight RGBA image buffer |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScreenshotDiffResult(int width, int height, int differedPixels, double diffPercentage, byte[] diffRgba)` | – | `width`<br>`height`<br>`differedPixels`<br>`diffPercentage`<br>`diffRgba` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `int differedPixels()` | – | – | – | – |
+| `double diffPercentage()` | – | – | – | – |
+| `byte[] diffRgba()` | – | – | – | – |
+
+## `StudioAuthoringToolkit.TimelineCue`
+
+```text
+static final record StudioAuthoringToolkit.TimelineCue
+```
+
+Single keyframe cue item on the Studio timeline scrubber (`#0114`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `String` | cue category (`move`, `audio`, `say`) |
+| `target` | `String` | sprite tag, channel, or speaker |
+| `startSeconds` | `double` | cue start time on label timeline |
+| `durationSeconds` | `double` | cue duration in seconds |
+| `startX` | `Double` | optional start X for motion cues |
+| `startY` | `Double` | optional start Y for motion cues |
+| `endX` | `Double` | optional end X for motion cues |
+| `endY` | `Double` | optional end Y for motion cues |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TimelineCue(String kind, String target, double startSeconds, double durationSeconds, Double startX, Double startY, Double endX, Double endY)` | – | `kind`<br>`target`<br>`startSeconds`<br>`durationSeconds`<br>`startX`<br>`startY`<br>`endX`<br>`endY` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String kind()` | – | – | – | – |
+| `String target()` | – | – | – | – |
+| `double startSeconds()` | – | – | – | – |
+| `double durationSeconds()` | – | – | – | – |
+| `Double startX()` | – | – | – | – |
+| `Double startY()` | – | – | – | – |
+| `Double endX()` | – | – | – | – |
+| `Double endY()` | – | – | – | – |
+
+## `StudioAuthoringToolkit.VoiceMatchProposal`
+
+```text
+static final record StudioAuthoringToolkit.VoiceMatchProposal
+```
+
+Automatic voice-to-dialogue pairing proposal (`#0137`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sourceFile` | `String` | script file containing the dialogue |
+| `lineNumber` | `int` | 1-based line number of dialogue |
+| `speaker` | `String` | speaker ID (nullable for narrator) |
+| `dialogueText` | `String` | line text |
+| `matchedVoice` | `String` | matched voice file relative path, or `null` if missing |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VoiceMatchProposal(String sourceFile, int lineNumber, String speaker, String dialogueText, String matchedVoice)` | – | `sourceFile`<br>`lineNumber`<br>`speaker`<br>`dialogueText`<br>`matchedVoice` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
+| `String speaker()` | – | – | – | – |
+| `String dialogueText()` | – | – | – | – |
+| `String matchedVoice()` | – | – | – | – |
 
 ## `StudioCliRunner`
 
@@ -716,6 +1672,7 @@ Dual-Window Studio controller rendering Window A ("KAGAYAKI Studio") side-by-sid
 | `Optional<IrExplorerView> openIrExplorer()` | Öffnet den KIR-Explorer für das Skript im Editor (`#5305`); die Pipeline stammt aus `[ir] passes` der `kagayaki.toml` des Projekts, sonst aus den Standard-Passes. | – | die angezeigte Ansicht oder leer, wenn keine Datei offen ist oder sie nicht gesenkt werden kann | – |
 | `void setSystemThemeProbe(SystemThemeProbe probe)` | Setzt die Quelle für Wechsel des Betriebssystem-Themas; die bisherige wird geschlossen. | `probe`: Probe oder `null` | – | – |
 | `StudioUiStylePanel uiStylePanel()` | Abschnitt „Live UI Style“ im Inspektor (`#1937`). | – | Abschnitt | – |
+| `RpgBalancePreview rpgBalancePreview()` | Abschnitt „RPG Loot- &amp; Gegner-Balancer“ im Studio-Inspector (`#3054`). | – | RPG-Balancer-Inspector | – |
 | `DetachedWindowManager detachedPanels()` | Ausdocken von Inspektor (`"inspector"`) und Konsole (`"log"`) in eigene Fenster (`#1920`), auch durch Ziehen der Titelleiste aus dem Studio-Fenster. | – | Verwalter oder `null` ohne Fenster-Backend | – |
 | `void setWindowBackend(NativeWindowBackend backend, long primaryWindow)` | Legt das Fenster-Backend fest (Tests verwenden das simulierte). | `backend`: Backend<br>`primaryWindow`: Handle des Studio-Fensters | – | – |
 | `void update(double dt)` | – | `dt` | – | – |
@@ -1676,966 +2633,3 @@ Benennungen einer Sprache.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `String language()` | – | – | – | – |
 | `List<TbxGlossary.Term> terms()` | – | – | – | – |
-
-## `TbxGlossary.Term`
-
-```text
-static final record TbxGlossary.Term
-```
-
-Eine Benennung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `text` | `String` | Benennung in Grundform |
-| `plural` | `String` | Pluralform oder `null` |
-| `gender` | `String` | `masculine`, `feminine`, `neuter` oder `null` |
-| `partOfSpeech` | `String` | Wortart oder `null` |
-| `forbidden` | `boolean` | `true` bei Status „deprecated“, „superseded“, „notRecommended“ oder „forbidden“ |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Term(String text, String plural, String gender, String partOfSpeech, boolean forbidden)` | – | `text`<br>`plural`<br>`gender`<br>`partOfSpeech`<br>`forbidden` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String text()` | – | – | – | – |
-| `String plural()` | – | – | – | – |
-| `String gender()` | – | – | – | – |
-| `String partOfSpeech()` | – | – | – | – |
-| `boolean forbidden()` | – | – | – | – |
-
-## `TeaVmReflectionScanner`
-
-```text
-final class TeaVmReflectionScanner
-```
-
-Ermittelt per Bytecode-Analyse die von Gson und `Class.forName` benötigten Klassen (`#5469`). Erfasst werden Klassenkonstanten vor `Gson.fromJson`, Typargumente von `TypeToken`-Unterklassen, eine Ebene von Hilfsmethoden mit `Class`-Parameter und String-Konstanten vor `Class.forName`; danach transitiv alle Feldtypen. Nicht auflösbare Aufrufstellen werden gemeldet. `scanEngineJson` liefert die im Web-Build erprobte Liste.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TeaVmReflectionScanner.Report scanEngine(Map<String, byte[]> extra)` | Analysiert den Produktionscode der Engine und zusätzliche Klassen. | `extra`: zusätzlicher Bytecode je binärem Namen, z. B. aus Java-Blöcken | Bericht | `IOException`: bei Lesefehlern |
-| `static TeaVmReflectionScanner.Report scanEngineJson(Map<String, byte[]> extra)` | Wie `scanEngine(Map)`, aber nur mit den per Gson deserialisierten Typen samt Feldtypen (ohne `Class.forName`-Wurzeln): die Keep-Liste für die Projekt-JSON-Typen des Web-Builds. | `extra`: zusätzlicher Bytecode je binärem Namen | Bericht | `IOException`: bei Lesefehlern |
-| `static TeaVmReflectionScanner.Report scan(Map<String, byte[]> bytecode, ClassLoader loader)` | Analysiert die übergebenen Klassen. | `bytecode`: Bytecode je binärem Namen<br>`loader`: Loader, der die gefundenen Typen für die Feldanalyse auflöst | Bericht | `IOException`: bei ungültigem Bytecode |
-| `static void write(TeaVmReflectionScanner.Report report, Path file)` | Schreibt die Keep-Konfiguration. | `report`: Ergebnis<br>`file`: Zieldatei | – | `IOException`: bei Schreibfehlern |
-
-## `TeaVmReflectionScanner.Report`
-
-```text
-static final record TeaVmReflectionScanner.Report
-```
-
-Ergebnis einer Analyse.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `classes` | `SortedSet<String>` | zu erhaltende Klassen (binäre Namen) |
-| `unresolved` | `SortedSet<String>` | Methoden mit `fromJson`, deren Zieltyp nicht bestimmt werden konnte |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(SortedSet<String> classes, SortedSet<String> unresolved)` | – | `classes`<br>`unresolved` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String toKeepConfig()` | Keep-Konfiguration als JSON. | – | JSON mit `preservedClasses` und `unresolved` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `SortedSet<String> classes()` | – | – | – | – |
-| `SortedSet<String> unresolved()` | – | – | – | – |
-
-## `TelemetryCorrelator`
-
-```text
-final class TelemetryCorrelator
-```
-
-Korreliert Frame-Spikes mit Ereignissen auf gemeinsamer Mikrosekunden-Zeitachse (`#1348`). Ein Frame über dem Schwellwert wird dem zeitlich nächsten Ereignis (Szenenwechsel, Asset-Upload, GC-Pause, Label-Wechsel) im Toleranzfenster zugeordnet; ohne Treffer bleibt die Zuordnung leer.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<TelemetryCorrelator.Correlation> correlate(List<TelemetryCorrelator.FrameSample> frames, List<TelemetryCorrelator.Event> events, double spikeMillis, long windowMicros)` | Ordnet jeden Frame über dem Schwellwert dem nächsten Ereignis innerhalb des Fensters zu. | `frames`: Frame-Messungen, aufsteigend nach Zeit<br>`events`: Ereignisse, beliebige Reihenfolge<br>`spikeMillis`: Schwellwert in Millisekunden<br>`windowMicros`: maximale Entfernung zwischen Frame und Ereignis in Mikrosekunden | Zuordnungen je Spike in Frame-Reihenfolge | – |
-
-## `TelemetryCorrelator.Correlation`
-
-```text
-static final record TelemetryCorrelator.Correlation
-```
-
-Zuordnung eines Spikes.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `frame` | `TelemetryCorrelator.FrameSample` | der Spike-Frame |
-| `cause` | `TelemetryCorrelator.Event` | nächstes Ereignis im Fenster, `null` wenn keines zugeordnet werden konnte |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Correlation(TelemetryCorrelator.FrameSample frame, TelemetryCorrelator.Event cause)` | – | `frame`<br>`cause` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `TelemetryCorrelator.FrameSample frame()` | – | – | – | – |
-| `TelemetryCorrelator.Event cause()` | – | – | – | – |
-
-## `TelemetryCorrelator.Event`
-
-```text
-static final record TelemetryCorrelator.Event
-```
-
-Ereignis auf der Zeitachse.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `timeMicros` | `long` | Zeitpunkt in Mikrosekunden |
-| `kind` | `String` | Art, z. B. `scene`, `asset-upload`, `gc`, `label` |
-| `detail` | `String` | Detail, z. B. Szenen- oder Assetname |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Event(long timeMicros, String kind, String detail)` | Prüft die Pflichtfelder. | `timeMicros`<br>`kind`<br>`detail` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long timeMicros()` | – | – | – | – |
-| `String kind()` | – | – | – | – |
-| `String detail()` | – | – | – | – |
-
-## `TelemetryCorrelator.FrameSample`
-
-```text
-static final record TelemetryCorrelator.FrameSample
-```
-
-Frame-Messung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `timeMicros` | `long` | Zeitpunkt des Frame-Endes in Mikrosekunden |
-| `frameMillis` | `double` | Frame-Zeit in Millisekunden |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FrameSample(long timeMicros, double frameMillis)` | – | `timeMicros`<br>`frameMillis` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long timeMicros()` | – | – | – | – |
-| `double frameMillis()` | – | – | – | – |
-
-## `TemplateBotRunner`
-
-```text
-final class TemplateBotRunner
-```
-
-Deterministische Headless-Playthrough-Engine für Vorlagen (`#3023`). Ein skriptgesteuerter Bot wählt mit festem `SeededRandom`-Seed in jedem 60-Hz-Tick eine Aktion – Bewegung (über die Input-Map des Manifests), Kampf, Kartenwahl, Dialog/Menüwahl im `ScriptRuntime` oder einen Genre-Modul-Befehl – und führt anschließend alle aktiven Genre-Module (`GenreSubsystemRegistry`) sowie die Skriptzeit um einen festen Schritt weiter. Nach jedem Tick fließt ein kanonischer Zustandsdatensatz in eine fortlaufende SHA-256-Prüfsumme; gleicher Seed ergibt bitidentische Prüfsummen. Nicht-primitive Skriptvariablen (Java-Objekte aus `@->{ }<<`-Blöcken) gehen nur mit ihrem Klassennamen in die Prüfsumme ein, da ihre `toString()`-Darstellung Identitäts-Hashes enthalten kann.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `TICK_SECONDS` | `double` | `0.016666666666666666` | Fester Simulationsschritt in Sekunden (60 Hz). |
-| `CHECKPOINT_INTERVAL` | `int` | `500` | Abstand der Zwischen-Prüfsummen in Ticks. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TemplateBotRunner()` | Erzeugt einen Runner. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TemplateBotRunner.BotRun run(Path templateDir, TemplateManifest manifest)` | Führt einen Lauf mit dem Bot-Profil des Manifests aus. | `templateDir`: Vorlagen-Wurzel<br>`manifest`: validiertes Manifest | Ergebnis | – |
-| `TemplateBotRunner.BotRun run(Path templateDir, TemplateManifest manifest, long seed, int ticks)` | Führt einen deterministischen Bot-Lauf aus. | `templateDir`: Vorlagen-Wurzel (mit `project.vjava.json`)<br>`manifest`: validiertes Manifest<br>`seed`: PRNG-Seed<br>`ticks`: Anzahl Ticks (`> 0`) | Ergebnis mit Prüfsummen | – |
-
-## `TemplateBotRunner.BotAction`
-
-```text
-static final enum TemplateBotRunner.BotAction
-```
-
-Aktionskategorie des Bots.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `MOVE` | Bewegungseingabe über `move_*`-Aktionen der Input-Map. |
-| `COMBAT` | Kampfaktion (Grid-/Party-Modul oder eingebautes Duell). |
-| `CARDS` | Kartenwahl im Deckbuilding-Modul. |
-| `DIALOGUE` | Dialog fortsetzen bzw. Menüoption wählen. |
-| `GENRE` | Sonstiger Befehl eines aktiven Genre-Moduls. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TemplateBotRunner.BotAction[] values()` | – | – | – | – |
-| `static TemplateBotRunner.BotAction valueOf(String name)` | – | `name` | – | – |
-
-## `TemplateBotRunner.BotRun`
-
-```text
-static final record TemplateBotRunner.BotRun
-```
-
-Ergebnis eines Bot-Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `templateId` | `String` | Vorlagen-ID |
-| `seed` | `long` | verwendeter Seed |
-| `ticks` | `int` | simulierte Ticks |
-| `finalChecksum` | `String` | SHA-256 über alle Tick-Zustände (hexadezimal) |
-| `checkpoints` | `List<String>` | Zwischen-Prüfsummen alle `CHECKPOINT_INTERVAL` Ticks |
-| `actionCounts` | `SortedMap<String, Integer>` | Anzahl ausgeführter Aktionen je Kategorie |
-| `dialogueSteps` | `int` | fortgesetzte Dialogzeilen |
-| `choicesTaken` | `int` | gewählte Menüoptionen |
-| `scriptRestarts` | `int` | Neustarts nach Skriptende |
-| `errors` | `List<String>` | aufgetretene Laufzeitfehler (leer = sauber) |
-| `finalState` | `SortedMap<String, String>` | kanonischer Endzustand |
-| `variables` | `SortedMap<String, Object>` | primitive Skriptvariablen am Ende (Zahlen, Strings, Booleans; ohne `null`) |
-| `scriptPosition` | `SaveSlotData.SavedScriptPosition` | gespeicherte Skriptposition am Ende (`null`, falls kein Skript lief) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `BotRun(String templateId, long seed, int ticks, String finalChecksum, List<String> checkpoints, SortedMap<String, Integer> actionCounts, int dialogueSteps, int choicesTaken, int scriptRestarts, List<String> errors, SortedMap<String, String> finalState, SortedMap<String, Object> variables, SaveSlotData.SavedScriptPosition scriptPosition)` | Kopiert alle Sammlungen unveränderlich. | `templateId`<br>`seed`<br>`ticks`<br>`finalChecksum`<br>`checkpoints`<br>`actionCounts`<br>`dialogueSteps`<br>`choicesTaken`<br>`scriptRestarts`<br>`errors`<br>`finalState`<br>`variables`<br>`scriptPosition` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String templateId()` | – | – | – | – |
-| `long seed()` | – | – | – | – |
-| `int ticks()` | – | – | – | – |
-| `String finalChecksum()` | – | – | – | – |
-| `List<String> checkpoints()` | – | – | – | – |
-| `SortedMap<String, Integer> actionCounts()` | – | – | – | – |
-| `int dialogueSteps()` | – | – | – | – |
-| `int choicesTaken()` | – | – | – | – |
-| `int scriptRestarts()` | – | – | – | – |
-| `List<String> errors()` | – | – | – | – |
-| `SortedMap<String, String> finalState()` | – | – | – | – |
-| `SortedMap<String, Object> variables()` | – | – | – | – |
-| `SaveSlotData.SavedScriptPosition scriptPosition()` | – | – | – | – |
-
-## `TemplateEcosystemServices`
-
-```text
-final class TemplateEcosystemServices
-```
-
-Community template validator CLI report, HTML team showcase dashboard exporter, Studio Hub static changelog/explorer helpers, and procedural demo WAV sound kit (`#0881`, `#0896`, `#0907`, `#0911`, `#0916`, `#0931`, `#0933`).
-
-## `TemplateEcosystemServices.CommunityTemplateValidator`
-
-```text
-static final class TemplateEcosystemServices.CommunityTemplateValidator
-```
-
-Validates starter and community templates strictly for zero lint issues, valid descriptor, and 100% asset completeness (`#0881`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CommunityTemplateValidator()` | Creates a `CommunityTemplateValidator`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TemplateEcosystemServices.TemplateValidationReport validateTemplate(Path templateDir)` | Validates `templateDir` and returns structured JSON/plaintext report (`#0881`). | `templateDir`: template project directory | immutable `TemplateValidationReport` | `IOException`: if scanning or reading files fails |
-
-## `TemplateEcosystemServices.EngineShowcaseReportExporter`
-
-```text
-static final class TemplateEcosystemServices.EngineShowcaseReportExporter
-```
-
-Generates a single-file HTML showcase dashboard combining metrics, linter health, and word counts for teams (`#0907`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `EngineShowcaseReportExporter()` | Creates an `EngineShowcaseReportExporter`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Path exportHtmlDashboard(Path outputHtml, String projectTitle, int lintErrors, int totalWords, double avgFrameMs)` | Renders standalone HTML dashboard and writes it to `outputHtml` (`#0907`). | `outputHtml`: target HTML file under `build/reports/`<br>`projectTitle`: project display name<br>`lintErrors`: linter error count<br>`totalWords`: dialogue word count<br>`avgFrameMs`: measured average frame time in ms | normalized written HTML path | `IOException`: if writing fails |
-
-## `TemplateEcosystemServices.ProceduralDemoSoundKit`
-
-```text
-static final class TemplateEcosystemServices.ProceduralDemoSoundKit
-```
-
-Synthesizes crisp 16-bit PCM WAV UI click, save chime, and victory fanfare samples via `AudioDecoder` (`#0896`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ProceduralDemoSoundKit()` | Creates a `ProceduralDemoSoundKit`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<Path> generateSoundKit(Path assetsAudioDir)` | Generates harmonic click, save-chime, and goal-fanfare WAV files under `assetsDir` (`#0896`). | `assetsAudioDir`: target directory | list of generated WAV file paths | `IOException`: if WAV encoding/writing fails |
-
-## `TemplateEcosystemServices.StudioHubExtras`
-
-```text
-static final class TemplateEcosystemServices.StudioHubExtras
-```
-
-Offline Studio Hub changelog news, OS explorer launcher without shell injection, and smart demo fallback resolver (`#0911`, `#0916`, `#0931`, `#0933`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StudioHubExtras()` | Creates a `StudioHubExtras`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> getOfflineChangelogHighlights()` | Returns static offline release highlights for installed `EngineVersion` (`#0916`). | – | immutable list of release highlight strings | – |
-| `static List<String> buildSafeOpenExplorerCommand(Path projectDir, String osName, boolean headless)` | Builds safe argument list for opening a project folder in OS file explorer without shell invocation (returns empty when running headless) (`#0933`). | `projectDir`: validated directory<br>`osName`: OS name<br>`headless`: true when headless tests run | safe command token list or empty when headless | – |
-| `static Path resolveInitialOrFallbackProject(Path explicitDir, Path defaultDemo)` | Resolves effective startup project directory falling back from explicit CLI path to `demo/project`, or signalling Studio Hub New-Project creation when absent (`#0931`). | `explicitDir`: optional explicit path<br>`defaultDemo`: default demo path | resolved existing project path, or `null` to open Hub wizard | – |
-
-## `TemplateEcosystemServices.TemplateValidationReport`
-
-```text
-static final record TemplateEcosystemServices.TemplateValidationReport
-```
-
-Report produced by `CommunityTemplateValidator#validateTemplate(Path)` (`#0881`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `templateDir` | `String` | validated template root directory |
-| `passed` | `boolean` | `true` when zero lint errors, zero warnings, and clean assets |
-| `lintErrors` | `int` | linter error count |
-| `lintWarnings` | `int` | linter warning count |
-| `missingAssets` | `int` | missing asset paths count |
-| `summaryLines` | `List<String>` | diagnostic detail lines |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TemplateValidationReport(String templateDir, boolean passed, int lintErrors, int lintWarnings, int missingAssets, List<String> summaryLines)` | – | `templateDir`<br>`passed`<br>`lintErrors`<br>`lintWarnings`<br>`missingAssets`<br>`summaryLines` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String toJson()` | Formats validation report as machine-readable JSON (`#0881`). | – | JSON report string | – |
-| `String toPlainText()` | Formats validation report as concise plaintext summary (`#0881`). | – | plaintext report string | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String templateDir()` | – | – | – | – |
-| `boolean passed()` | – | – | – | – |
-| `int lintErrors()` | – | – | – | – |
-| `int lintWarnings()` | – | – | – | – |
-| `int missingAssets()` | – | – | – | – |
-| `List<String> summaryLines()` | – | – | – | – |
-
-## `TemplateFrameRenderer`
-
-```text
-final class TemplateFrameRenderer
-```
-
-Deterministischer Software-Renderer für die goldenen Vorlagen-Screenshots (`#3050`, `TemplateVisualGoldenTest`). Rendert den Startscreen (Vorlagen-Screen `template_main_menu`, sonst das eingebaute `MainMenuScreen`) und die erste Gameplay-Szene (Hintergrund und Sprites des `SceneGraph` nach dem ersten Dialog, Dialogbox bzw. Menü und HUD-Screens) in einen CPU-Framebuffer von `{@value #WIDTH}`×`{@value #HEIGHT}` Pixeln (Faktor 1/3 der logischen 1920×1080). Der Renderer arbeitet ausschließlich mit Ganzzahlarithmetik und Nearest-Neighbor-Sampling und braucht weder OpenGL noch Schriftdateien: Text wird als deterministisches Pseudo-Glyphenraster aus dem Zeichencode gezeichnet (Layout und Textänderungen bleiben sichtbar, die Glyphenform ist nicht die der echten Schrift). Echte GPU-Screenshots decken die `gpuTest`-Goldens ab. 3D-Szenen erscheinen über ihren 2D-Hintergrund, nicht als 3D-Geometrie.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `WIDTH` | `int` | `640` | Framebuffer-Breite in Pixeln. |
-| `HEIGHT` | `int` | `360` | Framebuffer-Höhe in Pixeln. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TemplateFrameRenderer.Frames render(Path templateDir)` | Rendert Startscreen und erste Gameplay-Szene einer Vorlage. | `templateDir`: Projektwurzel einer erzeugten Vorlage | beide Bilder | `IOException`: bei Lesefehlern |
-
-## `TemplateFrameRenderer.Frames`
-
-```text
-static final record TemplateFrameRenderer.Frames
-```
-
-Beide Screenshots einer Vorlage.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `startScreen` | `PngImageCodec.Image` | Startscreen |
-| `startSource` | `String` | Herkunft (`template_main_menu` oder `builtin_main_menu`) |
-| `gameplayScene` | `PngImageCodec.Image` | erste Gameplay-Szene |
-| `gameplayStatus` | `String` | Laufzeitstatus beim Einfrieren der Szene |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Frames(PngImageCodec.Image startScreen, String startSource, PngImageCodec.Image gameplayScene, String gameplayStatus)` | – | `startScreen`<br>`startSource`<br>`gameplayScene`<br>`gameplayStatus` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `PngImageCodec.Image startScreen()` | – | – | – | – |
-| `String startSource()` | – | – | – | – |
-| `PngImageCodec.Image gameplayScene()` | – | – | – | – |
-| `String gameplayStatus()` | – | – | – | – |
-
-## `TemplateManifest`
-
-```text
-final record TemplateManifest
-```
-
-Template-Manifest v2 (`template.vjava.json`, `#3022`): beschreibt eine Genre-Vorlage mit Mindest-Engine-Version, benötigten DSL-Modulen, Input-Maps, Asset-Budgets und Bot-Profil. Instanzen entstehen über `TemplateManifestValidator` (geprüft) oder direkt (z. B. für offizielle Vorlagen).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `schema` | `String` | Schema-Kennung, immer `SCHEMA_ID` |
-| `id` | `String` | stabile Vorlagen-ID (`[a-z0-9_]+`) |
-| `name` | `String` | Anzeigename |
-| `engineMinVersion` | `String` | minimale Engine-Version (SemVer) |
-| `genre` | `String` | Genre-Kennung (z. B. `"visual_novel"`) |
-| `modules` | `List<String>` | benötigte DSL-Module (sortiert, z. B. `dialogue`, `grid`) |
-| `inputMaps` | `SortedMap<String, List<String>>` | Aktion → Tastenliste (sortiert) |
-| `assetBudgets` | `TemplateManifest.AssetBudget` | Asset-Budgets |
-| `bot` | `TemplateManifest.BotProfile` | Bot-Profil für den Headless-Playthrough |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `FILE_NAME` | `String` | `"template.vjava.json"` | Dateiname des Manifests im Vorlagen-Wurzelverzeichnis. |
-| `SCHEMA_ID` | `String` | `"kagayaki.template/v2"` | Schema-Kennung von Manifest v2. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TemplateManifest(String schema, String id, String name, String engineMinVersion, String genre, List<String> modules, SortedMap<String, List<String>> inputMaps, TemplateManifest.AssetBudget assetBudgets, TemplateManifest.BotProfile bot)` | Normalisiert Listen und Maps (sortiert, unveränderlich). | `schema`<br>`id`<br>`name`<br>`engineMinVersion`<br>`genre`<br>`modules`<br>`inputMaps`<br>`assetBudgets`<br>`bot` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String toJson()` | Serialisiert das Manifest deterministisch als JSON. | – | JSON-Text | – |
-| `Path writeTo(Path templateDir)` | Schreibt das Manifest als `FILE_NAME` in ein Vorlagenverzeichnis. | `templateDir`: Vorlagen-Wurzel | geschriebene Datei | `IOException`: bei Schreibfehlern |
-| `List<String> actionsWithPrefix(String prefix)` | Liefert die Aktionen, deren Name mit `prefix` beginnt (z. B. `"move_"`). | `prefix`: Präfix | passende Aktionen (sortiert) | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String schema()` | – | – | – | – |
-| `String id()` | – | – | – | – |
-| `String name()` | – | – | – | – |
-| `String engineMinVersion()` | – | – | – | – |
-| `String genre()` | – | – | – | – |
-| `List<String> modules()` | – | – | – | – |
-| `SortedMap<String, List<String>> inputMaps()` | – | – | – | – |
-| `TemplateManifest.AssetBudget assetBudgets()` | – | – | – | – |
-| `TemplateManifest.BotProfile bot()` | – | – | – | – |
-
-## `TemplateManifest.AssetBudget`
-
-```text
-static final record TemplateManifest.AssetBudget
-```
-
-Asset-Budgets einer Vorlage (Bytes bzw. Dateianzahl).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `totalBytes` | `long` | Obergrenze aller Assets |
-| `textureBytes` | `long` | Obergrenze für Bilddateien (`.png`, `.jpg`) |
-| `audioBytes` | `long` | Obergrenze für Audiodateien (`.wav`, `.ogg`) |
-| `maxFiles` | `int` | maximale Anzahl Asset-Dateien |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `AssetBudget(long totalBytes, long textureBytes, long audioBytes, int maxFiles)` | – | `totalBytes`<br>`textureBytes`<br>`audioBytes`<br>`maxFiles` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long totalBytes()` | – | – | – | – |
-| `long textureBytes()` | – | – | – | – |
-| `long audioBytes()` | – | – | – | – |
-| `int maxFiles()` | – | – | – | – |
-
-## `TemplateManifest.BotProfile`
-
-```text
-static final record TemplateManifest.BotProfile
-```
-
-Bot-Profil für `TemplateBotRunner`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `seed` | `long` | PRNG-Seed |
-| `ticks` | `int` | Anzahl simulierter Ticks |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `BotProfile(long seed, int ticks)` | – | `seed`<br>`ticks` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long seed()` | – | – | – | – |
-| `int ticks()` | – | – | – | – |
-
-## `TemplateManifestValidator`
-
-```text
-final class TemplateManifestValidator
-```
-
-Schema-Validator für Template-Manifest v2 (`template.vjava.json`, `#3022`). Prüft Pflichtfelder, Typen, Engine-Mindestversion, DSL-Module (Genre-Kernel aus `GenreSubsystemRegistry` plus `dialogue`/`render3d`), Input-Maps und Asset-Budgets und liefert stabile Diagnosecodes: • `TMPL_SCHEMA_001` – Pflichtfeld fehlt • `TMPL_SCHEMA_002` – falscher JSON-Typ oder ungültiges Format • `TMPL_SCHEMA_003` – unbekanntes DSL-Modul • `TMPL_SCHEMA_004` – `engineMinVersion` ungültig oder höher als die laufende Engine • `TMPL_SCHEMA_005` – ungültige Input-Map • `TMPL_SCHEMA_006` – ungültiges Asset-Budget • `TMPL_SCHEMA_007` – kein JSON-Objekt bzw. falsche Schema-Kennung
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MISSING_FIELD` | `String` | `"TMPL_SCHEMA_001"` | Pflichtfeld fehlt. |
-| `WRONG_TYPE` | `String` | `"TMPL_SCHEMA_002"` | Falscher Typ/Format. |
-| `UNKNOWN_MODULE` | `String` | `"TMPL_SCHEMA_003"` | Unbekanntes DSL-Modul. |
-| `ENGINE_VERSION` | `String` | `"TMPL_SCHEMA_004"` | Engine-Version ungültig/zu hoch. |
-| `INPUT_MAP` | `String` | `"TMPL_SCHEMA_005"` | Ungültige Input-Map. |
-| `ASSET_BUDGET` | `String` | `"TMPL_SCHEMA_006"` | Ungültiges Asset-Budget. |
-| `BAD_SCHEMA` | `String` | `"TMPL_SCHEMA_007"` | Kein Objekt bzw. falsches Schema. |
-| `REQUIRED_FIELDS` | `List<String>` | – | Pflichtfelder in Prüfreihenfolge. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Set<String> knownModules()` | Liefert alle bekannten DSL-Module (Genre-Kernel-Module plus `dialogue` und `render3d`). | – | sortierte Modulnamen | – |
-| `static TemplateManifestValidator.Result validate(Path manifestFile)` | Validiert eine Manifest-Datei. | `manifestFile`: Pfad zu `template.vjava.json` | Ergebnis; eine fehlende Datei ergibt `TMPL_SCHEMA_001` | – |
-| `static TemplateManifestValidator.Result validate(String json)` | Validiert Manifest-JSON. | `json`: JSON-Text | Ergebnis mit Diagnosen und – falls gültig – dem Manifest | – |
-
-## `TemplateManifestValidator.Diagnostic`
-
-```text
-static final record TemplateManifestValidator.Diagnostic
-```
-
-Eine Diagnose.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `code` | `String` | Diagnosecode (`TMPL_SCHEMA_xxx`) |
-| `field` | `String` | betroffenes Feld (JSON-Pfad) |
-| `message` | `String` | Beschreibung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Diagnostic(String code, String field, String message)` | – | `code`<br>`field`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String code()` | – | – | – | – |
-| `String field()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `TemplateManifestValidator.Result`
-
-```text
-static final record TemplateManifestValidator.Result
-```
-
-Ergebnis einer Validierung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `diagnostics` | `List<TemplateManifestValidator.Diagnostic>` | alle Diagnosen (leer = gültig) |
-| `manifest` | `Optional<TemplateManifest>` | geparstes Manifest, falls gültig |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(List<TemplateManifestValidator.Diagnostic> diagnostics, Optional<TemplateManifest> manifest)` | Kopiert die Diagnosen. | `diagnostics`<br>`manifest` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean valid()` | Gibt an, ob das Manifest gültig ist. | – | `true` ohne Diagnosen | – |
-| `boolean has(String code)` | Prüft, ob ein Diagnosecode vorkommt. | `code`: Diagnosecode | `true`, wenn vorhanden | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<TemplateManifestValidator.Diagnostic> diagnostics()` | – | – | – | – |
-| `Optional<TemplateManifest> manifest()` | – | – | – | – |
-
-## `TemplateProjectMigrator`
-
-```text
-final class TemplateProjectMigrator
-```
-
-Automatischer Template-Upgrader (`#3051`, Gradle-Task `migrateTemplateProject`): hebt ein älteres v1-Vorlageprojekt anhand von Migrationsregeln auf Manifest v2 und die aktuelle vJava-Syntax an und legt vorher ein vollständiges Backup an. v1-Format. `template.vjava.json` mit `schema = kagayaki.template/v1` und den Feldern `id`, `name`, `engine` (statt `engineMinVersion`), `genre`, `dsl` (statt `modules`), `inputs` (statt `inputMaps`) und `budget` (`maxBytes`, `maxFiles` sowie optional `textureBytes`/`audioBytes`, statt `assetBudgets`). Fehlen Teilbudgets, gelten sie als gleich dem Gesamtbudget (keine Verschärfung). Das Manifest darf eigene `migrationRules` mitführen: `[{"id","files","pattern","replacement"}]` mit Regex-Ersetzung auf `.vjava`-Dateien. Eingebaute Skriptregeln v1 → v2/v3. `goto <label>` → `jump <label>` und `choice:` → `menu:`. Danach folgen die Regeln des Manifests. Sicherheit. Regeln stammen aus einer nicht vertrauenswürdigen Datei: Muster sind auf `MAX_PATTERN_LENGTH` Zeichen begrenzt, `files` muss auf `.vjava` enden, jede Ersetzung hat ein Zeitbudget (`RULE_TIMEOUT_MILLIS`; gegen katastrophales Backtracking), Dateien über `MAX_FILE_BYTES` und Symlinks werden nicht verändert. Alles wird im Speicher berechnet und das Manifest validiert, bevor Backup und Schreibzugriffe stattfinden; ein Fehler lässt das Projekt unberührt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `V1_SCHEMA` | `String` | `"kagayaki.template/v1"` | Schema-Kennung von Manifest v1. |
-| `MAX_PATTERN_LENGTH` | `int` | `200` | Höchste Länge eines Regex-Musters aus dem Manifest. |
-| `MAX_FILE_BYTES` | `long` | `5242880` | Größte Skriptdatei, die migriert wird. |
-| `RULE_TIMEOUT_MILLIS` | `long` | `2000` | Zeitbudget je Regel und Datei in Millisekunden. |
-| `BUILTIN_RULES` | `List<TemplateProjectMigrator.Rule>` | – | Eingebaute Skriptregeln des Übergangs von v1 auf die aktuelle Syntax. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TemplateProjectMigrator.Report migrate(Path projectDir)` | Migriert ein v1-Vorlageprojekt. | `projectDir`: Projektwurzel mit `template.vjava.json` | Bericht; bei bereits aktuellem Manifest `migrated == false` ohne Änderung | `IOException`: bei Dateifehlern<br>`IllegalArgumentException`: bei unbekanntem Schema, ungültigem v1-Manifest oder unsicheren Regeln |
-| `static int runCli(String[] args, PrintStream out)` | Kommandozeile für Gradle (`migrateTemplateProject -PtemplateProject=<dir>`). | `args`: `<projektverzeichnis>`<br>`out`: Ausgabe | Exit-Code (`0`, `1` bei Aufruf-/Dateifehlern, `2` bei ungültigem v1-Projekt) | – |
-| `static void main(String[] args)` | Einstiegspunkt. | `args`: siehe `runCli(String[], PrintStream)` | – | – |
-
-## `TemplateProjectMigrator.Report`
-
-```text
-static final record TemplateProjectMigrator.Report
-```
-
-Ergebnis einer Migration.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `migrated` | `boolean` | `false`, wenn das Projekt bereits aktuell war |
-| `backupDir` | `Path` | Backup-Verzeichnis (leer bei `migrated == false`) |
-| `changedFiles` | `List<String>` | geänderte Dateien (relativ, sortiert) |
-| `appliedRules` | `Map<String, Integer>` | Treffer je Regel-ID |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(boolean migrated, Path backupDir, List<String> changedFiles, Map<String, Integer> appliedRules)` | Kopiert Listen und Maps unveränderlich. | `migrated`<br>`backupDir`<br>`changedFiles`<br>`appliedRules` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `boolean migrated()` | – | – | – | – |
-| `Path backupDir()` | – | – | – | – |
-| `List<String> changedFiles()` | – | – | – | – |
-| `Map<String, Integer> appliedRules()` | – | – | – | – |
-
-## `TemplateProjectMigrator.Rule`
-
-```text
-static final record TemplateProjectMigrator.Rule
-```
-
-Eine Skript-Migrationsregel.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | Regelname |
-| `fileGlob` | `String` | Glob auf den relativen Pfad (muss auf `.vjava` enden) |
-| `pattern` | `String` | Regex (Mehrzeilenmodus) |
-| `replacement` | `String` | Ersetzung (mit `$1`-Gruppen) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Rule(String id, String fileGlob, String pattern, String replacement)` | Prüft Pflichtfelder und Sicherheitsgrenzen. | `id`<br>`fileGlob`<br>`pattern`<br>`replacement` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String fileGlob()` | – | – | – | – |
-| `String pattern()` | – | – | – | – |
-| `String replacement()` | – | – | – | – |
-
-## `TemplateValidationGate`
-
-```text
-final class TemplateValidationGate
-```
-
-Strikte, mehrstufige Vorlagen-Validierung (`#3027`). Jede Vorlage durchläuft in fester Reihenfolge `Stage#MANIFEST` (Manifest v2), `Stage#LINT` (`VJavaLinter`, 0 Fehler und 0 Warnungen), `Stage#ASSET_BUDGET`, `Stage#PLAYTHROUGH` (zwei `TemplateBotRunner`-Läufe mit identischer Prüfsumme, ohne Laufzeitfehler), `Stage#VPAK_ROUNDTRIP` (Projektdeskriptor und alle `.vjava`-Skripte bytegleich) und `Stage#SAVE_LOAD`. Die erste fehlschlagende Stufe beendet die Prüfung der Vorlage und wird exakt gemeldet. CLI (`./gradlew validateAllTemplates`): `[--official] [vorlagen-verzeichnis ...]`; Exit-Code `0` = alle bestanden, `2` = mindestens eine Vorlage fehlerhaft, `1` = Bedienfehler.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `EXIT_TEMPLATE_DEFECT` | `int` | `2` | Exit-Code bei fehlerhafter Vorlage. |
-| `EXIT_USAGE` | `int` | `1` | Exit-Code bei Bedien- oder I/O-Fehler. |
-| `GATE_TICKS` | `int` | `1200` | Bot-Ticks im Gate (überschreibt größere Profile, damit der CI-Lauf kurz bleibt). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TemplateValidationGate()` | Erzeugt ein Gate. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TemplateValidationGate.GateResult validate(Path templateDir)` | Prüft eine Vorlage über alle Stufen. | `templateDir`: Vorlagen-Wurzel (mit `template.vjava.json`) | Ergebnis | – |
-| `static List<Path> materializeOfficialTemplates(Path workDir)` | Erzeugt alle offiziellen Vorlagen samt Manifest in `workDir`. | `workDir`: Arbeitsverzeichnis | erzeugte Vorlagen-Wurzeln | `IOException`: bei Schreibfehlern |
-| `static int runCli(String[] args, PrintStream out)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `[--official] [--work <dir>] [vorlagen-verzeichnis ...]`<br>`out`: Ausgabestrom | Exit-Code (`0`, `EXIT_USAGE` oder `EXIT_TEMPLATE_DEFECT`) | – |
-| `static void main(String[] args)` | CLI-Einstieg für den Gradle-Task `validateAllTemplates`. | `args`: siehe `runCli(String[], PrintStream)` | – | – |
-
-## `TemplateValidationGate.GateResult`
-
-```text
-static final record TemplateValidationGate.GateResult
-```
-
-Gesamtergebnis einer Vorlage.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `template` | `Path` | Vorlagen-Verzeichnis |
-| `outcomes` | `List<TemplateValidationGate.StageOutcome>` | ausgeführte Stufen (bis einschließlich der ersten fehlgeschlagenen) |
-| `failedStage` | `Optional<TemplateValidationGate.Stage>` | erste fehlgeschlagene Stufe oder leer |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GateResult(Path template, List<TemplateValidationGate.StageOutcome> outcomes, Optional<TemplateValidationGate.Stage> failedStage)` | Kopiert die Stufenliste. | `template`<br>`outcomes`<br>`failedStage` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean passed()` | Gibt an, ob alle Stufen bestanden wurden. | – | `true` ohne Fehlschlag | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path template()` | – | – | – | – |
-| `List<TemplateValidationGate.StageOutcome> outcomes()` | – | – | – | – |
-| `Optional<TemplateValidationGate.Stage> failedStage()` | – | – | – | – |
-
-## `TemplateValidationGate.Stage`
-
-```text
-static final enum TemplateValidationGate.Stage
-```
-
-Prüfstufen in Ausführungsreihenfolge.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `MANIFEST` | Manifest-v2-Schema. |
-| `LINT` | Statische Skriptprüfung. |
-| `ASSET_BUDGET` | Asset-Budgets laut Manifest. |
-| `PLAYTHROUGH` | Deterministischer Headless-Playthrough. |
-| `VPAK_ROUNDTRIP` | `.vpak`-Pack/Entpack-Roundtrip. |
-| `SAVE_LOAD` | Save/Load-Invariante des Playthrough-Endzustands. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TemplateValidationGate.Stage[] values()` | – | – | – | – |
-| `static TemplateValidationGate.Stage valueOf(String name)` | – | `name` | – | – |
-
-## `TemplateValidationGate.StageOutcome`
-
-```text
-static final record TemplateValidationGate.StageOutcome
-```
-
-Ergebnis einer Stufe.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `stage` | `TemplateValidationGate.Stage` | Stufe |
-| `passed` | `boolean` | bestanden |
-| `message` | `String` | Detailmeldung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StageOutcome(TemplateValidationGate.Stage stage, boolean passed, String message)` | – | `stage`<br>`passed`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `TemplateValidationGate.Stage stage()` | – | – | – | – |
-| `boolean passed()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `TerrainSculptor`
-
-```text
-final class TerrainSculptor
-```
-
-Pinsel-Engine des Level-Editors für 16-Bit-Heightmaps (`#3845`): Raise, Lower, Smooth, Flatten, Ramp und Noise mit einstellbarem Radius, einstellbarer Stärke und Falloff-Kurve. Die Höhen liegen als vorzeichenlose 16-Bit-Werte (`0..65535`) vor und entsprechen `0 .. heightRange` Metern. Ein Strich (`stroke`) verändert nur das Pinselrechteck und aktualisiert im selben Aufruf (1) die Heightmap, (2) die Normalmap (`(nx, nz)` je Texel, dieselbe Sobel-Formel wie `de.swfdtf.graphics.HeightmapNormals`, nur im Pinselrechteck plus 1 Texel Rand) und (3) die Physik-Collider eines angeschlossenen `TerrainColliderGenerator`, dessen Chunks synchron neu gebaut und integriert werden. Zeilen werden parallel bearbeitet. Nicht thread-sicher: ein Editor-Thread ruft `stroke` auf.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_STEP` | `float` | `4096.0` | Größte Höhenänderung je Strich bei Stärke 1 für Raise, Lower und Noise (16-Bit-Einheiten). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TerrainSculptor(int width, int height, double spacing, double heightRange)` | Erzeugt eine flache Höhenkarte auf Höhe `0` samt passender Normalmap. | `width`: Texel in X (mindestens 2)<br>`height`: Texel in Z (mindestens 2)<br>`spacing`: Texelabstand in Metern<br>`heightRange`: Höhe in Metern, die dem Wert 65535 entspricht | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int width()` | Breite in Texeln. | – | Texel in X | – |
-| `int height()` | Höhe in Texeln. | – | Texel in Z | – |
-| `int height16(int x, int z)` | Höhe eines Texels als 16-Bit-Wert. | `x`: Spalte<br>`z`: Zeile | Wert `0..65535` | – |
-| `double heightMeters(int x, int z)` | Höhe eines Texels in Metern. | `x`: Spalte<br>`z`: Zeile | `height16 · heightRange / 65535` | – |
-| `double heightRange()` | Höhe in Metern, die dem Wert 65535 entspricht. | – | Höhenumfang | – |
-| `double spacing()` | Texelabstand. | – | Abstand in Metern | – |
-| `void setHeight16(int x, int z, int value)` | Setzt einen Texel (nur für den Aufbau; die Normalmap wird danach über `rebuildNormals` erneuert). | `x`: Spalte<br>`z`: Zeile<br>`value`: Wert `0..65535` | – | – |
-| `void rebuildNormals()` | Berechnet die komplette Normalmap neu. | – | – | – |
-| `float[] normals()` | Normalmap: `(nx, nz)` je Texel, zeilenweise (Länge `2 · width · height`), Live-Ansicht. | – | Normalen | – |
-| `TerrainColliderGenerator.HeightSource heightSource()` | Die Höhen als Float-Quelle in Metern für den `TerrainColliderGenerator`. | – | Höhenquelle (Live-Ansicht dieser Heightmap) | – |
-| `void attachCollider(TerrainColliderGenerator generator)` | Schließt einen Collider-Generator an; jeder Strich baut danach die betroffenen Chunks neu. | `generator`: Generator über `heightSource()` oder `null` zum Lösen | – | – |
-| `TerrainSculptor.StrokeResult stroke(TerrainSculptor.Brush brush, double cx, double cz)` | Führt einen Pinselstrich aus. | `brush`: Pinsel<br>`cx`: Mitte in Texelkoordinaten (X)<br>`cz`: Mitte in Texelkoordinaten (Z) | betroffenes Rechteck und Zeiten | `IllegalStateException`: wenn der Collider nicht innerhalb von 5 s fertig wird |
-| `TerrainSculptor.StrokeResult editedRect(int x0, int z0, int w, int h)` | Meldet eine von außen geschriebene Heightmap-Änderung (z. B. Straßen-Carving über `setHeight16`): aktualisiert Normalmap und Collider im Rechteck wie nach einem Pinselstrich. | `x0`: erste geänderte Spalte<br>`z0`: erste geänderte Zeile<br>`w`: Breite in Texeln<br>`h`: Höhe in Texeln | Zeiten (die Heightmap-Zeit ist 0) | `IllegalStateException`: wenn der Collider nicht innerhalb von 5 s fertig wird |
-| `void fill(int value)` | Setzt alle Texel auf einen Wert (für Tests und Neuanlage); die Normalmap wird mit aktualisiert. | `value`: Wert `0..65535` | – | – |

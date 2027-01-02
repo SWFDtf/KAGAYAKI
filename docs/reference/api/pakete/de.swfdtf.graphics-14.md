@@ -1051,6 +1051,14 @@ Rückmeldung zu einem Upload.
 | `TransferStagingRing.OwnershipTransfer release()` | – | – | – | – |
 | `TransferStagingRing.OwnershipTransfer acquire()` | – | – | – | – |
 
+## `TransientVisual`
+
+```text
+@interface TransientVisual
+```
+
+Marks a field that only holds looks, such as particle or shader buffers (`#2317`). Such fields of classes are neither saved nor part of state checksums; after loading they have their initial value. Record components cannot be marked.
+
 ## `Transition`
 
 ```text

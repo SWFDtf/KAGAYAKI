@@ -1,4 +1,4 @@
-# `de.swfdtf.core`: DwellClickController.DwellMode bis HotSwapPatchEngine
+# `de.swfdtf.core`: DwellClickController.DwellMode bis GyroRwsScaler
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1226,6 +1226,95 @@ Logik- und Render-Rückrufe für `of(FrameClock, Listener, long)`.
 | `void tick(long tickIndex, double tickSeconds)` | Führt einen festen Logik-Tick aus. | `tickIndex`: fortlaufender Tick-Index ab 0<br>`tickSeconds`: feste Schrittweite in Sekunden | – | – |
 | `void render(double alpha)` | Rendert den Frame. | `alpha`: Interpolationsfaktor zwischen letztem und nächstem Tick | – | – |
 
+## `FrameTimePercentileTracker`
+
+```text
+final class FrameTimePercentileTracker
+```
+
+Kontinuierlicher Frame-Time-Perzentil-Tracker auf Basis eines HDR-Histogramms (`#3253`). Erfasst Frame-Dauern in Nanosekunden allokationsfrei in logarithmisch-linearen Buckets (`0 ns` bis ca. `34,36 s`, exakt bis `255 ns`, sonst relativer Fehler `< 0,8 %`) zur präzisen Bestimmung von `P50`, `P95`, `P99` und `P99.9` sowie zur Erkennung von Mikrorucklern in automatisierten Spieltests. Thread-Modell: Der heiße Pfad (`record(long)`, `recordFrameDuration(long, long)`) ist sperren- und allokationsfrei und für den einzelnen Render-/Hauptthread ausgelegt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TARGET_60FPS_FRAME_MS` | `double` | `16.6` | Ziel-Framezeit bei 60 FPS in Millisekunden. |
+| `MAX_TRACKABLE_NANOS` | `long` | `34359738367` | Größter auflösbarer Messwert in Nanosekunden (`~34,36 s`). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FrameTimePercentileTracker()` | Erzeugt einen leeren HDR-Frame-Time-Tracker. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void record(long durationNanos)` | Erfasst eine Frame-Dauer in Nanosekunden (allokationsfrei). Negative Werte werden auf `0` geklemmt; Werte über `MAX_TRACKABLE_NANOS` landen im obersten Bucket und erhöhen `overflowCount()`. | `durationNanos`: Dauer des Frames in Nanosekunden | – | – |
+| `void recordFrameDuration(long startNanos, long endNanos)` | Erfasst die Dauer zwischen zwei monotonen `System.nanoTime()`-Zeitstempeln (allokationsfrei). | `startNanos`: Startzeitstempel in ns<br>`endNanos`: Endzeitstempel in ns | – | – |
+| `long percentileNanos(double percentile)` | Berechnet ein beliebiges Perzentil im HDR-Histogramm in Nanosekunden. | `percentile`: gewünschtes Perzentil in `[0.0, 100.0]` | Perzentilwert in Nanosekunden (`0`, wenn noch keine Messwerte vorliegen) | `IllegalArgumentException`: wenn `percentile` außerhalb `[0.0, 100.0]` liegt |
+| `double percentileMs(double percentile)` | Berechnet ein beliebiges Perzentil in Millisekunden. | `percentile`: gewünschtes Perzentil in `[0.0, 100.0]` | Perzentilwert in ms | – |
+| `FrameTimePercentileTracker.Stats snapshot()` | Erzeugt einen unveränderlichen Schnappschuss mit `min`, `mean`, `P50`, `P95`, `P99`, `P99.9` und `max` in Millisekunden. | – | `Stats`-Schnappschuss | – |
+| `void merge(FrameTimePercentileTracker other)` | Addiert alle Messwerte eines anderen Trackers in diesen Tracker. | `other`: zu übernehmender Tracker (nicht `null`) | – | – |
+| `void reset()` | Setzt alle Buckets und Statistiken auf den Ausgangszustand zurück. | – | – | – |
+| `long sampleCount()` | Anzahl bisher erfasster Frames. | – | Frame-Anzahl | – |
+| `long overflowCount()` | Anzahl Werte oberhalb von `MAX_TRACKABLE_NANOS`. | – | Überlaufzähler | – |
+| `int bucketCount()` | Größe des internen Histogramm-Arrays in Slots. | – | Anzahl Buckets | – |
+
+## `FrameTimePercentileTracker.Stats`
+
+```text
+static final record FrameTimePercentileTracker.Stats
+```
+
+Unveränderlicher Perzentil-Schnappschuss aller bisher erfassten Frames.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sampleCount` | `long` | Anzahl erfasster Frames |
+| `minMs` | `double` | exaktes Minimum in ms |
+| `meanMs` | `double` | arithmetischer Mittelwert in ms |
+| `p50Ms` | `double` | 50.-Perzentil (Median) in ms |
+| `p95Ms` | `double` | 95.-Perzentil in ms |
+| `p99Ms` | `double` | 99.-Perzentil in ms |
+| `p999Ms` | `double` | 99,9.-Perzentil in ms |
+| `maxMs` | `double` | exaktes Maximum in ms |
+| `overflowCount` | `long` | Anzahl Messwerte über `MAX_TRACKABLE_NANOS` |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `EMPTY` | `FrameTimePercentileTracker.Stats` | – | Leerer Schnappschuss ohne Messpunkte. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Stats(long sampleCount, double minMs, double meanMs, double p50Ms, double p95Ms, double p99Ms, double p999Ms, double maxMs, long overflowCount)` | – | `sampleCount`<br>`minMs`<br>`meanMs`<br>`p50Ms`<br>`p95Ms`<br>`p99Ms`<br>`p999Ms`<br>`maxMs`<br>`overflowCount` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean meetsBudget(double maxP999Ms)` | Prüft, ob das `P99.9`-Frame-Budget eingehalten wurde. | `maxP999Ms`: erlaubtes `P99.9`-Limit in Millisekunden (z. B. `TARGET_60FPS_FRAME_MS`) | `true`, wenn mindestens ein Frame gemessen wurde und `p999Ms < maxP999Ms` | – |
+| `String formatLine()` | Formatiert eine kompakte einzeilige Zusammenfassung mit `Locale.ROOT`. | – | formatierte Kennzahlenzeile | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long sampleCount()` | – | – | – | – |
+| `double minMs()` | – | – | – | – |
+| `double meanMs()` | – | – | – | – |
+| `double p50Ms()` | – | – | – | – |
+| `double p95Ms()` | – | – | – | – |
+| `double p99Ms()` | – | – | – | – |
+| `double p999Ms()` | – | – | – | – |
+| `double maxMs()` | – | – | – | – |
+| `long overflowCount()` | – | – | – | – |
+
 ## `GameClock`
 
 ```text
@@ -1442,6 +1531,142 @@ Wählbare Aktionen.
 | :--- | :--- | :--- | :--- | :--- |
 | `static GazeScrollMenu.Mode[] values()` | – | – | – | – |
 | `static GazeScrollMenu.Mode valueOf(String name)` | – | `name` | – | – |
+
+## `GcPauseBudgetRunner`
+
+```text
+final class GcPauseBudgetRunner
+```
+
+GC-Pause- und Safepoint-Latenz-Budget-Runner für ZGC und G1GC (`#3256`). Misst reale Stop-the-World-Pausen über `GarbageCollectionNotificationInfo` (getrennt von nebenläufigen ZGC-/G1-Zyklen) sowie hochauflösende `jdk.GCPhasePause`- und `jdk.SafepointBegin`-Events via Java Flight Recorder während intensiver Dialog- und Asset-Streaming-Phasen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_ZGC_MAX_PAUSE_MS` | `double` | `2.0` | Standardbudget für maximale Stop-the-World-Pausen unter ZGC in ms. |
+| `DEFAULT_DURATION` | `Duration` | – | Standarddauer des ZGC-Lasttests (`60 s`). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GcPauseBudgetRunner.Collector detectActiveCollector()` | Erkennt den in der laufenden JVM aktiven Garbage Collector. | – | erkannter `Collector` | – |
+| `static boolean isStopTheWorldPause(String gcName)` | Entscheidet, ob ein GC-MXBean-Ereignis eine echte Stop-the-World-Pause darstellt (im Gegensatz zu nebenläufigen Zyklen wie `ZGC Cycles` oder `G1 Concurrent GC`). | `gcName`: Name des `GarbageCollectorMXBean` | `true` bei STW-Pause, `false` bei nebenläufigem Zyklus | – |
+| `static boolean evaluateBudget(double maxPauseMs, double budgetMs)` | Bewertet, ob eine maximale Pause das vorgegebene Budget einhält. | `maxPauseMs`: gemessene Maximalpause in ms<br>`budgetMs`: erlaubtes Budget in ms | `true`, wenn `maxPauseMs <= budgetMs` | – |
+| `static GcPauseBudgetRunner.Report run(GcPauseBudgetRunner.Config config, Runnable workloadStep)` | Führt den GC-Pausen-Lasttest in der laufenden JVM aus. | `config`: Messkonfiguration<br>`workloadStep`: auszuführender Lastschritt je Iteration | `Report` mit JMX- und optional JFR-Messwerten | – |
+| `static Runnable defaultDialogAndAssetWorkload()` | Erzeugt die Standard-Last für Dialog- und Asset-Streaming-Phasen: formatiert fortlaufend Dialogzeilen und rotiert kurzlebige Asset-Chunks in einem begrenzten Ringpuffer. | – | wiederverwendbarer Lastschritt | – |
+| `static GcPauseBudgetRunner.Report runInChildJvm(GcPauseBudgetRunner.Collector collector, Duration duration, double maxPauseMs)` | Startet eine Kind-JVM mit dem gewünschten Garbage Collector und führt den Lasttest aus. | `collector`: gewünschter Collector (`Collector#ZGC` oder `Collector#G1`)<br>`duration`: Messdauer<br>`maxPauseMs`: erlaubte maximale STW-Pause in ms | geparster `Report` aus dem Kindprozess | `IOException`: wenn der Prozess nicht gestartet werden kann<br>`InterruptedException`: wenn das Warten unterbrochen wird |
+| `static int runCli(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `[--seconds N] [--max-pause-ms X] [--no-jfr]`<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | `0` bestanden, `1` Budget überschritten, `2` falscher Aufruf | – |
+| `static void main(String[] args)` | Startpunkt für den Gradle-Task `gcPauseBudgetTest` und Kind-JVMs. | `args`: CLI-Argumente | – | – |
+
+## `GcPauseBudgetRunner.Collector`
+
+```text
+static final enum GcPauseBudgetRunner.Collector
+```
+
+Erkannter oder angeforderter Garbage Collector.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ZGC` | ZGC (unter Java 21/22 mit `-XX:+ZGenerational`). |
+| `G1` | Garbage-First (G1GC). |
+| `SERIAL` | Serial GC. |
+| `PARALLEL` | Parallel GC. |
+| `OTHER` | Sonstiger Collector. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GcPauseBudgetRunner.Collector[] values()` | – | – | – | – |
+| `static GcPauseBudgetRunner.Collector valueOf(String name)` | – | `name` | – | – |
+
+## `GcPauseBudgetRunner.Config`
+
+```text
+static final record GcPauseBudgetRunner.Config
+```
+
+Konfiguration eines GC-Pausen-Lasttests.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `duration` | `Duration` | Messdauer (muss positiv sein) |
+| `maxPauseMs` | `double` | erlaubte maximale Stop-the-World-Pause in ms (`> 0`) |
+| `enableJfr` | `boolean` | ob zusätzlich JFR-Phasenpausen und Safepoints aufgezeichnet werden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Config(Duration duration, double maxPauseMs, boolean enableJfr)` | Validiert Dauer und Pausenbudget. | `duration`<br>`maxPauseMs`<br>`enableJfr` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Duration duration()` | – | – | – | – |
+| `double maxPauseMs()` | – | – | – | – |
+| `boolean enableJfr()` | – | – | – | – |
+
+## `GcPauseBudgetRunner.Report`
+
+```text
+static final record GcPauseBudgetRunner.Report
+```
+
+Ergebnisbericht eines GC-Pausen-Lasttests.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `collector` | `GcPauseBudgetRunner.Collector` | aktiver Garbage Collector |
+| `elapsedMs` | `long` | tatsächliche Messdauer in ms |
+| `iterations` | `long` | ausgeführte Last-Iterationen |
+| `pauseCount` | `int` | Anzahl erfasster Stop-the-World-Pausen |
+| `concurrentCycleCount` | `int` | Anzahl nebenläufiger GC-Zyklen (keine STW-Pause) |
+| `maxPauseMs` | `double` | längste Stop-the-World-Pause in ms |
+| `p99PauseMs` | `double` | 99.-Perzentil der STW-Pausen in ms |
+| `maxSafepointMs` | `double` | längste per JFR erfasste Safepoint-Pause in ms |
+| `maxPauseBudgetMs` | `double` | konfiguriertes Pausenbudget in ms |
+| `passed` | `boolean` | `true`, wenn `maxPauseMs <= maxPauseBudgetMs` |
+| `pauseSamplesMs` | `List<Double>` | einzelne STW-Pausen in ms |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(GcPauseBudgetRunner.Collector collector, long elapsedMs, long iterations, int pauseCount, int concurrentCycleCount, double maxPauseMs, double p99PauseMs, double maxSafepointMs, double maxPauseBudgetMs, boolean passed, List<Double> pauseSamplesMs)` | Defensiv kopierter Listenkonstruktor. | `collector`<br>`elapsedMs`<br>`iterations`<br>`pauseCount`<br>`concurrentCycleCount`<br>`maxPauseMs`<br>`p99PauseMs`<br>`maxSafepointMs`<br>`maxPauseBudgetMs`<br>`passed`<br>`pauseSamplesMs` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String formatSummary()` | Formatiert eine kompakte Zusammenfassungszeile. | – | lesbare Metrikzeile | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `GcPauseBudgetRunner.Collector collector()` | – | – | – | – |
+| `long elapsedMs()` | – | – | – | – |
+| `long iterations()` | – | – | – | – |
+| `int pauseCount()` | – | – | – | – |
+| `int concurrentCycleCount()` | – | – | – | – |
+| `double maxPauseMs()` | – | – | – | – |
+| `double p99PauseMs()` | – | – | – | – |
+| `double maxSafepointMs()` | – | – | – | – |
+| `double maxPauseBudgetMs()` | – | – | – | – |
+| `boolean passed()` | – | – | – | – |
+| `List<Double> pauseSamplesMs()` | – | – | – | – |
 
 ## `GcProfileSelector`
 
@@ -2434,312 +2659,3 @@ Real-World-Sensitivity (RWS) für Gyro-Aiming (`#2431`). Die Empfindlichkeit wir
 | `double sensitivityAt(double degreesPerSecond)` | Effektive RWS bei einer Controller-Winkelgeschwindigkeit. | `degreesPerSecond`: Betrag der Winkelgeschwindigkeit in °/s | RWS-Faktor | – |
 | `double cameraDegrees(double degreesPerSecond, double deltaSeconds)` | Kameradrehung eines Frames. | `degreesPerSecond`: Controller-Winkelgeschwindigkeit der Achse in °/s (vorzeichenbehaftet)<br>`deltaSeconds`: Frame-Dauer in Sekunden | Kameradrehung in Grad | – |
 | `double[] cameraDegrees(double yawDegreesPerSecond, double pitchDegreesPerSecond, double deltaSeconds)` | Kameradrehung für Gier und Nick; die Beschleunigung nutzt den Betrag der Gesamtgeschwindigkeit. | `yawDegreesPerSecond`: Gier-Rate in °/s<br>`pitchDegreesPerSecond`: Nick-Rate in °/s<br>`deltaSeconds`: Frame-Dauer in Sekunden | `{yaw, pitch}` in Grad | – |
-
-## `HapticAudioBridge`
-
-```text
-final class HapticAudioBridge
-```
-
-Latenzarme DSP-Brücke von einem Sub-Bass-/Transienten-Audiobus (60–220 Hz) zu DualSense Voice-Coil-Haptik-Frames bei 3 kHz (`#2444`). Die Pipeline verarbeitet Mono- oder Stereo-Audioblöcke ohne Allokationen auf dem Filterpfad: Biquad-Hochpass (60 Hz) → Biquad-Tiefpass (220 Hz, zugleich Anti-Aliasing für 3 kHz) → fraktionelles 3-kHz-Downsampling → schneller Peak-Limiter (`<= 0.95`) → Paketizer (Standard: 12 Stereo-Frames = 4,0 ms je Paket).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_INPUT_SAMPLE_RATE` | `int` | `48000` | Standard-Eingangsabtastrate in Hz. |
-| `HAPTIC_SAMPLE_RATE` | `int` | `3000` | Zielabtastrate der DualSense-Voice-Coil-Aktuatoren in Hz. |
-| `DEFAULT_HIGHPASS_HZ` | `float` | `60.0` | Untere Grenzfrequenz des Bandpasses in Hz. |
-| `DEFAULT_LOWPASS_HZ` | `float` | `220.0` | Obere Grenzfrequenz des Bandpasses in Hz. |
-| `DEFAULT_PEAK_LIMIT` | `float` | `0.95` | Hartes Limiter-Dach für Haptik-PCM-Samples. |
-| `DEFAULT_PACKET_FRAMES` | `int` | `12` | Standard-Paketgröße in 3-kHz-Frames (12 Frames = 4,0 ms). |
-| `DEFAULT_SOURCE_BUS` | `String` | `"sfx"` | Standardname des überwachten Audiobusses. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HapticAudioBridge()` | Erzeugt eine Brücke mit Standardwerten (48 kHz Eingang, 3 kHz Haptik, 12-Frame-Pakete, Peak-Limit `0.95`, Bus `"sfx"`). | – | – |
-| `HapticAudioBridge(int inputSampleRate, int packetFrames, float peakLimit, String sourceBusName)` | Erzeugt eine konfigurierbare Haptik-DSP-Brücke. | `inputSampleRate`: Eingangsabtastrate in Hz (`>= 3000`)<br>`packetFrames`: Frames je Haptik-Paket bei 3 kHz (`>= 1`)<br>`peakLimit`: Limiter-Obergrenze in `(0, 0.95]`<br>`sourceBusName`: Name des verarbeiteten Audiobusses | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<HapticAudioBridge.HapticPcmFrame> feedBus(String busName, float[] monoSamples, int offset, int length, long sourceTimestampNanos)` | Speist einen benannten Audiobus ein; fremde Busnamen werden ignoriert. | `busName`: Busname (z. B. `"sfx"`)<br>`monoSamples`: Mono-Sample-Puffer<br>`offset`: Startindex im Puffer<br>`length`: Anzahl zu verarbeitender Samples<br>`sourceTimestampNanos`: Zeitstempel des Quellblocks in ns | neu erzeugte Haptik-Pakete aus diesem Block | – |
-| `List<HapticAudioBridge.HapticPcmFrame> feedMono(float[] samples, int offset, int length, long sourceTimestampNanos)` | Speist einen Mono-Audioblock (wird symmetrisch auf Links/Rechts gelegt) in die Haptik-Pipeline ein. | `samples`: Mono-Sample-Puffer<br>`offset`: Startindex<br>`length`: Anzahl Samples<br>`sourceTimestampNanos`: Zeitstempel des Quellblocks in ns | neu erzeugte Haptik-Pakete | – |
-| `List<HapticAudioBridge.HapticPcmFrame> feedStereoInterleaved(float[] interleaved, int offset, int frames, long sourceTimestampNanos)` | Speist einen interleavten Stereo-Audioblock (`L0, R0, L1, R1, ...`) ein. | `interleaved`: interleavter Stereo-Puffer<br>`offset`: Startindex im Float-Array<br>`frames`: Anzahl Stereo-Frames<br>`sourceTimestampNanos`: Zeitstempel des Quellblocks in ns | neu erzeugte Haptik-Pakete | – |
-| `Optional<HapticAudioBridge.HapticPcmFrame> pollFrame()` | Entnimmt das älteste gepufferte Haptik-Paket. | – | nächstes Paket oder leer | – |
-| `List<HapticAudioBridge.HapticPcmFrame> drainFrames()` | Entnimmt alle aktuell gepufferten Haptik-Pakete in FIFO-Reihenfolge. | – | Liste der Pakete | – |
-| `void reset()` | Setzt Filterzustände, Resampler, Limiter und Paketpuffer zurück. | – | – | – |
-| `void setFrameSink(Consumer<HapticAudioBridge.HapticPcmFrame> frameSink)` | Registriert einen direkten Callback für neu fertige Haptik-Pakete. | `frameSink`: Empfänger oder `null` | – | – |
-| `void setClock(LongSupplier nanoClock)` | Setzt die Zeitquelle (standardmäßig `System#nanoTime()`). | `nanoClock`: Nanosekunden-Uhr | – | – |
-| `void setBusGain(float busGain)` | Setzt die Bus-Verstärkung. | `busGain`: linearer Gain (`>= 0`) | – | – |
-| `void setTransientGain(float transientGain)` | Setzt die Transienten-Verstärkung. | `transientGain`: linearer Gain (`>= 0`) | – | – |
-| `int inputSampleRate()` | Eingangsabtastrate in Hz. | – | Abtastrate | – |
-| `int hapticSampleRate()` | Ausgangsabtastrate für Haptik in Hz. | – | `{@value #HAPTIC_SAMPLE_RATE}` | – |
-| `int packetFrames()` | Paketgröße in 3-kHz-Frames. | – | Frames pro Paket | – |
-| `float peakLimit()` | Eingestelltes Peak-Limit. | – | Limiter-Schwellwert | – |
-| `String sourceBusName()` | Name des abgehörten Audiobusses. | – | Busname | – |
-| `long emittedFrameCount()` | Anzahl bisher erzeugter Haptik-Pakete. | – | Paketzähler | – |
-
-## `HapticAudioBridge.HapticPcmFrame`
-
-```text
-static final record HapticAudioBridge.HapticPcmFrame
-```
-
-Paketierter Stereo-Haptik-Frame bei 3 kHz für DualSense Voice-Coil-Aktuatoren.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `sequenceNumber` | `long` | fortlaufende Paketnummer ab 0 |
-| `sampleRateHz` | `int` | Abtastrate in Hz (`HAPTIC_SAMPLE_RATE`) |
-| `frameCount` | `int` | Anzahl Stereo-Frames in diesem Paket |
-| `leftPcm` | `float[]` | normalisierte linke Haptik-Samples in `[-0.95, 0.95]` |
-| `rightPcm` | `float[]` | normalisierte rechte Haptik-Samples in `[-0.95, 0.95]` |
-| `interleavedPcm16` | `short[]` | interleavtes 16-Bit-PCM (`L0, R0, L1, R1, ...`) |
-| `peakAmplitude` | `float` | maximaler Betrag aller float-Samples dieses Pakets |
-| `sourceTimestampNanos` | `long` | Zeitstempel des eingespeisten Quellblocks in ns |
-| `emittedTimestampNanos` | `long` | Zeitstempel bei Ausgabe dieses Pakets in ns |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HapticPcmFrame(long sequenceNumber, int sampleRateHz, int frameCount, float[] leftPcm, float[] rightPcm, short[] interleavedPcm16, float peakAmplitude, long sourceTimestampNanos, long emittedTimestampNanos)` | Validiert und kopiert alle Array-Puffer defensiv. | `sequenceNumber`<br>`sampleRateHz`<br>`frameCount`<br>`leftPcm`<br>`rightPcm`<br>`interleavedPcm16`<br>`peakAmplitude`<br>`sourceTimestampNanos`<br>`emittedTimestampNanos` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long latencyNanos()` | Verstrichene Latenz zwischen Quellblock und Paketausgabe in Nanosekunden. | – | Latenz in ns (`>= 0`) | – |
-| `double latencyMillis()` | Verstrichene Latenz zwischen Quellblock und Paketausgabe in Millisekunden. | – | Latenz in ms | – |
-| `boolean isValid()` | Prüft Format-, Längen- und Limiter-Invarianten dieses Pakets. | – | `true`, wenn das Paket gültig ist und `peakAmplitude <= 0.95` einhält | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long sequenceNumber()` | – | – | – | – |
-| `int sampleRateHz()` | – | – | – | – |
-| `int frameCount()` | – | – | – | – |
-| `float[] leftPcm()` | – | – | – | – |
-| `float[] rightPcm()` | – | – | – | – |
-| `short[] interleavedPcm16()` | – | – | – | – |
-| `float peakAmplitude()` | – | – | – | – |
-| `long sourceTimestampNanos()` | – | – | – | – |
-| `long emittedTimestampNanos()` | – | – | – | – |
-
-## `HapticClip`
-
-```text
-final class HapticClip
-```
-
-Haptik-Sequenz aus einer `.vhap`-Datei im JSON-Format (`#2473`): Stützpunkte für beide Motoren, zwischen denen linear interpoliert wird.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static HapticClip parse(String json)` | Liest eine Sequenz. | `json`: Inhalt der Datei, etwa `{"keys":[{"ms":0,"low":1,"high":0}]}` | Sequenz | `IllegalArgumentException`: bei leeren, ungeordneten oder ungültigen Stützpunkten |
-| `int durationMillis()` | Liefert die Dauer. | – | Zeit des letzten Stützpunkts in Millisekunden | – |
-| `float[] sample(double ms)` | Liefert die Motorstärken zu einem Zeitpunkt. | `ms`: Zeit seit Beginn | `[low, high]`, nach dem Ende und davor `0` | – |
-
-## `HapticClip.Key`
-
-```text
-static final record HapticClip.Key
-```
-
-Stützpunkt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `ms` | `int` | Zeit seit Beginn |
-| `low` | `float` | großer Motor in `[0, 1]` |
-| `high` | `float` | kleiner Motor in `[0, 1]` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Key(int ms, float low, float high)` | – | `ms`<br>`low`<br>`high` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int ms()` | – | – | – | – |
-| `float low()` | – | – | – | – |
-| `float high()` | – | – | – | – |
-
-## `HeadsetWatcher`
-
-```text
-final class HeadsetWatcher
-```
-
-Meldet Wechsel des Headset-Bits an den `EngineEventBus` (`#2584`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HeadsetWatcher(EngineEventBus bus)` | Erzeugt die Instanz. | `bus`: Ereignisbus | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void update(boolean headsetBit)` | Wertet das Bit eines Reports aus. | `headsetBit`: aktueller Zustand | – | – |
-
-## `HoldToTrigger`
-
-```text
-final class HoldToTrigger
-```
-
-Kritische Kurzbefehle lösen erst nach durchgehendem Halten aus (`#2535`). Nicht thread-sicher.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_HOLD_MS` | `long` | `400` | Standard-Haltedauer. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HoldToTrigger()` | Erstellt die Sperre mit 400 ms. | – | – |
-| `HoldToTrigger(long holdMs)` | Erstellt die Sperre. | `holdMs`: Haltedauer | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean update(boolean held, long timeMs)` | Verarbeitet den Zustand. | `held`: Taste oder Akkord vollständig gehalten<br>`timeMs`: monotone Zeit | `true` einmal je Halten, sobald die Dauer erreicht ist | – |
-
-## `HostCallbackFrameDriver`
-
-```text
-final class HostCallbackFrameDriver implements FrameDriver
-```
-
-Host-getriebener `FrameDriver` (`#5427`): Der Host (Browser, iOS, Android) ruft pro VSync eine der `on…`-Methoden auf; `start(FrameCallback)` kehrt sofort zurück. Zeitbasen werden auf Nanosekunden vereinheitlicht: `requestAnimationFrame` liefert Millisekunden (`DOMHighResTimeStamp`), `CADisplayLink` Sekunden (`CFTimeInterval`), `Choreographer` Nanosekunden. Der Rückgabewert der `on…`-Methoden entspricht dem erneuten Anfordern des nächsten Frames.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HostCallbackFrameDriver()` | Erzeugt einen ruhenden Treiber. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void start(FrameDriver.FrameCallback callback)` | – | `callback` | – | – |
-| `void stop()` | – | – | – | – |
-| `boolean isRunning()` | – | – | – | – |
-| `long frameCount()` | – | – | – | – |
-| `boolean onChoreographerFrame(long frameTimeNanos)` | Host-Frame mit Zeitstempel in Nanosekunden (Android `Choreographer.FrameCallback#doFrame`). | `frameTimeNanos`: Frame-Zeit in Nanosekunden | `true`, wenn der Host den nächsten Frame anfordern soll | – |
-| `boolean onAnimationFrame(double timestampMillis)` | Browser-Frame (`requestAnimationFrame`-Rückruf). | `timestampMillis`: `DOMHighResTimeStamp` in Millisekunden | `true`, wenn `requestAnimationFrame` erneut aufgerufen werden soll | – |
-| `boolean onDisplayLink(double timestampSeconds)` | iOS-Frame (`CADisplayLink.timestamp`). | `timestampSeconds`: Zeitstempel in Sekunden | `true`, wenn der Display-Link aktiv bleiben soll | – |
-
-## `HotasThrottleMapper`
-
-```text
-final record HotasThrottleMapper
-```
-
-Schubregler mit Nullpunkt-Raste, Schubumkehr und Nachbrenner sowie Dreh-Seitenruder (`#2483`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `reverseDetent` | `float` | Rohwert der Raste in `(-1, 1)` |
-| `detentZone` | `float` | Totzone beiderseits der Raste |
-| `afterburner` | `float` | Vorwärtsschub, ab dem der Nachbrenner zündet, in `(0, 1]` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HotasThrottleMapper(float reverseDetent, float detentZone, float afterburner)` | Prüft die Wertebereiche. | `reverseDetent`<br>`detentZone`<br>`afterburner` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `HotasThrottleMapper.Thrust thrust(float raw)` | Wertet den Schubregler aus. | `raw`: Rohwert in `[-1, 1]` | Schub | – |
-| `static float rudder(float raw, float deadzone)` | Bereinigt die Drehachse des Sticks (Seitenruder). | `raw`: Rohwert in `[-1, 1]`<br>`deadzone`: Totzone in `[0, 1)` | Seitenruder in `[-1, 1]` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float reverseDetent()` | – | – | – | – |
-| `float detentZone()` | – | – | – | – |
-| `float afterburner()` | – | – | – | – |
-
-## `HotasThrottleMapper.Thrust`
-
-```text
-static final record HotasThrottleMapper.Thrust
-```
-
-Ausgewerteter Schub.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `forward` | `float` | Vorwärtsschub in `[0, 1]` |
-| `reverse` | `float` | Rückwärtsschub in `[0, 1]` |
-| `afterburner` | `boolean` | `true` über der Nachbrenner-Schwelle |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Thrust(float forward, float reverse, boolean afterburner)` | – | `forward`<br>`reverse`<br>`afterburner` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float forward()` | – | – | – | – |
-| `float reverse()` | – | – | – | – |
-| `boolean afterburner()` | – | – | – | – |
-
-## `HotSwapPatchEngine`
-
-```text
-final class HotSwapPatchEngine<P>
-```
-
-Hot-Swap-Patch-Engine für `.vjava`-Statements und `@->{...}<<`-Blöcke im Live-Lauf (`#1239`). Die Engine verwaltet benannte Quell-Einheiten (z. B. Label-Statements und Java-Block-Code) als XXH3-64-Inhaltshashes. Ein beliebiger Thread (Datei-Watcher, Studio) reicht mit `submit(Map, Object)` einen neuen Stand ein; die Engine berechnet die Differenz (geändert/neu/entfernt) und hält den Patch bereit. Der Haupt-Loop ruft `applyAtStepBoundary()` unmittelbar vor dem nächsten Skript-Step auf: erst dort wird der Patch über den `PatchApplier` (z. B. `ScriptRuntime#hotSwapProject`) eingespielt. Damit bleibt der Instruktionszeiger stabil und alle Laufzeitvariablen bleiben unangetastet; ein fehlschlagender Patch (Compile-Fehler) lässt den laufenden Stand unverändert.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HotSwapPatchEngine(Map<String, String> initialUnits, HotSwapPatchEngine.PatchApplier<P> applier)` | Erzeugt eine Engine für den aktuell laufenden Stand. | `initialUnits`: Einheit → Quelltext des laufenden Stands<br>`applier`: spielt Patches an der Step-Grenze ein | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean submit(Map<String, String> units, P payload)` | Reicht einen neuen Quellstand ein (thread-sicher). Ein späterer Stand ersetzt einen noch nicht eingespielten früheren. | `units`: Einheit → Quelltext des neuen Stands<br>`payload`: Nutzlast für den `PatchApplier` | `true`, wenn sich mindestens eine Einheit unterscheidet und ein Patch bereitsteht | – |
-| `boolean hasPending()` | Prüft, ob ein Patch auf die nächste Step-Grenze wartet. | – | `true` bei wartendem Patch | – |
-| `Optional<HotSwapPatchEngine.PatchReport> applyAtStepBoundary()` | Spielt einen wartenden Patch ein; aufzurufen unmittelbar vor dem nächsten Skript-Step. | – | Bericht, oder leer, wenn kein Patch wartet | – |
-| `long generation()` | Liefert die Anzahl erfolgreich eingespielter Patches. | – | Patch-Generation | – |

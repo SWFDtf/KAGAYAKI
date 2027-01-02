@@ -584,6 +584,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `WaypointEdgeClamp` | `final class` | HUD-Platzierung von Zielen: elliptische Randklemmung, hinter der Kamera unten am Rand, Höhenpfeil (`#1777`). |
 | `SphericalHarmonicsL2` (+ `SkyFunction`) | `final class` | CPU-Projektion der Himmelsstrahlung auf 9 SH-Koeffizienten je RGB-Kanal, Irradianz über Lambert-Faltung (`#1809`, teilweise: keine GPU-Zeitmessung, keine Architektur-Beleuchtung). |
 | `RelightOptimizer` (+ `Result`) | `final class` / `record` | Gradientenabstieg für Lichtintensitäten gegen ein Zielbild, relativer Farbfehler < 5 % in höchstens 200 Schritten (`#1815`, teilweise: Lichtpositionen und Probe-Gewichte nicht optimiert). |
+| `TransientVisual` | `@interface` | Field is looks only: not saved, not part of state checksums (`#2317`). |
 
 ## Öffentliche API-Signaturen
 

@@ -25,6 +25,8 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `TimelineDeadEndDetector` | `final class` | `#2350`: Speicherstände ohne passendes Label, Teil des Release-Audits. |
+| `GoapPlanInspector` | `final class` | `#4460`: Suchbaum einer GOAP-Planung mit g/h/f, gewähltem Pfad und fehlenden Vorbedingungen |
 | `AudioUnderrunMonitor` | `final class` | Stimmenpool, Puffer-Füllstand, Latenz und Underruns (`#1286`). |
 | `AssetLatencyHistogram` | `final class` | I/O-, STB- und Upload-Latenz getrennt (`#1287`). |
 | `KagProfile` | `final class` | `.kagprof`-Trace mit A/B-Vergleich (`#1288`). |
@@ -211,6 +213,8 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `TutorialExerciseChecker` | `final class` | Prüft Einsteiger-`.vjava` per Parser und AST-Prädikaten (menu mit ≥ 2 Optionen, jump auf vorhandenes Label), unabhängig von Formatierung und Namen (#3046). |
 | `TemplateFrameRenderer` | `final class` | Deterministischer CPU-Renderer (640×360) für Startscreen und erste Gameplay-Szene der Vorlagen; Basis der SSIM-Goldens (#3050). |
 | `TemplateProjectMigrator` | `final class` | `migrateTemplateProject`: v1-Manifest und -Skripte → v2/aktuelle Syntax per Regeln, mit Backup `<projekt>.backup-v1` (#3051). |
+| `RpgBalancePreview` | `final class` | Studio-Inspector-Panel und Rechner für RPG-Loot-Tabellen (Gold/XP/Drops pro Dungeon-Ebene), 0-Schaden-Treffer-Unwuchten und unbesiegbare HP-/Schadenskurven (`#3054`); im `StudioWindowController` eingebunden (`rpgBalancePreview()`). |
+| `DetectiveCaseVerifier` | `final class` | Statischer Lösbarkeits-Prüfer für `DETECTIVE_BOARD`-Projekte (`#3060`): prüft Sackgassen (`CASE_DEADEND_001`), fehlende Endings (`CASE_DEADEND_002`), fehlende Tatmotive (`CASE_DEADEND_003`) und unerreichbare Pflichtindizien (`CASE_DEADEND_004`). |
 | `PerformanceBudgetGate` | `final class` | JMH-JSON-Profil lesen, Varianz < 3 % prüfen und gegen `perf/baseline.json` vergleichen (> 5 % = Fehler, Exit-Code 2) (#3231, #3232). |
 | `ShowcaseBenchmarkSuite` | `final class` | Benchmark-Harness über Showcase-Szenen (`ShowcaseScene`, `GpuProbe`, `SimulatedGpuProbe`, `FrameStats`), JSON-Report `kagayaki.benchmark/v1` mit Schema-Validierung; CLI `--benchmark-suite` (#3026). P1-Welle 57 (`#3048`): `GpuProbe.passNanos/passSamples/resetPasses` + Report-Feld `gpuPassMs` (Pass-Dauern getrennt je Pass, z. B. `light_culling`/`shadow_map`), `SimulatedGpuProbe(String source)`. |
 | `QualityAssuranceAndReleaseServices` | `final class` | `RoadmapProgressReporter`, `RepositoryLinkChecker`, `ProjectVersionCompatibilityBadge`, `LiveSpriteInspectorModel`, `ArenaScenarioCollisionWarper`, `StudioNewProjectAutoLayoutState`, `ScreenshotFormatExporter`, `ChangelogReleaseValidator` und `PlaytestSuiteAggregator`. |
@@ -475,6 +479,13 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `PseudoLocScreenCheck` | `final class` | `#2644`: Gradle-Task `pseudoLocScreenCheck`, alle Screens mit Pseudotext gegen eine Basisliste. |
 | `PoProjectExchange` | `final class` | `#2645`: `.vjava`-Projekt ↔ PO-Einträge mit `msgctxt` und Pluralformen. |
 | `LocalizationTextChecks` | `final class` | `#2675`–`#2678`, `#2711`: Lokalisierungs-Lints, von `VJavaLinter` aufgerufen. |
+| `JfrAllocationProfilerGate` (+ `Report`, `AllocGateBoundary`) | `final class` / `record` / `final class` | Kapitel 12 (`#3252`): JFR-Allocation-Profiler-Gate für den Render-Loop (`< 1 KB/Frame` über 1.000 Frames; Gradle-Task `jfrAllocGate`). |
+| `DrawCallBatchBenchmark` (+ `Report`) | `final class` / `record` | Kapitel 12 (`#3254`): Draw-Call-Batching-Effizienz-Benchmark für `MultiDrawIndirectBatcher` und `DynamicTextureAtlas` (`<= 12` Draw-Calls; Gradle-Task `drawCallBenchmark`). |
+| `FontAtlasBenchmark` (+ `Report`) | `final class` / `record` | Kapitel 12 (`#3255`): Font-Atlas-Glyph-Cache-Benchmark unter Multi-Script-Last (`> 98 %` Trefferrate; Gradle-Task `fontAtlasBenchmark`). |
+| `ColdBootTimerGate` (+ `Report`) | `final class` / `record` | Kapitel 12 (`#3260`): Cold-Boot- und Time-to-First-Frame-Timer-Gate (`< 1.200 ms`; Gradle-Task `coldBootGate`). |
+| `UiLayoutAuditGate` (+ `Resolution`, `FindingKind`, `Finding`, `Report`) | `final class` / `record`s / `enum` | Kapitel 12 (`#3261`): UI-Layout-Overlap- und Text-Truncation-Detektor über 720p/1080p/4K/Ultrawide und 5 Sprachen (Gradle-Task `uiLayoutAudit`). |
+| `TimelineMemoryProfiler` | `final class` | Memory per save and variable in folded-stack format (`#2324`). |
+| `TimelinePosterExporter` | `final class` | Save tree as SVG and PDF poster (`#2366`). |
 
 ## Öffentliche API-Signaturen
 
@@ -1092,12 +1103,12 @@ public final class GlossaryVerifier {
 
 `TURN_TACTICS` (`#3030`), `DETECTIVE_BOARD` (`#3032`), `ACTION_PLATFORMER_2D` (`#3034`), `COOP_LOCAL_ONLINE` (`#3036`), `CARD_DECKBUILDER` (`#3038`) und `FARMING_LIFE_SIM` (`#3040`) sind als vollwertige `TemplateType`-Einträge im `ProjectTemplateGenerator`, `OfficialTemplateCatalog`, `StudioWindowController` und `UserTemplateRepository` verdrahtet.
 
-- `TopDownRpgStarter` (`#3028`, `#3052`, `#3053`): begehbares Dorf + Gewölbe mit Mehr-Ebenen-Tilemaps, `createWorldMap(StateStore)` (`WorldInteractableMap` für Gewölbe-Truhe, Hebel, Miniboss), `createDungeonBattle` / `stepDungeonBattle` (`RpgTurnBattleSystem` mit Elementar-Schwächen im `main.vjava`-Menü).
+- `TopDownRpgStarter` (`#3028`, `#3052`, `#3053`, `#3054`): begehbares Dorf + Gewölbe mit Mehr-Ebenen-Tilemaps, `createWorldMap(StateStore)` (`WorldInteractableMap` für Gewölbe-Truhe, Hebel, Miniboss), `createDungeonBattle` / `stepDungeonBattle` (`RpgTurnBattleSystem` mit Elementar-Schwächen im `main.vjava`-Menü) sowie `defaultHeroBaseline` / `defaultBalanceFloors` für `RpgBalancePreview` im Studio.
 - `TurnTacticsStarter` (`#3030`, `#3055`, `#3056`, `#3057`): 12×12-Feld, Höhenbänder (Aufstieg max. 1), 3 `HeroClass` (KNIGHT/ARCHER/MAGE), Aktionspunkte, `TacticalMoveHistory`-Bewegungs-Undo (`moveHero`/`undoLastHeroMove`/`attackWithHero`), `TacticalLineOfSight`-Deckung & Flankenbonus (`createLineOfSight`), Gegner-KI über `TacticalUtilityAi`, `Session` (`playRound`, `syncToStage`, `solver`), `createGridSolver()`, `write(root, title)` und `playTutorial()` → `Battle(rounds, winner, heroesAlive, enemiesAlive, deadlock)`.
-- `DetectiveBoardStarter` (`#3032`): 10 Beweisstücke, Tatort-Hotspots, 3 Verhörszenen mit Alibi und Pinnwand über `EvidenceBoardGraph`; `createCaseBoard(state, labelHook)`, `write(root, title)` und `solve()` → `Result(accused, solved, ending, presented, credibility, labels)`.
+- `DetectiveBoardStarter` (`#3032`, `#3058`, `#3059`, `#3060`): 10 Beweisstücke, Tatort-Hotspots, 3 Verhörszenen mit Alibi und Pinnwand über `EvidenceBoardGraph`; `createCaseBoard(state, labelHook)`, `openCaseBoard`, `createBoardLinkController()` (`BoardLinkController`), `createAlibiValidator()` (`AlibiTimelineValidator`), `verifyGeneratedCase(Path)` (`DetectiveCaseVerifier`), `write(root, title)` und `solve()` → `Result(accused, solved, ending, presented, credibility, labels)`.
 - `ActionPlatformerStarter` (`#3034`, `#3061`, `#3062`, `#3063`): Side-Scrolling-Level mit 3 `EnemyType`s (`PATROL_SLIME`, `FLYING_BAT`, `GUARD_KNIGHT`), Checkpoints, Sammelobjekten, beweglichen Plattformen, Endgegner-Raum (`write(root, title)`), `LevelSimulation` (`createLevelSimulation()` mit `PlatformerAbilities`, `OneWayTileCollider` und `CombatJuiceController`), `applyHazardContact(StateStore, double, double)` im Skript, Bot-Lauf und reproduzierbares `replay(List<Boolean>)` → `Run(x, y, frames, fell, passagesCleared, jumps)`.
-- `CoopGateStarter` (`#3036`): Zwei-Spieler-Koop-Schalterlevel mit `Mode` (`LOCAL_SPLITSCREEN` über `CoopSplitScreenDirector`, `LOOPBACK_ONLINE` über `CoopLobbySubsystem` + `Server`/`Client`/`Snapshot`), `Session` (`fromState`, `advanceTicks`, `syncToStage`), `write(root, title)` und `run()` → `Result(gateOpenTick, lobbyState, clientsAgree)`.
-- `CardDeckbuilderStarter` (`#3038`): 18-Karten-Startdeck, Lauf mit 3 Begegnungen, Pfad-Auswahl (Kartenshop/Rast) und Boss über `CardCombatEngine`, `RunSession` (`fromState`, `buyShopCard`, `leaveShop`, `restAtCamp`, `fightCurrentEncounter`, `syncToStage`), `write(root, title)` und `playRun(seed)` → `RunResult(outcome, combatsWon, turns, heroHp, deckSize)`.
+- `CoopGateStarter` (`#3036`, `#3064`, `#3065`, `#3066`): Zwei-Spieler-Koop-Schalterlevel mit `Mode` (`LOCAL_SPLITSCREEN` über `CoopSplitScreenDirector`, `LOOPBACK_ONLINE` über `CoopLobbySubsystem` + `Server`/`Client`/`Snapshot`), `Session` (`fromState`, `advanceTicks`, `syncToStage`, `adaptiveCamera()` über `AdaptiveCoopCamera`, `lobbyScreen()` über `CoopLobbyScreen`, `netSync()` über `CoopNetSync`), `write(root, title)` und `run()` → `Result(gateOpenTick, lobbyState, clientsAgree)`.
+- `CardDeckbuilderStarter` (`#3038`, `#3067`, `#3068`, `#3069`): 18-Karten-Startdeck, Lauf mit 3 Begegnungen, prozeduraler Pfadkarte (`generateRunMap` / `DeckMapGenerator`), Kartenshop/Rast mit Relikten & Karten-Upgrades (`createStarterRelicBus` / `RelicEventBus`), Gegner-Intent-Vorschau (`createEncounterIntentPredictor` / `EnemyIntentPredictor`) und Boss über `CardCombatEngine`, `RunSession` (`fromState`, `buyShopCard`, `leaveShop`, `restAtCamp`, `upgradeCardInDeck`, `previewNextEnemyIntent`, `fightCurrentEncounter`, `syncToStage`), `write(root, title)` und `playRun(seed)` → `RunResult(outcome, combatsWon, turns, heroHp, deckSize)`.
 - `FarmLifeSimStarter` (`#3040`): 24 Felder über `FarmSimClock`, 3 Saatgutsorten, Gießkanne (Ausdauer), Versandkiste, `Wallet`-Erlös und 2 NPC-Tagespläne (`NpcScheduleEntry`, `npcIds`, `npcSchedule`, `currentNpcSchedule`, `npcLocation`), `Session` (`fromState`, `plantStarterPlotLayout`, `waterManagedPlots`, `advanceDayPart`, `endDay`, `harvestAndShip`, `syncToStage`), `write(root, title)`; `harvestRipe()`, `shipBox()`, `balance()`.
 - Tests: `TurnTacticsStarterTest`, `DetectiveBoardStarterTest`, `ActionPlatformerStarterTest`, `CoopGateStarterTest`, `CardDeckbuilderStarterTest`, `FarmLifeSimStarterTest`.
 
@@ -1340,8 +1351,13 @@ public final class VoiceCodingCommands  // erkannter Text "gehe zu Label <Name>"
 - vpak-Export kürzt TrueType-Schriften über 2 MiB auf die benutzten Zeichen (`VpakArchiver.packReplacing`).
 - Das Studio liefert dem Verzweigungs-Graphen Daten und Zeilensprung.
 
-### Kapitel 12 (#3239, #3262–#3265)
+### Kapitel 12 (#3239, #3252, #3254, #3255, #3260–#3265)
 - `DocSandboxRunner` (#3239): interaktive HTML-Seite (`GET /`), Snippet-Liste (`GET /snippets`), Digest (`POST /run`), deterministische PNG-Szenenvorschau (`POST /preview`, `previewPng`) über `PngImageCodec` und CLI `main([--docs <dir>] [--port <port>])`.
+- `JfrAllocationProfilerGate` (#3252): zeichnet Render-Loop-Allokationen per Java Flight Recorder (`jdk.ObjectAllocationSample`, `jdk.ObjectAllocationInNewTLAB`, `jdk.ObjectAllocationOutsideTLAB`) und `ThreadMXBean` auf und erzwingt `< 1.024 B/Frame` über `1.000` Frames (Gradle-Task `jfrAllocGate`).
+- `DrawCallBatchBenchmark` (#3254): misst Draw-Calls und Material-State-Changes von `MultiDrawIndirectBatcher` sowie Bind-Reduktion von `DynamicTextureAtlas` für `1.000` gemischte Sprites, Partikel und Glyphen (`<= 12` Draw-Calls; Gradle-Task `drawCallBenchmark`).
+- `FontAtlasBenchmark` (#3255): misst Initial-Packzeit, Cache-Trefferrate und Atlas-Wachstum von `FontAtlas` unter Multi-Script-Last (Latein, Japanisch, Kyrillisch, Emoji; `> 98 %` ohne Atlas-Thrashing; Gradle-Task `fontAtlasBenchmark`).
+- `ColdBootTimerGate` (#3260): misst die reale Startzeit einer frischen Kind-JVM bis zum ersten Titelbild-Frame (`< 1.200 ms`; Gradle-Task `coldBootGate`).
+- `UiLayoutAuditGate` (#3261): prüft alle 15 eingebauten UI-Screens über 720p, 1080p, 4K sowie Ultrawide und alle 5 Sprachen auf `WIDGET_OVERLAP` und `LABEL_TRUNCATION` (Gradle-Task `uiLayoutAudit`).
 - `LocalizationAudit` (#3262): prüft alle Zielsprachen gegen die Basis-Locale auf `MISSING_KEY`, `ORPHAN_KEY`, `PLACEHOLDER_MISSING`, `PLACEHOLDER_EXTRA`, `PLACEHOLDER_TYPE_MISMATCH` und `ICU_ERROR` (Gradle-Task `auditLocalization`, CLI `StudioCliRunner l10n-audit`).
 - `SaveLoader` (#3263): gehärteter Lader für `.ksav` und `KST2` mit Größen-, Tiefen-, Striktheits- und Zahlenbereichsprüfungen; wirft `de.swfdtf.core.SaveCorruptionException` bei jedem Defekt.
 - `SavegameFuzzCorpus` (#3263): deterministischer Fuzzing-Corpus (Bit-Flips, Truncations, extreme Zahlen, tiefe Verschachtelung, Zufallsmutationen) gegen `SaveLoader`.

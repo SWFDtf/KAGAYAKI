@@ -29,6 +29,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Studio analysis, matrix editing, save inspection/fixture generation, Java-block diagnostic
@@ -486,11 +487,21 @@ public final class StudioReportAndQaService {
             }
         }
 
-        boolean ready = hasIcon && hasLicense && minPct > 90.0 && lint.errorCount() == 0;
+        // Saves kept with the project are checked against the labels that still exist (#2350).
+        List<String> orphaned = TimelineDeadEndDetector.orphaned(
+                inspectSaveDirectory(root.resolve("saves")).stream()
+                        .filter(SaveSlotInspectionEntry::valid)
+                        .collect(Collectors.toMap(SaveSlotInspectionEntry::slotId,
+                                SaveSlotInspectionEntry::currentLabel)),
+                ast.labels().keySet(), Map.of());
+        boolean ready = hasIcon && hasLicense && minPct > 90.0 && lint.errorCount() == 0 && orphaned.isEmpty();
         String summary = String.format(
                 Locale.ROOT,
                 "Release Checklist: ready=%s | icon=%s | license=%s | minI18n=%.1f%% | lintErrors=%d",
                 ready, hasIcon, hasLicense, minPct, lint.errorCount());
+        if (!orphaned.isEmpty()) {
+            summary += " | orphanedSaves=" + orphaned;
+        }
         return new ReleaseReadinessReport(ready, hasIcon, hasLicense, minPct, lint.errorCount(), summary);
     }
 

@@ -1,4 +1,4 @@
-# `de.swfdtf.ai`
+# `de.swfdtf.ai`: AabbOccluder bis UtilityAction
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -595,7 +595,7 @@ Ergebnis einer Hörprüfung.
 final class BehaviorDslCompiler
 ```
 
-Compiler der deklarativen Behavior-DSL aus `.vjava`-Skripten (`#4428`): Quelltext → AST → Bytecode von `BehaviorTreeProgram`. `behavior Guard(speed: 1.5) { reactive_selector { blackboard(key: alarm, equals: true, abort: lower_priority) { action attack(damage: 5) } cooldown(2s) { action patrol(speed: $speed) } subtree Idle(speed: 0.5) } }` Knoten: `sequence`, `selector`, `reactive_sequence`, `reactive_selector`, `parallel(require_one|require_all)`, `inverter`, `force_success`, `repeater(n)`, `cooldown(2s|500ms)`, `timeout(..)`, `blackboard(key:, equals:, abort:)`, `condition name(..)`, `action name(..)` und `subtree Name(..)` (wird eingesetzt).
+Compiler der deklarativen Behavior-DSL aus `.vjava`-Skripten (`#4428`): Quelltext → AST → Bytecode von `BehaviorTreeProgram`. `behavior Guard(speed: 1.5) { reactive_selector { blackboard(key: alarm, equals: true, abort: lower_priority) { action attack(damage: 5) } cooldown(2s) { action patrol(speed: $speed) } subtree Idle(speed: 0.5) } }` Knoten: `sequence`, `selector`, `reactive_sequence`, `reactive_selector`, `parallel(require_one|require_all)`, `inverter`, `force_success`, `repeater(n)`, `cooldown(2s|500ms)`, `timeout(..)`, `blackboard(key:, equals:, abort:)`, `condition name(..)`, `action name(..)` und `subtree Name(..)` (wird eingesetzt), `slot Name` (zur Laufzeit belegbar).
 
 **Konstruktoren**
 
@@ -668,6 +668,7 @@ Zu einem flachen `int`-Bytecode kompilierter Behavior-Tree (`#4422`). Jeder Knot
 | `OP_COOLDOWN` | `int` | `11` | Cooldown: Argument = Sperrzeit in Millisekunden (`#4430`). |
 | `OP_TIMEOUT` | `int` | `12` | Timeout: Argument = Höchstlaufzeit in Millisekunden (`#4430`). |
 | `OP_BLACKBOARD_CONDITION` | `int` | `13` | Blackboard-Bedingung: Argument = `Tabellenindex * 4 + BtAbortPolicy.ordinal()` (`#4430`). |
+| `OP_DYNAMIC_SLOT` | `int` | `14` | Dynamischer Teilbaum-Platz: Argument = Index in `slotNames()` (`#4453`). |
 
 **Methoden**
 
@@ -677,6 +678,7 @@ Zu einem flachen `int`-Bytecode kompilierter Behavior-Tree (`#4422`). Jeder Knot
 | `int[] code()` | Kopie des Bytecodes. | – | Bytecode | – |
 | `int slotCount()` | Anzahl der Fortsetzungsslots (Sequenzen und Selektoren). | – | Slotanzahl | – |
 | `int nodeCount()` | Anzahl der Knoten. | – | Knotenanzahl | – |
+| `List<String> slotNames()` | Namen der dynamischen Plätze. | – | Namen in Code-Reihenfolge der Indizes | – |
 | `String toString()` | – | – | – | – |
 
 ## `BehaviorTreeProgram.Builder`
@@ -704,6 +706,7 @@ Stapelbasierter Builder; `end()` schließt den zuletzt geöffneten Verbundknoten
 | `BehaviorTreeProgram.Builder cooldown(int millis)` | Öffnet einen Cooldown-Dekorator. | `millis`: Sperrzeit nach Abschluss oder Abbruch des Kindes | dieser Builder | – |
 | `BehaviorTreeProgram.Builder timeout(int millis)` | Öffnet einen Timeout-Dekorator. | `millis`: Höchstlaufzeit | dieser Builder | – |
 | `BehaviorTreeProgram.Builder blackboardCondition(BtBlackboardCondition<?> condition, BtAbortPolicy policy)` | Öffnet einen Blackboard-Bedingungs-Dekorator. | `condition`: Bedingung<br>`policy`: Abbruch-Policy | dieser Builder | – |
+| `BehaviorTreeProgram.Builder dynamicSlot(String name)` | Fügt einen zur Laufzeit belegbaren Teilbaum-Platz ein (`#4453`). | `name`: eindeutiger Name | dieser Builder | – |
 | `BehaviorTreeProgram.Builder condition(int leafId)` | Fügt eine Bedingung hinzu. | `leafId`: Blatt-Kennung | dieser Builder | – |
 | `BehaviorTreeProgram.Builder action(int leafId)` | Fügt eine Aktion hinzu. | `leafId`: Blatt-Kennung | dieser Builder | – |
 | `BehaviorTreeProgram.Builder end()` | Schließt den zuletzt geöffneten Verbundknoten. | – | dieser Builder | – |
@@ -734,6 +737,7 @@ Deterministische, allokationsfreie Behavior-Tree-Laufzeit für viele Agenten (`#
 | `BtStatus tick(int agent, long nowNanos)` | Setzt die Simulationszeit und wertet den Baum für einen Agenten aus. | `agent`: Agentenindex<br>`nowNanos`: monotone Zeit in Nanosekunden | Ergebnis des Wurzelknotens | – |
 | `int tickAll()` | Wertet den Baum für alle Agenten in aufsteigender Reihenfolge aus. | – | Anzahl der Agenten mit Ergebnis `RUNNING` | – |
 | `void reset(int agent)` | Setzt den Zustand eines Agenten zurück (ohne Abbruch-Rückrufe). | `agent`: Agentenindex | – | – |
+| `void inject(int agent, String slot, BehaviorTreeProgram subtree, BtLeafHandler leaves)` | Belegt einen dynamischen Platz eines Agenten (`#4453`). Der Wechsel geschieht zu Beginn seines nächsten Ticks: Der alte Teilbaum wird abgebrochen, der übergeordnete Baum behält seinen Zustand. | `agent`: Agent<br>`slot`: Name des Platzes<br>`subtree`: neuer Teilbaum oder `null` zum Leeren (der Platz liefert dann `FAILURE`)<br>`leaves`: Blätter des Teilbaums; sie erhalten den Index dieses Agenten | – | – |
 | `long nodeEvaluations()` | Gesamtzahl ausgewerteter Knoten seit Erzeugung. | – | Zähler | – |
 | `int agentCount()` | Anzahl der Agenten. | – | Agentenanzahl | – |
 
@@ -845,6 +849,21 @@ Gültigkeitsbereiche der Blackboard-Hierarchie vom spezifischsten zum allgemeins
 | :--- | :--- | :--- | :--- | :--- |
 | `static BlackboardScope[] values()` | – | – | – | – |
 | `static BlackboardScope valueOf(String name)` | – | `name` | – | – |
+
+## `BlackboardSnapshot`
+
+```text
+final class BlackboardSnapshot
+```
+
+Binäre Sicherung von `ENTITY`- und `GLOBAL`-Tafeln mit Typangabe (`#4455`), etwa als Segment eines `de.swfdtf.state.SegmentDirectoryContainer`. Unterstützt Boolean, Integer, Long, Float, Double, String und UUID.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] write(BlackboardRegistry registry, Blackboard... boards)` | Sichert die eigenen Werte jeder Tafel. | `registry`: Schlüssel<br>`boards`: `ENTITY`- oder `GLOBAL`-Tafeln | Bytes | – |
+| `static void read(byte[] data, BlackboardRegistry registry, Blackboard... boards)` | Stellt die Tafeln wieder her; nicht gesicherte Schlüssel ihres Scopes werden gelöscht. | `data`: Bytes von `write`<br>`registry`: Schlüssel<br>`boards`: Tafeln in derselben Reihenfolge wie beim Sichern | – | `IOException`: wenn Daten, Reihenfolge oder Typen nicht passen |
 
 ## `BtAbortPolicy`
 
@@ -1256,6 +1275,30 @@ Beobachter der Behavior-Tree-Auswertung (`#4431`). Knoten werden über ihren Ind
 | `void afterNode(int agent, int node, BtStatus status)` | Wird nach der Auswertung eines Knotens aufgerufen. | `agent`: Agentenindex<br>`node`: Knotenindex<br>`status`: Ergebnis | – | – |
 | `void aborted(int agent, int node)` | Wird für jeden abgebrochenen laufenden Knoten aufgerufen. | `agent`: Agentenindex<br>`node`: Knotenindex | – | – |
 | `void tickFinished(int agent, long durationNanos)` | Wird am Ende eines Ticks aufgerufen. | `agent`: Agentenindex<br>`durationNanos`: Dauer des Ticks | – | – |
+
+## `BtWakeupQueue`
+
+```text
+final class BtWakeupQueue
+```
+
+Weckliste für schlafende Behavior-Trees (`#4454`): Statt jeden Agenten in jedem Tick abzufragen, wertet `tick(long)` nur die Geweckten aus. Wer nicht mehr läuft, schläft wieder ein.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BtWakeupQueue(BehaviorTreeRuntime runtime)` | Alle Agenten schlafen zunächst. | `runtime`: Laufzeit der Bäume | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void wake(int agent)` | Weckt einen Agenten für den nächsten Tick. | `agent`: Agent | – | – |
+| `void watch(int agent, Blackboard board, BlackboardKey<?>... keys)` | Weckt den Agenten, sobald sich einer der Schlüssel auf der Tafel ändert. | `agent`: Agent<br>`board`: Tafel, deren Scope die Schlüssel haben<br>`keys`: beobachtete Schlüssel | – | – |
+| `void subscribe(int agent, String signal)` | Meldet den Agenten für ein benanntes Ereignis an. | `agent`: Agent<br>`signal`: Ereignisname | – | – |
+| `void emit(String signal)` | Weckt alle, die auf das Ereignis warten. | `signal`: Ereignisname | – | – |
+| `int tick(long nowNanos)` | Wertet die geweckten Agenten aus. Während des Ticks Geweckte kommen im nächsten an die Reihe. | `nowNanos`: Zeit | Anzahl ausgewerteter Agenten | – |
 
 ## `C2paManifest`
 
@@ -1968,12 +2011,144 @@ GOAP-Aktion mit Vorbedingungen, Effekten und positiven Ganzzahlkosten (`#4425`).
 | `cost` | `int` | Kosten (&gt; 0) |
 | `preconditions` | `GoapState` | Vorbedingungen |
 | `effects` | `GoapState` | Effekte |
+| `check` | `Predicate<GoapState>` | Prozedural-Check (`#4458`) oder `null` |
+| `dynamicCost` | `ToIntFunction<GoapState>` | Kosten-Callback oder `null` |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `GoapAction(String name, int cost, GoapState preconditions, GoapState effects)` | Validiert die Aktion. | `name`: Name<br>`cost`: Kosten (&gt; 0)<br>`preconditions`: Vorbedingungen<br>`effects`: Effekte | – |
+| `GoapAction(String name, int cost, GoapState preconditions, GoapState effects)` | Aktion ohne Prozedural-Check und Kosten-Callback. | `name`: Name<br>`cost`: Kosten `> 0`<br>`preconditions`: Vorbedingungen<br>`effects`: Wirkungen | – |
+| `GoapAction(String name, int cost, GoapState preconditions, GoapState effects, Predicate<GoapState> check, ToIntFunction<GoapState> dynamicCost)` | Validiert die Aktion. | `name`: Name<br>`cost`: Kosten (&gt; 0)<br>`preconditions`: Vorbedingungen<br>`effects`: Effekte<br>`check`: Prozedural-Check oder `null`<br>`dynamicCost`: Kosten-Callback oder `null` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GoapActionBuilder builder(String name)` | Fluenter Aufbau (`#4458`). | `name`: Name der Aktion | Builder | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int cost()` | – | – | – | – |
+| `GoapState preconditions()` | – | – | – | – |
+| `GoapState effects()` | – | – | – | – |
+| `Predicate<GoapState> check()` | – | – | – | – |
+| `ToIntFunction<GoapState> dynamicCost()` | – | – | – | – |
+
+## `GoapActionBuilder`
+
+```text
+final class GoapActionBuilder
+```
+
+Fluenter Aufbau einer `GoapAction` (`#4458`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `GoapActionBuilder require(int bit, boolean value)` | Symbolische Vorbedingung. | `bit`: Fakt<br>`value`: verlangter Wert | dieser Builder | – |
+| `GoapActionBuilder effect(int bit, boolean value)` | Wirkung. | `bit`: Fakt<br>`value`: neuer Wert | dieser Builder | – |
+| `GoapActionBuilder cost(int value)` | Grundkosten; sie sind zugleich die Untergrenze für den Kosten-Callback. | `value`: Kosten `> 0` | dieser Builder | – |
+| `GoapActionBuilder dynamicCost(ToIntFunction<GoapState> callback)` | Kosten-Callback; Werte unter den Grundkosten werden angehoben, damit die A\*-Heuristik zulässig bleibt. | `callback`: Kosten im Zustand der Suche | dieser Builder | – |
+| `GoapActionBuilder check(Predicate<GoapState> predicate)` | Prozedurale Vorbedingung (etwa Sichtlinie); sie wird schon bei der Expansion geprüft. | `predicate`: Prüfung gegen den Zustand der Suche | dieser Builder | – |
+| `GoapAction build()` | Baut die Aktion. | – | Aktion | – |
+
+## `GoapDslCompiler`
+
+```text
+final class GoapDslCompiler
+```
+
+Übersetzt `goap_action`-Blöcke aus `.vjava` in `GoapAction`s (`#4458`). `goap_action Shoot(cost: 2) { require armed; require not targetDead check hasLineOfSight effect targetDead }` Fakten bekommen in der Reihenfolge ihres ersten Auftretens ein Bit. `check` und `cost` verweisen auf Java-Funktionen, die dem Compiler beim Erzeugen übergeben werden.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GoapDslCompiler(Map<String, Predicate<GoapState>> checks, Map<String, ToIntFunction<GoapState>> costs)` | Compiler mit den von Skripten nutzbaren Funktionen. | `checks`: Prozedural-Checks nach Namen<br>`costs`: Kosten-Callbacks nach Namen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int fact(String name)` | Bit eines Fakts; unbekannte Namen erhalten das nächste freie. | `name`: Faktname | Bit | – |
+| `List<GoapAction> compile(List<BehaviorDslCompiler.Source> sources)` | Übersetzt alle Blöcke. | `sources`: Blöcke | Aktionen in Quellreihenfolge | `BtCompileException`: bei Syntax- oder Namensfehlern |
+
+## `GoapGoalArbitrator`
+
+```text
+final class GoapGoalArbitrator<C>
+```
+
+Wählt vor der Planersuche das dringendste Ziel (`#4459`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GoapGoalArbitrator(List<GoapGoalArbitrator.Goal<C>> goals)` | Legt die Ziele fest; bei gleicher Relevanz gewinnt das zuerst genannte. | `goals`: Ziele | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Optional<GoapGoalArbitrator.Goal<C>> select(C context)` | Relevantestes aktives Ziel. | `context`: Kontext | Ziel, falls eines aktiv ist | – |
+| `Optional<GoapGoalArbitrator.Choice<C>> plan(C context, GoapState world, GoapPlanner planner)` | Plant für das relevanteste Ziel; ist es unerreichbar, kommt das nächste an die Reihe. | `context`: Kontext<br>`world`: Weltzustand<br>`planner`: Planer | Ziel und Plan | – |
+
+## `GoapGoalArbitrator.Choice`
+
+```text
+static final record GoapGoalArbitrator.Choice<C>
+```
+
+Gewähltes Ziel mit Plan.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `goal` | `GoapGoalArbitrator.Goal<C>` | Ziel |
+| `plan` | `GoapPlan` | Plan dorthin |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Choice(GoapGoalArbitrator.Goal<C> goal, GoapPlan plan)` | – | `goal`<br>`plan` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `GoapGoalArbitrator.Goal<C> goal()` | – | – | – | – |
+| `GoapPlan plan()` | – | – | – | – |
+
+## `GoapGoalArbitrator.Goal`
+
+```text
+static final record GoapGoalArbitrator.Goal<C>
+```
+
+Ein Ziel mit dynamischer Relevanz.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Name |
+| `state` | `GoapState` | Zielzustand |
+| `relevance` | `ToDoubleFunction<C>` | Relevanz im Kontext; `<= 0` heißt inaktiv |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Goal(String name, GoapState state, ToDoubleFunction<C> relevance)` | Prüft die Bestandteile. | `name`<br>`state`<br>`relevance` | – |
 
 **Methoden**
 
@@ -1983,9 +2158,8 @@ GOAP-Aktion mit Vorbedingungen, Effekten und positiven Ganzzahlkosten (`#4425`).
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `String name()` | – | – | – | – |
-| `int cost()` | – | – | – | – |
-| `GoapState preconditions()` | – | – | – | – |
-| `GoapState effects()` | – | – | – | – |
+| `GoapState state()` | – | – | – | – |
+| `ToDoubleFunction<C> relevance()` | – | – | – | – |
 
 ## `GoapPlan`
 
@@ -2039,6 +2213,7 @@ Kostenoptimaler GOAP-Planer per A\* über Bit-Weltzustände (`#4425`). `Directio
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `Optional<GoapPlan> plan(GoapState start, GoapState goal, GoapPlanner.Direction direction)` | Plant vom Start- zum Zielzustand. | `start`: Startzustand (unbelegte Bits gelten als `false`)<br>`goal`: Zielbedingungen<br>`direction`: Suchrichtung | kostenminimaler Plan oder leer, wenn unerreichbar | – |
+| `Optional<GoapPlan> plan(GoapState start, GoapState goal, GoapPlanner.Direction direction, GoapTrace trace)` | Wie `plan(GoapState, GoapState, Direction)`, protokolliert aber die Suche (`#4460`). | `start`: Weltzustand<br>`goal`: Ziel<br>`direction`: Suchrichtung<br>`trace`: leeres Protokoll oder `null` | günstigster Plan, falls es einen gibt | – |
 
 ## `GoapPlanner.Direction`
 
@@ -2132,6 +2307,101 @@ Teilweise belegter GOAP-Weltzustand über beliebig viele Bits (`#4425`): eine Ma
 | `boolean isSet(int bit)` | Prüft, ob ein Bit belegt ist. | `bit`: Bitindex | `true`, wenn belegt | – |
 | `boolean get(int bit)` | Wert eines Bits (`false`, wenn unbelegt). | `bit`: Bitindex | Wert | – |
 | `int words()` | Anzahl der Maskenwörter. | – | Wortanzahl | – |
+
+## `GoapTrace`
+
+```text
+final class GoapTrace
+```
+
+Protokoll einer GOAP-Suche für den Plan-Debugger (`#4460`). Ein Protokoll gehört zu genau einer Suche.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GoapTrace()` | Leeres Protokoll. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<GoapTrace.Node> nodes()` | Alle erzeugten Knoten. | – | Knoten, Index = Nummer | – |
+| `List<GoapTrace.Rejection> rejections()` | Alle verworfenen Pfade. | – | Verwerfungen | – |
+| `List<Integer> path()` | Knoten des gewählten Minimalpfads von der Wurzel zum Ziel; leer, wenn kein Plan gefunden wurde. | – | Knotennummern | – |
+
+## `GoapTrace.Node`
+
+```text
+static final record GoapTrace.Node
+```
+
+Erzeugter Suchknoten.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `int` | Nummer, `0` = Wurzel |
+| `parent` | `int` | Nummer des Vorgängers, `-1` bei der Wurzel |
+| `action` | `String` | Aktion, die zum Knoten führt, leer bei der Wurzel |
+| `g` | `int` | Kosten bis hier |
+| `h` | `int` | geschätzte Restkosten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Node(int id, int parent, String action, int g, int h)` | – | `id`<br>`parent`<br>`action`<br>`g`<br>`h` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int f()` | Bewertung `g + h`. | – | f | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int id()` | – | – | – | – |
+| `int parent()` | – | – | – | – |
+| `String action()` | – | – | – | – |
+| `int g()` | – | – | – | – |
+| `int h()` | – | – | – | – |
+
+## `GoapTrace.Rejection`
+
+```text
+static final record GoapTrace.Rejection
+```
+
+Verworfener Pfad.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `parent` | `int` | Knoten, an dem die Aktion verworfen wurde |
+| `action` | `String` | Aktion |
+| `missing` | `List<Integer>` | Nummern der unerfüllten oder widersprüchlichen Fakten, leer beim Prozedural-Check |
+| `procedural` | `boolean` | `true`, wenn der Prozedural-Check abgelehnt hat |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Rejection(int parent, String action, List<Integer> missing, boolean procedural)` | Kopiert die Liste. | `parent`<br>`action`<br>`missing`<br>`procedural` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int parent()` | – | – | – | – |
+| `String action()` | – | – | – | – |
+| `List<Integer> missing()` | – | – | – | – |
+| `boolean procedural()` | – | – | – | – |
 
 ## `HttpAiProvider`
 
@@ -3139,156 +3409,3 @@ Kandidaten-Aktion der Utility-AI (`#4432`).
 | `int rank()` | – | – | – | – |
 | `double weight()` | – | – | – | – |
 | `List<UtilityAction.Consideration> considerations()` | – | – | – | – |
-
-## `UtilityAction.Consideration`
-
-```text
-static final record UtilityAction.Consideration
-```
-
-Eine Consideration: Eingabewert, Normierungsbereich und Antwortkurve.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `input` | `int` | Index im Eingabevektor |
-| `min` | `double` | Wert, der auf `0` abgebildet wird |
-| `max` | `double` | Wert, der auf `1` abgebildet wird |
-| `curve` | `UtilityCurve` | Antwortkurve |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Consideration(int input, double min, double max, UtilityCurve curve)` | Prüft die Parameter. | `input`: Eingabeindex<br>`min`: Untergrenze<br>`max`: Obergrenze<br>`curve`: Kurve | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int input()` | – | – | – | – |
-| `double min()` | – | – | – | – |
-| `double max()` | – | – | – | – |
-| `UtilityCurve curve()` | – | – | – | – |
-
-## `UtilityCurve`
-
-```text
-final record UtilityCurve
-```
-
-Normierte Antwortkurve einer Consideration (`#4432`): Eingabe und Ausgabe liegen in `[0, 1]`. • `LINEAR`: `m·(x−c)+b` • `QUADRATIC`: `m·(x−c)²+b` • `LOGISTIC`: `1/(1+e^(−m·(x−c)))+b` • `SINE`: `m·sin((x−c)·π/2)+b`
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `type` | `UtilityCurve.Type` | Kurvenform |
-| `slope` | `double` | Steigung `m` |
-| `shift` | `double` | Verschiebung in x (`c`) |
-| `bias` | `double` | Verschiebung in y (`b`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UtilityCurve(UtilityCurve.Type type, double slope, double shift, double bias)` | Prüft die Parameter. | `type`: Kurvenform<br>`slope`: Steigung<br>`shift`: x-Verschiebung<br>`bias`: y-Verschiebung | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double apply(double x)` | Wertet die Kurve aus. | `x`: Eingabe (wird auf `[0, 1]` begrenzt) | Antwort in `[0, 1]` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `UtilityCurve.Type type()` | – | – | – | – |
-| `double slope()` | – | – | – | – |
-| `double shift()` | – | – | – | – |
-| `double bias()` | – | – | – | – |
-
-## `UtilityCurve.Type`
-
-```text
-static final enum UtilityCurve.Type
-```
-
-Kurvenform.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LINEAR` | Gerade. |
-| `QUADRATIC` | Parabel. |
-| `LOGISTIC` | S-Kurve. |
-| `SINE` | Sinusbogen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UtilityCurve.Type[] values()` | – | – | – | – |
-| `static UtilityCurve.Type valueOf(String name)` | – | `name` | – | – |
-
-## `UtilityScorer`
-
-```text
-final class UtilityScorer
-```
-
-Zweistufige Utility-Bewertung (`#4432`). Der Score einer Aktion ist das Gewicht mal dem geometrischen Mittel ihrer Consideration-Antworten; das Mittel kompensiert die Abwertung von Aktionen mit vielen Considerations, die ein reines Produkt hätte. Eine Antwort `0` schließt die Aktion aus. Gewählt wird die Aktion mit dem höchsten Rang, darin mit dem höchsten Score; bei Gleichstand die zuerst definierte. `select` allokiert nicht.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UtilityScorer(List<UtilityAction> actions)` | Baut die flache Auswertungstabelle auf. | `actions`: Kandidaten in Definitionsreihenfolge | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double score(int action, double[] inputs)` | Bewertet eine Aktion. | `action`: Aktionsindex<br>`inputs`: Eingabevektor | Score (`0` = ausgeschlossen) | – |
-| `int select(double[] inputs)` | Wählt die beste Aktion. | `inputs`: Eingabevektor | Aktionsindex oder `-1`, wenn alle ausgeschlossen sind | – |
-| `double lastScore()` | Score der zuletzt gewählten Aktion. | – | Score | – |
-| `List<UtilityAction> actions()` | Die Kandidaten. | – | Aktionen | – |
-
-## `WallSegment`
-
-```text
-final record WallSegment
-```
-
-Wandsegment in der Ebene für die Navigationssteuerung (`#4449`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `ax` | `double` | Startpunkt x |
-| `ay` | `double` | Startpunkt y |
-| `bx` | `double` | Endpunkt x |
-| `by` | `double` | Endpunkt y |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `WallSegment(double ax, double ay, double bx, double by)` | – | `ax`<br>`ay`<br>`bx`<br>`by` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double ax()` | – | – | – | – |
-| `double ay()` | – | – | – | – |
-| `double bx()` | – | – | – | – |
-| `double by()` | – | – | – | – |

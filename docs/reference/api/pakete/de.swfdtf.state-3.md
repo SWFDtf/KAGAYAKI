@@ -1,8 +1,95 @@
-# `de.swfdtf.state`: PreferencesState bis SaveSlotData.SavedVoiceBookmark
+# `de.swfdtf.state`: PerSlotNonceGenerator bis SaveSlotData.SavedMod
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PerSlotNonceGenerator`
+
+```text
+final class PerSlotNonceGenerator
+```
+
+192-bit XChaCha nonces for repeated saves of one slot (`#2288`): 128 random bits fixed per generator plus a 64-bit counter, so one generator never repeats and two generators collide only if their random parts do.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `LENGTH` | `int` | `24` | Nonce length in bytes. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PerSlotNonceGenerator(SecureRandom random)` | Creates a generator. | `random`: entropy source | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] next()` | Next nonce. | – | fresh 24-byte array | – |
+
+## `PnCounterStateValue`
+
+```text
+final class PnCounterStateValue
+```
+
+Counter for statistics across devices (`#2274`): each device only grows its own increase and decrease totals, and a merge keeps the larger ones. Not thread-safe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PnCounterStateValue()` | Creates a counter at zero. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void add(String device, long delta)` | Changes the counter on one device. | `device`: device id<br>`delta`: positive or negative change | – | – |
+| `void merge(PnCounterStateValue other)` | Takes over the state of another replica. | `other`: replica | – | – |
+| `long value()` | Current value. | – | sum of increases minus sum of decreases | – |
+
+## `PredictionReconciler`
+
+```text
+final class PredictionReconciler<S, I>
+```
+
+Client-seitige Vorhersage mit Server-Reconciliation (`#5037`): Der Client simuliert eigene Eingaben sofort (`predict`), puffert sie mit fortlaufender Sequenznummer und spielt nach einer Server-Korrektur (`reconcile`) alle noch unbestätigten Eingaben auf dem autoritativen Zustand neu ab. Der `Simulator` muss deterministisch und derselbe wie auf dem Server sein; die Korrektur ist der mit `distance` gemessene Abstand zwischen dem bisher angezeigten und dem neu berechneten Zustand. Nicht thread-sicher (gehört dem Simulations-Thread).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PredictionReconciler(S initial, PredictionReconciler.Simulator<S, I> simulator, ToDoubleBiFunction<S, S> distance)` | Erzeugt den Reconciler. | `initial`: Anfangszustand<br>`simulator`: deterministischer Simulationsschritt<br>`distance`: Abstandsmaß zwischen zwei Zuständen (z. B. Meter) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int predict(I input)` | Wendet eine Eingabe sofort lokal an und puffert sie bis zur Bestätigung. | `input`: Eingabe | Sequenznummer (ab 1), die zusammen mit der Eingabe an den Server gesendet wird | – |
+| `double reconcile(int acknowledgedSequence, S authoritative)` | Verarbeitet einen autoritativen Zustand: Bestätigte Eingaben werden verworfen, die unbestätigten auf dem Serverzustand neu abgespielt. | `acknowledgedSequence`: höchste vom Server verarbeitete Sequenznummer<br>`authoritative`: Serverzustand nach dieser Eingabe | Korrekturdistanz zwischen bisherigem und neuem vorhergesagtem Zustand (0 = keine Abweichung) | – |
+| `S state()` | Aktuell angezeigter (vorhergesagter) Zustand. | – | vorhergesagter Zustand | – |
+| `int pendingInputs()` | Anzahl der noch unbestätigten Eingaben. | – | Länge des Eingabepuffers | – |
+| `double maxCorrection()` | Größte bisher aufgetretene Korrektur. | – | maximale Korrekturdistanz | – |
+| `long replayedInputs()` | Gesamtzahl der bei Korrekturen neu abgespielten Eingaben. | – | Anzahl Wiederholungen | – |
+
+## `PredictionReconciler.Simulator`
+
+```text
+static interface PredictionReconciler.Simulator<S, I>
+```
+
+Ein deterministischer Simulationsschritt (feste Schrittweite).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `S step(S state, I input)` | Berechnet den Folgezustand. | `state`: Zustand vor dem Schritt<br>`input`: Eingabe dieses Schritts | Zustand nach dem Schritt | – |
 
 ## `PreferencesState`
 
@@ -1484,6 +1571,20 @@ Qualitative relationship tiers derived from numeric affinity points. • `HOSTIL
 | `int getMinPoints()` | Returns the inclusive minimum point threshold for this tier. | – | inclusive minimum affinity points | – |
 | `static RelationshipAffinityTracker.RelationshipTier fromPoints(int points)` | Resolves the `RelationshipTier` corresponding to the given point total. | `points`: numeric affinity score | matching `RelationshipTier` | – |
 
+## `RenpySaveMetadataImporter`
+
+```text
+final class RenpySaveMetadataImporter
+```
+
+Takes story flags that a Ren'Py port exported as a flat JSON table into a `KStateV2` image (`#2381`). The mapping is flat YAML, one line per flag: `old_name: new.name, int`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] importTable(String json, String mapping)` | Converts the mapped flags; unmapped entries are left out. | `json`: exported table<br>`mapping`: mapping YAML; types are boolean, int, long, double and string | `KStateV2` bytes | `IllegalArgumentException`: if a line or a value cannot be converted |
+
 ## `ReplayBundle`
 
 ```text
@@ -2491,126 +2592,3 @@ Mod, der beim Speichern aktiv war (`#5850`). Der Anzeigename steht im Spielstand
 | `String id()` | – | – | – | – |
 | `String version()` | – | – | – | – |
 | `String name()` | – | – | – | – |
-
-## `SaveSlotData.SavedScriptPosition`
-
-```text
-static final record SaveSlotData.SavedScriptPosition
-```
-
-Serializable script execution state descriptor decoupled from `ScriptRuntime`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `currentLabel` | `String` | active script label name |
-| `statementIndex` | `int` | active statement index within the current block/label |
-| `callStack` | `List<SaveSlotData.SavedStackFrame>` | immutable list of call/block frames |
-| `statusName` | `String` | runtime status name (e.g., `"WAITING_DIALOGUE"`) |
-| `activeSpeakerId` | `String` | active speaker ID (nullable) |
-| `activeSpeakerName` | `String` | resolved active speaker name (nullable) |
-| `activeDialogueText` | `String` | active dialogue line text (nullable) |
-| `nvlMode` | `boolean` | whether NVL cumulative mode is active |
-| `nvlLines` | `List<String>` | accumulated NVL lines |
-| `activeVoicePath` | `String` | pending or active voice clip path (nullable) |
-| `stageSnapshot` | `SceneController.StageSnapshot` | visual stage snapshot (background and active sprites) |
-| `stage3d` | `Stage3DSnapshot` | 3D stage state, `null` in saves without 3D |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SavedScriptPosition(String currentLabel, int statementIndex, List<SaveSlotData.SavedStackFrame> callStack, String statusName, String activeSpeakerId, String activeSpeakerName, String activeDialogueText, boolean nvlMode, List<String> nvlLines, String activeVoicePath, SceneController.StageSnapshot stageSnapshot)` | Position without 3D stage state. | `currentLabel`: see record component<br>`statementIndex`: see record component<br>`callStack`: see record component<br>`statusName`: see record component<br>`activeSpeakerId`: see record component<br>`activeSpeakerName`: see record component<br>`activeDialogueText`: see record component<br>`nvlMode`: see record component<br>`nvlLines`: see record component<br>`activeVoicePath`: see record component<br>`stageSnapshot`: see record component | – |
-| `SavedScriptPosition(String currentLabel, int statementIndex, List<SaveSlotData.SavedStackFrame> callStack, String statusName, String activeSpeakerId, String activeSpeakerName, String activeDialogueText, boolean nvlMode, List<String> nvlLines, String activeVoicePath, SceneController.StageSnapshot stageSnapshot, Stage3DSnapshot stage3d)` | Defensively copies call stack and NVL line lists. | `currentLabel`<br>`statementIndex`<br>`callStack`<br>`statusName`<br>`activeSpeakerId`<br>`activeSpeakerName`<br>`activeDialogueText`<br>`nvlMode`<br>`nvlLines`<br>`activeVoicePath`<br>`stageSnapshot`<br>`stage3d` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String currentLabel()` | – | – | – | – |
-| `int statementIndex()` | – | – | – | – |
-| `List<SaveSlotData.SavedStackFrame> callStack()` | – | – | – | – |
-| `String statusName()` | – | – | – | – |
-| `String activeSpeakerId()` | – | – | – | – |
-| `String activeSpeakerName()` | – | – | – | – |
-| `String activeDialogueText()` | – | – | – | – |
-| `boolean nvlMode()` | – | – | – | – |
-| `List<String> nvlLines()` | – | – | – | – |
-| `String activeVoicePath()` | – | – | – | – |
-| `SceneController.StageSnapshot stageSnapshot()` | – | – | – | – |
-| `Stage3DSnapshot stage3d()` | – | – | – | – |
-
-## `SaveSlotData.SavedStackFrame`
-
-```text
-static final record SaveSlotData.SavedStackFrame
-```
-
-Serializable call-stack or nested-block frame descriptor decoupled from AST statement objects.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `labelName` | `String` | enclosing label name |
-| `statementIndex` | `int` | resume statement index within that label/block |
-| `isCallBoundary` | `boolean` | `true` for subroutine `call` frames, `false` for nested blocks |
-| `block` | `Integer` | welcher Kind-Block der Blockanweisung betreten wurde (`null` bei Aufrufen und alten Spielständen) |
-| `loopRemaining` | `Integer` | restliche `repeat`-Durchläufe (`null` ohne Schleife) |
-| `loopIterations` | `Integer` | bisherige Schleifendurchläufe (`null` ohne Schleife) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SavedStackFrame(String labelName, int statementIndex, boolean isCallBoundary)` | Frame ohne Block- und Schleifenangaben. | `labelName`: enclosing label name<br>`statementIndex`: resume statement index<br>`isCallBoundary`: whether this is a `call` frame | – |
-| `SavedStackFrame(String labelName, int statementIndex, boolean isCallBoundary, Integer block, Integer loopRemaining, Integer loopIterations)` | – | `labelName`<br>`statementIndex`<br>`isCallBoundary`<br>`block`<br>`loopRemaining`<br>`loopIterations` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String labelName()` | – | – | – | – |
-| `int statementIndex()` | – | – | – | – |
-| `boolean isCallBoundary()` | – | – | – | – |
-| `Integer block()` | – | – | – | – |
-| `Integer loopRemaining()` | – | – | – | – |
-| `Integer loopIterations()` | – | – | – | – |
-
-## `SaveSlotData.SavedVoiceBookmark`
-
-```text
-static final record SaveSlotData.SavedVoiceBookmark
-```
-
-Serializable active voice playback bookmark stored in a save slot for monologue resume.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `assetPath` | `String` | voice audio asset path |
-| `offsetSeconds` | `double` | playback offset in seconds (`>= 0`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SavedVoiceBookmark(String assetPath, double offsetSeconds)` | Normalizes non-finite or negative offsets cleanly. | `assetPath`<br>`offsetSeconds` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String assetPath()` | – | – | – | – |
-| `double offsetSeconds()` | – | – | – | – |

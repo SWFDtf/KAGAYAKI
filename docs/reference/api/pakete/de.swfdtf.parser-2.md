@@ -1332,6 +1332,7 @@ High-level runtime session coordinator binding `ScriptRuntime` to the full 4-tie
 | `void start(String entryLabel)` | Compiles and starts script execution at `entryLabel`. | `entryLabel`: starting label name | – | – |
 | `void advance()` | Advances dialogue or pauses to the next interaction point. | – | – | – |
 | `void choose(int optionIndex)` | Selects a menu choice option by 0-based index. | `optionIndex`: 0-based option index | – | – |
+| `boolean passSeenMenu()` | Fast-forward to the next new decision (`#2264`): takes the last pick at a menu whose options have all been chosen before. | – | `true` if the menu was passed, `false` at a menu with an untried option or without a menu | – |
 | `void submitInput(String text)` | Submits player text for an active input prompt. | `text`: player input | – | – |
 | `void update(double dt)` | Updates session playtime and runtime timers/timeouts. | `dt`: delta time in seconds | – | – |
 | `boolean rollback()` | Rolls back one interaction step (MouseWheel Up / `PageUp`), respecting `block_rollback`. | – | `true` if rollback succeeded | – |

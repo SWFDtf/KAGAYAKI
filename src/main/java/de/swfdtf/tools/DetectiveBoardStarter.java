@@ -1,6 +1,8 @@
 package de.swfdtf.tools;
 
 import de.swfdtf.audio.AudioDecoder;
+import de.swfdtf.gameplay.AlibiTimelineValidator;
+import de.swfdtf.gameplay.BoardLinkController;
 import de.swfdtf.gameplay.EvidenceBoardGraph;
 import de.swfdtf.gameplay.EvidenceBoardGraph.Claim;
 import de.swfdtf.graphics.TextureManager;
@@ -32,6 +34,8 @@ public final class DetectiveBoardStarter {
     public static final int PENALTY = 5;
     /** Name des Täters. */
     public static final String CULPRIT = "butler";
+    /** Dokumentiertes Tatmotiv des Täters. */
+    public static final String CULPRIT_MOTIVE = "Schulden durch heimliche Versteigerung der Erbstücke";
     /** Bezeichnung des Endes bei überführtem Täter. */
     public static final String ENDING_CONVICTION = "conviction";
 
@@ -111,6 +115,59 @@ public final class DetectiveBoardStarter {
     }
 
     /**
+     * Erzeugt den vorkonfigurierten {@link BoardLinkController} ({@code #3058}) mit den Verdächtigen- und
+     * Beweiskarten der {@code DETECTIVE_BOARD}-Vorlage.
+     *
+     * @return Pinnwand-Link-Controller
+     */
+    public static BoardLinkController createBoardLinkController() {
+        BoardLinkController controller = new BoardLinkController(1920.0, 1080.0);
+        for (int i = 0; i < SUSPECTS.size(); i++) {
+            String suspect = SUSPECTS.get(i);
+            controller.addCard(new BoardLinkController.BoardCard(
+                    suspect, suspect, 260.0 + i * 520.0, 160.0, 220.0, 120.0, 0.5, 0.0));
+        }
+        for (int i = 0; i < EVIDENCE_COUNT; i++) {
+            int col = i % 5;
+            int row = i / 5;
+            String id = "clue" + i;
+            controller.addCard(new BoardLinkController.BoardCard(
+                    id, id, 160.0 + col * 320.0, 460.0 + row * 220.0, 200.0, 110.0, 0.5, 0.0));
+        }
+        return controller;
+    }
+
+    /**
+     * Erzeugt den {@link AlibiTimelineValidator} ({@code #3059}) mit den drei Alibi-Aussagen (10:00–20:00 Uhr)
+     * und den Orts-Beweisen der Vorlage.
+     *
+     * @return konfigurierter Timeline-Validator
+     */
+    public static AlibiTimelineValidator createAlibiValidator() {
+        AlibiTimelineValidator validator = new AlibiTimelineValidator();
+        for (int i = 0; i < SUSPECTS.size(); i++) {
+            String suspect = SUSPECTS.get(i);
+            validator.addFromHourClaim("alibi_" + suspect,
+                    new Claim(suspect, "location", ALIBIS.get(i), FROM, TO), "statement:" + suspect);
+        }
+        for (int i = 0; i < EVIDENCE_COUNT; i++) {
+            validator.addFromHourClaim("evidence_clue" + i, evidenceClaim(i), "clue" + i);
+        }
+        return validator;
+    }
+
+    /**
+     * Prüft ein generiertes {@code DETECTIVE_BOARD}-Projekt statisch über {@link DetectiveCaseVerifier}
+     * ({@code #3060}).
+     *
+     * @param projectDir Projektwurzel
+     * @return Prüfbericht
+     */
+    public static DetectiveCaseVerifier.VerificationReport verifyGeneratedCase(Path projectDir) {
+        return DetectiveCaseVerifier.verify(projectDir);
+    }
+
+    /**
      * Löst den Fall: prüft jede Aussage gegen jedes Beweisstück, das ihr widerspricht, und klagt die einzige
      * widerlegte Person an.
      *
@@ -174,6 +231,8 @@ public final class DetectiveBoardStarter {
         return """
                 // Datei: main.vjava (DETECTIVE_BOARD Starter-Template)
                 :: Indizien-Imports @->{
+                    import de.swfdtf.gameplay.AlibiTimelineValidator;
+                    import de.swfdtf.gameplay.BoardLinkController;
                     import de.swfdtf.gameplay.EvidenceBoardGraph;
                     import de.swfdtf.tools.DetectiveBoardStarter;
                 }<<
@@ -196,6 +255,9 @@ public final class DetectiveBoardStarter {
                 default board_ready = false
                 default butler_refuted = false
                 default evidence_linked = false
+                default board_links_count = 0
+                default alibi_contradictions = 0
+                default culprit_motive = "Schulden durch heimliche Versteigerung der Erbstücke"
                 default case_solved = false
                 default accused = ""
                 default ending = "open"
@@ -332,10 +394,16 @@ public final class DetectiveBoardStarter {
                     jump evidence_board
 
                 label link_butler:
-                    :: Widerspruch Butler gegen clue2 über EvidenceBoardGraph prüfen @->{
+                    :: Widerspruch Butler gegen clue2 über EvidenceBoardGraph, Pinnwand-Faden und Timeline prüfen @->{
                         EvidenceBoardGraph board = DetectiveBoardStarter.openCaseBoard(
                                 state, lbl -> state.set("counter_label_fired", lbl));
                         EvidenceBoardGraph.Verdict v = board.presentEvidence("butler", "clue2");
+                        BoardLinkController links = DetectiveBoardStarter.createBoardLinkController();
+                        links.addLink("clue2", "butler", BoardLinkController.DEFAULT_LINK_COLOR, "Alibi-Widerspruch");
+                        links.syncToState(state, "board_");
+                        AlibiTimelineValidator.ValidationReport timeline =
+                                DetectiveBoardStarter.createAlibiValidator().validate();
+                        state.set("alibi_contradictions", timeline.contradictions().size());
                         state.set("credibility", v.credibility());
                         state.set("butler_refuted", v.contradiction());
                         state.set("evidence_linked", v.contradiction());

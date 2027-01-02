@@ -155,11 +155,11 @@ public class GalleryScreen extends Screen {
         HBox viewerControls = new HBox();
         viewerControls.setSpacing(12.0f);
         viewerControls.setAlignCenterY(true);
-        this.prevVariationButton = UiMediaSupport.createActionButton("Prev Variation", 170.0f, 38.0f,
+        this.prevVariationButton = UiMediaSupport.createActionButton("Prev Variation", 210.0f, 38.0f,
                 () -> stepVariation(-1));
-        this.nextVariationButton = UiMediaSupport.createActionButton("Next Variation", 170.0f, 38.0f,
+        this.nextVariationButton = UiMediaSupport.createActionButton("Next Variation", 210.0f, 38.0f,
                 () -> stepVariation(1));
-        this.zoomButton = UiMediaSupport.createActionButton("Fullscreen Zoom", 190.0f, 38.0f,
+        this.zoomButton = UiMediaSupport.createActionButton("Fullscreen Zoom", 230.0f, 38.0f,
                 this::toggleZoom);
         viewerControls.addChild(prevVariationButton);
         viewerControls.addChild(nextVariationButton);

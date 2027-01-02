@@ -1,8 +1,41 @@
-# `de.swfdtf.tools`: ClipPreviewViewport bis DubTimingRiskChecker
+# `de.swfdtf.tools`: ClassObfuscator.Result bis DocTestRunner.Example
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ClassObfuscator.Result`
+
+```text
+static final record ClassObfuscator.Result
+```
+
+Ergebnis eines Laufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `classes` | `Map<String, byte[]>` | Binärname (mit Punkten) zu Klassendatei |
+| `classMapping` | `Map<String, String>` | alter zu neuem Binärnamen (nur umbenannte) |
+| `mapping` | `String` | lesbare Zuordnung für die Zuordnungsdatei |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(Map<String, byte[]> classes, Map<String, String> classMapping, String mapping)` | – | `classes`<br>`classMapping`<br>`mapping` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, byte[]> classes()` | – | – | – | – |
+| `Map<String, String> classMapping()` | – | – | – | – |
+| `String mapping()` | – | – | – | – |
 
 ## `ClipPreviewViewport`
 
@@ -144,6 +177,71 @@ Strukturierter JSON-Bericht eines CLI-Unterkommandos.
 | `String outputPath()` | – | – | – | – |
 | `List<CliReportSchema.Finding> findings()` | – | – | – | – |
 | `Map<String, Object> metrics()` | – | – | – | – |
+
+## `ColdBootTimerGate`
+
+```text
+final class ColdBootTimerGate
+```
+
+Cold-Boot- und Time-to-First-Frame-Timer-Gate (`#3260`). Startet eine frische Kind-JVM, misst die reale Gesamtstartzeit ab Prozessstart über `EngineApplication#initialize()` bis zum ersten abgeschlossenen Frame des Titelbildschirms (`EngineApplication#stepOnce(double)`) und prüft sie gegen das Budget (Standard: `< 1.200 ms`). Hinweis: Im Headless-Modus werden Engine, Skriptlaufzeit, `GameRuntimeCoordinator` und das logische Titelbild-Frame ohne natives GLFW-/OpenGL-Fenster initialisiert.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_BUDGET_MS` | `long` | `1200` | Standardbudget für den Cold-Boot in Millisekunden. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ColdBootTimerGate.Report measureColdBoot(Path projectDir, long budgetMs)` | Startet eine frische Kind-JVM für `projectDir` und misst den realen Cold-Boot. | `projectDir`: Projektverzeichnis mit `project.vjava.json`<br>`budgetMs`: maximale erlaubte Gesamtstartzeit in ms (`> 0`) | `Report` | `IOException`: wenn der Kindprozess nicht gestartet werden kann<br>`InterruptedException`: wenn das Warten unterbrochen wird |
+| `static int runProbe(Path projectDir, PrintStream out)` | In-Prozess-Probe für die Kind-JVM: initialisiert die Engine im Standalone-Modus und rendert den ersten Titelbild-Frame. | `projectDir`: Projektverzeichnis<br>`out`: Ausgabestrom für strukturierte Zeitmarken | `0` bei Erfolg, sonst `1` | – |
+| `static int runCli(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `[--probe <dir>]` oder `[--project <dir>] [--budget-ms N]`<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | `0` bestanden, `1` Budget überschritten/Fehler, `2` falscher Aufruf | – |
+| `static void main(String[] args)` | Startpunkt für den Gradle-Task `coldBootGate` und Kindprozesse. | `args`: CLI-Argumente | – | – |
+
+## `ColdBootTimerGate.Report`
+
+```text
+static final record ColdBootTimerGate.Report
+```
+
+Messbericht eines Cold-Boot-Durchlaufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `projectDir` | `Path` | geprüftes Projektverzeichnis |
+| `totalColdBootMs` | `double` | gesamte Zeit vom JVM-Prozessstart bis zum Ende des ersten Frames in ms |
+| `engineInitMs` | `double` | Dauer von `EngineApplication#initialize()` in ms |
+| `firstFrameMs` | `double` | Dauer des ersten `EngineApplication#stepOnce(double)`-Aufrufs in ms |
+| `budgetMs` | `long` | erlaubtes Gesamtbudget in ms |
+| `exitCode` | `int` | Exit-Code des Kindprozesses |
+| `passed` | `boolean` | `true`, wenn `exitCode == 0 && totalColdBootMs < budgetMs` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(Path projectDir, double totalColdBootMs, double engineInitMs, double firstFrameMs, long budgetMs, int exitCode, boolean passed)` | – | `projectDir`<br>`totalColdBootMs`<br>`engineInitMs`<br>`firstFrameMs`<br>`budgetMs`<br>`exitCode`<br>`passed` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String formatSummary()` | Formatiert eine kompakte Ergebniszeile. | – | lesbare Kennzahlenzeile | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path projectDir()` | – | – | – | – |
+| `double totalColdBootMs()` | – | – | – | – |
+| `double engineInitMs()` | – | – | – | – |
+| `double firstFrameMs()` | – | – | – | – |
+| `long budgetMs()` | – | – | – | – |
+| `int exitCode()` | – | – | – | – |
+| `boolean passed()` | – | – | – | – |
 
 ## `CompilerPluginHost`
 
@@ -694,6 +792,9 @@ Schrittweise spielbare Sitzung des Koop-Schalter-Levels für `@->{ ... }<<`-Skri
 | `boolean clientsAgree()` | Gibt an, ob beide Clients denselben Snapshot wie der Server sehen. | – | `true` bei Synchronität | – |
 | `boolean viewportsNonOverlapping()` | Gibt an, ob beide Splitscreen-Viewports überlappungsfrei sind. | – | `true` ohne Überlappung | – |
 | `CoopSplitScreenDirector splitScreen()` | Liefert den `CoopSplitScreenDirector` der Sitzung. | – | Splitscreen-Director | – |
+| `AdaptiveCoopCamera adaptiveCamera()` | Liefert die adaptive Shared-/Splitscreen-Kamera der Sitzung (`#3064`). | – | adaptive Koop-Kamera | – |
+| `CoopLobbyScreen lobbyScreen()` | Liefert den Koop-Lobby- und Gerätezuweisungs-Screen der Sitzung (`#3065`). | – | Lobby-Screen | – |
+| `CoopNetSync netSync()` | Liefert die Online-Co-op-Synchronisation (Prediction &amp; Interpolation) der Sitzung (`#3066`). | – | Netzwerk-Synchronisation | – |
 | `CoopGateStarter.Snapshot snapshot()` | Liefert den letzten Snapshot. | – | letzter Snapshot | – |
 | `CoopGateStarter.Result result()` | Liefert das Ergebnis der Sitzung im Format `Result`. | – | Laufergebnis | – |
 
@@ -1339,6 +1440,7 @@ Spielkern und Vorlagen-Generator für das Starter-Template `DETECTIVE_BOARD` (`#
 | `EVIDENCE_COUNT` | `int` | `10` | Anzahl sammelbarer Beweisstücke. |
 | `PENALTY` | `int` | `5` | Glaubwürdigkeitsabzug für eine fehlgeschlagene Pinnwand-Prüfung. |
 | `CULPRIT` | `String` | `"butler"` | Name des Täters. |
+| `CULPRIT_MOTIVE` | `String` | `"Schulden durch heimliche Versteigerung der Erbstücke"` | Dokumentiertes Tatmotiv des Täters. |
 | `ENDING_CONVICTION` | `String` | `"conviction"` | Bezeichnung des Endes bei überführtem Täter. |
 
 **Konstruktoren**
@@ -1354,6 +1456,9 @@ Spielkern und Vorlagen-Generator für das Starter-Template `DETECTIVE_BOARD` (`#
 | `List<String> evidenceIds()` | Liefert die Ids der zehn sammelbaren Beweisstücke. | – | Beweis-Ids in fester Reihenfolge | – |
 | `static EvidenceBoardGraph createCaseBoard(StateStore state, Consumer<String> labelHook)` | Erzeugt den `EvidenceBoardGraph` des Falls mit allen zehn Beweisstücken und drei Alibi-Aussagen und setzt den Indizien-Zustand im `StateStore` auf den Ausgangszustand zurück. | `state`: Spielzustand<br>`labelHook`: Empfänger ausgelöster Konter-Labels | initialisierter Indizien-Graph | – |
 | `static EvidenceBoardGraph openCaseBoard(StateStore state, Consumer<String> labelHook)` | Öffnet den `EvidenceBoardGraph` des Falls auf einem bestehenden `StateStore`, ohne bereits gespeicherte Glaubwürdigkeit oder widerlegte Aussagen zurückzusetzen (Save/Load-sicher). | `state`: Spielzustand<br>`labelHook`: Empfänger ausgelöster Konter-Labels | an `state` gebundener Indizien-Graph | – |
+| `static BoardLinkController createBoardLinkController()` | Erzeugt den vorkonfigurierten `BoardLinkController` (`#3058`) mit den Verdächtigen- und Beweiskarten der `DETECTIVE_BOARD`-Vorlage. | – | Pinnwand-Link-Controller | – |
+| `static AlibiTimelineValidator createAlibiValidator()` | Erzeugt den `AlibiTimelineValidator` (`#3059`) mit den drei Alibi-Aussagen (10:00–20:00 Uhr) und den Orts-Beweisen der Vorlage. | – | konfigurierter Timeline-Validator | – |
+| `static DetectiveCaseVerifier.VerificationReport verifyGeneratedCase(Path projectDir)` | Prüft ein generiertes `DETECTIVE_BOARD`-Projekt statisch über `DetectiveCaseVerifier` (`#3060`). | `projectDir`: Projektwurzel | Prüfbericht | – |
 | `DetectiveBoardStarter.Result solve()` | Löst den Fall: prüft jede Aussage gegen jedes Beweisstück, das ihr widerspricht, und klagt die einzige widerlegte Person an. | – | Ergebnis der Ermittlung | – |
 
 ## `DetectiveBoardStarter.Result`
@@ -1394,6 +1499,231 @@ Ergebnis der Ermittlung.
 | `int presented()` | – | – | – | – |
 | `int credibility()` | – | – | – | – |
 | `List<String> labels()` | – | – | – | – |
+
+## `DetectiveCaseVerifier`
+
+```text
+final class DetectiveCaseVerifier
+```
+
+Statischer Detektiv-Fall-Lösbarkeits-Prüfer (`#3060`, `DETECTIVE_BOARD`): analysiert den Dialog- und Beweis-Graphen eines Detektiv-Projekts auf Sackgassen (`{@value #CODE_DEAD_END}`), fehlende erreichbare Überführungs-Endings (`{@value #CODE_NO_CONVICTION_ENDING}`), fehlende Tatmotive (`{@value #CODE_MISSING_MOTIVE}`) sowie unerreichbare Pflichtindizien (`{@value #CODE_UNREACHABLE_MANDATORY_CLUE}`) und optionale Indizien (`{@value #CODE_UNREACHABLE_OPTIONAL_CLUE}`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CODE_DEAD_END` | `String` | `"CASE_DEADEND_001"` | Diagnosecode für eine Sackgasse im Ermittlungs-Dialoggraphen. |
+| `CODE_NO_CONVICTION_ENDING` | `String` | `"CASE_DEADEND_002"` | Diagnosecode, wenn kein Lösungs- bzw. Überführungs-Ending erreichbar ist. |
+| `CODE_MISSING_MOTIVE` | `String` | `"CASE_DEADEND_003"` | Diagnosecode, wenn ein Verdächtiger/Täter ohne deklariertes Tatmotiv geführt wird. |
+| `CODE_UNREACHABLE_MANDATORY_CLUE` | `String` | `"CASE_DEADEND_004"` | Diagnosecode, wenn ein Pflichtindiz durch keinen Dialogpfad erreichbar ist. |
+| `CODE_UNREACHABLE_OPTIONAL_CLUE` | `String` | `"CASE_DEADEND_005"` | Diagnosecode für ein unerreichbares optionales Indiz. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DetectiveCaseVerifier.VerificationReport verify(Path projectDir)` | Scannt und prüft ein `DETECTIVE_BOARD`-Projektverzeichnis statisch auf Lösbarkeit. | `projectDir`: Projektwurzel mit `project.vjava.json` und `.vjava`-Skripten | Prüfbericht | – |
+| `static DetectiveCaseVerifier.VerificationReport verify(VJavaAst.ProjectAst project)` | Prüft einen gescannten `VJavaAst.ProjectAst` statisch auf Sackgassen, unerreichbare Indizien und fehlende Tatmotive. | `project`: Projekt-AST | Prüfbericht | – |
+| `static DetectiveCaseVerifier.VerificationReport verify(DetectiveCaseVerifier.CaseGraph graph)` | Prüft einen explizit aufgebauten `CaseGraph` statisch auf Sackgassen, fehlende Endings, fehlende Tatmotive und unerreichbare Pflichtindizien (`{@value #CODE_UNREACHABLE_MANDATORY_CLUE}`). | `graph`: Fall-Graph | Prüfbericht | – |
+| `static Set<String> extractScreenJumpTargets(VJavaAst.ScreenDef screen)` | Hilfsfunktion für Screen-Hotspots: extrahiert `Jump("...")`-Ziele aus einem Screen-AST. | `screen`: Screen-Definition | gefundene Sprungziele | – |
+
+## `DetectiveCaseVerifier.CaseGraph`
+
+```text
+static final record DetectiveCaseVerifier.CaseGraph
+```
+
+Statischer Beweis- und Dialog-Graph eines Detektiv-Falls.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `entryNode` | `String` | Startknoten (z. B. `"start"`) |
+| `edges` | `Map<String, Set<String>>` | gerichtete Dialogkanten je Knoten |
+| `endingNodes` | `Set<String>` | gültige Abschlussknoten (z. B. `"ending_conviction"`) |
+| `clues` | `List<DetectiveCaseVerifier.ClueSpec>` | alle deklarierten Indizien |
+| `suspects` | `List<DetectiveCaseVerifier.SuspectSpec>` | alle deklarierten Verdächtigen mit Tatmotiv |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CaseGraph(String entryNode, Map<String, Set<String>> edges, Set<String> endingNodes, List<DetectiveCaseVerifier.ClueSpec> clues, List<DetectiveCaseVerifier.SuspectSpec> suspects)` | Kopiert alle Sammlungen unveränderlich. | `entryNode`<br>`edges`<br>`endingNodes`<br>`clues`<br>`suspects` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String entryNode()` | – | – | – | – |
+| `Map<String, Set<String>> edges()` | – | – | – | – |
+| `Set<String> endingNodes()` | – | – | – | – |
+| `List<DetectiveCaseVerifier.ClueSpec> clues()` | – | – | – | – |
+| `List<DetectiveCaseVerifier.SuspectSpec> suspects()` | – | – | – | – |
+
+## `DetectiveCaseVerifier.ClueSpec`
+
+```text
+static final record DetectiveCaseVerifier.ClueSpec
+```
+
+Beschreibung eines Indizes im Beweis-Graphen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Indiz-ID |
+| `mandatory` | `boolean` | `true` für Pflichtindizien (erforderlich zur Lösung) |
+| `grantedAtNodes` | `Set<String>` | Dialog-Knoten/Labels, in denen das Indiz gefunden wird |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ClueSpec(String id, boolean mandatory, Set<String> grantedAtNodes)` | Prüft ID und kopiert Knotenmenge. | `id`<br>`mandatory`<br>`grantedAtNodes` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `boolean mandatory()` | – | – | – | – |
+| `Set<String> grantedAtNodes()` | – | – | – | – |
+
+## `DetectiveCaseVerifier.Diagnostic`
+
+```text
+static final record DetectiveCaseVerifier.Diagnostic
+```
+
+Einzelne Diagnose des Fall-Prüfers.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `String` | stabiler Diagnosecode (z. B. `{@value #CODE_UNREACHABLE_MANDATORY_CLUE}`) |
+| `severity` | `DetectiveCaseVerifier.Severity` | Schweregrad |
+| `subject` | `String` | betroffener Knoten, Verdächtiger oder Indiz-ID |
+| `message` | `String` | verständliche Beschreibung |
+| `sourceFile` | `String` | zugehörige Quelldatei (leer, falls modellbasiert) |
+| `lineNumber` | `int` | 1-basierte Zeilennummer (`0`, falls unbekannt) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Diagnostic(String code, DetectiveCaseVerifier.Severity severity, String subject, String message, String sourceFile, int lineNumber)` | Prüft Pflichtfelder. | `code`<br>`severity`<br>`subject`<br>`message`<br>`sourceFile`<br>`lineNumber` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String code()` | – | – | – | – |
+| `DetectiveCaseVerifier.Severity severity()` | – | – | – | – |
+| `String subject()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
+
+## `DetectiveCaseVerifier.Severity`
+
+```text
+static final enum DetectiveCaseVerifier.Severity
+```
+
+Schweregrad einer Fall-Diagnose.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ERROR` | Blockierender Lösbarkeitsfehler. |
+| `WARNING` | Hinweis oder nicht-blockierender Befund. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DetectiveCaseVerifier.Severity[] values()` | – | – | – | – |
+| `static DetectiveCaseVerifier.Severity valueOf(String name)` | – | `name` | – | – |
+
+## `DetectiveCaseVerifier.SuspectSpec`
+
+```text
+static final record DetectiveCaseVerifier.SuspectSpec
+```
+
+Beschreibung eines Verdächtigen inklusive Tatmotiv.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Verdächtigen-ID |
+| `culprit` | `boolean` | `true`, wenn diese Person der Täter des Falls ist |
+| `motive` | `String` | hinterlegtes Tatmotiv (leer/`null` löst `{@value #CODE_MISSING_MOTIVE}` aus) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SuspectSpec(String id, boolean culprit, String motive)` | Prüft ID. | `id`<br>`culprit`<br>`motive` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `boolean culprit()` | – | – | – | – |
+| `String motive()` | – | – | – | – |
+
+## `DetectiveCaseVerifier.VerificationReport`
+
+```text
+static final record DetectiveCaseVerifier.VerificationReport
+```
+
+Gesamtergebnis der statischen Fallprüfung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `reachableNodes` | `Set<String>` | über Dialogpfade ab dem Einstiegspunkt erreichbare Knoten |
+| `diagnostics` | `List<DetectiveCaseVerifier.Diagnostic>` | erkannte Diagnosen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VerificationReport(Set<String> reachableNodes, List<DetectiveCaseVerifier.Diagnostic> diagnostics)` | Kopiert Sammlungen unveränderlich. | `reachableNodes`<br>`diagnostics` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean solvable()` | Gibt an, ob der Fall lösbar ist (keine Fehlerdiagnosen). | – | `true` ohne `Severity#ERROR` | – |
+| `boolean hasCode(String code)` | Prüft, ob ein bestimmter Diagnosecode gemeldet wurde. | `code`: Diagnosecode (z. B. `{@value #CODE_UNREACHABLE_MANDATORY_CLUE}`) | `true`, wenn vorhanden | – |
+| `long errorCount()` | Zählt alle Fehlerdiagnosen. | – | Anzahl `Severity#ERROR` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Set<String> reachableNodes()` | – | – | – | – |
+| `List<DetectiveCaseVerifier.Diagnostic> diagnostics()` | – | – | – | – |
 
 ## `DeterministicCompileOutput`
 
@@ -2759,348 +3089,3 @@ Ein Beispiel aus einem Doc-Kommentar.
 | `int fenceLine()` | – | – | – | – |
 | `List<String> lines()` | – | – | – | – |
 | `boolean closed()` | – | – | – | – |
-
-## `DocTestRunner.Failure`
-
-```text
-static final record DocTestRunner.Failure
-```
-
-Ein fehlgeschlagenes Beispiel.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `file` | `Path` | Quelldatei |
-| `line` | `int` | 1-basierte Zeile des Fehlers |
-| `message` | `String` | Beschreibung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Failure(Path file, int line, String message)` | – | `file`<br>`line`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path file()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `DocTestRunner.Report`
-
-```text
-static final record DocTestRunner.Report
-```
-
-Ergebnis eines Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `examples` | `int` | Anzahl der gefundenen Beispiele |
-| `failures` | `List<DocTestRunner.Failure>` | Fehlschläge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(int examples, List<DocTestRunner.Failure> failures)` | Kopiert die Liste. | `examples`<br>`failures` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean passed()` | Liefert, ob alle Beispiele bestanden haben. | – | `true` ohne Fehlschlag | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int examples()` | – | – | – | – |
-| `List<DocTestRunner.Failure> failures()` | – | – | – | – |
-
-## `DrawCallInspector`
-
-```text
-final class DrawCallInspector
-```
-
-Draw-Call-Inspektor eines Einzel-Frames (`#1321`): listet die Draw-Calls mit gebundenem Ziel und Zustand und hebt den gewählten im Vorschau-Framebuffer hervor. Die Nummern beginnen bei 1. Zur Hervorhebung wird der Frame neu eingereicht, abgedunkelt und genau die Geometrie des gewählten Draws unter seinem Viewport und Scissor in Magenta darübergezeichnet.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DIM` | `float` | `0.25` | Anteil, auf den der übrige Frame abgedunkelt wird. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DrawCallInspector(RenderDevice device, RenderCommandBuffer frame, RenderTarget target)` | Erzeugt den Inspektor. | `device`: Backend<br>`frame`: aufgezeichnete Befehle des Frames<br>`target`: Vorschau-Framebuffer | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<DrawCallInspector.Draw> draws()` | Liefert die Draw-Calls in Reihenfolge. | – | Liste | – |
-| `void renderFrame()` | Rendert den Frame unverändert in das Ziel. | – | – | – |
-| `void highlight(int number)` | Hebt einen Draw-Call hervor. | `number`: Nummer ab 1 | – | `IllegalArgumentException`: bei unbekannter Nummer |
-
-## `DrawCallInspector.Draw`
-
-```text
-static final record DrawCallInspector.Draw
-```
-
-Ein Draw-Call.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `number` | `int` | Nummer ab 1 |
-| `triangles` | `int` | Anzahl Dreiecke |
-| `blend` | `RenderBlendMode` | aktiver Mischmodus |
-| `viewport` | `RenderCommandBuffer.Viewport` | aktiver Viewport oder `null` |
-| `scissor` | `RenderCommandBuffer.Scissor` | aktiver Scissor oder `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Draw(int number, int triangles, RenderBlendMode blend, RenderCommandBuffer.Viewport viewport, RenderCommandBuffer.Scissor scissor)` | – | `number`<br>`triangles`<br>`blend`<br>`viewport`<br>`scissor` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int number()` | – | – | – | – |
-| `int triangles()` | – | – | – | – |
-| `RenderBlendMode blend()` | – | – | – | – |
-| `RenderCommandBuffer.Viewport viewport()` | – | – | – | – |
-| `RenderCommandBuffer.Scissor scissor()` | – | – | – | – |
-
-## `DslFuzzer`
-
-```text
-final class DslFuzzer
-```
-
-Coverage-gestütztes Fuzzing-Harness für `VJavaLexer`, `VJavaParser` und `ConditionEvaluator` (`#3223`). Arbeitet wie ein LibFuzzer-Lauf in reinem Java (ohne Jazzer): Mutatoren (Bit-Flips, Einfügen/Löschen, Wörterbuch-Token, Zeilen-Duplikate, Splicing mit anderen Korpus-Einträgen) erzeugen Eingaben; jede Ausführung liefert über eine `FeatureSink` Abdeckungsmerkmale; Eingaben mit neuen Merkmalen wandern in den Korpus. Als Abdeckungssignal dienen statt Bytecode-Kanten Verhaltensmerkmale des Zielcodes (Token-Typ-Bigramme und Längenklassen, AST-Knotenarten und deren Bigramme, Ergebnistypen sowie normalisierte Fehlerpfade — je Fehlermeldungs-Schablone ein eigener Zweig). Erwartete, dokumentierte Ausnahmen gelten als behandelt; jede andere Ausnahme, jeder `Error` (z. B. `StackOverflowError`, `OutOfMemoryError`) und jede Überschreitung des Zeitlimits je Eingabe ist ein `Finding`, dessen Eingabe per Delta-Debugging minimiert wird. Der Korpus wird am Ende auf eine minimale merkmalserhaltende Teilmenge reduziert.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_INPUT_LENGTH` | `int` | `4096` | Höchstlänge einer generierten Eingabe in Zeichen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<DslFuzzer.FuzzTarget> defaultTargets()` | Standardziele: Lexer, Parser (inklusive Makro-Vorverarbeitung) und Bedingungs-Auswerter. | – | Ziele | – |
-| `static DslFuzzer.Report fuzz(DslFuzzer.FuzzTarget target, DslFuzzer.Options options)` | Fuzzt ein Ziel. | `target`: Ziel<br>`options`: Laufparameter | Bericht | – |
-| `static List<String> minimizeCorpus(Map<String, Set<String>> featuresByInput)` | Reduziert einen Korpus auf eine merkmalserhaltende Teilmenge (wie `-merge=1` bei LibFuzzer: kürzeste Eingaben zuerst, eine Eingabe bleibt nur, wenn sie ein noch nicht abgedecktes Merkmal beiträgt). | `featuresByInput`: Eingabe → Merkmale | minimierter Korpus | – |
-| `static void main(String[] args)` | Kommandozeilen-Einstieg für CI (`./gradlew fuzzDsl -PfuzzSeconds=600`): fuzzt alle Standardziele und beendet sich mit Exit-Code 1, wenn es Funde gibt. | `args`: `[Gesamtsekunden] [Saat]` | – | – |
-
-## `DslFuzzer.FeatureSink`
-
-```text
-static interface DslFuzzer.FeatureSink
-```
-
-Empfängt Abdeckungsmerkmale einer Ausführung.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void hit(String feature)` | Meldet ein Merkmal. | `feature`: Merkmal (beliebiger stabiler Text) | – | – |
-
-## `DslFuzzer.Finding`
-
-```text
-static final record DslFuzzer.Finding
-```
-
-Ein Fund.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `target` | `String` | Zielname |
-| `kind` | `DslFuzzer.FindingKind` | Art |
-| `signature` | `String` | Ausnahmeklasse und oberster Stack-Frame |
-| `minimizedInput` | `String` | minimierte Eingabe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(String target, DslFuzzer.FindingKind kind, String signature, String minimizedInput)` | – | `target`<br>`kind`<br>`signature`<br>`minimizedInput` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String target()` | – | – | – | – |
-| `DslFuzzer.FindingKind kind()` | – | – | – | – |
-| `String signature()` | – | – | – | – |
-| `String minimizedInput()` | – | – | – | – |
-
-## `DslFuzzer.FindingKind`
-
-```text
-static final enum DslFuzzer.FindingKind
-```
-
-Art eines Fundes.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CRASH` | Unbehandelte Ausnahme oder `Error`. |
-| `TIMEOUT` | Zeitlimit je Eingabe überschritten. |
-| `OOM` | `OutOfMemoryError`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static DslFuzzer.FindingKind[] values()` | – | – | – | – |
-| `static DslFuzzer.FindingKind valueOf(String name)` | – | `name` | – | – |
-
-## `DslFuzzer.FuzzTarget`
-
-```text
-static interface DslFuzzer.FuzzTarget
-```
-
-Ein Fuzzing-Ziel.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String name()` | Name des Ziels. | – | Name | – |
-| `void execute(String input, DslFuzzer.FeatureSink sink)` | Führt das Ziel mit einer Eingabe aus. | `input`: Eingabe<br>`sink`: Abdeckungsmerkmale | – | `Exception`: wenn das Ziel eine Ausnahme wirft |
-| `boolean expected(Throwable failure)` | Gibt an, ob eine Ausnahme dokumentiert und damit behandelt ist. | `failure`: aufgetretene Ausnahme | `true`, wenn erwartet | – |
-| `List<String> seeds()` | Start-Korpus. | – | Saat-Eingaben | – |
-
-## `DslFuzzer.Options`
-
-```text
-static final record DslFuzzer.Options
-```
-
-Laufparameter.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `seed` | `long` | Zufallssaat (Läufe sind bei gleicher Saat und Ausführungszahl reproduzierbar) |
-| `budget` | `Duration` | Zeitbudget je Ziel |
-| `maxExecutions` | `long` | Höchstzahl Ausführungen je Ziel |
-| `inputTimeout` | `Duration` | Zeitlimit je Eingabe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Options(long seed, Duration budget, long maxExecutions, Duration inputTimeout)` | Validiert die Parameter. | `seed`: Saat<br>`budget`: Zeitbudget<br>`maxExecutions`: Höchstzahl Ausführungen<br>`inputTimeout`: Zeitlimit je Eingabe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long seed()` | – | – | – | – |
-| `Duration budget()` | – | – | – | – |
-| `long maxExecutions()` | – | – | – | – |
-| `Duration inputTimeout()` | – | – | – | – |
-
-## `DslFuzzer.Report`
-
-```text
-static final record DslFuzzer.Report
-```
-
-Ergebnis eines Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `target` | `String` | Zielname |
-| `executions` | `long` | Anzahl Ausführungen |
-| `features` | `int` | Anzahl unterschiedlicher Merkmale |
-| `corpusSize` | `int` | Korpusgröße vor der Minimierung |
-| `minimizedCorpus` | `List<String>` | merkmalserhaltend minimierter Korpus |
-| `findings` | `List<DslFuzzer.Finding>` | Funde (leer = sauber) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(String target, long executions, int features, int corpusSize, List<String> minimizedCorpus, List<DslFuzzer.Finding> findings)` | Kopiert die Listen unveränderlich. | `target`: Zielname<br>`executions`: Ausführungen<br>`features`: Merkmale<br>`corpusSize`: Korpusgröße<br>`minimizedCorpus`: minimierter Korpus<br>`findings`: Funde | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String target()` | – | – | – | – |
-| `long executions()` | – | – | – | – |
-| `int features()` | – | – | – | – |
-| `int corpusSize()` | – | – | – | – |
-| `List<String> minimizedCorpus()` | – | – | – | – |
-| `List<DslFuzzer.Finding> findings()` | – | – | – | – |
-
-## `DubTimingRiskChecker`
-
-```text
-final class DubTimingRiskChecker
-```
-
-Zielsprachabhängige Lip-Flap- und Voice-Budget-Prüfung (`#2642`). Schätzt die Sprechdauer einer Übersetzung aus Silben pro Sekunde je Zielsprache und setzt sie ins Verhältnis zur Referenz-Audiodauer der Quellsprache. Jede Zeile erhält ein Duration-Ratio (`geschätzt / Referenz`); Zeilen mit einem Ratio über `RISK_RATIO` (1,25) werden als `CODE_RISK` markiert. Die Silbenzahl ist eine Näherung über Vokalgruppen je Wort bzw. für Japanisch über Schriftzeichen; die Silben-pro-Sekunde-Werte sind feste Richtwerte je Sprache. CLI: `run(args, out, err)` liest eine TSV-Datei mit den Spalten `id`, `lang`, `referenzSekunden`, `text` (eine Kopfzeile ist optional) und gibt einen Bericht aus. Rückgabe `0` ohne Risiko, `1` bei mindestens einem Risiko, `2` bei Nutzungs- oder Lesefehlern.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `RISK_RATIO` | `double` | `1.25` | Schwelle des Duration-Ratio, ab der eine Zeile riskant ist (exklusiv). |
-| `CODE_RISK` | `String` | `"DUB_TIMING_RISK"` | Diagnosecode für riskante Zeilen. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DubTimingRiskChecker()` | Erstellt einen `DubTimingRiskChecker`; die Klasse besitzt nur statische Methoden. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static DubTimingRiskChecker.Row evaluate(String lineId, String language, String translatedText, double referenceSeconds)` | Bewertet eine einzelne Übersetzungszeile. | `lineId`: Zeilen-ID<br>`language`: Zielsprache (z. B. `de`, `ru`; unbekannte Sprachen nutzen 4,5 Silben/s)<br>`translatedText`: übersetzter Text<br>`referenceSeconds`: Referenz-Audiodauer der Quellsprache in Sekunden (muss `> 0` sein) | bewertete Zeile | `NullPointerException`: wenn ein Textargument `null` ist<br>`IllegalArgumentException`: wenn die Referenzdauer nicht positiv ist |
-| `static String formatReport(List<DubTimingRiskChecker.Row> rows)` | Formatiert Bewertungszeilen als Text-Tabelle mit Duration-Ratio je Zeile. | `rows`: bewertete Zeilen | Bericht mit einer Zeile je Eintrag und Zusammenfassung | `NullPointerException`: wenn `rows` `null` ist |
-| `static int run(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg: liest eine TSV-Datei und schreibt den Bericht auf `out`. | `args`: `<datei.tsv>` mit Spalten `id`, `lang`, `referenzSekunden`, `text`<br>`out`: Ausgabe für den Bericht<br>`err`: Ausgabe für Fehlermeldungen | `0` ohne Risiko, `1` mit Risiko, `2` bei Nutzungs- oder Lesefehlern | `NullPointerException`: wenn ein Argument `null` ist |

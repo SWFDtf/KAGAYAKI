@@ -3,6 +3,7 @@ package de.swfdtf.tools;
 import de.swfdtf.audio.AudioDecoder;
 import de.swfdtf.gameplay.DamageType;
 import de.swfdtf.gameplay.DamageTypeMatrix;
+import de.swfdtf.gameplay.LootTable;
 import de.swfdtf.gameplay.RpgTurnBattleSystem;
 import de.swfdtf.gameplay.WorldInteractableMap;
 import de.swfdtf.graphics.TextureManager;
@@ -116,6 +117,48 @@ public final class TopDownRpgStarter {
         battle.addItem(new RpgTurnBattleSystem.Item("potion", "Heiltrank", 16, 0),
                 Math.max(0, state.getInt("potions", 0)));
         return battle;
+    }
+
+    /**
+     * Liefert die Helden-Referenzwerte der {@code TOP_DOWN_RPG}-Vorlage für den Studio-Balancer
+     * ({@link RpgBalancePreview}, {@code #3054}).
+     *
+     * @param hasSword {@code true}, wenn das Kurzschwert aus dem Dorf ausgerüstet ist
+     * @return Helden-Baseline
+     */
+    public static RpgBalancePreview.HeroBaseline defaultHeroBaseline(boolean hasSword) {
+        int bonusAtk = hasSword ? 5 : 0;
+        return new RpgBalancePreview.HeroBaseline("Mira", 32, 9 + bonusAtk, 4, 8, 16);
+    }
+
+    /**
+     * Liefert die Standard-Dungeon-Ebenen mit {@link LootTable}s und Gegnerwerten der {@code TOP_DOWN_RPG}-Vorlage
+     * für den Studio-Balancer ({@link RpgBalancePreview}, {@code #3054}).
+     *
+     * @return Dungeon-Ebenen-Definitionen
+     */
+    public static List<RpgBalancePreview.DungeonFloorSpec> defaultBalanceFloors() {
+        LootTable slimeLoot = new LootTable(
+                "vault_slime_loot",
+                1,
+                List.of(new LootTable.Entry("potion", 1, 1, 1)),
+                "gold",
+                6,
+                14);
+        LootTable wardenLoot = new LootTable(
+                "frost_warden_loot",
+                1,
+                List.of(
+                        new LootTable.Entry("potion", 3, 1, 2),
+                        new LootTable.Entry("frost_shard", 1, 1, 1)),
+                "gold",
+                20,
+                30);
+        RpgBalancePreview.EnemySpec caveSlime = new RpgBalancePreview.EnemySpec(
+                "cave_slime", "Gewölbeschleim", 16, 6, 2, 0.75, 18, slimeLoot);
+        RpgBalancePreview.EnemySpec frostWarden = new RpgBalancePreview.EnemySpec(
+                DUNGEON_BOSS_ID, "Frostwächter", 24, 7, 4, 0.25, 45, wardenLoot);
+        return List.of(new RpgBalancePreview.DungeonFloorSpec(1, "Gewölbe", 4, List.of(caveSlime, frostWarden)));
     }
 
     /**

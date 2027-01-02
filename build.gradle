@@ -674,6 +674,84 @@ tasks.register('auditLocalization', JavaExec) {
     args(project.findProperty('l10nProject')?.toString() ?: 'demo/project')
 }
 
+// #3252: ./gradlew jfrAllocGate [-PallocFrames=1000] [-PallocMaxBytes=1024]; nicht in check.
+tasks.register('jfrAllocGate', JavaExec) {
+    group = 'verification'
+    description = 'Profiles render-loop heap allocations via JFR and enforces < 1 KB/frame (#3252).'
+    dependsOn tasks.named('classes')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.JfrAllocationProfilerGate'
+    args('--frames', (project.findProperty('allocFrames') ?: '1000').toString(),
+            '--max-bytes-per-frame', (project.findProperty('allocMaxBytes') ?: '1024').toString())
+}
+
+// #3254: ./gradlew drawCallBenchmark [-PbatchMaxDrawCalls=12]; nicht in check.
+tasks.register('drawCallBenchmark', JavaExec) {
+    group = 'verification'
+    description = 'Benchmarks draw-call batching for 1000 mixed sprites, particles and glyphs (<= 12 calls, #3254).'
+    dependsOn tasks.named('classes')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.DrawCallBatchBenchmark'
+    args('--max-draw-calls', (project.findProperty('batchMaxDrawCalls') ?: '12').toString())
+}
+
+// #3255: ./gradlew fontAtlasBenchmark [-PfontMinHitRate=98.0]; nicht in check.
+tasks.register('fontAtlasBenchmark', JavaExec) {
+    group = 'verification'
+    description = 'Benchmarks FontAtlas glyph cache hit rate under multi-script load (> 98 %, #3255).'
+    dependsOn tasks.named('classes')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.FontAtlasBenchmark'
+    args('--min-hit-rate', (project.findProperty('fontMinHitRate') ?: '98.0').toString())
+}
+
+// #3256: ./gradlew gcPauseBudgetTest [-PgcDurationSeconds=60] [-PgcMaxPauseMs=2.0] [-PgcCollector=zgc|g1|current].
+tasks.register('gcPauseBudgetTest', JavaExec) {
+    group = 'verification'
+    description = 'Measures STW GC pause and safepoint latencies during dialog/asset load (#3256).'
+    dependsOn tasks.named('classes')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.core.GcPauseBudgetRunner'
+    def collector = (project.findProperty('gcCollector') ?: 'zgc').toString().toLowerCase()
+    if (collector == 'zgc') {
+        def zgcArgs = ['-XX:+UseZGC', '-Xms256m', '-Xmx256m']
+        if (JavaVersion.current().majorVersion.toInteger() < 23) {
+            zgcArgs.add('-XX:+ZGenerational')
+        }
+        jvmArgs zgcArgs
+    } else if (collector == 'g1') {
+        jvmArgs '-XX:+UseG1GC', '-XX:MaxGCPauseMillis=10', '-Xms256m', '-Xmx256m'
+    }
+    args('--seconds', (project.findProperty('gcDurationSeconds') ?: '60').toString(),
+            '--max-pause-ms', (project.findProperty('gcMaxPauseMs') ?: '2.0').toString())
+}
+
+// #3260: ./gradlew coldBootGate [-PbootProject=demo/project] [-PbootBudgetMs=1200]; nicht in check.
+tasks.register('coldBootGate', JavaExec) {
+    group = 'verification'
+    description = 'Measures child-JVM cold-boot time to first title-screen frame (< 1200 ms, #3260).'
+    dependsOn tasks.named('classes')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.ColdBootTimerGate'
+    def cliArgs = ['--budget-ms', (project.findProperty('bootBudgetMs') ?: '1200').toString()]
+    if (project.hasProperty('bootProject')) {
+        cliArgs.addAll(['--project', file(project.property('bootProject').toString()).absolutePath])
+    }
+    args cliArgs
+}
+
+// #3261: ./gradlew uiLayoutAudit [-PuiAuditProject=demo/project]; nicht in check.
+tasks.register('uiLayoutAudit', JavaExec) {
+    group = 'verification'
+    description = 'Audits UI screens across 720p/1080p/4K/Ultrawide and 5 languages for overlaps (#3261).'
+    dependsOn tasks.named('classes')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.UiLayoutAuditGate'
+    if (project.hasProperty('uiAuditProject')) {
+        args file(project.property('uiAuditProject').toString()).absolutePath
+    }
+}
+
 // #3051: ./gradlew migrateTemplateProject -PtemplateProject=/pfad/zum/v1-projekt (legt <projekt>.backup-v1 an)
 tasks.register('migrateTemplateProject', JavaExec) {
     group = 'kagayaki'

@@ -1,8 +1,392 @@
-# `de.swfdtf.core`: ThreadAffinity bis ZoomAnchor
+# `de.swfdtf.core`: SwitchScanEngine.PositionedTarget bis ZoomAnchor
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SwitchScanEngine.PositionedTarget`
+
+```text
+static final record SwitchScanEngine.PositionedTarget
+```
+
+Positioniertes UI-Element zum automatischen Aufbau einer Zeilen-Spalten-Matrix.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Ziel-ID |
+| `label` | `String` | Anzeigename |
+| `x` | `float` | logische X-Position |
+| `y` | `float` | logische Y-Position |
+| `enabled` | `boolean` | ob aktivierbar |
+| `onActivate` | `Runnable` | Callback bei Aktivierung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PositionedTarget(String id, String label, float x, float y, boolean enabled, Runnable onActivate)` | Validiert die ID. | `id`: Ziel-ID<br>`label`: Anzeigename<br>`x`: X-Koordinate<br>`y`: Y-Koordinate<br>`enabled`: aktiviert<br>`onActivate`: Callback | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String label()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `boolean enabled()` | – | – | – | – |
+| `Runnable onActivate()` | – | – | – | – |
+
+## `SwitchScanEngine.ScanMode`
+
+```text
+static final enum SwitchScanEngine.ScanMode
+```
+
+Bedienmodus der Switch-Steuerung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SINGLE_SWITCH_AUTO` | Ein binärer Taster: automatisches Weiterwandern per Timer, Taster löst Auswahl aus. |
+| `TWO_SWITCH_STEP_SELECT` | Zwei binäre Taster: Step bewegt den Fokus weiter, Select löst Auswahl aus. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SwitchScanEngine.ScanMode[] values()` | – | – | – | – |
+| `static SwitchScanEngine.ScanMode valueOf(String name)` | – | `name` | – | – |
+
+## `SwitchScanEngine.ScanRow`
+
+```text
+static final record SwitchScanEngine.ScanRow
+```
+
+Eine Zeile fokussierbarer Ziele im Matrix-Graphen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Zeilen-ID |
+| `items` | `List<SwitchScanEngine.ScanTarget>` | enthaltene Ziele |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScanRow(String id, List<SwitchScanEngine.ScanTarget> items)` | Kopiert die Ziele unveränderlich. | `id`: Zeilen-ID<br>`items`: Ziele | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `List<SwitchScanEngine.ScanTarget> items()` | – | – | – | – |
+
+## `SwitchScanEngine.ScanStepResult`
+
+```text
+static final record SwitchScanEngine.ScanStepResult
+```
+
+Momentaufnahme nach einem Update-/Steuerungsschritt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `state` | `SwitchScanEngine.State` | aktueller Zustand |
+| `onPauseSlot` | `boolean` | ob der Fokus aktuell auf dem Pause-/Zurück-Slot steht |
+| `highlightedRow` | `SwitchScanEngine.ScanRow` | hervorgehobene Zeile oder `null` |
+| `highlightedTarget` | `SwitchScanEngine.ScanTarget` | hervorgehobenes Einzelziel oder `null` |
+| `activatedTarget` | `SwitchScanEngine.ScanTarget` | in diesem Schritt aktiviertes Ziel oder `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScanStepResult(SwitchScanEngine.State state, boolean onPauseSlot, SwitchScanEngine.ScanRow highlightedRow, SwitchScanEngine.ScanTarget highlightedTarget, SwitchScanEngine.ScanTarget activatedTarget)` | – | `state`<br>`onPauseSlot`<br>`highlightedRow`<br>`highlightedTarget`<br>`activatedTarget` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `SwitchScanEngine.State state()` | – | – | – | – |
+| `boolean onPauseSlot()` | – | – | – | – |
+| `SwitchScanEngine.ScanRow highlightedRow()` | – | – | – | – |
+| `SwitchScanEngine.ScanTarget highlightedTarget()` | – | – | – | – |
+| `SwitchScanEngine.ScanTarget activatedTarget()` | – | – | – | – |
+
+## `SwitchScanEngine.ScanStrategy`
+
+```text
+static final enum SwitchScanEngine.ScanStrategy
+```
+
+Traversierungsstrategie über den fokussierbaren UI-Graphen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LINEAR` | Flaches, zeilenweises Durchlaufen aller aktivierten Ziele. |
+| `ROW_COLUMN_MATRIX` | Hierarchisches Zeilen-Spalten-Matrix-Scanning. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SwitchScanEngine.ScanStrategy[] values()` | – | – | – | – |
+| `static SwitchScanEngine.ScanStrategy valueOf(String name)` | – | `name` | – | – |
+
+## `SwitchScanEngine.ScanTarget`
+
+```text
+static final record SwitchScanEngine.ScanTarget
+```
+
+Ein fokussierbares Ziel innerhalb des UI-Graphen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Ziel-ID |
+| `label` | `String` | Anzeigename |
+| `row` | `int` | Zeilenindex |
+| `column` | `int` | Spaltenindex |
+| `enabled` | `boolean` | ob das Ziel aktivierbar ist (deaktivierte Ziele werden übersprungen) |
+| `onActivate` | `Runnable` | Callback bei Aktivierung (kann `null` sein) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScanTarget(String id, String label, int row, int column, boolean enabled, Runnable onActivate)` | Validiert ID und Indizes. | `id`: Ziel-ID<br>`label`: Anzeigename<br>`row`: Zeile<br>`column`: Spalte<br>`enabled`: aktiviert<br>`onActivate`: Callback | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String label()` | – | – | – | – |
+| `int row()` | – | – | – | – |
+| `int column()` | – | – | – | – |
+| `boolean enabled()` | – | – | – | – |
+| `Runnable onActivate()` | – | – | – | – |
+
+## `SwitchScanEngine.State`
+
+```text
+static final enum SwitchScanEngine.State
+```
+
+Aktueller Zustand der Scanning-Maschine.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `IDLE` | Kein Graph gesetzt oder Loop-Limit auf oberster Ebene erreicht (Ruhezustand). |
+| `SCANNING_ROWS` | Auto-/Step-Scan über Zeilen im Matrix-Modus. |
+| `SCANNING_ITEMS` | Auto-/Step-Scan über Elemente einer ausgewählten Zeile (bzw. lineare Liste). |
+| `PAUSED` | Durch den Pause-Slot pausiert; ein Tastendruck setzt den Scan fort. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SwitchScanEngine.State[] values()` | – | – | – | – |
+| `static SwitchScanEngine.State valueOf(String name)` | – | `name` | – | – |
+
+## `SystemGlyphSource`
+
+```text
+interface SystemGlyphSource
+```
+
+Liefert eine Systemschrift für Glyphen, die keine Projektschrift abdeckt (`#5503`). Die Implementierung liegt in `de.swfdtf.platform` und wird beim Start einmal per `install(SystemGlyphSource)` registriert; `graphics` fragt sie nur ab.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Optional<Path> fontFor(int codepoint)` | Sucht eine Systemschrift mit sichtbarem Glyph. | `codepoint`: Unicode-Codepoint | Schriftdatei oder leer | – |
+| `static void install(SystemGlyphSource source)` | Registriert die prozessweite Quelle. | `source`: Quelle oder `null` zum Entfernen | – | – |
+| `static Optional<SystemGlyphSource> installed()` | Liefert die registrierte Quelle. | – | Quelle oder leer | – |
+
+## `SystemGlyphSource.Holder`
+
+```text
+static final class SystemGlyphSource.Holder
+```
+
+Ablage der registrierten Quelle.
+
+## `TapCadenceCheck`
+
+```text
+final class TapCadenceCheck
+```
+
+Erkennt maschinell gleichmäßige Tipp-Folgen (`#2597`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isSuspicious(double[] tapMillis)` | Prüft die Abstände zwischen Tipps. | `tapMillis`: Zeitpunkte in Millisekunden, aufsteigend | ob die Standardabweichung der Abstände unter 2 ms liegt; zu kurze Folgen gelten als unauffällig | – |
+
+## `TaskScheduler`
+
+```text
+final class TaskScheduler implements AutoCloseable
+```
+
+Aufgabenplaner mit Single-Thread-Rückfall (`#5450`). Im Modus `Mode#WORKER_THREADS` laufen Aufgaben auf einem Pool von Worker-Threads. Steht keine echte Nebenläufigkeit zur Verfügung (Browser ohne `SharedArrayBuffer`, siehe `detectMode(boolean, int)`), arbeitet der Planer im Modus `Mode#SINGLE_THREAD_COOPERATIVE`: Aufgaben landen in einer Warteschlange und werden vom Hauptthread in `runFrameSlice()` kooperativ in Zeitscheiben abgearbeitet. Eine Scheibe beginnt einen weiteren Schritt nur, wenn er nach der laufenden Schrittdauer-Schätzung noch ins Frame-Budget passt (der erste Schritt einer Scheibe läuft immer, damit jede Aufgabe vorankommt); lange Aufgaben werden als `SlicedTask` in kleine Schritte zerlegt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_SLICE_BUDGET_NANOS` | `long` | `4000000` | Standardbudget einer Zeitscheibe pro Frame (4 ms). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TaskScheduler(TaskScheduler.Mode mode, int workerCount)` | Erzeugt einen Planer mit Standardbudget und `System#nanoTime()`. | `mode`: Ausführungsmodus<br>`workerCount`: Anzahl Worker-Threads (nur `Mode#WORKER_THREADS`, mindestens 1) | – |
+| `TaskScheduler(TaskScheduler.Mode mode, int workerCount, long sliceBudgetNanos, LongSupplier clock)` | Erzeugt einen Planer. | `mode`: Ausführungsmodus<br>`workerCount`: Anzahl Worker-Threads (nur `Mode#WORKER_THREADS`, mindestens 1)<br>`sliceBudgetNanos`: Zeitbudget einer kooperativen Scheibe in Nanosekunden (`> 0`)<br>`clock`: monotone Uhr in Nanosekunden | `IllegalArgumentException`: bei ungültigem Budget oder Worker-Anzahl |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TaskScheduler.Mode detectMode(boolean sharedArrayBufferAvailable, int processors)` | Wählt den Modus anhand der Laufzeitumgebung: ohne `SharedArrayBuffer` (Browser ohne Cross-Origin- Isolation) oder mit nur einem Prozessor gibt es keine echten Worker-Threads. | `sharedArrayBufferAvailable`: ob geteilter Speicher zwischen Threads verfügbar ist (Desktop: `true`)<br>`processors`: Anzahl verfügbarer Prozessoren | passender Modus | – |
+| `TaskScheduler.Mode mode()` | Liefert den Ausführungsmodus. | – | Modus | – |
+| `<T> CompletableFuture<T> submit(Callable<T> task)` | Reicht eine unteilbare Aufgabe ein. | `task`: Aufgabe | Zukunft des Ergebnisses | `IllegalStateException`: nach `close()` |
+| `CompletableFuture<Void> submitSliced(TaskScheduler.SlicedTask task)` | Reicht eine in Schritte zerlegte Aufgabe ein. Im Worker-Modus laufen alle Schritte am Stück auf einem Worker. | `task`: Aufgabe | Zukunft, die nach dem letzten Schritt erfüllt wird | `IllegalStateException`: nach `close()` |
+| `int runFrameSlice()` | Arbeitet im kooperativen Modus Aufgaben ab, bis das Budget verbraucht oder die Warteschlange leer ist. Muss einmal pro Frame vom Hauptthread aufgerufen werden; im Worker-Modus kehrt die Methode sofort zurück. | – | Anzahl in dieser Scheibe ausgeführter Schritte | – |
+| `int pendingTasks()` | Liefert die Anzahl wartender kooperativer Aufgaben. | – | Warteschlangenlänge (im Worker-Modus `0`) | – |
+| `long lastSliceNanos()` | Liefert die Dauer der letzten Zeitscheibe. | – | Nanosekunden | – |
+| `long maxSliceNanos()` | Liefert die längste bisher gemessene Zeitscheibe. | – | Nanosekunden | – |
+| `void close()` | Beendet die Worker und bricht wartende kooperative Aufgaben ab. | – | – | – |
+
+## `TaskScheduler.Mode`
+
+```text
+static final enum TaskScheduler.Mode
+```
+
+Ausführungsmodus.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `WORKER_THREADS` | Aufgaben laufen parallel auf Worker-Threads. |
+| `SINGLE_THREAD_COOPERATIVE` | Aufgaben laufen kooperativ in Zeitscheiben auf dem Hauptthread. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TaskScheduler.Mode[] values()` | – | – | – | – |
+| `static TaskScheduler.Mode valueOf(String name)` | – | `name` | – | – |
+
+## `TaskScheduler.SlicedTask`
+
+```text
+static interface TaskScheduler.SlicedTask
+```
+
+In Schritte zerlegbare Aufgabe für kooperatives Scheduling.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean step()` | Führt den nächsten kurzen Arbeitsschritt aus. | – | `true`, wenn die Aufgabe vollständig erledigt ist | `Exception`: bei Fehlern; die Aufgabe gilt dann als gescheitert |
+
+## `TextureBudgetPolicy`
+
+```text
+final class TextureBudgetPolicy
+```
+
+Texturbudget-Richtlinie (`#5483`): Wählt pro Textur die Mip-Stufe, damit die größere Kantenlänge das Geräte-Limit nicht überschreitet. Verkleinerungen werden protokolliert (`downscaledAssets()`). Die Richtlinie lädt keine Pixel; sie berechnet nur Zielgrößen. Der Aufrufer wendet die Mip-Stufe beim Laden an.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TextureBudgetPolicy(int maxDimension)` | Erzeugt eine Richtlinie für ein Geräte-Limit. | `maxDimension`: größte zulässige Kantenlänge in Pixeln, mindestens `1` | `IllegalArgumentException`: wenn `maxDimension` kleiner als `1` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `TextureBudgetPolicy.Decision plan(String assetId, int width, int height)` | Berechnet die Zielgröße einer Textur und protokolliert Verkleinerungen. | `assetId`: Asset-Kennung für das Protokoll<br>`width`: Quellbreite in Pixeln, mindestens `1`<br>`height`: Quellhöhe in Pixeln, mindestens `1` | Entscheidung mit Zielgröße und Mip-Stufe | `IllegalArgumentException`: bei Größen unterhalb von `1` |
+| `List<TextureBudgetPolicy.Decision> downscaledAssets()` | Liefert alle bisher verkleinerten Assets in Aufrufreihenfolge. | – | unveränderliche Protokollliste | – |
+
+## `TextureBudgetPolicy.Decision`
+
+```text
+static final record TextureBudgetPolicy.Decision
+```
+
+Ergebnis einer Budgetprüfung für eine Textur.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `assetId` | `String` | Asset-Kennung |
+| `sourceWidth` | `int` | Quellbreite |
+| `sourceHeight` | `int` | Quellhöhe |
+| `targetWidth` | `int` | Zielbreite nach Mip-Auswahl |
+| `targetHeight` | `int` | Zielhöhe nach Mip-Auswahl |
+| `mipSkip` | `int` | Anzahl übersprungener Mip-Stufen, `0` wenn unverändert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Decision(String assetId, int sourceWidth, int sourceHeight, int targetWidth, int targetHeight, int mipSkip)` | – | `assetId`<br>`sourceWidth`<br>`sourceHeight`<br>`targetWidth`<br>`targetHeight`<br>`mipSkip` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean downscaled()` | Gibt an, ob die Textur verkleinert wurde. | – | `true` bei `mipSkip > 0` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String assetId()` | – | – | – | – |
+| `int sourceWidth()` | – | – | – | – |
+| `int sourceHeight()` | – | – | – | – |
+| `int targetWidth()` | – | – | – | – |
+| `int targetHeight()` | – | – | – | – |
+| `int mipSkip()` | – | – | – | – |
 
 ## `ThreadAffinity`
 

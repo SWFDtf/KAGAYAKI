@@ -1,8 +1,317 @@
-# `de.swfdtf.core`: HotSwapPatchEngine.PatchApplier bis KernelSubsystem
+# `de.swfdtf.core`: HapticAudioBridge bis JavaBlockDryRunner.Result
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `HapticAudioBridge`
+
+```text
+final class HapticAudioBridge
+```
+
+Latenzarme DSP-Brücke von einem Sub-Bass-/Transienten-Audiobus (60–220 Hz) zu DualSense Voice-Coil-Haptik-Frames bei 3 kHz (`#2444`). Die Pipeline verarbeitet Mono- oder Stereo-Audioblöcke ohne Allokationen auf dem Filterpfad: Biquad-Hochpass (60 Hz) → Biquad-Tiefpass (220 Hz, zugleich Anti-Aliasing für 3 kHz) → fraktionelles 3-kHz-Downsampling → schneller Peak-Limiter (`<= 0.95`) → Paketizer (Standard: 12 Stereo-Frames = 4,0 ms je Paket).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_INPUT_SAMPLE_RATE` | `int` | `48000` | Standard-Eingangsabtastrate in Hz. |
+| `HAPTIC_SAMPLE_RATE` | `int` | `3000` | Zielabtastrate der DualSense-Voice-Coil-Aktuatoren in Hz. |
+| `DEFAULT_HIGHPASS_HZ` | `float` | `60.0` | Untere Grenzfrequenz des Bandpasses in Hz. |
+| `DEFAULT_LOWPASS_HZ` | `float` | `220.0` | Obere Grenzfrequenz des Bandpasses in Hz. |
+| `DEFAULT_PEAK_LIMIT` | `float` | `0.95` | Hartes Limiter-Dach für Haptik-PCM-Samples. |
+| `DEFAULT_PACKET_FRAMES` | `int` | `12` | Standard-Paketgröße in 3-kHz-Frames (12 Frames = 4,0 ms). |
+| `DEFAULT_SOURCE_BUS` | `String` | `"sfx"` | Standardname des überwachten Audiobusses. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HapticAudioBridge()` | Erzeugt eine Brücke mit Standardwerten (48 kHz Eingang, 3 kHz Haptik, 12-Frame-Pakete, Peak-Limit `0.95`, Bus `"sfx"`). | – | – |
+| `HapticAudioBridge(int inputSampleRate, int packetFrames, float peakLimit, String sourceBusName)` | Erzeugt eine konfigurierbare Haptik-DSP-Brücke. | `inputSampleRate`: Eingangsabtastrate in Hz (`>= 3000`)<br>`packetFrames`: Frames je Haptik-Paket bei 3 kHz (`>= 1`)<br>`peakLimit`: Limiter-Obergrenze in `(0, 0.95]`<br>`sourceBusName`: Name des verarbeiteten Audiobusses | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<HapticAudioBridge.HapticPcmFrame> feedBus(String busName, float[] monoSamples, int offset, int length, long sourceTimestampNanos)` | Speist einen benannten Audiobus ein; fremde Busnamen werden ignoriert. | `busName`: Busname (z. B. `"sfx"`)<br>`monoSamples`: Mono-Sample-Puffer<br>`offset`: Startindex im Puffer<br>`length`: Anzahl zu verarbeitender Samples<br>`sourceTimestampNanos`: Zeitstempel des Quellblocks in ns | neu erzeugte Haptik-Pakete aus diesem Block | – |
+| `List<HapticAudioBridge.HapticPcmFrame> feedMono(float[] samples, int offset, int length, long sourceTimestampNanos)` | Speist einen Mono-Audioblock (wird symmetrisch auf Links/Rechts gelegt) in die Haptik-Pipeline ein. | `samples`: Mono-Sample-Puffer<br>`offset`: Startindex<br>`length`: Anzahl Samples<br>`sourceTimestampNanos`: Zeitstempel des Quellblocks in ns | neu erzeugte Haptik-Pakete | – |
+| `List<HapticAudioBridge.HapticPcmFrame> feedStereoInterleaved(float[] interleaved, int offset, int frames, long sourceTimestampNanos)` | Speist einen interleavten Stereo-Audioblock (`L0, R0, L1, R1, ...`) ein. | `interleaved`: interleavter Stereo-Puffer<br>`offset`: Startindex im Float-Array<br>`frames`: Anzahl Stereo-Frames<br>`sourceTimestampNanos`: Zeitstempel des Quellblocks in ns | neu erzeugte Haptik-Pakete | – |
+| `Optional<HapticAudioBridge.HapticPcmFrame> pollFrame()` | Entnimmt das älteste gepufferte Haptik-Paket. | – | nächstes Paket oder leer | – |
+| `List<HapticAudioBridge.HapticPcmFrame> drainFrames()` | Entnimmt alle aktuell gepufferten Haptik-Pakete in FIFO-Reihenfolge. | – | Liste der Pakete | – |
+| `void reset()` | Setzt Filterzustände, Resampler, Limiter und Paketpuffer zurück. | – | – | – |
+| `void setFrameSink(Consumer<HapticAudioBridge.HapticPcmFrame> frameSink)` | Registriert einen direkten Callback für neu fertige Haptik-Pakete. | `frameSink`: Empfänger oder `null` | – | – |
+| `void setClock(LongSupplier nanoClock)` | Setzt die Zeitquelle (standardmäßig `System#nanoTime()`). | `nanoClock`: Nanosekunden-Uhr | – | – |
+| `void setBusGain(float busGain)` | Setzt die Bus-Verstärkung. | `busGain`: linearer Gain (`>= 0`) | – | – |
+| `void setTransientGain(float transientGain)` | Setzt die Transienten-Verstärkung. | `transientGain`: linearer Gain (`>= 0`) | – | – |
+| `int inputSampleRate()` | Eingangsabtastrate in Hz. | – | Abtastrate | – |
+| `int hapticSampleRate()` | Ausgangsabtastrate für Haptik in Hz. | – | `{@value #HAPTIC_SAMPLE_RATE}` | – |
+| `int packetFrames()` | Paketgröße in 3-kHz-Frames. | – | Frames pro Paket | – |
+| `float peakLimit()` | Eingestelltes Peak-Limit. | – | Limiter-Schwellwert | – |
+| `String sourceBusName()` | Name des abgehörten Audiobusses. | – | Busname | – |
+| `long emittedFrameCount()` | Anzahl bisher erzeugter Haptik-Pakete. | – | Paketzähler | – |
+
+## `HapticAudioBridge.HapticPcmFrame`
+
+```text
+static final record HapticAudioBridge.HapticPcmFrame
+```
+
+Paketierter Stereo-Haptik-Frame bei 3 kHz für DualSense Voice-Coil-Aktuatoren.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sequenceNumber` | `long` | fortlaufende Paketnummer ab 0 |
+| `sampleRateHz` | `int` | Abtastrate in Hz (`HAPTIC_SAMPLE_RATE`) |
+| `frameCount` | `int` | Anzahl Stereo-Frames in diesem Paket |
+| `leftPcm` | `float[]` | normalisierte linke Haptik-Samples in `[-0.95, 0.95]` |
+| `rightPcm` | `float[]` | normalisierte rechte Haptik-Samples in `[-0.95, 0.95]` |
+| `interleavedPcm16` | `short[]` | interleavtes 16-Bit-PCM (`L0, R0, L1, R1, ...`) |
+| `peakAmplitude` | `float` | maximaler Betrag aller float-Samples dieses Pakets |
+| `sourceTimestampNanos` | `long` | Zeitstempel des eingespeisten Quellblocks in ns |
+| `emittedTimestampNanos` | `long` | Zeitstempel bei Ausgabe dieses Pakets in ns |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HapticPcmFrame(long sequenceNumber, int sampleRateHz, int frameCount, float[] leftPcm, float[] rightPcm, short[] interleavedPcm16, float peakAmplitude, long sourceTimestampNanos, long emittedTimestampNanos)` | Validiert und kopiert alle Array-Puffer defensiv. | `sequenceNumber`<br>`sampleRateHz`<br>`frameCount`<br>`leftPcm`<br>`rightPcm`<br>`interleavedPcm16`<br>`peakAmplitude`<br>`sourceTimestampNanos`<br>`emittedTimestampNanos` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long latencyNanos()` | Verstrichene Latenz zwischen Quellblock und Paketausgabe in Nanosekunden. | – | Latenz in ns (`>= 0`) | – |
+| `double latencyMillis()` | Verstrichene Latenz zwischen Quellblock und Paketausgabe in Millisekunden. | – | Latenz in ms | – |
+| `boolean isValid()` | Prüft Format-, Längen- und Limiter-Invarianten dieses Pakets. | – | `true`, wenn das Paket gültig ist und `peakAmplitude <= 0.95` einhält | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long sequenceNumber()` | – | – | – | – |
+| `int sampleRateHz()` | – | – | – | – |
+| `int frameCount()` | – | – | – | – |
+| `float[] leftPcm()` | – | – | – | – |
+| `float[] rightPcm()` | – | – | – | – |
+| `short[] interleavedPcm16()` | – | – | – | – |
+| `float peakAmplitude()` | – | – | – | – |
+| `long sourceTimestampNanos()` | – | – | – | – |
+| `long emittedTimestampNanos()` | – | – | – | – |
+
+## `HapticClip`
+
+```text
+final class HapticClip
+```
+
+Haptik-Sequenz aus einer `.vhap`-Datei im JSON-Format (`#2473`): Stützpunkte für beide Motoren, zwischen denen linear interpoliert wird.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static HapticClip parse(String json)` | Liest eine Sequenz. | `json`: Inhalt der Datei, etwa `{"keys":[{"ms":0,"low":1,"high":0}]}` | Sequenz | `IllegalArgumentException`: bei leeren, ungeordneten oder ungültigen Stützpunkten |
+| `int durationMillis()` | Liefert die Dauer. | – | Zeit des letzten Stützpunkts in Millisekunden | – |
+| `float[] sample(double ms)` | Liefert die Motorstärken zu einem Zeitpunkt. | `ms`: Zeit seit Beginn | `[low, high]`, nach dem Ende und davor `0` | – |
+
+## `HapticClip.Key`
+
+```text
+static final record HapticClip.Key
+```
+
+Stützpunkt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `ms` | `int` | Zeit seit Beginn |
+| `low` | `float` | großer Motor in `[0, 1]` |
+| `high` | `float` | kleiner Motor in `[0, 1]` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Key(int ms, float low, float high)` | – | `ms`<br>`low`<br>`high` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int ms()` | – | – | – | – |
+| `float low()` | – | – | – | – |
+| `float high()` | – | – | – | – |
+
+## `HeadsetWatcher`
+
+```text
+final class HeadsetWatcher
+```
+
+Meldet Wechsel des Headset-Bits an den `EngineEventBus` (`#2584`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HeadsetWatcher(EngineEventBus bus)` | Erzeugt die Instanz. | `bus`: Ereignisbus | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void update(boolean headsetBit)` | Wertet das Bit eines Reports aus. | `headsetBit`: aktueller Zustand | – | – |
+
+## `HoldToTrigger`
+
+```text
+final class HoldToTrigger
+```
+
+Kritische Kurzbefehle lösen erst nach durchgehendem Halten aus (`#2535`). Nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_HOLD_MS` | `long` | `400` | Standard-Haltedauer. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HoldToTrigger()` | Erstellt die Sperre mit 400 ms. | – | – |
+| `HoldToTrigger(long holdMs)` | Erstellt die Sperre. | `holdMs`: Haltedauer | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean update(boolean held, long timeMs)` | Verarbeitet den Zustand. | `held`: Taste oder Akkord vollständig gehalten<br>`timeMs`: monotone Zeit | `true` einmal je Halten, sobald die Dauer erreicht ist | – |
+
+## `HostCallbackFrameDriver`
+
+```text
+final class HostCallbackFrameDriver implements FrameDriver
+```
+
+Host-getriebener `FrameDriver` (`#5427`): Der Host (Browser, iOS, Android) ruft pro VSync eine der `on…`-Methoden auf; `start(FrameCallback)` kehrt sofort zurück. Zeitbasen werden auf Nanosekunden vereinheitlicht: `requestAnimationFrame` liefert Millisekunden (`DOMHighResTimeStamp`), `CADisplayLink` Sekunden (`CFTimeInterval`), `Choreographer` Nanosekunden. Der Rückgabewert der `on…`-Methoden entspricht dem erneuten Anfordern des nächsten Frames.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HostCallbackFrameDriver()` | Erzeugt einen ruhenden Treiber. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void start(FrameDriver.FrameCallback callback)` | – | `callback` | – | – |
+| `void stop()` | – | – | – | – |
+| `boolean isRunning()` | – | – | – | – |
+| `long frameCount()` | – | – | – | – |
+| `boolean onChoreographerFrame(long frameTimeNanos)` | Host-Frame mit Zeitstempel in Nanosekunden (Android `Choreographer.FrameCallback#doFrame`). | `frameTimeNanos`: Frame-Zeit in Nanosekunden | `true`, wenn der Host den nächsten Frame anfordern soll | – |
+| `boolean onAnimationFrame(double timestampMillis)` | Browser-Frame (`requestAnimationFrame`-Rückruf). | `timestampMillis`: `DOMHighResTimeStamp` in Millisekunden | `true`, wenn `requestAnimationFrame` erneut aufgerufen werden soll | – |
+| `boolean onDisplayLink(double timestampSeconds)` | iOS-Frame (`CADisplayLink.timestamp`). | `timestampSeconds`: Zeitstempel in Sekunden | `true`, wenn der Display-Link aktiv bleiben soll | – |
+
+## `HotasThrottleMapper`
+
+```text
+final record HotasThrottleMapper
+```
+
+Schubregler mit Nullpunkt-Raste, Schubumkehr und Nachbrenner sowie Dreh-Seitenruder (`#2483`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `reverseDetent` | `float` | Rohwert der Raste in `(-1, 1)` |
+| `detentZone` | `float` | Totzone beiderseits der Raste |
+| `afterburner` | `float` | Vorwärtsschub, ab dem der Nachbrenner zündet, in `(0, 1]` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HotasThrottleMapper(float reverseDetent, float detentZone, float afterburner)` | Prüft die Wertebereiche. | `reverseDetent`<br>`detentZone`<br>`afterburner` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `HotasThrottleMapper.Thrust thrust(float raw)` | Wertet den Schubregler aus. | `raw`: Rohwert in `[-1, 1]` | Schub | – |
+| `static float rudder(float raw, float deadzone)` | Bereinigt die Drehachse des Sticks (Seitenruder). | `raw`: Rohwert in `[-1, 1]`<br>`deadzone`: Totzone in `[0, 1)` | Seitenruder in `[-1, 1]` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float reverseDetent()` | – | – | – | – |
+| `float detentZone()` | – | – | – | – |
+| `float afterburner()` | – | – | – | – |
+
+## `HotasThrottleMapper.Thrust`
+
+```text
+static final record HotasThrottleMapper.Thrust
+```
+
+Ausgewerteter Schub.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `forward` | `float` | Vorwärtsschub in `[0, 1]` |
+| `reverse` | `float` | Rückwärtsschub in `[0, 1]` |
+| `afterburner` | `boolean` | `true` über der Nachbrenner-Schwelle |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Thrust(float forward, float reverse, boolean afterburner)` | – | `forward`<br>`reverse`<br>`afterburner` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float forward()` | – | – | – | – |
+| `float reverse()` | – | – | – | – |
+| `boolean afterburner()` | – | – | – | – |
+
+## `HotSwapPatchEngine`
+
+```text
+final class HotSwapPatchEngine<P>
+```
+
+Hot-Swap-Patch-Engine für `.vjava`-Statements und `@->{...}<<`-Blöcke im Live-Lauf (`#1239`). Die Engine verwaltet benannte Quell-Einheiten (z. B. Label-Statements und Java-Block-Code) als XXH3-64-Inhaltshashes. Ein beliebiger Thread (Datei-Watcher, Studio) reicht mit `submit(Map, Object)` einen neuen Stand ein; die Engine berechnet die Differenz (geändert/neu/entfernt) und hält den Patch bereit. Der Haupt-Loop ruft `applyAtStepBoundary()` unmittelbar vor dem nächsten Skript-Step auf: erst dort wird der Patch über den `PatchApplier` (z. B. `ScriptRuntime#hotSwapProject`) eingespielt. Damit bleibt der Instruktionszeiger stabil und alle Laufzeitvariablen bleiben unangetastet; ein fehlschlagender Patch (Compile-Fehler) lässt den laufenden Stand unverändert.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HotSwapPatchEngine(Map<String, String> initialUnits, HotSwapPatchEngine.PatchApplier<P> applier)` | Erzeugt eine Engine für den aktuell laufenden Stand. | `initialUnits`: Einheit → Quelltext des laufenden Stands<br>`applier`: spielt Patches an der Step-Grenze ein | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean submit(Map<String, String> units, P payload)` | Reicht einen neuen Quellstand ein (thread-sicher). Ein späterer Stand ersetzt einen noch nicht eingespielten früheren. | `units`: Einheit → Quelltext des neuen Stands<br>`payload`: Nutzlast für den `PatchApplier` | `true`, wenn sich mindestens eine Einheit unterscheidet und ein Patch bereitsteht | – |
+| `boolean hasPending()` | Prüft, ob ein Patch auf die nächste Step-Grenze wartet. | – | `true` bei wartendem Patch | – |
+| `Optional<HotSwapPatchEngine.PatchReport> applyAtStepBoundary()` | Spielt einen wartenden Patch ein; aufzurufen unmittelbar vor dem nächsten Skript-Step. | – | Bericht, oder leer, wenn kein Patch wartet | – |
+| `long generation()` | Liefert die Anzahl erfolgreich eingespielter Patches. | – | Patch-Generation | – |
 
 ## `HotSwapPatchEngine.PatchApplier`
 
@@ -2186,214 +2495,3 @@ Ergebnis eines Dry-Runs.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `JavaBlockDryRunner.Outcome outcome()` | – | – | – | – |
 | `Throwable error()` | – | – | – | – |
-
-## `JobHandle`
-
-```text
-final class JobHandle
-```
-
-Wait-free Completion-Handle mit atomarem Abhängigkeitszähler und lock-freier Continuation-Liste (`#3440`). Ein `JobHandle` zählt offene Vorbedingungen über einen atomaren `AtomicInteger` und verwaltet registrierte Continuations in einem lock-freien Treiber-Stack mit Abschluss-Sentinel. Beim Übergang des Zählers von `1 -> 0` werden alle wartenden Continuations genau einmal ohne verlorene Wakeups aktiviert. `await()` nutzt `LockSupport#park(Object)` und entkoppelt damit auf Java-21- Virtual-Threads die Continuation vom Träger-OS-Thread, ohne einen OS-Thread zu blockieren.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static JobHandle withCount(int dependencyCount)` | Erzeugt ein Handle mit `dependencyCount` offenen Abhängigkeiten. Bei `0` ist das Handle sofort abgeschlossen. | `dependencyCount`: Anzahl benötigter `signal()`-Aufrufe (&gt;= 0) | neues Handle | – |
-| `static JobHandle single()` | Erzeugt ein Handle mit genau einer offenen Abhängigkeit (Zähler `1`). | – | neues Handle | – |
-| `static JobHandle completed()` | Erzeugt ein bereits abgeschlossenes Handle. | – | fertiges Handle | – |
-| `static JobHandle submit(Executor executor, Runnable body, JobHandle... dependencies)` | Reicht einen Job beim `executor` ein, der erst nach Abschluss aller `dependencies` per Continuation-Wakeup (ohne Thread-Blockade) gestartet wird. | `executor`: Ziel-Executor (z. B. `JobSystem` oder Virtual-Thread-Executor)<br>`body`: auszuführender Job-Rumpf<br>`dependencies`: optionale Vorbedingungen | Completion-Handle des neuen Jobs | – |
-| `static void awaitAll(JobHandle... handles)` | Wartet auf den Abschluss aller angegebenen Handles. | `handles`: zu erwartende Handles | – | `CompletionException`: wenn eines der Handles fehlgeschlagen ist |
-| `static void awaitAll(Collection<JobHandle> handles)` | Wartet auf den Abschluss aller Handles einer Collection. | `handles`: zu erwartende Handles | – | `CompletionException`: wenn eines der Handles fehlgeschlagen ist |
-| `void addDependency()` | Erhöht den offenen Abhängigkeitszähler um 1, solange das Handle noch nicht abgeschlossen ist. | – | – | `IllegalStateException`: wenn das Handle bereits abgeschlossen ist |
-| `boolean signal()` | Verringert den Abhängigkeitszähler atomar um 1 und weckt bei Erreichen von `0` alle registrierten Continuations und Wartenden auf. | – | `true`, wenn dieser Aufruf den Abschluss ausgelöst hat | `IllegalStateException`: wenn der Zähler bereits `0` war |
-| `boolean fail(Throwable error)` | Registriert einen Fehler (nur der erste Fehler wird behalten) und verringert den Zähler wie `signal()`. | `error`: aufgetretener Fehler | `true`, wenn dieser Aufruf den Abschluss ausgelöst hat | – |
-| `void onComplete(Runnable callback)` | Registriert eine Continuation, die beim Abschluss des Handles auf dem signalisierenden Thread (oder sofort bei bereits abgeschlossenem Handle) ausgeführt wird. | `callback`: Continuation | – | – |
-| `void onComplete(Executor executor, Runnable callback)` | Registriert eine Continuation, die beim Abschluss des Handles über den angegebenen `Executor` gestartet wird (oder sofort, falls `executor == null` bzw. bereits abgeschlossen). | `executor`: Ziel-Executor (oder `null` für direkte Ausführung)<br>`callback`: Continuation | – | – |
-| `void await()` | Wartet ohne OS-Thread-Blockade (Continuation-Parken auf Virtual-Threads) auf den Abschluss des Handles. | – | – | `CompletionException`: wenn das Handle mit einem Fehler abgeschlossen wurde |
-| `boolean await(long timeout, TimeUnit unit)` | Wartet höchstens bis zum angegebenen Timeout auf den Abschluss des Handles. | `timeout`: Wartezeit<br>`unit`: Zeiteinheit | `true`, wenn das Handle innerhalb des Timeouts abgeschlossen wurde | `InterruptedException`: wenn der aufrufende Thread unterbrochen wurde<br>`CompletionException`: wenn das Handle mit einem Fehler abgeschlossen wurde |
-| `boolean isDone()` | Prüft wait-free, ob alle Abhängigkeiten erfüllt sind und alle Wakeups ausgelöst wurden. | – | `true`, wenn abgeschlossen | – |
-| `int remainingDependencies()` | Liefert die aktuelle Restanzahl offener Abhängigkeiten. | – | Restzähler (&gt;= 0) | – |
-| `Throwable failure()` | Liefert den ersten registrierten Fehler oder `null`. | – | Fehler oder `null` | – |
-
-## `JobSystem`
-
-```text
-final class JobSystem implements Executor, AutoCloseable
-```
-
-Work-Stealing-Job-System für feingranulare Frame-Jobs (`#3425`). Jeder Worker besitzt eine `ChaseLevDeque`; Jobs, die innerhalb eines Workers erzeugt werden, landen in dessen eigener Deque (LIFO, cache-warm), externe Einreichungen in einer lock-freien Injektions-Queue. Leerlaufende Worker stehlen zufällig von anderen Workern. Verschachtelte Jobs werden über `submitChild(JobHandle, Runnable)` an einen Eltern-Job gebunden, der erst als fertig gilt, wenn sein Rumpf und alle Kinder abgeschlossen sind. `waitFor(JobHandle)` hilft auf Worker-Threads aktiv mit (Helping-Wait) und kann dadurch nicht verklemmen. Fiber-Jobs (`startFiber(Runnable)`) laufen auf Java-21-Virtual-Threads, deren Continuations vom JDK-eigenen `ForkJoinPool`-Scheduler getragen werden; `fiberYield()` gibt den Träger-Thread kooperativ frei.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `JobSystem(int workerCount)` | Erzeugt ein Job-System mit der angegebenen Anzahl Worker-Threads. | `workerCount`: Anzahl der Worker (mindestens 1) | `IllegalArgumentException`: wenn `workerCount < 1` |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int defaultWorkerCount()` | Empfohlene Worker-Anzahl: verfügbare Prozessoren minus Haupt-Thread, mindestens 1. | – | empfohlene Worker-Anzahl | – |
-| `JobSystem.JobHandle submit(Runnable job)` | Reicht einen unabhängigen Job ein. | `job`: auszuführender Rumpf | Handle des Jobs | – |
-| `JobSystem.JobHandle submitChild(JobSystem.JobHandle parent, Runnable job)` | Reicht einen verschachtelten Kind-Job ein; der Eltern-Job wird erst fertig, wenn das Kind fertig ist. Muss aufgerufen werden, solange der Eltern-Job noch nicht abgeschlossen ist (typisch: aus seinem Rumpf). | `parent`: Eltern-Handle<br>`job`: auszuführender Rumpf | Handle des Kind-Jobs | `IllegalStateException`: wenn der Eltern-Job bereits abgeschlossen ist |
-| `JobSystem.JobHandle spawnChild(Runnable job)` | Reicht einen Kind-Job des gerade auf diesem Thread laufenden Jobs ein (siehe `currentJob()`). | `job`: auszuführender Rumpf | Handle des Kind-Jobs | `IllegalStateException`: wenn der aufrufende Thread gerade keinen Job dieses Systems ausführt |
-| `JobSystem.JobHandle currentJob()` | Liefert den Job, den der aufrufende Thread gerade ausführt. | – | laufender Job oder `null` außerhalb eines Jobs | – |
-| `void execute(Runnable command)` | `Executor`-Anbindung: entspricht `submit(Runnable)`. | `command`: auszuführender Rumpf | – | – |
-| `void waitFor(JobSystem.JobHandle handle)` | Wartet auf einen Job. Auf Worker-Threads werden währenddessen andere Jobs ausgeführt (Helping-Wait). | `handle`: zu erwartender Job | – | `CompletionException`: wenn der Job oder ein Kind-Job mit einem Fehler endete |
-| `JobSystem.JobHandle startFiber(Runnable body)` | Startet einen Fiber-Job auf einem Virtual-Thread (Continuation des JDK-`ForkJoinPool`-Schedulers). | `body`: Rumpf des Fibers; darf `fiberYield()` und blockierende Aufrufe nutzen | Handle, das nach Ende des Fibers fertig ist | – |
-| `static void fiberYield()` | Gibt den Träger-Thread eines Fibers kooperativ frei (Fiber-Yield); auf Plattform-Threads ein Hinweis an den OS-Scheduler. | – | – | – |
-| `int workerCount()` | Liefert die Anzahl der Worker-Threads. | – | Worker-Anzahl | – |
-| `JobSystem.Stats stats()` | Liefert eine Auslastungs-Momentaufnahme über alle Worker. | – | Statistik | – |
-| `void close()` | Beendet alle Worker; noch nicht gestartete Jobs werden verworfen. | – | – | – |
-
-## `JobSystem.JobHandle`
-
-```text
-static final class JobSystem.JobHandle
-```
-
-Handle eines eingereichten Jobs inklusive Kind-Zählung für verschachtelte Jobs.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isDone()` | Prüft, ob Rumpf und alle Kind-Jobs abgeschlossen sind. | – | `true`, wenn der Job fertig ist | – |
-| `Throwable failure()` | Liefert den ersten aufgetretenen Fehler dieses Jobs oder eines Kind-Jobs. | – | Fehler oder `null` | – |
-
-## `JobSystem.Stats`
-
-```text
-static final record JobSystem.Stats
-```
-
-Unveränderliche Auslastungs-Momentaufnahme des Job-Systems.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `workerCount` | `int` | Anzahl der Worker-Threads |
-| `executedJobs` | `long` | Anzahl der von Workern ausgeführten Jobs |
-| `stolenJobs` | `long` | Anzahl der per Work-Stealing übernommenen Jobs |
-| `busyNanos` | `long` | Summe der Nanosekunden, die Worker in Job-Ausführung verbrachten |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Stats(int workerCount, long executedJobs, long stolenJobs, long busyNanos)` | – | `workerCount`<br>`executedJobs`<br>`stolenJobs`<br>`busyNanos` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int workerCount()` | – | – | – | – |
-| `long executedJobs()` | – | – | – | – |
-| `long stolenJobs()` | – | – | – | – |
-| `long busyNanos()` | – | – | – | – |
-
-## `JumpAssistTimer`
-
-```text
-final class JumpAssistTimer
-```
-
-Deterministischer Sprung-Assistent mit Input-Buffer und Coyote-Time (`#2451`); beide Fenster kommen bei jedem Update aus dem `AccessibilityTimingProfile`, sodass ein global geändertes Profil sofort wirkt. Ein Sprung löst aus, sobald ein gepufferter Druck jünger als das Action-Buffer-Fenster ist und der Körper steht oder den Boden vor höchstens der Coyote-Time verlassen hat. Zeiten sind Simulations-Nanosekunden (z. B. Tick-Zeitstempel und Eingabe-Zeitstempel), daher bitgleich reproduzierbar.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `JumpAssistTimer()` | Erzeugt einen Timer, der das globale Profil (`AccessibilityTimingProfile#global()`) nutzt. | – | – |
-| `JumpAssistTimer(Supplier<AccessibilityTimingProfile> profile)` | Erzeugt einen Timer mit eigener Profilquelle. | `profile`: Profilquelle (wird bei jedem Update gelesen) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void pressJump(long nanos)` | Registriert einen Sprung-Tastendruck. | `nanos`: Zeitstempel des Drucks | – | – |
-| `boolean update(long nanos, boolean grounded)` | Wertet einen Simulationsschritt aus. | `nanos`: Zeitstempel des Schritts<br>`grounded`: ob der Körper in diesem Schritt Bodenkontakt hat | `true`, wenn in diesem Schritt ein Sprung ausgelöst wird | – |
-| `void reset()` | Verwirft gepufferte Drücke und Bodenkontakt. | – | – | – |
-
-## `JumpSafeClock`
-
-```text
-final class JumpSafeClock
-```
-
-Monotone Uhr mit Sprungschutz (`#5500`): Ein Rückwärtssprung der Quelluhr (z. B. Systemzeit-Korrektur) wird absorbiert. Die Uhr liefert nie einen kleineren Wert als zuvor, daher bleiben Animationen und Timer frei von negativen Deltas. Die Quelle ist eine `LongSupplier` in Nanosekunden, typischerweise `System::nanoTime`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `JumpSafeClock(LongSupplier source)` | Erzeugt eine Uhr über einer Nanosekunden-Quelle. | `source`: monotone oder monoton-annähernde Nanosekunden-Quelle | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long nanoTime()` | Liefert den aktuellen Zeitpunkt; nie kleiner als der vorherige Rückgabewert. | – | Nanosekunden, nicht fallend | – |
-
-## `KagayakiException`
-
-```text
-class KagayakiException extends RuntimeException
-```
-
-Common unchecked base exception hierarchy for KAGAYAKI engine subsystems (`#0974`). Allows UI crash boundaries and tooling diagnostics to distinguish structured engine failures (script syntax, Java block compilation, save corruption, and driver initialization) from unexpected internal bugs.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `KagayakiException(String message)` | Creates a `KagayakiException` with default error code `"ENGINE_ERROR"`. | `message`: human-readable error message | – |
-| `KagayakiException(String message, Throwable cause)` | Creates a `KagayakiException` wrapping an underlying cause. | `message`: human-readable error message<br>`cause`: root cause throwable (nullable) | – |
-| `KagayakiException(String errorCode, String message)` | Creates a `KagayakiException` with an explicit machine-readable error code. | `errorCode`: stable error code identifier<br>`message`: human-readable error message | – |
-| `KagayakiException(String errorCode, String message, Throwable cause)` | Creates a `KagayakiException` with an explicit error code and underlying cause. | `errorCode`: stable error code identifier<br>`message`: human-readable error message<br>`cause`: root cause throwable (nullable) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String getErrorCode()` | Returns the stable machine-readable error category code. | – | non-blank error code string | – |
-
-## `KernelCycleException`
-
-```text
-final class KernelCycleException extends IllegalStateException
-```
-
-Zyklische Abhängigkeit zwischen Subsystemen, erkannt beim Start des `EngineKernel` (`#6026`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `KernelCycleException(List<Class<?>> cycle)` | Erzeugt die Ausnahme. | `cycle`: Zyklus als Klassen, erstes Element am Ende wiederholt | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<String> cycle()` | Zyklus als voll qualifizierte Typnamen (erstes Element am Ende wiederholt). | – | Zykluspfad | – |
-
-## `KernelSubsystem`
-
-```text
-interface KernelSubsystem
-```
-
-Lebenszyklus-Vertrag eines Subsystems im `EngineKernel` (`#6026`). Abhängigkeiten werden ausschließlich über den Konstruktor injiziert; `start()` wird erst aufgerufen, wenn alle Abhängigkeiten gestartet sind, `stop()` bevor eine Abhängigkeit gestoppt wird.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void start()` | Startet das Subsystem. | – | – | `Exception`: wenn der Start fehlschlägt (der Kern stoppt dann bereits gestartete Subsysteme) |
-| `void stop()` | Stoppt das Subsystem. | – | – | `Exception`: wenn das Stoppen fehlschlägt (der Kern stoppt die übrigen trotzdem) |

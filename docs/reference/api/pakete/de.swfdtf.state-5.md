@@ -1,8 +1,202 @@
-# `de.swfdtf.state`: TamperEvidenceReceiptChain.Receipt bis ZstdDictionaryTrainer
+# `de.swfdtf.state`: StructSchemaRegistry bis ZstdDictionaryTrainer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `StructSchemaRegistry`
+
+```text
+final class StructSchemaRegistry
+```
+
+Schema-Versionierung &amp; Migrations-Hooks für `.vjava`-Structs und -Enums (`#1039`). `toJson(List)` verankert für jeden vorkommenden Typ Version und deterministischen Fingerprint (`StructSchema#fingerprint()`) samt Feldliste im Savegame. `fromJson(String)` vergleicht beim Laden die gespeicherten Schemata mit den aktuell registrierten: Ist die gespeicherte Version älter, wird jede Instanz über die Kette der @Migrate(from, to)-Hooks in die aktuelle Version überführt. Danach muss jede Instanz exakt die Felder des aktuellen Schemas besitzen (bzw. eine gültige Enum-Variante) — sonst schlägt das Laden fehl, statt still Daten zu verlieren. Eine geänderte Struktur ohne Versionssprung (gleiche Version, anderer Fingerprint) wird ebenfalls abgelehnt. Feldwerte werden typerhaltend über `SaveValueCodec` kodiert. Enum-Instanzen tragen ihre Variante im Feld `VARIANT_FIELD`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FORMAT` | `String` | `"KSCHEMA1"` | Formatkennung im JSON. |
+| `VARIANT_FIELD` | `String` | `"$variant"` | Feldname der Variante in Enum-Instanzen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StructSchemaRegistry()` | Erzeugt eine leere Registry. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `StructSchemaRegistry register(StructSchema schema)` | Registriert das aktuelle Schema eines Typs (ersetzt ein früheres). | `schema`: Schema | diese Registry | – |
+| `StructSchema schema(String type)` | Liefert das aktuelle Schema eines Typs. | `type`: Typname | Schema oder `null` | – |
+| `StructSchemaRegistry migration(String type, int from, int to, UnaryOperator<Map<String, Object>> converter)` | Registriert einen Migrations-Hook programmatisch. | `type`: Typname<br>`from`: Quellversion<br>`to`: Zielversion (`> from`)<br>`converter`: Konverter (erhält eine veränderbare Feldkopie) | diese Registry | `IllegalArgumentException`: bei `to <= from` oder doppeltem Hook |
+| `StructSchemaRegistry registerMigrations(Object holder)` | Registriert alle `Migrate`-annotierten Methoden eines Hook-Objekts. | `holder`: Objekt mit Methoden `Map<String, Object> m(Map<String, Object>)` | diese Registry | `IllegalArgumentException`: bei falscher Signatur |
+| `String toJson(List<StructSchemaRegistry.Instance> instances)` | Kodiert Instanzen samt Schema-Tabelle (Version, Fingerprint, Felder je Typ) als JSON. | `instances`: Instanzen registrierter Typen | JSON-Text | `IllegalArgumentException`: bei unregistriertem Typ oder Instanz, die nicht zum Schema passt |
+| `List<StructSchemaRegistry.Instance> fromJson(String json)` | Lädt Instanzen und migriert sie in die aktuell registrierten Schema-Versionen. | `json`: JSON aus `toJson(List)` | Instanzen im aktuellen Schema (Reihenfolge erhalten) | `SchemaMigrationException`: bei fehlendem Hook, Downgrade, Fingerprint-Konflikt oder verlustbehafteter Migration |
+
+## `StructSchemaRegistry.Instance`
+
+```text
+static final record StructSchemaRegistry.Instance
+```
+
+Instanz eines Structs/Enums.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `type` | `String` | Typname |
+| `fields` | `Map<String, Object>` | Feldwerte (Enums: nur `VARIANT_FIELD`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Instance(String type, Map<String, Object> fields)` | Kopiert die Felder unter Erhalt der Reihenfolge. | `type`: Typname<br>`fields`: Feldwerte | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String type()` | – | – | – | – |
+| `Map<String, Object> fields()` | – | – | – | – |
+
+## `StructSchemaRegistry.SchemaMigrationException`
+
+```text
+static final class StructSchemaRegistry.SchemaMigrationException extends IllegalStateException
+```
+
+Fehler beim Laden/Migrieren versionierter Instanzen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SchemaMigrationException(String message)` | Erzeugt die Ausnahme. | `message`: Meldung | – |
+
+## `SubByteHuffmanEventEncoder`
+
+```text
+final class SubByteHuffmanEventEncoder
+```
+
+Huffman coding for replay events of tick delta and key code, so that frequent events take less than a byte (`#2354`). The stream starts with the event count and the code table.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] encode(List<SubByteHuffmanEventEncoder.Event> events)` | Packs events. Each byte of the varint form of the events is Huffman coded. | `events`: events | packed stream | – |
+| `static List<SubByteHuffmanEventEncoder.Event> decode(byte[] data)` | Unpacks events. | `data`: stream from `encode` | events | `IllegalArgumentException`: if the stream is damaged |
+
+## `SubByteHuffmanEventEncoder.Event`
+
+```text
+static final record SubByteHuffmanEventEncoder.Event
+```
+
+One input event.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `tickDelta` | `int` | ticks since the previous event, not negative |
+| `keyCode` | `int` | key, not negative |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Event(int tickDelta, int keyCode)` | – | `tickDelta`<br>`keyCode` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int tickDelta()` | – | – | – | – |
+| `int keyCode()` | – | – | – | – |
+
+## `SyncConflictDryRunSimulator`
+
+```text
+final class SyncConflictDryRunSimulator
+```
+
+Three-way comparison of two save directories that only reads (`#2279`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SyncConflictDryRunSimulator.Report simulate(CloudSyncManifest.ManifestDocument base, Path local, Path remote)` | Simulates a sync. | `base`: manifest of the last common state<br>`local`: local save directory<br>`remote`: directory holding the other side | what a sync would do; a deletion counts as a change | `IOException`: on read errors |
+
+## `SyncConflictDryRunSimulator.Report`
+
+```text
+static final record SyncConflictDryRunSimulator.Report
+```
+
+Audit result; paths are sorted.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `takeLocal` | `List<String>` | changed only locally |
+| `takeRemote` | `List<String>` | changed only remotely |
+| `same` | `List<String>` | changed on both sides in the same way |
+| `conflicts` | `List<String>` | changed on both sides differently |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(List<String> takeLocal, List<String> takeRemote, List<String> same, List<String> conflicts)` | – | `takeLocal`<br>`takeRemote`<br>`same`<br>`conflicts` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<String> takeLocal()` | – | – | – | – |
+| `List<String> takeRemote()` | – | – | – | – |
+| `List<String> same()` | – | – | – | – |
+| `List<String> conflicts()` | – | – | – | – |
+
+## `TamperEvidenceReceiptChain`
+
+```text
+final class TamperEvidenceReceiptChain
+```
+
+Hash chain over local checkpoints: every receipt includes the one before (`#2333`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TamperEvidenceReceiptChain()` | Creates an empty chain. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `TamperEvidenceReceiptChain.Receipt append(byte[] save)` | Appends a checkpoint. | `save`: bytes of the checkpoint | receipt; keep the newest one elsewhere to detect a rewritten or shortened chain | – |
+| `List<TamperEvidenceReceiptChain.Receipt> receipts()` | All links. | – | copy | – |
+| `static boolean verify(List<TamperEvidenceReceiptChain.Receipt> chain, ContentHash head)` | Checks a stored chain. | `chain`: links in order<br>`head`: expected newest hash | `true` if nothing was inserted, removed or changed | – |
 
 ## `TamperEvidenceReceiptChain.Receipt`
 
