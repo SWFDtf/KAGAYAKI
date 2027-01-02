@@ -1,8 +1,118 @@
-# `de.swfdtf.ui`: MotionSensitivityMatrix bis SafeAreaMaskScreen
+# `de.swfdtf.ui`: ModalElevationShadowPass.Shadow bis RichCodeTextArea.Span
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ModalElevationShadowPass.Shadow`
+
+```text
+static final record ModalElevationShadowPass.Shadow
+```
+
+Form eines Schattens.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `blur` | `float` | Breite des Verlaufs in Pixeln |
+| `offsetY` | `float` | Versatz nach unten |
+| `opacity` | `float` | Deckkraft im Kern |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Shadow(float blur, float offsetY, float opacity)` | – | `blur`<br>`offsetY`<br>`opacity` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float blur()` | – | – | – | – |
+| `float offsetY()` | – | – | – | – |
+| `float opacity()` | – | – | – | – |
+
+## `ModBrowserScreen`
+
+```text
+final class ModBrowserScreen extends Screen
+```
+
+Mod-Browser im Spiel (`#5849`): je Mod Name, Bewertung, Größe, Kurzvorschau und ein Installationsknopf. Die Installation wirkt sofort über `ModBrowser#install`, ohne Neustart. Fehler erscheinen als Text, nicht als Absturz.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"mod_browser"` | Name des Bildschirms im Screen-Stack. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ModBrowserScreen(ModBrowser browser)` | Baut den Bildschirm aus dem Katalog auf. | `browser`: Browser-Logik | `IOException`: bei Lesefehlern des Katalogs |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void refresh()` | Liest den Katalog neu ein und baut die Liste neu auf. | – | – | `IOException`: bei Zugriffsfehlern |
+
+## `ModLoadOrderScreen`
+
+```text
+final class ModLoadOrderScreen extends Screen
+```
+
+Mod-Manager (`#1984`): Umschalter, Reihenfolge per Ziehen, Warnung bei fehlenden Abhängigkeiten und Dateikonflikt-Marken. Erst „Anwenden“ schreibt in die `ModLibrary`. Zeilen heißen `mod-row-<id>`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"mod_load_order"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ModLoadOrderScreen(ModLibrary library, ScreenManager screens)` | Erzeugt den Screen. | `library`: installierte Mods<br>`screens`: Screen-Stapel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `List<String> order()` | Reihenfolge der Arbeitskopie. | – | Mod-IDs, niedrigste Ebene zuerst | – |
+| `UiNode row(String id)` | Zeile eines Mods. | `id`: Mod-ID | Zeile oder `null` | – |
+| `TextButton applyButton()` | Anwenden-Knopf. | – | Knopf | – |
+| `void toggle(String id)` | Schaltet einen Mod in der Arbeitskopie um. | `id`: Mod-ID | – | – |
+| `void move(String id, int to)` | Verschiebt einen Mod. | `id`: Mod-ID<br>`to`: neue Position | – | – |
+
+## `ModMenuScreen`
+
+```text
+final class ModMenuScreen extends Screen
+```
+
+Mod-Menü: je Mod ein Umschaltknopf, darüber Warnungen zu Konflikten (`#5845`) und Auflösungsproblemen. Jede Änderung wirkt sofort auf die `ModOverlay`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ModMenuScreen(ModLibrary library, ModOverlay overlay)` | Baut das Menü aus dem Stand auf der Platte und wendet die aktiven Mods an. | `library`: installierte Mods<br>`overlay`: Überlagerung | `IOException`: bei Lesefehlern |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void refresh()` | Liest die Mods neu ein und baut das Menü neu auf. | – | – | `IOException`: bei Lesefehlern |
 
 ## `MotionSensitivityMatrix`
 
@@ -2958,67 +3068,3 @@ Farbspanne eines Syntax-Tokens.
 | `int start()` | – | – | – | – |
 | `int end()` | – | – | – | – |
 | `String colorHex()` | – | – | – | – |
-
-## `RtlLayoutMirror`
-
-```text
-final class RtlLayoutMirror
-```
-
-Spiegelt einen fertig berechneten (LTR-)Layoutbaum bei rechts-nach-links-Sprachen (`#2634`). Der Durchlauf arbeitet nachgelagert auf den Layout-Rechtecken: Jedes sichtbare Kind eines Containers (`HBox`, `Grid`, `Fixed`, `AnchorLayout` …) wird an der vertikalen Mittelachse seines Elternknotens gespiegelt, `x' = links + rechts - (x + breite)`, samt aller Nachfahren; danach wird rekursiv jeder Teilbaum an seiner eigenen Achse gespiegelt. Dadurch kehrt sich die Reihenfolge horizontaler Container und das Raster um, und `LEFT`-Anker landen rechts. Beim `AnchorLayout` ist die Achse die Mitte der Safe-Zone, weil physische Sicherheitsränder nicht mitwandern. Die logische Fokus-/Kindreihenfolge bleibt unverändert. Alle Knoten erhalten `UiNode#isMirrored()`; Fortschrittsbalken (`Bar`) laufen dann von rechts, die `Viewport`-Scrollbar sitzt links, und reine Pfeil-Beschriftungen von `TextButton` werden gespiegelt (`mirrorNavigationGlyphs(String)`). Der Durchlauf ist je Layout-Lauf genau einmal anzuwenden (macht `Screen#layout(float, float)`), da das Layout die LTR-Rechtecke vorher neu berechnet.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void apply(UiNode root, UiLayoutDirection direction)` | Wendet die Layoutrichtung auf einen frisch berechneten Baum an. | `root`: Wurzel des (LTR-)Layouts, darf `null` sein<br>`direction`: gewünschte Richtung; bei `UiLayoutDirection#LTR` werden nur Spiegel-Flags gelöscht | – | – |
-| `static String mirrorNavigationGlyphs(String text)` | Spiegelt eine reine Pfeil-Beschriftung (`<`, `>`, `◀`, `▶`, `←`, `→`, `‹`, `›`, `«`, `»`, auch wiederholt oder mit Leerzeichen). Text mit anderen Zeichen bleibt unverändert. | `text`: Beschriftung, darf `null` sein | gespiegelte Beschriftung oder der unveränderte Text | – |
-
-## `RubyAnnotationRenderer`
-
-```text
-class RubyAnnotationRenderer extends TextWidget
-```
-
-Textwidget für Furigana/Pinyin (`#1884`), Markup `{ruby:漢|かん}`. Zeilen mit Lesehilfe erhalten zusätzliche Kopfhöhe; Satz und Zeichnen übernimmt `StyledTextLayout`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RubyAnnotationRenderer(String markup)` | Erzeugt das Widget. | `markup`: Text mit Ruby-Markup | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String fromBrackets(String text)` | Wandelt die Untertitel-Kurzform `[漢字\|かんじ]` in Ruby-Markup um (`#2083`). | `text`: Text mit Kurzform | Text mit `{ruby:…\|…}` | – |
-| `List<StyledTextLayout.RubyLayout> annotations()` | Platzierte Lesehilfen. | – | je Basis-Glyphfolge eine zentrierte Anmerkung | – |
-
-## `SafeAreaMaskScreen`
-
-```text
-class SafeAreaMaskScreen extends Screen
-```
-
-Zuschaltbare Safe-Area-Maske über Fenster B (`#1347`): 90-%-Action- und 80-%-Title-Rahmen, gerechnet auf der logischen Spielfläche. Weil diese als Ganzes skaliert und gelettert wird, gelten die Anteile bei jeder Fenstergröße.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"safe_area_mask"` | Screen-Name. |
-| `ACTION_SAFE` | `float` | `0.9` | Anteil des Action-Safe-Rahmens. |
-| `TITLE_SAFE` | `float` | `0.8` | Anteil des Title-Safe-Rahmens. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SafeAreaMaskScreen()` | Erzeugt die Maske (nicht modal, oberste Ebene). | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Rect2f frame(Rect2f content, float fraction)` | Zentrierter Rahmen mit einem Anteil der Breite und Höhe. | `content`: sichtbare Spielfläche<br>`fraction`: Anteil in `(0, 1]` | Rahmen | – |

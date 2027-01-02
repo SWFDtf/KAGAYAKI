@@ -1,8 +1,67 @@
-# `de.swfdtf.tools`: MaterialPreviewModel.Environment bis PortabilityDashboard.SourceLink
+# `de.swfdtf.tools`: MacNotarizationPipeline.Result bis PortabilityDashboard.Issue
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `MacNotarizationPipeline.Result`
+
+```text
+static final record MacNotarizationPipeline.Result
+```
+
+Ergebnis eines Kommandos.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `exitCode` | `int` | Exit-Code |
+| `output` | `String` | Ausgabe (stdout und stderr) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(int exitCode, String output)` | – | `exitCode`<br>`output` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int exitCode()` | – | – | – | – |
+| `String output()` | – | – | – | – |
+
+## `MaterialPreviewModel`
+
+```text
+final class MaterialPreviewModel
+```
+
+Headless-Kern der Material-Vorschau (`#4639`) ohne GL-Kontext. Entscheidet bei jeder Änderung eines `ShaderGraphDocument`, ob nur Konstantenwerte geändert wurden (dann genügt ein Uniform-Update, kein neues Programm) oder die Struktur (Knoten, Typen, Verbindungen) sich geändert hat (dann wird neu übersetzt). Erzeugt den Fragment-Quelltext des Graphen. Unterstützte Knotenarten: `uv` (FLOAT2, Varying), `constant` (FLOAT1 oder FLOAT4, als Uniform), `scale` (FLOAT4 × FLOAT1), `mix` (FLOAT4, FLOAT4, FLOAT1) und `output` (FLOAT4). Texturen und Sampler gehören nicht zur Vorschau; andere Knotenarten werden mit einer Fehlermeldung abgewiesen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MaterialPreviewModel()` | Startzustand: Kugel, Studioumgebung, noch kein Graph übersetzt. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `MaterialPreviewModel.Shape shape()` | Liefert die Vorschauform. | – | Form | – |
+| `void setShape(MaterialPreviewModel.Shape shape)` | Wählt die Vorschauform. | `shape`: Form | – | – |
+| `MaterialPreviewModel.Environment environment()` | Liefert die gewählte Umgebung. | – | Umgebung | – |
+| `void setEnvironment(MaterialPreviewModel.Environment environment)` | Wählt die Umgebung. | `environment`: Umgebung | – | – |
+| `MaterialPreviewModel.Update update(ShaderGraphDocument doc)` | Prüft den Graphen gegen den zuletzt übersetzten Stand. | `doc`: aktueller Graph | `Update#RECOMPILED` bei Strukturänderung oder erster Übersetzung, sonst `Update#UNIFORMS_ONLY` | `IllegalArgumentException`: wenn der Graph nicht in der Vorschau darstellbar ist |
+| `int recompileCount()` | Anzahl der Übersetzungen seit Erstellung. | – | Zähler | – |
+| `int uniformUpdateCount()` | Anzahl der reinen Wertaktualisierungen seit Erstellung. | – | Zähler | – |
+| `Map<String, float[]> uniformValues(ShaderGraphDocument doc)` | Liefert die Uniform-Werte des Graphen (je konstantem Knoten `u_<id>`) und die Umgebungstönung `u_env`. | `doc`: Graph | Uniform-Name auf Werte, in Knotenreihenfolge | – |
+| `static String fragmentSource(ShaderGraphDocument doc)` | Erzeugt den Fragment-Quelltext des Graphen. | `doc`: Graph mit genau einem Ausgangsknoten `output` | GLSL-330-Fragment-Quelltext | `IllegalArgumentException`: bei nicht unterstützten Knoten, fehlendem oder unverbundenem Ausgang |
 
 ## `MaterialPreviewModel.Environment`
 
@@ -3015,102 +3074,3 @@ Befund eines Ziels.
 | `PortabilityDashboard.SourceLink source()` | – | – | – | – |
 | `String api()` | – | – | – | – |
 | `String reason()` | – | – | – | – |
-
-## `PortabilityDashboard.Row`
-
-```text
-static final record PortabilityDashboard.Row
-```
-
-Zustand einer Zielplattform.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `target` | `PortabilityLinter.Target` | Zielplattform |
-| `build` | `PortabilityDashboard.BuildStatus` | Status des letzten Builds |
-| `testsPassed` | `int` | bestandene Tests des letzten Laufs |
-| `testsFailed` | `int` | fehlgeschlagene Tests des letzten Laufs |
-| `issues` | `List<PortabilityDashboard.Issue>` | offene Kompatibilitätsbefunde, nach Datei und Zeile sortiert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Row(PortabilityLinter.Target target, PortabilityDashboard.BuildStatus build, int testsPassed, int testsFailed, List<PortabilityDashboard.Issue> issues)` | Erzeugt die Zeile und kopiert die Befundliste. | `target`: Zielplattform<br>`build`: Status des letzten Builds<br>`testsPassed`: bestandene Tests<br>`testsFailed`: fehlgeschlagene Tests<br>`issues`: Befunde | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `PortabilityLinter.Target target()` | – | – | – | – |
-| `PortabilityDashboard.BuildStatus build()` | – | – | – | – |
-| `int testsPassed()` | – | – | – | – |
-| `int testsFailed()` | – | – | – | – |
-| `List<PortabilityDashboard.Issue> issues()` | – | – | – | – |
-
-## `PortabilityDashboard.Snapshot`
-
-```text
-static final record PortabilityDashboard.Snapshot
-```
-
-Gesamtzustand nach einem Build.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `buildCount` | `long` | Anzahl der verarbeiteten Builds |
-| `rows` | `List<PortabilityDashboard.Row>` | eine Zeile je Zielplattform in Aufzählungsreihenfolge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Snapshot(long buildCount, List<PortabilityDashboard.Row> rows)` | Erzeugt den Zustand und kopiert die Zeilen. | `buildCount`: Anzahl der verarbeiteten Builds<br>`rows`: Zeilen je Zielplattform | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long buildCount()` | – | – | – | – |
-| `List<PortabilityDashboard.Row> rows()` | – | – | – | – |
-
-## `PortabilityDashboard.SourceLink`
-
-```text
-static final record PortabilityDashboard.SourceLink
-```
-
-Verweis auf eine Quellzeile.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `file` | `String` | absoluter Pfad der Datei |
-| `line` | `int` | Zeile, 1-basiert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SourceLink(String file, int line)` | – | `file`<br>`line` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String toString()` | Darstellung im Format `datei:zeile`. | – | Verweis als Text | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String file()` | – | – | – | – |
-| `int line()` | – | – | – | – |

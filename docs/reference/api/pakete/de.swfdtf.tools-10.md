@@ -1,8 +1,74 @@
-# `de.swfdtf.tools`: VJavaPackageClient bis ZstdFrameCodec
+# `de.swfdtf.tools`: VJavaLinterAutoFixer bis ZstdFrameCodec
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VJavaLinterAutoFixer`
+
+```text
+final class VJavaLinterAutoFixer
+```
+
+Automated safe fixer for selected `VJavaLinter` diagnostics. Resolves `UNDEFINED_SPEAKER` warnings by appending `Character(...)` definitions and `MISSING_JUMP_TARGET`/`MISSING_CALL_TARGET` errors by appending deterministic stub labels to the project's entry/main `.vjava` script (or first discovered script file). All fixes are deduplicated and idempotent across repeated invocations.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VJavaLinterAutoFixer()` | Creates a new `VJavaLinterAutoFixer`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VJavaLinterAutoFixer.AutoFixResult applySafeFixes(Path projectRoot)` | Runs `VJavaLinter#lint(Path)` on `projectRoot` and appends deduplicated, deterministic safe fixes for `UNDEFINED_SPEAKER`, `MISSING_JUMP_TARGET`, and `MISSING_CALL_TARGET` issues. | `projectRoot`: root directory of the KAGAYAKI project (must not be `null`) | `AutoFixResult` detailing the number and descriptions of applied fixes | `IOException`: if `projectRoot` is not a directory or reading/writing script files fails |
+| `Path createPlaceholderPngForMissingAsset(Path projectRoot, String assetRelativePath)` | Generates a readable 64x64 checkerboard RGBA placeholder PNG inside `projectRoot` for a missing `assets/...` image reference (`#0125`), eliminating `MISSING_ASSET`. | `projectRoot`: project root directory<br>`assetRelativePath`: relative target asset path (must resolve inside `projectRoot`) | normalized path of the written placeholder PNG file | `IOException`: if writing fails<br>`IllegalArgumentException`: if `assetRelativePath` escapes `projectRoot` or is blank |
+
+## `VJavaLinterAutoFixer.AutoFixResult`
+
+```text
+static final record VJavaLinterAutoFixer.AutoFixResult
+```
+
+Immutable summary of automated fixes applied by `applySafeFixes(Path)`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `appliedCount` | `int` | total number of distinct fixes applied (`>= 0`) |
+| `descriptions` | `List<String>` | unmodifiable list of human-readable descriptions for each applied fix |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AutoFixResult(int appliedCount, List<String> descriptions)` | Validates fix count and wraps `descriptions` in an unmodifiable list. | `appliedCount`<br>`descriptions` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int appliedCount()` | – | – | – | – |
+| `List<String> descriptions()` | – | – | – | – |
+
+## `VJavaLocMergeDriver`
+
+```text
+final class VJavaLocMergeDriver
+```
+
+Git-Merge-Treiber für `tl/*.vjava` (`#2682`): führt je Übersetzungseintrag zusammen statt je Zeile. Einrichtung: `merge.vjavaloc.driver = java -cp kagayaki.jar de.swfdtf.tools.VJavaLocMergeDriver %O %A %B` und in `.gitattributes` `tl/**``/*.vjava merge=vjavaloc`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Einstieg für den Git-Merge-Treiber. | `args`: Basis, eigene Datei (wird überschrieben), fremde Datei | – | `IOException`: bei Lese- oder Schreibfehlern |
 
 ## `VJavaPackageClient`
 
@@ -1997,6 +2063,7 @@ Bidirektionale XLIFF-2.1-Brücke für `.vjava`-Dialoge mit Inline-Tag-Schutz (`#
 | `static List<String> extractTags(String text)` | Liefert alle geschützten Tags eines `.vjava`-Textes in Reihenfolge (bitgenauer Originaltext). | `text`: Text | Tags wie `{color=#ff0000}`, `{/color}`, `[var]`, `{w}` | – |
 | `static List<String> validateTags(Xliff21Bridge.Unit unit)` | Prüft den Tag-Schutz einer Einheit: Das Ziel muss dieselbe Tag-Multimenge wie die Quelle enthalten. | `unit`: Einheit | Verstöße (leer, wenn das Ziel leer ist oder alle Tags erhalten sind) | – |
 | `String export(List<Xliff21Bridge.Unit> units, String sourceLanguage, String targetLanguage)` | Serialisiert Einheiten als XLIFF-2.1-Dokument. | `units`: Einheiten<br>`sourceLanguage`: Quellsprache (Engine-Name oder BCP-47, z. B. `deutsch` → `de`)<br>`targetLanguage`: Zielsprache | XML-Dokument | – |
+| `String export(List<Xliff21Bridge.Unit> units, String sourceLanguage, String targetLanguage, Map<String, String> images)` | Wie `export(List, String, String)`, mit Kontextbild je Label als `mda:metadata` (`#2732`). | `units`: Einheiten<br>`sourceLanguage`: Ausgangssprache<br>`targetLanguage`: Zielsprache<br>`images`: Label und Bild-URL | XLIFF-Dokument | – |
 | `List<Xliff21Bridge.Unit> importXliff(String xml)` | Liest ein XLIFF-2.x-Dokument zurück in Einheiten (Tags werden aus `<originalData>` rekonstruiert). | `xml`: XLIFF-Dokument | Einheiten in Dokumentreihenfolge | `IOException`: bei XML-Fehlern oder unbekannten Inline-Code-Referenzen |
 | `String toTranslateStringsBlock(List<Xliff21Bridge.Unit> units, String language)` | Erzeugt einen `translate <sprache> strings:`-Block aus übersetzten Einheiten (leere Ziele werden übersprungen; Duplikate derselben Quelle nur einmal). | `units`: Einheiten<br>`language`: Zielsprache (Engine-Name, z. B. `english`) | `.vjava`-Quelltext | – |
 

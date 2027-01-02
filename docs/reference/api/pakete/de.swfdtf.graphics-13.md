@@ -143,12 +143,14 @@ Rich text word-wrapping, layout, animation-aware OpenGL renderer, and progressiv
 | :--- | :--- | :--- | :--- | :--- |
 | `static StyledTextLayout layout(TextTagParser.ParsedRichText richText, FontManager fontManager, float maxWidth, float baseFontSize, float lineSpacing, String baseColorHex, boolean uploadGl)` | Convenience factory delegating to `StyledTextLayout`. | `richText`: parsed rich text model<br>`fontManager`: font atlas provider<br>`maxWidth`: maximum line width in pixels<br>`baseFontSize`: base pixel font size<br>`lineSpacing`: line height multiplier<br>`baseColorHex`: default hex color<br>`uploadGl`: whether to upload atlases to OpenGL | computed `StyledTextLayout` | – |
 | `StyledTextLayout setDropShadow(float offsetX, float offsetY, String shadowColorHex)` | Configures drop-shadow rendering offset and color (set offsets to `0` to disable). | `offsetX`: horizontal shadow offset in pixels<br>`offsetY`: vertical shadow offset in pixels<br>`shadowColorHex`: hex shadow color (e.g. `"#000000b3"`) | `this` for fluent chaining | – |
+| `StyledTextLayout setReveal(StyledTextLayout.RevealEffect effect, IntToDoubleFunction progress)` | Setzt den Einblende-Effekt. | `effect`: Effekt<br>`progress`: Fortschritt 0..1 je Zeichenindex | `this` | – |
 | `StyledTextLayout setOutline(float thickness, String outlineColorHex)` | Configures character outline rendering thickness and color (set `thickness <= 0` to disable). | `thickness`: outline offset radius in pixels (`>= 0`)<br>`outlineColorHex`: hex outline color (e.g. `"#0d0e15"`) | `this` for fluent chaining | – |
 | `void render(RenderPipeline2D pipeline, TextureManager textureManager, float originX, float originY, double elapsedTimeSeconds)` | Renders the complete layout (all characters visible at full opacity). | `pipeline`: active 2D render pipeline<br>`textureManager`: texture manager for inline images (may be `null`)<br>`originX`: top-left canvas X coordinate<br>`originY`: top-left canvas Y coordinate<br>`elapsedTimeSeconds`: total elapsed animation clock in seconds | – | – |
 | `void render(RenderPipeline2D pipeline, TextureManager textureManager, float originX, float originY, double elapsedTimeSeconds, int visibleCharLimit, float globalAlpha)` | Renders visible glyphs, drop shadows/outlines, decorations, Furigana, and inline images through `RenderPipeline2D`, applying real-time `{wave}`, `{jitter}`, and `{gradient}` effects. | `pipeline`: initialized 2D render pipeline<br>`textureManager`: texture manager for `{image=...}` inline icons (may be `null`)<br>`originX`: top-left X origin on the logical canvas<br>`originY`: top-left Y origin on the logical canvas<br>`elapsedTimeSeconds`: elapsed animation time in seconds for `{wave}` / `{jitter}`<br>`visibleCharLimit`: maximum visible character index (`< 0` reveals all characters)<br>`globalAlpha`: global opacity multiplier in `[0, 1]` | – | – |
 | `void setEdgeFade(float from, float to)` | Blendet Glyphen zum Rand hin aus (`#2708`): voll bis `from`, unsichtbar ab `to`. Liegt `to` links von `from`, geht der Verlauf nach links. Gleiche Werte schalten ihn ab. | `from`: x im Layout, ab dem ausgeblendet wird<br>`to`: x im Layout, ab dem nichts mehr zu sehen ist | – | – |
 | `void setLeftFade(float from, float to)` | Zweiter Verlauf am linken Rand, für Laufschrift (`#2783`). Gleiche Werte schalten ihn ab. | `from`: x im Layout, links davon ist nichts zu sehen<br>`to`: x im Layout, ab dem alles zu sehen ist | – | – |
 | `float edgeFadeAlpha(float x)` | Deckkraft des Randverlaufs. | `x`: Mitte einer Glyphe im Layout | Faktor von 0 bis 1 | – |
+| `StyledTextLayout setStylePreset(TextStylePreset value)` | Legt einen Textstil über die Glyphen; er ersetzt Schatten und Kontur. | `value`: Stil oder `null` | `this` | – |
 | `Optional<String> hitTestHyperlink(float localX, float localY)` | Tests whether a point in layout-local coordinates hits any hyperlink hitbox. | `localX`: X coordinate relative to layout origin<br>`localY`: Y coordinate relative to layout origin | matching hyperlink target string, or empty if no link was hit | – |
 | `Optional<String> hitTestHyperlink(float canvasX, float canvasY, float originX, float originY)` | Tests whether a canvas point hits any hyperlink hitbox given layout origin `(originX, originY)`. | `canvasX`: X coordinate in logical canvas space<br>`canvasY`: Y coordinate in logical canvas space<br>`originX`: layout top-left X in logical canvas space<br>`originY`: layout top-left Y in logical canvas space | matching hyperlink target string, or empty if no link was hit | – |
 | `TextTagParser.ParsedRichText getRichText()` | Returns source `TextTagParser.ParsedRichText`. | – | source `TextTagParser.ParsedRichText` | – |
@@ -418,6 +420,30 @@ static final record StyledTextLayout.PunctuationPauses
 | `double comma()` | – | – | – | – |
 | `double period()` | – | – | – | – |
 | `double ellipsis()` | – | – | – | – |
+
+## `StyledTextLayout.RevealEffect`
+
+```text
+static final enum StyledTextLayout.RevealEffect
+```
+
+Wie neu erscheinende Zeichen einblenden (`#2781`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Sofort da. |
+| `INK` | Tinte, die in die Form zieht. |
+| `STAMP` | Anschlag einer Schreibmaschine. |
+| `SPARKS` | Davonstiebende Funken. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StyledTextLayout.RevealEffect[] values()` | – | – | – | – |
+| `static StyledTextLayout.RevealEffect valueOf(String name)` | – | `name` | – | – |
 
 ## `StyledTextLayout.RubyLayout`
 
@@ -1939,6 +1965,79 @@ Ergebnis eines Shaping-Laufs.
 | `String script()` | – | – | – | – |
 | `TextShaper.Direction direction()` | – | – | – | – |
 
+## `TextStylePreset`
+
+```text
+final record TextStylePreset
+```
+
+Textstil aus einem `textstyle <name>:`-Block (`#2671`): mehrere Schatten, Kontur in wählbarer Dicke, innerer Schein und ein waagerechter Verlauf. Alles entsteht aus zusätzlichen Quads, ohne neuen Shader.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `shadows` | `List<TextStylePreset.Shadow>` | Schatten, der erste liegt zuunterst |
+| `outlineWidth` | `float` | Kontur in Pixeln, 0 ohne |
+| `outlineColor` | `float[]` | Konturfarbe |
+| `glowWidth` | `int` | Breite des inneren Scheins in Atlas-Pixeln, 0 ohne |
+| `glowColor` | `float[]` | Farbe des Scheins |
+| `gradient` | `float[][]` | Farben links und rechts oder `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TextStylePreset(List<TextStylePreset.Shadow> shadows, float outlineWidth, float[] outlineColor, int glowWidth, float[] glowColor, float[][] gradient)` | – | `shadows`<br>`outlineWidth`<br>`outlineColor`<br>`glowWidth`<br>`glowColor`<br>`gradient` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Optional<TextStylePreset> fromConfig(Map<String, String> config, String name)` | Liest `textstyle.<name>.*`: `shadow = "2 2 #000000b0; 0 6 #0006"`, `outline = "3 #101020"`, `glow = "2 #ffd166"`, `gradient = "#ffffff #ffd166"`. | `config`: Konfiguration des Projekts<br>`name`: Stilname | Stil, leer wenn das Projekt ihn nicht definiert | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<TextStylePreset.Shadow> shadows()` | – | – | – | – |
+| `float outlineWidth()` | – | – | – | – |
+| `float[] outlineColor()` | – | – | – | – |
+| `int glowWidth()` | – | – | – | – |
+| `float[] glowColor()` | – | – | – | – |
+| `float[][] gradient()` | – | – | – | – |
+
+## `TextStylePreset.Shadow`
+
+```text
+static final record TextStylePreset.Shadow
+```
+
+Ein Schatten.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `dx` | `float` | Versatz x |
+| `dy` | `float` | Versatz y |
+| `color` | `float[]` | Farbe |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Shadow(float dx, float dy, float[] color)` | – | `dx`<br>`dy`<br>`color` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float dx()` | – | – | – | – |
+| `float dy()` | – | – | – | – |
+| `float[] color()` | – | – | – | – |
+
 ## `TextTagParser`
 
 ```text
@@ -1952,6 +2051,7 @@ Parser for KAGAYAKI Visual Novel rich text strings supporting `[variable]` inter
 | Name | Typ | Wert | Beschreibung |
 | :--- | :--- | :--- | :--- |
 | `OBJECT_REPLACEMENT_CHAR` | `char` | `￼` | Unicode Object Replacement Character inserted into `ParsedRichText#plainText()` at the character position of each `{image=...}` inline image span. |
+| `KUNTEN_MARK` | `String` | `""` | Kennzeichnet in der Lesung eine Lesemarke (`{kunten=レ}`, `#2712`). |
 
 **Methoden**
 

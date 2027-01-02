@@ -604,6 +604,7 @@ Production LWJGL 3 / OpenGL 3.3 Core 2D rendering pipeline for KAGAYAKI. Renders
 | `void forgetContextResources()` | Verwirft nach einem Kontextverlust alle GL-Handles ohne GL-Aufrufe (`#5560`); danach legt `init(int, int)` Render-Targets, Shader und Geometrie neu an. Einstellungen bleiben erhalten. | – | – | – |
 | `void batch(Runnable draw)` | Sammelt die Quads, die `draw` über diese Pipeline zeichnet, und gibt sie gebündelt aus (`#1831`). Zeichenreihenfolge und Bild bleiben gleich. Wer innerhalb von `draw` selbst GL aufruft, ruft vorher `flushPendingQuads()` auf. | `draw`: Zeichencode | – | – |
 | `static void flushPendingQuads()` | Gibt die noch gesammelten Quads des laufenden `batch(Runnable)` aus; sonst ohne Wirkung. Vor jedem fremden GL-Zugriff nötig, der zeichnet, das Ziel wechselt oder eine Textur ändert bzw. löscht. | – | – | – |
+| `int batchDrawCalls()` | Draw-Calls gesammelter Quads seit `beginFrame`. | – | Anzahl | – |
 | `void beginFrame(int windowWidth, int windowHeight)` | – | `windowWidth`<br>`windowHeight` | – | – |
 | `void renderSceneGraph(SceneGraph graph)` | – | `graph` | – | – |
 | `void beginUiOverdraw(UiOverdrawHeatmapPass pass)` | Diagnose `#1887`: Bis `endUiOverdraw()` werden Quads nicht gezeichnet, sondern je Pixel gezählt. | `pass`: Heatmap-Pass | – | – |

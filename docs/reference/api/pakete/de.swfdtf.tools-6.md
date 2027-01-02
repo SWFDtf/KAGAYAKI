@@ -1,8 +1,107 @@
-# `de.swfdtf.tools`: PortabilityLinter bis ScriptMetricsReport.LabelMetrics
+# `de.swfdtf.tools`: PortabilityDashboard.Row bis ScriptFlowGraphExporter.FlowGraph
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PortabilityDashboard.Row`
+
+```text
+static final record PortabilityDashboard.Row
+```
+
+Zustand einer Zielplattform.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `target` | `PortabilityLinter.Target` | Zielplattform |
+| `build` | `PortabilityDashboard.BuildStatus` | Status des letzten Builds |
+| `testsPassed` | `int` | bestandene Tests des letzten Laufs |
+| `testsFailed` | `int` | fehlgeschlagene Tests des letzten Laufs |
+| `issues` | `List<PortabilityDashboard.Issue>` | offene Kompatibilitätsbefunde, nach Datei und Zeile sortiert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Row(PortabilityLinter.Target target, PortabilityDashboard.BuildStatus build, int testsPassed, int testsFailed, List<PortabilityDashboard.Issue> issues)` | Erzeugt die Zeile und kopiert die Befundliste. | `target`: Zielplattform<br>`build`: Status des letzten Builds<br>`testsPassed`: bestandene Tests<br>`testsFailed`: fehlgeschlagene Tests<br>`issues`: Befunde | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `PortabilityLinter.Target target()` | – | – | – | – |
+| `PortabilityDashboard.BuildStatus build()` | – | – | – | – |
+| `int testsPassed()` | – | – | – | – |
+| `int testsFailed()` | – | – | – | – |
+| `List<PortabilityDashboard.Issue> issues()` | – | – | – | – |
+
+## `PortabilityDashboard.Snapshot`
+
+```text
+static final record PortabilityDashboard.Snapshot
+```
+
+Gesamtzustand nach einem Build.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `buildCount` | `long` | Anzahl der verarbeiteten Builds |
+| `rows` | `List<PortabilityDashboard.Row>` | eine Zeile je Zielplattform in Aufzählungsreihenfolge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Snapshot(long buildCount, List<PortabilityDashboard.Row> rows)` | Erzeugt den Zustand und kopiert die Zeilen. | `buildCount`: Anzahl der verarbeiteten Builds<br>`rows`: Zeilen je Zielplattform | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long buildCount()` | – | – | – | – |
+| `List<PortabilityDashboard.Row> rows()` | – | – | – | – |
+
+## `PortabilityDashboard.SourceLink`
+
+```text
+static final record PortabilityDashboard.SourceLink
+```
+
+Verweis auf eine Quellzeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `String` | absoluter Pfad der Datei |
+| `line` | `int` | Zeile, 1-basiert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SourceLink(String file, int line)` | – | `file`<br>`line` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String toString()` | Darstellung im Format `datei:zeile`. | – | Verweis als Text | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
 
 ## `PortabilityLinter`
 
@@ -3092,73 +3191,3 @@ Immutable control-flow graph for a KAGAYAKI project.
 | `Set<String> labels()` | – | – | – | – |
 | `List<ScriptFlowGraphExporter.FlowEdge> edges()` | – | – | – | – |
 | `Set<String> unreachableLabels()` | – | – | – | – |
-
-## `ScriptMetricsReport`
-
-```text
-final record ScriptMetricsReport
-```
-
-Code-Metriken eines Skriptprojekts (`#5370`): Wörter je Charakter, zyklomatische Komplexität, Label-Größe und Verzweigungsgrad, ausgebbar als HTML. Zählregeln: Ein Wort ist eine durch Leerraum getrennte Zeichenfolge mit mindestens einem Buchstaben oder einer Ziffer, nach Entfernen der \{…\} -Tags. Gezählt werden Dialog- und Erzählzeilen, nicht Menütexte. Komplexität: `1` plus je `if`/`elif`, `while`, `repeat`, bedingte Menüauswahl und jede zusätzliche Alternative eines `menu`, `match` oder `random`. Label-Größe: Zahl aller (auch verschachtelter) Anweisungen. Verzweigungsgrad: Zahl verschiedener `jump`-/`call`-Ziele.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `wordsPerSpeaker` | `Map<String, Integer>` | Sprecher-ID (Erzähler: `narrator`) auf Wortzahl |
-| `labels` | `List<ScriptMetricsReport.LabelMetrics>` | Metriken je Label, nach Name sortiert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScriptMetricsReport(Map<String, Integer> wordsPerSpeaker, List<ScriptMetricsReport.LabelMetrics> labels)` | Macht die Sammlungen unveränderlich (Sortierung bleibt erhalten). | `wordsPerSpeaker`<br>`labels` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ScriptMetricsReport analyze(VJavaAst.ProjectAst project)` | Analysiert ein Projekt. | `project`: Projekt-AST | Bericht | – |
-| `String toHtml()` | Rendert den Bericht als eigenständige HTML-Seite. | – | HTML | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, Integer> wordsPerSpeaker()` | – | – | – | – |
-| `List<ScriptMetricsReport.LabelMetrics> labels()` | – | – | – | – |
-
-## `ScriptMetricsReport.LabelMetrics`
-
-```text
-static final record ScriptMetricsReport.LabelMetrics
-```
-
-Metriken eines Labels.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Labelname |
-| `statements` | `int` | Label-Größe in Anweisungen |
-| `words` | `int` | Dialogwörter im Label |
-| `complexity` | `int` | zyklomatische Komplexität |
-| `outDegree` | `int` | verschiedene Sprung- und Aufrufziele |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LabelMetrics(String name, int statements, int words, int complexity, int outDegree)` | – | `name`<br>`statements`<br>`words`<br>`complexity`<br>`outDegree` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `int statements()` | – | – | – | – |
-| `int words()` | – | – | – | – |
-| `int complexity()` | – | – | – | – |
-| `int outDegree()` | – | – | – | – |

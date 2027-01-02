@@ -1,8 +1,81 @@
-# `de.swfdtf.tools`: Studio3DInspectorService.DebugLine3D bis TemplateFrameRenderer.Frames
+# `de.swfdtf.tools`: Studio3DInspectorService bis TemplateEcosystemServices.TemplateValidationReport
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `Studio3DInspectorService`
+
+```text
+final class Studio3DInspectorService
+```
+
+Studio-only 3D authoring and inspection service (`#0323`, `#0324`, `#0325`, `#0327`, `#0331`). Provides a live `Camera3D` parameter inspector, X/Y/Z axis gizmo prop dragging with `.vjava` snippet formatting, live `Material3D` uniform editing and JSON export, and Studio-gated 3D nav-path debug line generation.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Studio3DInspectorService()` | Creates a new Studio 3D inspector service with debug visualization enabled. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setStudioDebugEnabled(boolean enabled)` | Enables or disables Studio-only 3D debug visualizations (`#0331`). | `enabled`: `true` when running inside Studio debug view | – | – |
+| `boolean isStudioDebugEnabled()` | Returns whether Studio 3D debug overlays are currently enabled. | – | `true` if Studio debug lines may be emitted | – |
+| `Studio3DInspectorService.CameraSnapshot inspectCamera(Camera3D camera)` | Captures live parameters from `camera` (`#0323`). | `camera`: active 3D camera | immutable `CameraSnapshot` | – |
+| `Studio3DInspectorService.CameraSnapshot applyCameraEdit(Camera3D camera, float x, float y, float z, float fovDegrees)` | Applies edited position and FOV values directly to `camera` in real time (`#0323`). | `camera`: target 3D camera<br>`x`: new world X<br>`y`: new world Y<br>`z`: new world Z<br>`fovDegrees`: new vertical FOV (clamped cleanly by `Camera3D`) | refreshed `CameraSnapshot` | – |
+| `Studio3DInspectorService.PropDragResult dragNodeAlongAxis(Scene3DWorld world, String nodeId, Studio3DInspectorService.GizmoAxis axis, float delta, float snapStep)` | Moves an existing prop node in `world` along a single gizmo axis with optional grid snapping and returns an updated `spawn3d` DSL snippet (`#0324`). | `world`: active 3D scene world<br>`nodeId`: identifier of the prop node to move<br>`axis`: selected gizmo axis<br>`delta`: signed distance delta in world units<br>`snapStep`: grid snap increment in world units (`<= 0` disables snapping) | `PropDragResult` with updated coordinates and DSL snippet | – |
+| `Material3D updateNodeMaterial(Scene3DWorld world, String nodeId, Material3D.ShaderStyle style, String albedoHex, Float metallic, Float roughness, Float emissiveFactor)` | Edits material shader style and uniform parameters on a 3D node at runtime (`#0325`). | `world`: active 3D scene world<br>`nodeId`: node identifier<br>`style`: optional new shader style (null preserves existing)<br>`albedoHex`: optional hex tint override (null preserves existing)<br>`metallic`: optional metallic override in `[0..1]` (null preserves existing)<br>`roughness`: optional roughness override in `[0..1]` (null preserves existing)<br>`emissiveFactor`: optional emissive multiplier (`>= 0`, null preserves existing) | updated `Material3D` instance attached to the node | – |
+| `String exportMaterialsJson(Scene3DWorld world)` | Serializes all node material configurations in `world` to formatted JSON (`#0325`). | `world`: source 3D scene world | pretty-printed JSON map keyed by node ID | – |
+| `List<Studio3DInspectorService.DebugLine3D> buildNavPathLines(List<Vector3f> waypoints, float halfWidth)` | Generates Studio-only debug segments for a 3D navigation path and waypoint markers (`#0331`). Returns an empty list when Studio debug visualization is disabled (e.g., standalone release builds). | `waypoints`: ordered 3D path points<br>`halfWidth`: corridor half-width indicator around waypoints | list of `DebugLine3D` segments, empty outside Studio debug mode | – |
+
+## `Studio3DInspectorService.CameraSnapshot`
+
+```text
+static final record Studio3DInspectorService.CameraSnapshot
+```
+
+Immutable snapshot of `Camera3D` parameters for live Studio UI binding (`#0323`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `float` | camera world X position |
+| `y` | `float` | camera world Y position |
+| `z` | `float` | camera world Z position |
+| `yawDegrees` | `float` | camera yaw angle in degrees |
+| `pitchDegrees` | `float` | camera pitch angle in degrees |
+| `fovDegrees` | `float` | vertical FOV in degrees |
+| `nearClip` | `float` | near plane distance |
+| `farClip` | `float` | far plane distance |
+| `projectionMode` | `Camera3D.ProjectionMode` | active projection mode |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CameraSnapshot(float x, float y, float z, float yawDegrees, float pitchDegrees, float fovDegrees, float nearClip, float farClip, Camera3D.ProjectionMode projectionMode)` | – | `x`<br>`y`<br>`z`<br>`yawDegrees`<br>`pitchDegrees`<br>`fovDegrees`<br>`nearClip`<br>`farClip`<br>`projectionMode` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String formatSummary()` | Formats a human-readable Studio inspector summary string. | – | formatted camera inspector text | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float z()` | – | – | – | – |
+| `float yawDegrees()` | – | – | – | – |
+| `float pitchDegrees()` | – | – | – | – |
+| `float fovDegrees()` | – | – | – | – |
+| `float nearClip()` | – | – | – | – |
+| `float farClip()` | – | – | – | – |
+| `Camera3D.ProjectionMode projectionMode()` | – | – | – | – |
 
 ## `Studio3DInspectorService.DebugLine3D`
 
@@ -2557,59 +2630,3 @@ Report produced by `CommunityTemplateValidator#validateTemplate(Path)` (`#0881`)
 | `int lintWarnings()` | – | – | – | – |
 | `int missingAssets()` | – | – | – | – |
 | `List<String> summaryLines()` | – | – | – | – |
-
-## `TemplateFrameRenderer`
-
-```text
-final class TemplateFrameRenderer
-```
-
-Deterministischer Software-Renderer für die goldenen Vorlagen-Screenshots (`#3050`, `TemplateVisualGoldenTest`). Rendert den Startscreen (Vorlagen-Screen `template_main_menu`, sonst das eingebaute `MainMenuScreen`) und die erste Gameplay-Szene (Hintergrund und Sprites des `SceneGraph` nach dem ersten Dialog, Dialogbox bzw. Menü und HUD-Screens) in einen CPU-Framebuffer von `{@value #WIDTH}`×`{@value #HEIGHT}` Pixeln (Faktor 1/3 der logischen 1920×1080). Der Renderer arbeitet ausschließlich mit Ganzzahlarithmetik und Nearest-Neighbor-Sampling und braucht weder OpenGL noch Schriftdateien: Text wird als deterministisches Pseudo-Glyphenraster aus dem Zeichencode gezeichnet (Layout und Textänderungen bleiben sichtbar, die Glyphenform ist nicht die der echten Schrift). Echte GPU-Screenshots decken die `gpuTest`-Goldens ab. 3D-Szenen erscheinen über ihren 2D-Hintergrund, nicht als 3D-Geometrie.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `WIDTH` | `int` | `640` | Framebuffer-Breite in Pixeln. |
-| `HEIGHT` | `int` | `360` | Framebuffer-Höhe in Pixeln. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TemplateFrameRenderer.Frames render(Path templateDir)` | Rendert Startscreen und erste Gameplay-Szene einer Vorlage. | `templateDir`: Projektwurzel einer erzeugten Vorlage | beide Bilder | `IOException`: bei Lesefehlern |
-
-## `TemplateFrameRenderer.Frames`
-
-```text
-static final record TemplateFrameRenderer.Frames
-```
-
-Beide Screenshots einer Vorlage.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `startScreen` | `PngImageCodec.Image` | Startscreen |
-| `startSource` | `String` | Herkunft (`template_main_menu` oder `builtin_main_menu`) |
-| `gameplayScene` | `PngImageCodec.Image` | erste Gameplay-Szene |
-| `gameplayStatus` | `String` | Laufzeitstatus beim Einfrieren der Szene |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Frames(PngImageCodec.Image startScreen, String startSource, PngImageCodec.Image gameplayScene, String gameplayStatus)` | – | `startScreen`<br>`startSource`<br>`gameplayScene`<br>`gameplayStatus` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `PngImageCodec.Image startScreen()` | – | – | – | – |
-| `String startSource()` | – | – | – | – |
-| `PngImageCodec.Image gameplayScene()` | – | – | – | – |
-| `String gameplayStatus()` | – | – | – | – |

@@ -182,6 +182,12 @@ Tier 4 cross-save user preferences persisted as human-readable JSON in `saves/pr
 | `void setCaptionOpacity(float value)` | Setzt die Deckkraft der Untertitel-Box. | `value`: 0 bis 1; negativ folgt der Vorgabe | – | – |
 | `boolean isCaptionSpeakerPrefix()` | Sprechername vor dem Untertitel (`#2753`). | – | an oder aus | – |
 | `void setCaptionSpeakerPrefix(boolean value)` | Schaltet den Sprechernamen vor Untertiteln. | `value`: an oder aus | – | – |
+| `boolean isVerticalReading()` | Lesemodus Tategaki statt Yokogaki (`#2750`). | – | Vorgabe des Spielers | – |
+| `void setVerticalReading(boolean value)` | Wählt Tategaki oder Yokogaki. | `value`: senkrecht | – | – |
+| `boolean isVerticalTextActive()` | Ob jetzt senkrecht gesetzt wird: gewählt und Japanisch oder Chinesisch aktiv. | – | senkrecht | – |
+| `static boolean supportsVerticalText(String language)` | Ob die Sprache senkrecht geschrieben werden kann. | `language`: Sprachname oder Kürzel | Japanisch oder Chinesisch | – |
+| `boolean isVoiceSubtitles()` | Ob vertonte Zeilen auch als Text erscheinen (`#2691`). | – | Vorgabe des Spielers | – |
+| `void setVoiceSubtitles(boolean value)` | Schaltet den Text vertonter Zeilen. | `value`: anzeigen | – | – |
 | `boolean isClickRipples()` | Ringe um Mausklicks (`#1979`). | – | an oder aus | – |
 | `void setClickRipples(boolean value)` | Schaltet die Klick-Ringe. | `value`: an oder aus | – | – |
 | `boolean isBionicReading()` | Lesehilfe: Wortanfänge fett (`#2773`). | – | `true`, wenn eingeschaltet | – |

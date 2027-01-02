@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: ClassObfuscator.Result bis DrawCallInspector.Draw
+# `de.swfdtf.tools`: ClassObfuscator.Result bis DrawCallInspector
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -374,6 +374,21 @@ Die erzeugte Geschichte in drei Sprachen.
 | `String renpy()` | – | – | – | – |
 | `String ink()` | – | – | – | – |
 | `int dialogues()` | – | – | – | – |
+
+## `ContextCardBuilder`
+
+```text
+final class ContextCardBuilder
+```
+
+Kontextbilder für Übersetzer (`#2732`): je Label ein JPEG mit Hintergrund, Dialogkasten und erster Zeile, im XLIFF als `mda:metadata` an jeder Einheit verlinkt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Einstieg: `<Projekt> <Paketordner> <Quellsprache> <Zielsprache>`. | `args`: Argumente | – | `IOException`: wenn Lesen oder Schreiben scheitert |
+| `static Map<String, String> exportPackage(Path projectRoot, Path target, String sourceLanguage, String targetLanguage)` | Baut den Übersetzer-Ordner: `cards/<label>.jpg` und `<ziel>.xlf`. | `projectRoot`: Projektverzeichnis<br>`target`: Paketordner<br>`sourceLanguage`: Ausgangssprache<br>`targetLanguage`: Zielsprache | Label und Bildpfad relativ zum Paket | `IOException`: wenn Lesen oder Schreiben scheitert |
 
 ## `ContextualMtPipeline`
 
@@ -3102,40 +3117,3 @@ Draw-Call-Inspektor eines Einzel-Frames (`#1321`): listet die Draw-Calls mit geb
 | `List<DrawCallInspector.Draw> draws()` | Liefert die Draw-Calls in Reihenfolge. | – | Liste | – |
 | `void renderFrame()` | Rendert den Frame unverändert in das Ziel. | – | – | – |
 | `void highlight(int number)` | Hebt einen Draw-Call hervor. | `number`: Nummer ab 1 | – | `IllegalArgumentException`: bei unbekannter Nummer |
-
-## `DrawCallInspector.Draw`
-
-```text
-static final record DrawCallInspector.Draw
-```
-
-Ein Draw-Call.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `number` | `int` | Nummer ab 1 |
-| `triangles` | `int` | Anzahl Dreiecke |
-| `blend` | `RenderBlendMode` | aktiver Mischmodus |
-| `viewport` | `RenderCommandBuffer.Viewport` | aktiver Viewport oder `null` |
-| `scissor` | `RenderCommandBuffer.Scissor` | aktiver Scissor oder `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Draw(int number, int triangles, RenderBlendMode blend, RenderCommandBuffer.Viewport viewport, RenderCommandBuffer.Scissor scissor)` | – | `number`<br>`triangles`<br>`blend`<br>`viewport`<br>`scissor` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int number()` | – | – | – | – |
-| `int triangles()` | – | – | – | – |
-| `RenderBlendMode blend()` | – | – | – | – |
-| `RenderCommandBuffer.Viewport viewport()` | – | – | – | – |
-| `RenderCommandBuffer.Scissor scissor()` | – | – | – | – |

@@ -1,8 +1,45 @@
-# `de.swfdtf.tools`: DslFuzzer bis InfiniteScriptLoopDetector
+# `de.swfdtf.tools`: DrawCallInspector.Draw bis ImportProtocolModel.Severity
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `DrawCallInspector.Draw`
+
+```text
+static final record DrawCallInspector.Draw
+```
+
+Ein Draw-Call.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `number` | `int` | Nummer ab 1 |
+| `triangles` | `int` | Anzahl Dreiecke |
+| `blend` | `RenderBlendMode` | aktiver Mischmodus |
+| `viewport` | `RenderCommandBuffer.Viewport` | aktiver Viewport oder `null` |
+| `scissor` | `RenderCommandBuffer.Scissor` | aktiver Scissor oder `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Draw(int number, int triangles, RenderBlendMode blend, RenderCommandBuffer.Viewport viewport, RenderCommandBuffer.Scissor scissor)` | – | `number`<br>`triangles`<br>`blend`<br>`viewport`<br>`scissor` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int number()` | – | – | – | – |
+| `int triangles()` | – | – | – | – |
+| `RenderBlendMode blend()` | – | – | – | – |
+| `RenderCommandBuffer.Viewport viewport()` | – | – | – | – |
+| `RenderCommandBuffer.Scissor scissor()` | – | – | – | – |
 
 ## `DslFuzzer`
 
@@ -1365,6 +1402,21 @@ Liest die Einbettungsrechte (`OS/2.fsType`) der Projektschriften (`#2742`).
 | :--- | :--- | :--- | :--- | :--- |
 | `static boolean isRestricted(byte[] font)` | Prüft die Einbettungsrechte einer Schrift. | `font`: Inhalt einer `.ttf`/`.otf`/`.ttc` | `true`, wenn die (erste) Schrift „Restricted License Embedding“ setzt | – |
 | `static List<String> restrictedFonts(Path project)` | Sucht Schriften mit gesperrter Einbettung. | `project`: Projektordner | Schriften unter `assets/`, die nicht eingebettet werden dürfen | `IOException`: bei Lesefehlern |
+
+## `FontPackBaker`
+
+```text
+final class FontPackBaker
+```
+
+Build-Schritt für `assets/fonts/prebaked.msdfpack` (`#2721`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int bake(Path projectRoot)` | Backt alle Schriften eines Projekts. | `projectRoot`: Projektverzeichnis | Zahl der Atlanten, 0 ohne eigene Schriften | `IOException`: wenn Lesen oder Schreiben scheitert |
+| `static void main(String[] args)` | Einstieg für `./gradlew bakeFontPack`. | `args`: Projektverzeichnis | – | `IOException`: wenn Lesen oder Schreiben scheitert |
 
 ## `FontPreviewView`
 
@@ -3133,52 +3185,3 @@ Schweregrad einer Protokollzeile.
 | :--- | :--- | :--- | :--- | :--- |
 | `static ImportProtocolModel.Severity[] values()` | – | – | – | – |
 | `static ImportProtocolModel.Severity valueOf(String name)` | – | `name` | – | – |
-
-## `ImportProtocolPanel`
-
-```text
-final class ImportProtocolPanel extends UiNode
-```
-
-Studio-Panel „Import-Protokoll“ (`#5641`): zeigt je sichtbarer Zeile des `ImportProtocolModel` ein `TextWidget` mit Schweregrad, Pfad, Importdauer, Artefaktgröße und Befund. Ein Doppelklick (zwei linke Klicks auf dieselbe Zeile innerhalb von `DOUBLE_CLICK_MILLIS`) auf eine Warnungs- oder Fehlerzeile sendet eine `ImportProtocolModel.InspectorRequest` an den Asset-Inspector. Das Panel ist noch nicht in das `StudioWindowController`-Layout eingehängt; der Aufrufer muss die Inspector-Anbindung übergeben und `refresh()` nach neuen Importen aufrufen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DOUBLE_CLICK_MILLIS` | `long` | `400` | Maximaler Abstand zweier Klicks eines Doppelklicks in Millisekunden. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ImportProtocolPanel(ImportProtocolModel model, Consumer<ImportProtocolModel.InspectorRequest> inspector)` | Erzeugt das Panel und baut die Zeilen aus dem aktuellen Modellzustand auf. | `model`: Protokollmodell<br>`inspector`: Empfänger der Inspector-Anfragen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void refresh()` | Baut die Zeilen-Widgets nach dem aktuellen Stand des Modells neu auf. | – | – | – |
-| `int rowCount()` | Liefert die Anzahl der aktuell angezeigten Zeilen. | – | Zeilenanzahl | – |
-| `String rowText(int index)` | Liefert den Quelltext einer angezeigten Zeile. | `index`: Zeilenindex | Text der Zeile | `IndexOutOfBoundsException`: bei ungültigem Index |
-| `Optional<ImportProtocolModel.InspectorRequest> activateRow(int index)` | Aktiviert eine Zeile: Warnungs- und Fehlerzeilen öffnen die betroffene Datei im Asset-Inspector. | `index`: Zeilenindex | die gesendete Anfrage oder leer | `IndexOutOfBoundsException`: bei ungültigem Index |
-
-## `InfiniteScriptLoopDetector`
-
-```text
-final class InfiniteScriptLoopDetector
-```
-
-Statische Endlosschleifen-Prüfung des Label-Kontrollflusses (`#1360`). Ein Zyklus aus `jump`-Kanten ist verdächtig, wenn kein Label darauf einen Wartepunkt (`Say`, `menu`, `pause`) oder eine Abbruchbedingungs-Mutation trägt und keine Kante den Zyklus verlässt. Solche Zyklen werden als `INFINITE_SCRIPT_LOOP` gemeldet. Die Anbindung an den VJavaLinter liegt außerhalb dieser Klasse.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CODE` | `String` | `"INFINITE_SCRIPT_LOOP"` | Fehlerkennung für Endlosschleifen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<InfiniteScriptLoopDetector.Finding> analyze(List<InfiniteScriptLoopDetector.LabelBlock> blocks)` | Sucht ungebremste Zyklen über die stark zusammenhängenden Komponenten des Sprunggraphen. | `blocks`: Labels mit Sprungzielen | Befunde je Zyklus, leer wenn jeder Zyklus gebremst oder verlassbar ist | – |

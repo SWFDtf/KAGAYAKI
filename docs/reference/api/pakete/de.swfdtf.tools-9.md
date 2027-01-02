@@ -1,8 +1,64 @@
-# `de.swfdtf.tools`: TemplateManifest bis VJavaLocMergeDriver
+# `de.swfdtf.tools`: TemplateFrameRenderer bis VJavaLinter.Severity
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `TemplateFrameRenderer`
+
+```text
+final class TemplateFrameRenderer
+```
+
+Deterministischer Software-Renderer für die goldenen Vorlagen-Screenshots (`#3050`, `TemplateVisualGoldenTest`). Rendert den Startscreen (Vorlagen-Screen `template_main_menu`, sonst das eingebaute `MainMenuScreen`) und die erste Gameplay-Szene (Hintergrund und Sprites des `SceneGraph` nach dem ersten Dialog, Dialogbox bzw. Menü und HUD-Screens) in einen CPU-Framebuffer von `{@value #WIDTH}`×`{@value #HEIGHT}` Pixeln (Faktor 1/3 der logischen 1920×1080). Der Renderer arbeitet ausschließlich mit Ganzzahlarithmetik und Nearest-Neighbor-Sampling und braucht weder OpenGL noch Schriftdateien: Text wird als deterministisches Pseudo-Glyphenraster aus dem Zeichencode gezeichnet (Layout und Textänderungen bleiben sichtbar, die Glyphenform ist nicht die der echten Schrift). Echte GPU-Screenshots decken die `gpuTest`-Goldens ab. 3D-Szenen erscheinen über ihren 2D-Hintergrund, nicht als 3D-Geometrie.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `WIDTH` | `int` | `640` | Framebuffer-Breite in Pixeln. |
+| `HEIGHT` | `int` | `360` | Framebuffer-Höhe in Pixeln. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TemplateFrameRenderer.Frames render(Path templateDir)` | Rendert Startscreen und erste Gameplay-Szene einer Vorlage. | `templateDir`: Projektwurzel einer erzeugten Vorlage | beide Bilder | `IOException`: bei Lesefehlern |
+
+## `TemplateFrameRenderer.Frames`
+
+```text
+static final record TemplateFrameRenderer.Frames
+```
+
+Beide Screenshots einer Vorlage.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `startScreen` | `PngImageCodec.Image` | Startscreen |
+| `startSource` | `String` | Herkunft (`template_main_menu` oder `builtin_main_menu`) |
+| `gameplayScene` | `PngImageCodec.Image` | erste Gameplay-Szene |
+| `gameplayStatus` | `String` | Laufzeitstatus beim Einfrieren der Szene |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Frames(PngImageCodec.Image startScreen, String startSource, PngImageCodec.Image gameplayScene, String gameplayStatus)` | – | `startScreen`<br>`startSource`<br>`gameplayScene`<br>`gameplayStatus` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `PngImageCodec.Image startScreen()` | – | – | – | – |
+| `String startSource()` | – | – | – | – |
+| `PngImageCodec.Image gameplayScene()` | – | – | – | – |
+| `String gameplayStatus()` | – | – | – | – |
 
 ## `TemplateManifest`
 
@@ -754,6 +810,21 @@ Bidirektionale Synchronisation zwischen Dope-Sheet/Kurven-Editor und `.vjava`-Te
 | `SceneTimeline timeline()` | Zeitleiste für Dope-Sheet und Kurven-Editor. | – | veränderbare Zeitleiste | – |
 | `List<String> diagnostics()` | Meldungen des letzten `writeBack()`. | – | nicht übernommene oder angenäherte Änderungen | – |
 | `String writeBack()` | Schreibt geänderte Keyframes und Kurven minimal-invasiv in den Skripttext. | – | neuer Text; ohne Änderungen identisch mit der Eingabe | – |
+
+## `TitleCardBatch`
+
+```text
+final class TitleCardBatch
+```
+
+Titelkarten je Sprache aus einer SVG-Vorlage (`#2761`). Gelesen werden `viewBox`, `rect` und `text`; Texte kommen aus den `translate`-Blöcken und werden auf `textLength` eingepasst. `font-family` nennt eine Datei unter `assets/fonts`, `{lang}` darin steht für die Sprache.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Einstieg: `<Projekt> <Vorlage.svg> <Zielordner> <Sprache>...`. | `args`: Argumente | – | `IOException`: wie `build` |
+| `static List<Path> build(Path projectRoot, Path template, Path target, List<String> languages)` | Baut `<vorlage>_<sprache>.jpg` für jede Sprache. | `projectRoot`: Projektverzeichnis<br>`template`: SVG-Vorlage<br>`target`: Zielordner<br>`languages`: Sprachen | geschriebene Dateien | `IOException`: wenn Lesen, Schreiben oder die Vorlage scheitert oder einer Schrift Zeichen fehlen |
 
 ## `TmConcordanceIndex`
 
@@ -3139,69 +3210,3 @@ Diagnostic severity level emitted by `VJavaLinter`.
 | :--- | :--- | :--- | :--- | :--- |
 | `static VJavaLinter.Severity[] values()` | – | – | – | – |
 | `static VJavaLinter.Severity valueOf(String name)` | – | `name` | – | – |
-
-## `VJavaLinterAutoFixer`
-
-```text
-final class VJavaLinterAutoFixer
-```
-
-Automated safe fixer for selected `VJavaLinter` diagnostics. Resolves `UNDEFINED_SPEAKER` warnings by appending `Character(...)` definitions and `MISSING_JUMP_TARGET`/`MISSING_CALL_TARGET` errors by appending deterministic stub labels to the project's entry/main `.vjava` script (or first discovered script file). All fixes are deduplicated and idempotent across repeated invocations.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VJavaLinterAutoFixer()` | Creates a new `VJavaLinterAutoFixer`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `VJavaLinterAutoFixer.AutoFixResult applySafeFixes(Path projectRoot)` | Runs `VJavaLinter#lint(Path)` on `projectRoot` and appends deduplicated, deterministic safe fixes for `UNDEFINED_SPEAKER`, `MISSING_JUMP_TARGET`, and `MISSING_CALL_TARGET` issues. | `projectRoot`: root directory of the KAGAYAKI project (must not be `null`) | `AutoFixResult` detailing the number and descriptions of applied fixes | `IOException`: if `projectRoot` is not a directory or reading/writing script files fails |
-| `Path createPlaceholderPngForMissingAsset(Path projectRoot, String assetRelativePath)` | Generates a readable 64x64 checkerboard RGBA placeholder PNG inside `projectRoot` for a missing `assets/...` image reference (`#0125`), eliminating `MISSING_ASSET`. | `projectRoot`: project root directory<br>`assetRelativePath`: relative target asset path (must resolve inside `projectRoot`) | normalized path of the written placeholder PNG file | `IOException`: if writing fails<br>`IllegalArgumentException`: if `assetRelativePath` escapes `projectRoot` or is blank |
-
-## `VJavaLinterAutoFixer.AutoFixResult`
-
-```text
-static final record VJavaLinterAutoFixer.AutoFixResult
-```
-
-Immutable summary of automated fixes applied by `applySafeFixes(Path)`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `appliedCount` | `int` | total number of distinct fixes applied (`>= 0`) |
-| `descriptions` | `List<String>` | unmodifiable list of human-readable descriptions for each applied fix |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `AutoFixResult(int appliedCount, List<String> descriptions)` | Validates fix count and wraps `descriptions` in an unmodifiable list. | `appliedCount`<br>`descriptions` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int appliedCount()` | – | – | – | – |
-| `List<String> descriptions()` | – | – | – | – |
-
-## `VJavaLocMergeDriver`
-
-```text
-final class VJavaLocMergeDriver
-```
-
-Git-Merge-Treiber für `tl/*.vjava` (`#2682`): führt je Übersetzungseintrag zusammen statt je Zeile. Einrichtung: `merge.vjavaloc.driver = java -cp kagayaki.jar de.swfdtf.tools.VJavaLocMergeDriver %O %A %B` und in `.gitattributes` `tl/**``/*.vjava merge=vjavaloc`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void main(String[] args)` | Einstieg für den Git-Merge-Treiber. | `args`: Basis, eigene Datei (wird überschrieben), fremde Datei | – | `IOException`: bei Lese- oder Schreibfehlern |
