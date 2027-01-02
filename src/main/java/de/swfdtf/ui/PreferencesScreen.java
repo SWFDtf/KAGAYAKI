@@ -275,7 +275,7 @@ public class PreferencesScreen extends Screen {
                 });
 
         gamepadDeadzoneSlider.setPreferredSize(160.0f, 34.0f);
-        TextButton calibrate = UiMediaSupport.createActionButton("Kalibrieren", 340.0f, 38.0f,
+        TextButton calibrate = UiMediaSupport.createActionButton("Kalibrieren", 240.0f, 38.0f,
                 this::openCalibration);
         gamepadDeadzoneSlider.getParent().addChild(calibrate);
 
