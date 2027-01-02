@@ -84,6 +84,11 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `VpakArchiver.VpakEntryInfo` | `record` | Metadaten eines gepackten `.vpak`-Eintrags (`path`, `uncompressedSize`, `compressedSize`, `crc32`). |
 | `VpakArchiver.VpakArchive` | `static final class` | Geöffnetes `.vpak`-Archiv-Handle (`implements AutoCloseable`) für indiziertes Lesen, Pfadprüfung und CRC32-verifiziertes Entpacken. |
 | `SecretScanner` | `final class` | Pre-Push-Gate (#3238): sucht PEM-Privatschlüssel, AWS-/GitHub-Tokens und hartcodierte Zugangsdaten; Exit-Code `1` bei Fund (Hook `scripts/hooks/pre-push`). |
+| `AssetBudgetLinter` | `final class` | Asset-Budget-Linter (#3264) für Texturgrößen, UI-Icons und Audiobitraten (`ASSET_BUDGET_EXCEEDED`). |
+| `CliReportSchema` | `final class` | JSON-Berichtsformat und Schema-Prüfung der CLI-Unterkommandos (#3265). |
+| `LocalizationAudit` | `final class` | Vollständigkeits- und Platzhalter-Audit der Sprachdateien (#3262). |
+| `SaveLoader` | `final class` | Gehärteter Lader für `KST2`- und `.ksav`-Spielstände, wirft `SaveCorruptionException` (#3263). |
+| `SavegameFuzzCorpus` | `final class` | Deterministischer Fuzzing-Corpus korrupter Spielstände (#3263). |
 | `DocSnippetVerifier` | `final class` | Gradle-Task `verifyDocSnippets` (#3240): kompiliert `java`-Blöcke und linted `vjava`-Blöcke aus `docs/*.md`; Fragmente mit `<!-- verify: skip -->` werden übersprungen. |
 | `PitestBudgetGate` | `final class` | Gradle-Task `pitestGate` (`#3227`): parst PITest-`mutations.xml` (XXE-gesichert), erzwingt paketweise Kill-Ratio-Budgets (`de.swfdtf.core`/`state >= 85 %`) und filtert inkrementelle Zielklassen. |
 | `ShaderSpirvValidator` | `final class` | Gradle-Task `validateShaders` (`#3244`): prüft alle Engine-Core-Shader auf Uniform-Bindings über OpenGL Core und Vulkan sowie optional mit `glslangValidator` und `spirv-val`. |
