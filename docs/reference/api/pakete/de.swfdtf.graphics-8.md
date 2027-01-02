@@ -1,4 +1,4 @@
-# `de.swfdtf.graphics`: MsdfTextGlRenderer bis ParticleSystem.EmitterKind
+# `de.swfdtf.graphics`: MsdfTextGlRenderer bis ParticleEmitterNode.EffectKind
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -390,6 +390,7 @@ final class NineSliceDrawable
 | `float getTop()` | Returns the top border inset in texels. | – | top border inset in texels | – |
 | `float getRight()` | Returns the right border inset in texels. | – | right border inset in texels | – |
 | `float getBottom()` | Returns the bottom border inset in texels. | – | bottom border inset in texels | – |
+| `void setMirrored(boolean value)` | Zeichnet seitenverkehrt, für Rechts-nach-links-Sprachen: Ecken-Ornamente und Anschrägungen wechseln die Seite (`#2748`). | `value`: seitenverkehrt | – | – |
 
 ## `NineSliceDrawable.SliceQuad`
 
@@ -1785,6 +1786,93 @@ Reine-Java-Referenzimplementierung von `TextShaper` auf Basis von `OpenTypeFontF
 | `TextShaper.ShapedRun shape(String text, String script, TextShaper.Direction direction)` | – | `text`<br>`script`<br>`direction` | – | – |
 | `TextShaper.ShapedRun shape(String text, String script, TextShaper.Direction direction, FontFeatureSet features)` | – | `text`<br>`script`<br>`direction`<br>`features` | – | – |
 
+## `OptimalParagraphBreaker`
+
+```text
+final class OptimalParagraphBreaker
+```
+
+Absatzumbruch nach Knuth-Plass (`#2654`) mit Blocksatz-Grenzen (`#2665`): minimiert über den ganzen Absatz die quadrierten Abweichungen statt Zeile für Zeile zu füllen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<List<String>> wrap(String text, double width, ToDoubleFunction<String> measure)` | Bricht einen Absatz mit gleichmäßigen Zeilen um. | `text`: Absatz, Wörter durch Leerzeichen getrennt<br>`width`: Zeilenbreite<br>`measure`: Breitenmaß eines Textstücks | Zeilen mit minimaler Summe der quadrierten Restbreiten, die letzte zählt nicht mit | – |
+| `static List<OptimalParagraphBreaker.Line> justify(String text, double width, ToDoubleFunction<String> measure, OptimalParagraphBreaker.Justification limits)` | Blocksatz: Umbruch nur an Stellen, deren Wortabstand innerhalb der Grenzen bleibt, notfalls mit leicht skalierten Glyphen. Die letzte Zeile bleibt linksbündig. | `text`: Absatz<br>`width`: Zeilenbreite<br>`measure`: Breitenmaß<br>`limits`: Grenzen | Zeilen; unvermeidbare Überschreitungen (ein einzelnes Wort) bleiben ungestreckt | – |
+
+## `OptimalParagraphBreaker.Justification`
+
+```text
+static final record OptimalParagraphBreaker.Justification
+```
+
+Blocksatz-Grenzen als Faktoren der normalen Leerzeichenbreite und der Glyphenbreite.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `spaceMin` | `double` | kleinster Wortabstand |
+| `spaceMax` | `double` | größter Wortabstand |
+| `glyphScale` | `double` | größte Abweichung der Glyphenbreite, z. B. `0.03` |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT` | `OptimalParagraphBreaker.Justification` | – | Vorgabe: 0,75 bis 1,8 Leerzeichen, ±3 % Glyphen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Justification(double spaceMin, double spaceMax, double glyphScale)` | – | `spaceMin`<br>`spaceMax`<br>`glyphScale` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double spaceMin()` | – | – | – | – |
+| `double spaceMax()` | – | – | – | – |
+| `double glyphScale()` | – | – | – | – |
+
+## `OptimalParagraphBreaker.Line`
+
+```text
+static final record OptimalParagraphBreaker.Line
+```
+
+Eine Blocksatz-Zeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `words` | `List<String>` | Wörter |
+| `spaceWidth` | `double` | Wortabstand |
+| `glyphScale` | `double` | waagrechter Faktor der Glyphen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Line(List<String> words, double spaceWidth, double glyphScale)` | – | `words`<br>`spaceWidth`<br>`glyphScale` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<String> words()` | – | – | – | – |
+| `double spaceWidth()` | – | – | – | – |
+| `double glyphScale()` | – | – | – | – |
+
 ## `OrcaCrowd2D`
 
 ```text
@@ -2248,77 +2336,3 @@ Built-in atmospheric emitter effect presets.
 | :--- | :--- | :--- | :--- | :--- |
 | `static ParticleEmitterNode.EffectKind[] values()` | – | – | – | – |
 | `static ParticleEmitterNode.EffectKind valueOf(String name)` | – | `name` | – | – |
-
-## `ParticleSystem`
-
-```text
-final class ParticleSystem implements CustomDisplayable
-```
-
-GPU-batchable and headless-simulatable 2D particle and weather system for KAGAYAKI. Manages one or more `ParticleEmitter` instances across built-in presets (`EmitterKind#SNOW_BLOSSOM`, `EmitterKind#RAIN`, `EmitterKind#CHERRY_BLOSSOM`, `EmitterKind#SPARKS`, `EmitterKind#DUST`). Implements `CustomDisplayable` so the system can attach cleanly to the `SceneGraph#LAYER_FOREGROUND` (`Z = 100`) layer via `attachToForeground(SceneGraph)` or render directly through `RenderPipeline2D`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_WIDTH` | `float` | `1920.0` | Default logical simulation canvas width in pixels. |
-| `DEFAULT_HEIGHT` | `float` | `1080.0` | Default logical simulation canvas height in pixels. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ParticleSystem()` | Creates an empty `ParticleSystem` configured for `1920x1080`. | – | – |
-| `ParticleSystem(float width, float height)` | Creates a `ParticleSystem` with explicit preferred bounds. | `width`: logical width in pixels (`> 0`)<br>`height`: logical height in pixels (`> 0`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ParticleSystem.ParticleEmitter snowBlossom(int count, float speed, float windX)` | Creates a `SnowBlossom`-style gentle falling snow/blossom emitter across `1920x1080`. | `count`: number of particles (`>= 0`)<br>`speed`: nominal downward fall speed in px/s<br>`windX`: horizontal wind speed in px/s | configured `ParticleEmitter` | – |
-| `static ParticleSystem.ParticleEmitter snowBlossom(int count, float speed, float windX, Random random)` | Creates a `SnowBlossom`-style emitter using an explicit `Random` source. | `count`: number of particles (`>= 0`)<br>`speed`: nominal downward fall speed in px/s<br>`windX`: horizontal wind speed in px/s<br>`random`: RNG source (nullable; defaults to a new `Random`) | configured `ParticleEmitter` | – |
-| `static ParticleSystem.ParticleEmitter rain(int count, float speed, float windX)` | Creates a fast directional `RAIN` streak emitter across `1920x1080`. | `count`: number of raindrops (`>= 0`)<br>`speed`: nominal downward rain speed in px/s<br>`windX`: horizontal wind velocity in px/s | configured `ParticleEmitter` | – |
-| `static ParticleSystem.ParticleEmitter rain(int count, float speed, float windX, Random random)` | Creates a `RAIN` emitter using an explicit `Random` source. | `count`: number of raindrops (`>= 0`)<br>`speed`: nominal downward rain speed in px/s<br>`windX`: horizontal wind velocity in px/s<br>`random`: RNG source (nullable; defaults to a new `Random`) | configured `ParticleEmitter` | – |
-| `static ParticleSystem.ParticleEmitter cherryBlossoms(int count)` | Creates a `CHERRY_BLOSSOM` sakura petal emitter with tumbling rotation and gentle wind sway. | `count`: number of sakura petals (`>= 0`) | configured `ParticleEmitter` | – |
-| `static ParticleSystem.ParticleEmitter cherryBlossoms(int count, Random random)` | Creates a `CHERRY_BLOSSOM` emitter using an explicit `Random` source. | `count`: number of sakura petals (`>= 0`)<br>`random`: RNG source (nullable; defaults to a new `Random`) | configured `ParticleEmitter` | – |
-| `static ParticleSystem.ParticleEmitter sparks(int count)` | Creates an upward-rising glowing `SPARKS` ember emitter across `1920x1080`. | `count`: number of sparks (`>= 0`) | configured `ParticleEmitter` | – |
-| `static ParticleSystem.ParticleEmitter sparks(int count, Random random)` | Creates a `SPARKS` emitter using an explicit `Random` source. | `count`: number of sparks (`>= 0`)<br>`random`: RNG source (nullable; defaults to a new `Random`) | configured `ParticleEmitter` | – |
-| `static ParticleSystem.ParticleEmitter dust(int count)` | Creates a slow ambient floating `DUST` mote emitter across `1920x1080`. | `count`: number of dust motes (`>= 0`) | configured `ParticleEmitter` | – |
-| `static ParticleSystem.ParticleEmitter dust(int count, Random random)` | Creates a `DUST` emitter using an explicit `Random` source. | `count`: number of dust motes (`>= 0`)<br>`random`: RNG source (nullable; defaults to a new `Random`) | configured `ParticleEmitter` | – |
-| `ParticleSystem addEmitter(ParticleSystem.ParticleEmitter emitter)` | Registers an emitter with this particle system. | `emitter`: emitter to add (non-null) | `this` for fluent chaining | – |
-| `boolean removeEmitter(ParticleSystem.ParticleEmitter emitter)` | Removes an emitter from this particle system. | `emitter`: emitter to remove | `true` if present and removed | – |
-| `void clearEmitters()` | Removes all emitters from this particle system. | – | – | – |
-| `List<ParticleSystem.ParticleEmitter> getEmitters()` | Returns unmodifiable list of registered emitters. | – | unmodifiable list of registered emitters | – |
-| `int getTotalParticleCount()` | Returns total number of particles across all registered emitters. | – | total number of particles across all registered emitters | – |
-| `void update(double dt)` | – | `dt` | – | – |
-| `void render(RenderPipeline2D pipeline)` | Renders all active emitters directly into `pipeline` at full opacity over `1920x1080`. | `pipeline`: active 2D rendering pipeline | – | – |
-| `void render(RenderPipeline2D pipeline, Rect2f bounds, float alpha, ColorMatrix4f colorMatrix)` | – | `pipeline`<br>`bounds`<br>`alpha`<br>`colorMatrix` | – | – |
-| `float getPreferredWidth()` | – | – | – | – |
-| `float getPreferredHeight()` | – | – | – | – |
-| `SpriteNode toSceneNode(String id)` | Wraps this `ParticleSystem` inside a `SpriteNode` configured for foreground display. | `id`: optional node ID | configured `SpriteNode` | – |
-| `SpriteNode attachToForeground(SceneGraph sceneGraph)` | Attaches this `ParticleSystem` onto `SceneGraph#LAYER_FOREGROUND` (`Z = 100`). | `sceneGraph`: target scene graph (non-null) | the newly attached `SpriteNode` | – |
-
-## `ParticleSystem.EmitterKind`
-
-```text
-static final enum ParticleSystem.EmitterKind
-```
-
-Built-in atmospheric and FX particle presets.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SNOW_BLOSSOM` | Snow Blossom option. |
-| `RAIN` | Rain option. |
-| `CHERRY_BLOSSOM` | Cherry Blossom option. |
-| `SPARKS` | Sparks option. |
-| `DUST` | Dust option. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ParticleSystem.EmitterKind[] values()` | – | – | – | – |
-| `static ParticleSystem.EmitterKind valueOf(String name)` | – | `name` | – | – |

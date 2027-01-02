@@ -1,8 +1,82 @@
-# `de.swfdtf.graphics`: ParticleSystem.Particle bis RadianceCascadesGlPass
+# `de.swfdtf.graphics`: ParticleSystem bis RadianceCascadesGI.Scene
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ParticleSystem`
+
+```text
+final class ParticleSystem implements CustomDisplayable
+```
+
+GPU-batchable and headless-simulatable 2D particle and weather system for KAGAYAKI. Manages one or more `ParticleEmitter` instances across built-in presets (`EmitterKind#SNOW_BLOSSOM`, `EmitterKind#RAIN`, `EmitterKind#CHERRY_BLOSSOM`, `EmitterKind#SPARKS`, `EmitterKind#DUST`). Implements `CustomDisplayable` so the system can attach cleanly to the `SceneGraph#LAYER_FOREGROUND` (`Z = 100`) layer via `attachToForeground(SceneGraph)` or render directly through `RenderPipeline2D`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_WIDTH` | `float` | `1920.0` | Default logical simulation canvas width in pixels. |
+| `DEFAULT_HEIGHT` | `float` | `1080.0` | Default logical simulation canvas height in pixels. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ParticleSystem()` | Creates an empty `ParticleSystem` configured for `1920x1080`. | – | – |
+| `ParticleSystem(float width, float height)` | Creates a `ParticleSystem` with explicit preferred bounds. | `width`: logical width in pixels (`> 0`)<br>`height`: logical height in pixels (`> 0`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ParticleSystem.ParticleEmitter snowBlossom(int count, float speed, float windX)` | Creates a `SnowBlossom`-style gentle falling snow/blossom emitter across `1920x1080`. | `count`: number of particles (`>= 0`)<br>`speed`: nominal downward fall speed in px/s<br>`windX`: horizontal wind speed in px/s | configured `ParticleEmitter` | – |
+| `static ParticleSystem.ParticleEmitter snowBlossom(int count, float speed, float windX, Random random)` | Creates a `SnowBlossom`-style emitter using an explicit `Random` source. | `count`: number of particles (`>= 0`)<br>`speed`: nominal downward fall speed in px/s<br>`windX`: horizontal wind speed in px/s<br>`random`: RNG source (nullable; defaults to a new `Random`) | configured `ParticleEmitter` | – |
+| `static ParticleSystem.ParticleEmitter rain(int count, float speed, float windX)` | Creates a fast directional `RAIN` streak emitter across `1920x1080`. | `count`: number of raindrops (`>= 0`)<br>`speed`: nominal downward rain speed in px/s<br>`windX`: horizontal wind velocity in px/s | configured `ParticleEmitter` | – |
+| `static ParticleSystem.ParticleEmitter rain(int count, float speed, float windX, Random random)` | Creates a `RAIN` emitter using an explicit `Random` source. | `count`: number of raindrops (`>= 0`)<br>`speed`: nominal downward rain speed in px/s<br>`windX`: horizontal wind velocity in px/s<br>`random`: RNG source (nullable; defaults to a new `Random`) | configured `ParticleEmitter` | – |
+| `static ParticleSystem.ParticleEmitter cherryBlossoms(int count)` | Creates a `CHERRY_BLOSSOM` sakura petal emitter with tumbling rotation and gentle wind sway. | `count`: number of sakura petals (`>= 0`) | configured `ParticleEmitter` | – |
+| `static ParticleSystem.ParticleEmitter cherryBlossoms(int count, Random random)` | Creates a `CHERRY_BLOSSOM` emitter using an explicit `Random` source. | `count`: number of sakura petals (`>= 0`)<br>`random`: RNG source (nullable; defaults to a new `Random`) | configured `ParticleEmitter` | – |
+| `static ParticleSystem.ParticleEmitter sparks(int count)` | Creates an upward-rising glowing `SPARKS` ember emitter across `1920x1080`. | `count`: number of sparks (`>= 0`) | configured `ParticleEmitter` | – |
+| `static ParticleSystem.ParticleEmitter sparks(int count, Random random)` | Creates a `SPARKS` emitter using an explicit `Random` source. | `count`: number of sparks (`>= 0`)<br>`random`: RNG source (nullable; defaults to a new `Random`) | configured `ParticleEmitter` | – |
+| `static ParticleSystem.ParticleEmitter dust(int count)` | Creates a slow ambient floating `DUST` mote emitter across `1920x1080`. | `count`: number of dust motes (`>= 0`) | configured `ParticleEmitter` | – |
+| `static ParticleSystem.ParticleEmitter dust(int count, Random random)` | Creates a `DUST` emitter using an explicit `Random` source. | `count`: number of dust motes (`>= 0`)<br>`random`: RNG source (nullable; defaults to a new `Random`) | configured `ParticleEmitter` | – |
+| `ParticleSystem addEmitter(ParticleSystem.ParticleEmitter emitter)` | Registers an emitter with this particle system. | `emitter`: emitter to add (non-null) | `this` for fluent chaining | – |
+| `boolean removeEmitter(ParticleSystem.ParticleEmitter emitter)` | Removes an emitter from this particle system. | `emitter`: emitter to remove | `true` if present and removed | – |
+| `void clearEmitters()` | Removes all emitters from this particle system. | – | – | – |
+| `List<ParticleSystem.ParticleEmitter> getEmitters()` | Returns unmodifiable list of registered emitters. | – | unmodifiable list of registered emitters | – |
+| `int getTotalParticleCount()` | Returns total number of particles across all registered emitters. | – | total number of particles across all registered emitters | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void render(RenderPipeline2D pipeline)` | Renders all active emitters directly into `pipeline` at full opacity over `1920x1080`. | `pipeline`: active 2D rendering pipeline | – | – |
+| `void render(RenderPipeline2D pipeline, Rect2f bounds, float alpha, ColorMatrix4f colorMatrix)` | – | `pipeline`<br>`bounds`<br>`alpha`<br>`colorMatrix` | – | – |
+| `float getPreferredWidth()` | – | – | – | – |
+| `float getPreferredHeight()` | – | – | – | – |
+| `SpriteNode toSceneNode(String id)` | Wraps this `ParticleSystem` inside a `SpriteNode` configured for foreground display. | `id`: optional node ID | configured `SpriteNode` | – |
+| `SpriteNode attachToForeground(SceneGraph sceneGraph)` | Attaches this `ParticleSystem` onto `SceneGraph#LAYER_FOREGROUND` (`Z = 100`). | `sceneGraph`: target scene graph (non-null) | the newly attached `SpriteNode` | – |
+
+## `ParticleSystem.EmitterKind`
+
+```text
+static final enum ParticleSystem.EmitterKind
+```
+
+Built-in atmospheric and FX particle presets.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SNOW_BLOSSOM` | Snow Blossom option. |
+| `RAIN` | Rain option. |
+| `CHERRY_BLOSSOM` | Cherry Blossom option. |
+| `SPARKS` | Sparks option. |
+| `DUST` | Dust option. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ParticleSystem.EmitterKind[] values()` | – | – | – | – |
+| `static ParticleSystem.EmitterKind valueOf(String name)` | – | `name` | – | – |
 
 ## `ParticleSystem.Particle`
 
@@ -2273,37 +2347,3 @@ Szene als Zellraster: deckende Zellen mit Emission und Albedo.
 | `RadianceCascadesGI.Scene emitter(int x0, int y0, int x1, int y1, float r, float g, float b)` | Füllt ein Rechteck mit einem leuchtenden, deckenden Emitter. | `x0`: linke Zelle (inklusive)<br>`y0`: obere Zelle (inklusive)<br>`x1`: rechte Zelle (exklusive)<br>`y1`: untere Zelle (exklusive)<br>`r`: Emission Rot<br>`g`: Emission Grün<br>`b`: Emission Blau | diese Szene | – |
 | `RadianceCascadesGI.Scene wall(int x0, int y0, int x1, int y1, float r, float g, float b)` | Füllt ein Rechteck mit einem deckenden, diffus reflektierenden Occluder. | `x0`: linke Zelle (inklusive)<br>`y0`: obere Zelle (inklusive)<br>`x1`: rechte Zelle (exklusive)<br>`y1`: untere Zelle (exklusive)<br>`r`: Albedo Rot `0..1`<br>`g`: Albedo Grün `0..1`<br>`b`: Albedo Blau `0..1` | diese Szene | – |
 | `boolean isOpaque(int x, int y)` | Prüft, ob eine Zelle deckend ist. | `x`: Zelle X<br>`y`: Zelle Y | `true` für Occluder/Emitter | – |
-
-## `RadianceCascadesGlPass`
-
-```text
-final class RadianceCascadesGlPass implements AutoCloseable
-```
-
-Echter OpenGL-Pfad (GL 4.1 Core, Fragment-Shader statt Compute) der 2D-Radiance-Cascades-GI (`#1424`). Bildet `RadianceCascadesGI` 1:1 auf der GPU ab: gleiche Sondenraster (`2^i`), Richtungen (`4·4^i`), Intervalle und Bilinear-Fix-Merge; der Sonden-Atlas je Kaskade liegt als `RGBA16F`-Textur im Layout `texel = sonde · seite + (strahl mod seite, strahl / seite)` (Ping-Pong zwischen zwei Texturen). Die Segmentverfolgung ist dieselbe exakte DDA-Zellentraversierung wie in der CPU-Referenz, beschleunigt durch ein per Jump-Flooding (JFA + 1) erzeugtes Distanzfeld: Ist die nächste deckende Zelle mindestens `SKIP_MIN_DISTANCE` Zellen entfernt, springt der Strahl um `Distanz − (SKIP_MIN_DISTANCE − 1)` Zellen (Sicherheitsabstand für Zellausdehnung und JFA-Ungenauigkeit), sonst geht er Zelle für Zelle weiter. Mehrfachstreuung wie `RadianceCascadesGI#compute(RadianceCascadesGI.Scene, int)`. Alle Methoden verlangen einen aktuellen GL-Kontext.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SKIP_MIN_DISTANCE` | `float` | `4.0` | Mindestdistanz (Zellen), ab der das Distanzfeld zum Überspringen genutzt wird. |
-| `CASCADE_FRAGMENT_GLSL` | `String` | `"#version 410 core uniform sampler2D uScene; uniform sampler2D uSdf; uniform sampler2D uUpper; uniform ivec2 uSize; uniform int uCascade; uniform int uCascadeCount; uniform ivec2 uProbeCount; uniform ivec2 uUpperProbeCount; uniform float uSkipMin; out vec4 fragColor; const float TAU = 6.283185307179586; const float INF = 1e30; vec4 traceSeg(vec2 a, vec2 b) { vec2 d = b - a; vec2 size = vec2(uSize); float tMin = 0.0; float tMax = 1.0; if (d.x != 0.0) { float ta = -a.x / d.x; float tb = (size.x - a.x) / d.x; tMin = max(tMin, min(ta, tb)); tMax = min(tMax, max(ta, tb)); } else if (a.x < 0.0 \|\| a.x >= size.x) { return vec4(0.0); } if (d.y != 0.0) { float ta = -a.y / d.y; float tb = (size.y - a.y) / d.y; tMin = max(tMin, min(ta, tb)); tMax = min(tMax, max(ta, tb)); } else if (a.y < 0.0 \|\| a.y >= size.y) { return vec4(0.0); } if (tMin > tMax) { return vec4(0.0); } vec2 s = a + d * tMin; ivec2 c = clamp(ivec2(floor(s)), ivec2(0), uSize - 1); ivec2 st = ivec2(d.x > 0.0 ? 1 : -1, d.y > 0.0 ? 1 : -1); vec2 inv = vec2(d.x == 0.0 ? 0.0 : 1.0 / d.x, d.y == 0.0 ? 0.0 : 1.0 / d.y); float nextX = d.x == 0.0 ? INF : (float(c.x + (d.x > 0.0 ? 1 : 0)) - a.x) * inv.x; float nextY = d.y == 0.0 ? INF : (float(c.y + (d.y > 0.0 ? 1 : 0)) - a.y) * inv.y; float deltaX = d.x == 0.0 ? INF : abs(inv.x); float deltaY = d.y == 0.0 ? INF : abs(inv.y); float invLen = 1.0 / max(length(d), 1e-6); float t = tMin; for (int i = 0; i < 16384; i++) { vec4 cell = texelFetch(uScene, c, 0); if (cell.a > 0.5) { return vec4(cell.rgb, 1.0); } float dist = texelFetch(uSdf, c, 0).r; if (dist >= uSkipMin) { t += (dist - (uSkipMin - 1.0)) * invLen; if (t > tMax) { return vec4(0.0); } c = clamp(ivec2(floor(a + d * t)), ivec2(0), uSize - 1); nextX = d.x == 0.0 ? INF : (float(c.x + (d.x > 0.0 ? 1 : 0)) - a.x) * inv.x; nextY = d.y == 0.0 ? INF : (float(c.y + (d.y > 0.0 ? 1 : 0)) - a.y) * inv.y; continue; } if (nextX < nextY) { if (nextX > tMax) { return vec4(0.0); } t = nextX; c.x += st.x; if (c.x < 0 \|\| c.x >= uSize.x) { return vec4(0.0); } nextX += deltaX; } else { if (nextY > tMax) { return vec4(0.0); } t = nextY; c.y += st.y; if (c.y < 0 \|\| c.y >= uSize.y) { return vec4(0.0); } nextY += deltaY; } } return vec4(0.0); } void main() { ivec2 texel = ivec2(gl_FragCoord.xy); int side = 2 << uCascade; int rays = side * side; ivec2 probe = texel / side; ivec2 local = texel - probe * side; if (probe.x >= uProbeCount.x \|\| probe.y >= uProbeCount.y) { fragColor = vec4(0.0); return; } int ray = local.y * side + local.x; float spacing = float(1 << uCascade); vec2 p = (vec2(probe) + 0.5) * spacing; float t0 = float((1 << (2 * uCascade)) - 1) / 3.0; float t1 = float((1 << (2 * uCascade + 2)) - 1) / 3.0; if (uCascade == uCascadeCount - 1) { float ang = (float(ray) + 0.5) * TAU / float(rays); vec2 dir = vec2(cos(ang), sin(ang)); fragColor = vec4(traceSeg(p + dir * t0, p + dir * t1).rgb, 1.0); return; } vec2 g = p / (2.0 * spacing) - 0.5; ivec2 q0 = ivec2(floor(g)); vec2 f = g - vec2(q0); int upperSide = side * 2; vec3 sum = vec3(0.0); for (int k = 0; k < 4; k++) { int sub = ray * 4 + k; float ang = (float(sub) + 0.5) * TAU / float(rays * 4); vec2 dir = vec2(cos(ang), sin(ang)); vec2 a = p + dir * t0; for (int n = 0; n < 4; n++) { ivec2 o = ivec2(n & 1, n >> 1); float w = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y); if (w <= 0.0) { continue; } ivec2 q = clamp(q0 + o, ivec2(0), uUpperProbeCount - 1); vec2 qc = (vec2(q) + 0.5) * 2.0 * spacing; vec4 seg = traceSeg(a, qc + dir * t1); if (seg.a > 0.5) { sum += w * seg.rgb; } else { ivec2 ut = q * upperSide + ivec2(sub % upperSide, sub / upperSide); sum += w * texelFetch(uUpper, ut, 0).rgb; } } } fragColor = vec4(sum * 0.25, 1.0); } "` | GLSL-4.10-Fragment-Shader: Verfolgen und Zusammenführen einer Kaskade (Bilinear-Fix, DDA + Distanzsprung). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RadianceCascadesGlPass(int width, int height, int cascadeCount)` | Erzeugt alle Texturen und Shader. | `width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`cascadeCount`: Kaskaden (`1..8`) | `IllegalArgumentException`: bei ungültigen Parametern |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void uploadScene(RadianceCascadesGI.Scene scene)` | Lädt eine Szene (Emission + Deckung, Albedo) hoch und baut das Distanzfeld neu auf. | `scene`: Szene gleicher Größe | – | `IllegalArgumentException`: bei abweichender Größe |
-| `void buildDistanceField()` | Baut das Distanzfeld der deckenden Zellen per Jump-Flooding (Schritte `2^k … 1`, plus ein zusätzlicher 1er-Schritt) auf. | – | – | – |
-| `void compute(int bounces)` | Berechnet die Fluenz wie `RadianceCascadesGI#compute(RadianceCascadesGI.Scene, int)` für die zuletzt hochgeladene Szene (Distanzfeld muss aktuell sein). | `bounces`: zusätzliche Streurunden (`0` = nur direktes Licht) | – | `IllegalArgumentException`: bei negativen Runden |
-| `void solveCascades()` | Führt den eigentlichen GI-Pass aus: alle Kaskaden von oben nach unten, dann die Fluenz-Reduktion. Verwendet die aktuelle Strahlungstextur (nach `compute(int)` bzw. `initRadiating()`). | – | – | – |
-| `void initRadiating()` | Setzt die Strahlungstextur auf die reine Emission (Runde 0). | – | – | – |
-| `int lastPasses()` | Liefert die Anzahl der Fullscreen-Pässe des letzten Aufrufs von `solveCascades()` bzw. `buildDistanceField()`. | – | Pässe | – |
-| `float[] readFluence()` | Liest die Fluenz zurück (Zeile 0 = Pixelzeile 0). | – | RGB-Fluenz je Pixel (`width * height * 3`) | – |
-| `void close()` | – | – | – | – |

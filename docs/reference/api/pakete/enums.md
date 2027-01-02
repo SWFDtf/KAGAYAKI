@@ -3931,6 +3931,19 @@ Paket `de.swfdtf.graphics`. Decoration categories generated or applied by `Style
 | `STRIKETHROUGH` | Strikethrough option. |
 | `DROP_SHADOW` | Drop Shadow option. |
 | `OUTLINE` | Outline option. |
+| `WAVY_UNDERLINE` | Wellenförmige Unterstreichung (`#2722`). |
+
+## `StyledTextLayout.TypewriterController.RevealUnit`
+
+Paket `de.swfdtf.graphics`. Was der Schreibmaschinen-Effekt auf einmal zeigt.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CHARACTER` | Zeichen für Zeichen. |
+| `WORD` | Ganze Wörter; verbundene Schriften wie Arabisch brechen so nicht auf. |
+| `LINE` | Ganze Zeilen bis zum Umbruch im Text. |
 
 ## `SwapchainDriver.ColorSpace`
 
@@ -5226,6 +5239,7 @@ Paket `de.swfdtf.parser`. Abgeleiteter Argumenttyp.
 | `NUMBER` | Zahl (`plural`, `selectordinal`, `number`). |
 | `DATE` | Datum/Zeit (`date`, `time`). |
 | `SELECT` | Auswahlschlüssel (`select`). |
+| `LIST` | Aufzählung (`list`). |
 
 ## `IcuMessageExtractor.Kind`
 
@@ -7021,6 +7035,7 @@ Paket `de.swfdtf.tools`. Art eines Befunds.
 | :--- | :--- |
 | `FORBIDDEN_SYNONYM` | Verbotene Benennung. |
 | `WRONG_INFLECTION` | Falsch gebeugte Fachbenennung. |
+| `SPELLING_VARIANT` | Abweichende Umschrift eines Namens, z. B. `Kagajaki` (`#2741`). |
 
 ## `HotReloadChangeSet.Kind`
 
@@ -7148,6 +7163,18 @@ Paket `de.swfdtf.tools`. Ereignisart.
 | `MOUSE` | Maus; `a` = x, `b` = y, `c` = Aktion (1 = Klick). |
 | `CHOICE` | Menüwahl; `a` = Optionsindex. |
 
+## `LocalizationWorkspace.Status`
+
+Paket `de.swfdtf.tools`. Bearbeitungsstand einer Zeile.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OPEN` | Noch ohne Übersetzung. |
+| `DRAFT` | Übernommen oder geändert, noch zu prüfen. |
+| `DONE` | Aus den Projektdateien. |
+
 ## `LqaAuditRunner.Category`
 
 Paket `de.swfdtf.tools`. MQM-Kategorie.
@@ -7207,6 +7234,18 @@ Paket `de.swfdtf.tools`. Ergebnis einer Aktualisierung.
 | :--- | :--- |
 | `RECOMPILED` | Struktur geändert oder erste Übersetzung: neues Programm nötig. |
 | `UNIFORMS_ONLY` | Nur Konstantenwerte geändert: Uniform-Update genügt. |
+
+## `ModLocLayering.Kind`
+
+Paket `de.swfdtf.tools`. Art einer Lage.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `BASE` | Das Spiel. |
+| `DLC` | Offizielle Erweiterung. |
+| `MOD` | Mod der Community. |
 
 ## `MutationTestingGate.Operator`
 
@@ -7718,6 +7757,18 @@ Paket `de.swfdtf.tools`. Pinselart.
 | `RAMP` | Mischt gegen eine geneigte Ebene durch die Pinselmitte. |
 | `NOISE` | Addiert deterministisches Wertrauschen. |
 
+## `TokenDiff.Kind`
+
+Paket `de.swfdtf.tools`. Art eines Stücks.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SAME` | In beiden Texten. |
+| `ADDED` | Nur im neuen. |
+| `REMOVED` | Nur im alten. |
+
 ## `TranslationExportService.ExportFormat`
 
 Paket `de.swfdtf.tools`. Supported localization interchange file formats.
@@ -7743,6 +7794,32 @@ Paket `de.swfdtf.tools`. Match-Stufe eines Vorschlags.
 | `FUZZY` | 75 bis 99 %. |
 | `NO_MATCH` | Unter 75 %. |
 
+## `TranslationStatusStore.Status`
+
+Paket `de.swfdtf.tools`. Bearbeitungsstand.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DRAFT` | Entwurf. |
+| `TRANSLATED` | Übersetzt. |
+| `LQA_CHECKED` | Geprüft. |
+| `LOCKED` | Gesperrt. |
+
+## `TranslationWordCounter.Category`
+
+Paket `de.swfdtf.tools`. Kategorie nach bester TM-Übereinstimmung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `EXACT` | 100 % und besser. |
+| `HIGH` | 95 bis 99 %. |
+| `FUZZY` | 75 bis 94 %. |
+| `NEW` | Unter 75 %. |
+
 ## `TurnTacticsStarter.HeroClass`
 
 Paket `de.swfdtf.tools`. Heldenklasse mit Basiswerten.
@@ -7765,6 +7842,22 @@ Paket `de.swfdtf.tools`. Seite einer Einheit.
 | :--- | :--- |
 | `HERO` | Spielerseite. |
 | `ENEMY` | Gegnerseite. |
+
+## `VisemeMapper.Viseme`
+
+Paket `de.swfdtf.tools`. Mundstellungen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `A` | wie in „Vater“. |
+| `E` | wie in „See“, auch ä. |
+| `I` | wie in „nie“, auch y. |
+| `O` | wie in „Ofen“, auch ö. |
+| `U` | wie in „Uhr“, auch ü und w im Englischen. |
+| `M` | geschlossene Lippen: m, b, p. |
+| `REST` | Ruhe und übrige Konsonanten. |
 
 ## `VisemeTrackEditor.Mouth`
 
@@ -8295,6 +8388,18 @@ Paket `de.swfdtf.ui`. `flex-wrap`.
 | `WRAP` | Mehrzeilig, Zeilen in Querrichtung vorwärts. |
 | `WRAP_REVERSE` | Mehrzeilig, Zeilen in Querrichtung rückwärts. |
 
+## `FontPairingTester.Level`
+
+Paket `de.swfdtf.ui`. WCAG-Stufe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FAIL` | Nicht erreicht. |
+| `AA` | AA. |
+| `AAA` | AAA. |
+
 ## `GamepadChordHintBar.Modifier`
 
 Paket `de.swfdtf.ui`. Modifikatortaste.
@@ -8525,6 +8630,18 @@ Paket `de.swfdtf.ui`. Symbolart.
 | `SCREEN` | `screen`. |
 | `TRANSFORM` | `transform`. |
 | `ASSET` | `image`/`layeredimage`-Alias oder Asset-Datei. |
+
+## `PseudoLocPreview.Mode`
+
+Paket `de.swfdtf.ui`. Anzeigearten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OFF` | Originaltext. |
+| `EXPANDED` | Akzente und 40 % länger. |
+| `RTL` | Rechts-nach-links erzwungen. |
 
 ## `QuakeStyleDevConsole.Level`
 

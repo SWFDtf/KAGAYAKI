@@ -37,6 +37,7 @@ Die Ordner `2d-dem` und `3d-dem` sind reine vJava-Projekte ohne eigene Build-Dat
 | `-PmobileProject` | `demo/project` | alle Android- und iOS-Tasks |
 | `-PandroidWasm` | aus (Schalter) | `webBuildAndroid` |
 | `-PkgReference` | aus (Schalter) | `assembleAndroidNative` |
+| `-PpseudoProject` | `demo/project` | `pseudoLocScreenCheck` |
 | `-PgraalvmHome` | `GRAALVM_HOME` | `buildIosNative` |
 | `-Ptarget` | keiner, Pflicht | `buildTarget` |
 | `-PtestLocale` | Sprache des Systems | `test`; zum Beispiel `tr` oder `de` |
@@ -204,6 +205,7 @@ Alle Bau-Tasks brauchen macOS mit Xcode.
 | `verifyDocSnippets` | Übersetzt `java`-Blöcke und prüft `vjava`-Blöcke in `docs/**/*.md`. | `classes` | keine |
 | `validateAllTemplates` | Prüft alle Projektvorlagen in sechs Stufen. Der Exitcode steht in `build/template-validation.exit`. | keine | `-PtemplateDirs=a,b` |
 | `checkNarrative` | Prüft die Story auf Logikfehler. Nicht Teil von `check`. | keine | `-PnarrativeProject` |
+| `pseudoLocScreenCheck` | Prüft alle eingebauten Screens mit Pseudotext auf Überläufe. | `classes` | `-PpseudoProject` |
 | `platformSmoke` | Kurzer Start ohne Fenster: starten, Szene laden, speichern. Budget 60 Sekunden. | `classes` | keine |
 | `mutationGate` | Verändert Code absichtlich und prüft, ob Tests das merken. | `testClasses` | `-PmutationChanged=a,b` |
 | `pitestGate` | Mutationstests mit PITest, je Paket mindestens 85 %. | `pitest` | `-PpitestChanged=a,b` |
@@ -497,6 +499,24 @@ Exitcodes: `0` ohne kritischen Befund, `1` mit kritischem Befund, `2` Fehler.
 | `de.swfdtf.tools.CycloneDxSbomGenerator` | `<bom.json> <Name> <Version> [--key <PKCS8> --pub <X509>] <JARs>` | schreibt die Stückliste | `0`, `1` falscher Aufruf, `2` Lizenzproblem |
 | `de.swfdtf.tools.SecretScanner` | `[--stdin] [Dateien]` | sucht Schlüssel und Zugangsdaten | `0` sauber, `1` Fund |
 | `de.swfdtf.tools.VJavaPreCommitHooks` | `<Repository>` | prüft vorgemerkte `.vjava`-Dateien; unformatierte korrigiert es im Arbeitsordner und blockiert | `0`, `1` Commit blockiert, `2` Fehler |
+
+### Übersetzung und Sprachaufnahmen
+
+Alle Klassen liegen im Paket `de.swfdtf.tools`.
+
+| Klasse | Argumente | Wirkung |
+| :--- | :--- | :--- |
+| `HiddenCharSanitizer` | `<ordner> [--fix]` | Findet unsichtbare Zeichen, mit `--fix` werden sie entfernt. Exitcode 1 bei offenen Befunden. |
+| `IcuMigrationCli` | `<projekt> [--write]` | Stellt Mehrzahl-Texte auf ICU-Syntax um. Ohne `--write` nur Bericht. |
+| `LocCiNotifier` | `<projekt> <alte-revision> <sprache>...` | Meldet geänderte Texte je Sprache an den Webhook aus der Umgebung. |
+| `LocDeltaPackager` | `<projekt> <tag> <sprache> <ausgabe.json>` | Packt die seit dem Tag geänderten Zeilen für Übersetzer. |
+| `PseudoLocScreenCheck` | `<projekt> [basisliste]` | Prüft Screens mit Pseudotext auf Überläufe. |
+| `ReadabilityReport` | `<projekt> de\|en [sprache]` | Lesbarkeits-Index je Kapitel. |
+| `RemoteLocSyncCli` | `push\|pull <projekt> <komponenten-url> <kürzel> [sprache] [--dry-run]` | Abgleich mit Weblate. |
+| `RenameLocKey` | `<projekt> <alt> <neu>` | Benennt einen Übersetzungsschlüssel in allen Dateien um. |
+| `SheetSyncBridge` | `import\|export <projekt> <blatt.csv> <spalte=sprache>...` | Abgleich mit einem als CSV exportierten Tabellenblatt. |
+| `VJavaLocMergeDriver` | `<basis> <eigene> <fremde>` | Git-Merge-Treiber für Übersetzungsdateien; schreibt in die eigene Datei. |
+| `VoiceImportCheck` | `<ordner>` | Prüft neue Sprachaufnahmen. Exitcode 1 bei Befunden. |
 
 ## Server für Editoren
 

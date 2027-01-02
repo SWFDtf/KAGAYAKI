@@ -1,8 +1,41 @@
-# `de.swfdtf.state`: QuestGraph.Node bis SignalStateStore
+# `de.swfdtf.state`: QuestGraph.Edge bis SignalNode
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `QuestGraph.Edge`
+
+```text
+static final record QuestGraph.Edge
+```
+
+Gerichtete Kante.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `from` | `String` | Quellknoten |
+| `to` | `String` | Zielknoten |
+| `gate` | `QuestPrecondition` | Bedingung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Edge(String from, String to, QuestPrecondition gate)` | Prüft die Komponenten. | `from`<br>`to`<br>`gate` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String from()` | – | – | – | – |
+| `String to()` | – | – | – | – |
+| `QuestPrecondition gate()` | – | – | – | – |
 
 ## `QuestGraph.Node`
 
@@ -837,6 +870,21 @@ Rollback-Snapshot-Ringpuffer (`#5024`): hält die serialisierten Spielzustände 
 | `int lastSaveCopiedPages()` | Seiten, die beim letzten `save(long, ByteBuffer)` kopiert wurden. | – | kopierte Seiten | – |
 | `long pagesCopied()` | Insgesamt kopierte Seiten. | – | Anzahl | – |
 | `long pagesShared()` | Insgesamt per Copy-on-Write geteilte Seiten. | – | Anzahl | – |
+
+## `Romanizer`
+
+```text
+final class Romanizer
+```
+
+Lesespur in lateinischer Schrift für Lernende (`#2767`): Kana nach Hepburn, Hangul Silbe für Silbe nach der Revidierten Romanisierung (ohne Lautangleichung). Wortgrenzen kommen aus den Leerzeichen des Skripts und der Interpunktion; Kanji bleiben stehen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean applies(String text)` | Ob der Text Kana oder Hangul enthält. | `text`: Text | `true`, wenn es etwas zu umschreiben gibt | – |
+| `static String romanize(String text)` | Umschreibt Kana und Hangul. | `text`: Dialogzeile | Lesespur; leer, wenn nichts umzuschreiben ist | – |
 
 ## `SaveManager`
 
@@ -2338,42 +2386,3 @@ Knoten im reaktiven Signal-Graphen (`#1824`): Basis von `UiSignal` (Quelle) und 
 | `int bindingCount()` | Liefert die Anzahl aktiver Bindings. | – | Anzahl | – |
 | `SignalBinding bind(SignalBinding.Sink sink)` | Bindet eine Senke (z. B. eine `UiNode`-Eigenschaft) an diesen Knoten; sie wird sofort einmal mit dem aktuellen Wert und danach bei jeder tatsächlichen Wertänderung aufgerufen. | `sink`: Senke | Binding-Handle | – |
 | `String toString()` | – | – | – | – |
-
-## `SignalStateStore`
-
-```text
-final class SignalStateStore implements StateStore
-```
-
-`StateStore`-Dekorator, der einzelne State-Pfade als `UiSignal` in einem `SignalGraph` veröffentlicht (`#1824`, MVVM-Data-Binding). Schreibzugriffe über `set(String, Object)` gehen an den Delegate und aktualisieren – falls für den Pfad ein Signal existiert – genau dieses Signal; die Propagation erreicht nur die davon abhängigen `ComputedSignal`s und Bindings. Pfad-Lookup und Propagation sind im Steady-State allokationsfrei (vorausgesetzt, der Delegate alloziert beim Überschreiben eines vorhandenen Schlüssels nicht, wie `SimpleStateStore`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SignalStateStore(StateStore delegate)` | Erzeugt den Dekorator mit eigenem Graphen. | `delegate`: dekorierter Store | – |
-| `SignalStateStore(StateStore delegate, SignalGraph graph)` | Erzeugt den Dekorator auf einem vorhandenen Graphen. | `delegate`: dekorierter Store<br>`graph`: Signal-Graph | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SignalGraph graph()` | Liefert den Signal-Graphen. | – | Graph | – |
-| `StateStore delegate()` | Liefert den dekorierten Store. | – | Delegate | – |
-| `UiSignal signal(String path)` | Liefert (und erzeugt beim ersten Zugriff) das Signal eines State-Pfades. | `path`: State-Pfad, z. B. `"player.hp"` | Signal mit dem aktuellen Wert | – |
-| `Set<String> observedPaths()` | Liefert die Pfade, für die Signale existieren. | – | beobachtete Pfade | – |
-| `void set(String key, Object value)` | – | `key`<br>`value` | – | – |
-| `Object get(String key)` | – | `key` | – | – |
-| `Object getOrDefault(String key, Object defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `String getString(String key, String defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `int getInt(String key, int defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `double getDouble(String key, double defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `boolean getBoolean(String key, boolean defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `boolean has(String key)` | – | `key` | – | – |
-| `Object remove(String key)` | – | `key` | – | – |
-| `Set<String> keys()` | – | – | – | – |
-| `Map<String, Object> snapshotMap()` | – | – | – | – |
-| `void restoreMap(Map<String, Object> snapshot)` | – | `snapshot` | – | – |
-| `void blockRollback()` | – | – | – | – |
-| `boolean isRollbackBlocked()` | – | – | – | – |
-| `void clear()` | – | – | – | – |

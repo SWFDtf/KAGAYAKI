@@ -1,8 +1,137 @@
-# `de.swfdtf.parser`: VJavaCstNodes.Name bis WatchExpressionEvaluator
+# `de.swfdtf.parser`: VJavaCstNodes.ListExpr bis VJavaType.Scheme
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VJavaCstNodes.ListExpr`
+
+```text
+static final class VJavaCstNodes.ListExpr implements VJavaCstNodes.Expr
+```
+
+Fassade für `ListExpr`: '\[' (Expr (',' Expr)\*)? '\]' .
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaCstNodes.ListExpr cast(SyntaxNode node)` | Wandelt einen Knoten der Art `VJavaSyntaxKind#LIST_EXPR` in die Fassade um. | `node`: Knoten oder `null` | Fassade oder `null`, wenn die Art nicht passt | – |
+| `SyntaxNode syntax()` | – | – | – | – |
+| `VJavaCstNodes.Expr expr()` | Liefert das 1. Kind der Art `Expr`. | – | Fassade oder `null`, wenn das Kind fehlt | – |
+| `List<VJavaCstNodes.Expr> exprs()` | Liefert alle direkten Kinder der Art `Expr`. | – | Fassaden in Quellreihenfolge | – |
+| `SyntaxToken lBrack()` | Liefert das erste direkte Token '\[' . | – | Token oder `null` | – |
+| `SyntaxToken comma()` | Liefert das erste direkte Token ',' . | – | Token oder `null` | – |
+| `SyntaxToken rBrack()` | Liefert das erste direkte Token '\]' . | – | Token oder `null` | – |
+
+## `VJavaCstNodes.Literal`
+
+```text
+static final class VJavaCstNodes.Literal implements VJavaCstNodes.Expr
+```
+
+Fassade für `Literal`: 'int\_number' | 'float\_number' | 'string' | 'true' | 'false' .
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaCstNodes.Literal cast(SyntaxNode node)` | Wandelt einen Knoten der Art `VJavaSyntaxKind#LITERAL` in die Fassade um. | `node`: Knoten oder `null` | Fassade oder `null`, wenn die Art nicht passt | – |
+| `SyntaxNode syntax()` | – | – | – | – |
+| `SyntaxToken intNumber()` | Liefert das erste direkte Token 'int\_number' . | – | Token oder `null` | – |
+| `SyntaxToken floatNumber()` | Liefert das erste direkte Token 'float\_number' . | – | Token oder `null` | – |
+| `SyntaxToken string()` | Liefert das erste direkte Token 'string' . | – | Token oder `null` | – |
+| `SyntaxToken trueKw()` | Liefert das erste direkte Token 'true' . | – | Token oder `null` | – |
+| `SyntaxToken falseKw()` | Liefert das erste direkte Token 'false' . | – | Token oder `null` | – |
+
+## `VJavaCstNodes.MatchArm`
+
+```text
+static final class VJavaCstNodes.MatchArm implements VJavaCstNodes.Item
+```
+
+Fassade für `MatchArm`: pattern:Expr '=&gt;' body:Expr .
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaCstNodes.MatchArm cast(SyntaxNode node)` | Wandelt einen Knoten der Art `VJavaSyntaxKind#MATCH_ARM` in die Fassade um. | `node`: Knoten oder `null` | Fassade oder `null`, wenn die Art nicht passt | – |
+| `SyntaxNode syntax()` | – | – | – | – |
+| `VJavaCstNodes.Expr pattern()` | Liefert das 1. Kind der Art `Expr` (Label `pattern`). | – | Fassade oder `null`, wenn das Kind fehlt | – |
+| `VJavaCstNodes.Expr body()` | Liefert das 2. Kind der Art `Expr` (Label `body`). | – | Fassade oder `null`, wenn das Kind fehlt | – |
+| `SyntaxToken fatArrow()` | Liefert das erste direkte Token '=&gt;' . | – | Token oder `null` | – |
+
+## `VJavaCstNodes.MatchExpr`
+
+```text
+static final class VJavaCstNodes.MatchExpr implements VJavaCstNodes.Expr
+```
+
+Fassade für `MatchExpr`: 'match' Expr .
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaCstNodes.MatchExpr cast(SyntaxNode node)` | Wandelt einen Knoten der Art `VJavaSyntaxKind#MATCH_EXPR` in die Fassade um. | `node`: Knoten oder `null` | Fassade oder `null`, wenn die Art nicht passt | – |
+| `SyntaxNode syntax()` | – | – | – | – |
+| `VJavaCstNodes.Expr expr()` | Liefert das 1. Kind der Art `Expr`. | – | Fassade oder `null`, wenn das Kind fehlt | – |
+| `SyntaxToken matchKw()` | Liefert das erste direkte Token 'match' . | – | Token oder `null` | – |
+
+## `VJavaCstNodes.MenuCondition`
+
+```text
+static final class VJavaCstNodes.MenuCondition implements VJavaCstNodes.AstNode
+```
+
+Fassade für `MenuCondition`: 'if' Expr .
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaCstNodes.MenuCondition cast(SyntaxNode node)` | Wandelt einen Knoten der Art `VJavaSyntaxKind#MENU_CONDITION` in die Fassade um. | `node`: Knoten oder `null` | Fassade oder `null`, wenn die Art nicht passt | – |
+| `SyntaxNode syntax()` | – | – | – | – |
+| `VJavaCstNodes.Expr expr()` | Liefert das 1. Kind der Art `Expr`. | – | Fassade oder `null`, wenn das Kind fehlt | – |
+| `SyntaxToken ifKw()` | Liefert das erste direkte Token 'if' . | – | Token oder `null` | – |
+
+## `VJavaCstNodes.MenuStmt`
+
+```text
+static final class VJavaCstNodes.MenuStmt implements VJavaCstNodes.Item
+```
+
+Fassade für `MenuStmt`: 'menu' (Name | 'string')? ':' Block? .
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaCstNodes.MenuStmt cast(SyntaxNode node)` | Wandelt einen Knoten der Art `VJavaSyntaxKind#MENU_STMT` in die Fassade um. | `node`: Knoten oder `null` | Fassade oder `null`, wenn die Art nicht passt | – |
+| `SyntaxNode syntax()` | – | – | – | – |
+| `VJavaCstNodes.Name name()` | Liefert das 1. Kind der Art `Name`. | – | Fassade oder `null`, wenn das Kind fehlt | – |
+| `VJavaCstNodes.Block block()` | Liefert das 1. Kind der Art `Block`. | – | Fassade oder `null`, wenn das Kind fehlt | – |
+| `SyntaxToken menuKw()` | Liefert das erste direkte Token 'menu' . | – | Token oder `null` | – |
+| `SyntaxToken string()` | Liefert das erste direkte Token 'string' . | – | Token oder `null` | – |
+| `SyntaxToken colon()` | Liefert das erste direkte Token ':' . | – | Token oder `null` | – |
+
+## `VJavaCstNodes.ModuleDecl`
+
+```text
+static final class VJavaCstNodes.ModuleDecl implements VJavaCstNodes.Item
+```
+
+Fassade für `ModuleDecl`: 'module' Path .
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaCstNodes.ModuleDecl cast(SyntaxNode node)` | Wandelt einen Knoten der Art `VJavaSyntaxKind#MODULE_DECL` in die Fassade um. | `node`: Knoten oder `null` | Fassade oder `null`, wenn die Art nicht passt | – |
+| `SyntaxNode syntax()` | – | – | – | – |
+| `VJavaCstNodes.Path path()` | Liefert das 1. Kind der Art `Path`. | – | Fassade oder `null`, wenn das Kind fehlt | – |
+| `SyntaxToken moduleKw()` | Liefert das erste direkte Token 'module' . | – | Token oder `null` | – |
 
 ## `VJavaCstNodes.Name`
 
@@ -2930,102 +3059,3 @@ Polymorphes Typschema `∀ vars. body`.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `List<VJavaType.Var> quantified()` | – | – | – | – |
 | `VJavaType body()` | – | – | – | – |
-
-## `VJavaType.Var`
-
-```text
-static final class VJavaType.Var implements VJavaType
-```
-
-Veränderliche Typvariable (Union-Find über `instance()`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Var(int id, int level, VJavaType.Constraint constraint)` | Erzeugt eine Typvariable. | `id`: eindeutige Nummer<br>`level`: Let-Ebene für die Generalisierung<br>`constraint`: Operator-Einschränkung | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int id()` | Liefert die Nummer. | – | Nummer | – |
-| `int level()` | Liefert die Let-Ebene. | – | Ebene | – |
-| `void setLevel(int level)` | Setzt die Let-Ebene. | `level`: Ebene | – | – |
-| `VJavaType instance()` | Liefert den gebundenen Typ oder `null`. | – | Instanz | – |
-| `void bind(VJavaType instance)` | Bindet die Variable. | `instance`: Typ | – | – |
-| `VJavaType.Constraint constraint()` | Liefert die Einschränkung. | – | Einschränkung | – |
-| `List<String> bounds()` | Liefert die Trait-Schranken (Trait-Kennungen), die jede Instanziierung erfüllen muss. | – | unveränderliche Sicht auf die Schranken | – |
-| `void addBound(String traitId)` | Fügt eine Trait-Schranke hinzu (Duplikate werden ignoriert). | `traitId`: Trait-Kennung | – | – |
-| `void setConstraint(VJavaType.Constraint constraint)` | Setzt die Einschränkung. | `constraint`: Einschränkung | – | – |
-| `String toString()` | – | – | – | – |
-
-## `VJavaTypeChecker`
-
-```text
-final class VJavaTypeChecker
-```
-
-Bidirektionaler Typprüfer mit lokaler Hindley-Milner-Typinferenz für die vJava-Kernsprache (`#1022`). Verfahren: Algorithmus W mit Let-Ebenen (effiziente Generalisierung), Let-Polymorphie für Top-Level-Funktionen (in SCC-Reihenfolge der Aufrufabhängigkeiten) und für lokale `let`-gebundene Lambdas (Value Restriction), Prüfmodus (`check`) für Lambdas, `if` und `match` gegen erwartete Typen, sodass Lambda-Parameter ihre Typen aus dem Kontext erhalten. Operatoren sind über eingeschränkte Typvariablen (`Constraint`) überladen; implizite Konvertierungen zwischen `Int` und `Float` gibt es nicht. Generische Records und Enums werden bei jeder Verwendung frisch instanziiert.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `BUILTINS` | `Set<String>` | – | Namen der eingebauten Funktionen (für Interpreter und Bytecode-Emitter maßgeblich). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaTypeChecker.Result check(VJavaModuleSystem.LinkResult linked)` | Prüft ein gelinktes Programm. | `linked`: Link-Ergebnis | Prüfergebnis (enthält auch die Link-Diagnosen) | – |
-| `static VJavaTypeChecker.Result checkUnits(List<VJavaCoreAst.ModuleUnit> units)` | Linkt und prüft Moduleinheiten. | `units`: Moduleinheiten | Prüfergebnis | – |
-| `static VJavaTypeChecker.Result checkSource(String sourceFile, String source)` | Parst, linkt und prüft eine einzelne Quelle. | `sourceFile`: Quelldatei<br>`source`: Quelltext | Prüfergebnis | `VJavaParseException`: bei Syntaxfehlern |
-
-## `VJavaTypeChecker.Result`
-
-```text
-static final class VJavaTypeChecker.Result
-```
-
-Ergebnis der Typprüfung.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isMethodRef(VJavaCoreAst.FieldAccess access)` | Prüft, ob ein Feldzugriff eine über `impl`/Trait aufgelöste Methode bezeichnet (`#1037`). | `access`: Feldzugriff (Identität) | `true` bei Methodenreferenz | – |
-| `String implTarget(VJavaCoreAst.ImplDecl impl)` | Liefert die Typkennung des Zieltyps eines `impl`-Blocks (`#1037`). | `impl`: `impl`-Deklaration (Identität) | Typkennung (`Int`, `modul.Name`, …) oder `null`, wenn der Block verworfen wurde | – |
-| `boolean isNewtype(String typeId)` | Prüft, ob eine Typkennung ein `newtype` bezeichnet (`#1036`). | `typeId`: Typkennung (`modul.Name`) | `true` bei Newtype | – |
-| `VJavaType newtypeUnderlying(String typeId)` | Liefert den zugrunde liegenden Typ eines `newtype` (`#1036`). | `typeId`: Typkennung (`modul.Name`) | Grundtyp oder `null` | – |
-| `VJavaType typePatternType(VJavaCoreAst.TypePattern pattern)` | Liefert den aufgelösten Typ eines Typmusters `x: T` (`#1036`). | `pattern`: Typmuster (Identität) | Typ oder `null` | – |
-| `List<VJavaDiagnostic> diagnostics()` | Liefert alle Diagnosen (Link- und Typdiagnosen). | – | Diagnosen | – |
-| `boolean hasErrors()` | Prüft auf Fehler. | – | `true`, wenn mindestens ein Fehler vorliegt | – |
-| `boolean has(VJavaDiagnostic.Code code)` | Prüft, ob ein Diagnosecode gemeldet wurde. | `code`: Code | `true`, wenn vorhanden | – |
-| `VJavaModuleSystem.LinkResult link()` | Liefert das Link-Ergebnis. | – | Link-Ergebnis | – |
-| `VJavaType.Scheme scheme(String module, String name)` | Liefert das Typschema eines Top-Level-Symbols. | `module`: Modulname<br>`name`: Symbolname | Schema oder `null` | – |
-| `String typeOf(String module, String name)` | Liefert die lesbare Typdarstellung eines Top-Level-Symbols. | `module`: Modulname<br>`name`: Symbolname | Typ, z. B. `(Int) -> Int`, oder `null` | – |
-| `VJavaType exprType(VJavaCoreAst.Expr expr)` | Liefert den aufgelösten Typ eines Ausdrucks. | `expr`: Ausdruck (Identität) | Typ oder `null` | – |
-
-## `WatchExpressionEvaluator`
-
-```text
-final class WatchExpressionEvaluator
-```
-
-Persistente Watch-Ausdrücke mit Typ- und Objektbaum-Inspektion (`#1241`). Die Liste bleibt über alle Pause- und Step-Ereignisse erhalten; ein fehlerhafter Ausdruck liefert eine Inline-Diagnose statt einer Exception. An den Debugger gehängt wird er mit `debugger.addPauseListener(r -> watches.evaluate(r.getStateStore(), r.getPersistentAccess()))`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `WatchExpressionEvaluator()` | Erzeugt eine leere Watch-Liste. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void add(String expression)` | Fügt einen Ausdruck hinzu. | `expression`: vJava-Ausdruck | – | – |
-| `boolean remove(String expression)` | Entfernt einen Ausdruck. | `expression`: Ausdruck | `true`, wenn vorhanden | – |
-| `List<WatchExpressionEvaluator.WatchResult> results()` | Liefert die Ergebnisse der letzten Auswertung. | – | Ergebnisse in Eintragsreihenfolge | – |
-| `List<WatchExpressionEvaluator.WatchResult> evaluate(StateStore state, PersistentAccess persistent)` | Wertet alle Ausdrücke aus. | `state`: Variablen<br>`persistent`: persistente Werte oder `null` | Ergebnisse in Eintragsreihenfolge | – |
