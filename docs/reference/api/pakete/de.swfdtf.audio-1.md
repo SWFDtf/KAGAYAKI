@@ -1,4 +1,4 @@
-# `de.swfdtf.audio`: AcousticMaterial bis BusCompressor
+# `de.swfdtf.audio`: AcousticMaterial bis BrirSynthesizer.Path
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -910,6 +910,7 @@ Central LWJGL 3 OpenAL audio engine and virtual mixer for KAGAYAKI. Manages the 
 | `void play(String ch, String path, boolean loop, double fadeIn, double vol, double loopStartSeconds)` | – | `ch`<br>`path`<br>`loop`<br>`fadeIn`<br>`vol`<br>`loopStartSeconds` | – | – |
 | `void queue(String ch, List<String> paths)` | Appends one or more audio asset paths to the specified channel's playback queue. | `ch`: channel name<br>`paths`: ordered asset paths to queue | – | – |
 | `void stop(String ch, double fadeOut)` | Stops playback on `ch` (or all channels if `"all"`) with optional fade-out. | `ch`: channel name (or `"all"`)<br>`fadeOut`: fade-out duration in seconds (`<= 0` stops immediately) | – | – |
+| `void setOriginalVoiceLanguage(String language)` | Originalsprache der Vertonung (`config voiceLanguage`, `#2691`). | `language`: Kürzel oder `null` | – | – |
 | `void voice(String path)` | Plays a character voice line on the `voice` channel. | `path`: voice audio asset path | – | – |
 | `String getActiveVoiceAssetPath()` | – | – | – | – |
 | `double getActiveVoicePlaybackSeconds()` | – | – | – | – |
@@ -1528,7 +1529,39 @@ Resolves localized dialogue voice paths under `assets/audio/voice/<lang>/...` wi
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `static AudioRuntimeServices.LocalizedVoiceResolver.Dub resolveDub(Path projectRoot, String asset, String language, String original)` | Löst eine Zeile unter `assets/audio/vo/<lang>/` auf: erst die Spielersprache, sonst das Original. | `projectRoot`: project root directory (nullable)<br>`asset`: Pfad aus dem Skript: Dateiname, `vo/…` oder `assets/audio/vo/…`<br>`language`: Sprache des Spielers (nullable)<br>`original`: Originalsprache des Spiels, `config voiceLanguage` | Tonspur; Pfade außerhalb der Ordnerstruktur bleiben, wie sie sind | – |
 | `static String resolveVoicePath(Path projectRoot, String baseAsset, LocalizationManager localization)` | Resolves voice asset path against active language in `localization` if present on disk. | `projectRoot`: project root directory (nullable)<br>`baseAsset`: canonical voice asset path<br>`localization`: active localization manager (nullable) | localized path if present, otherwise `baseAsset` | – |
+
+## `AudioRuntimeServices.LocalizedVoiceResolver.Dub`
+
+```text
+static final record AudioRuntimeServices.LocalizedVoiceResolver.Dub
+```
+
+Aufgelöste Tonspur (`#2691`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `path` | `String` | zu spielende Datei |
+| `fallback` | `boolean` | Originalsprache statt der Spielersprache; Untertitel sind dann Pflicht |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Dub(String path, boolean fallback)` | – | `path`<br>`fallback` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String path()` | – | – | – | – |
+| `boolean fallback()` | – | – | – | – |
 
 ## `AudioRuntimeServices.LyricLine`
 
@@ -2400,25 +2433,3 @@ Ein Schallweg.
 | `float gain()` | – | – | – | – |
 | `double azimuthDeg()` | – | – | – | – |
 | `double elevationDeg()` | – | – | – | – |
-
-## `BusCompressor`
-
-```text
-final class BusCompressor
-```
-
-Bus-Kompressor mit automatischem Aufholpegel und Lookahead-Limiter (`#2100`). Der Aufholpegel folgt dem gemessenen Verhältnis der mittleren Leistung vor und nach der Kompression, der `TruePeakLimiter` verhindert Übersteuern. DC wird vorab entfernt. Verzögert um `latencyFrames()` Frames.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `BusCompressor(int sampleRate, int channels, double thresholdDb, double ratio)` | Erzeugt den Kompressor. | `sampleRate`: Abtastrate in Hz<br>`channels`: Anzahl verkoppelter Kanäle<br>`thresholdDb`: Schwelle in dBFS<br>`ratio`: Verhältnis (mindestens 1) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void process(float[][] data, int frames)` | Verarbeitet planare Kanaldaten an Ort und Stelle. | `data`: Kanal, dann Sample<br>`frames`: Anzahl Frames | – | – |
-| `double gainReductionDb()` | Aktuelle Pegelabsenkung. | – | Gain-Reduktion in dB (positiv) | – |
-| `int latencyFrames()` | Verzögerung durch den Limiter. | – | Frames | – |

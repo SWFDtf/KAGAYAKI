@@ -1,8 +1,26 @@
-# `de.swfdtf.graphics`: FrameGraph3D.PassKind bis GraphicsRuntimeServices
+# `de.swfdtf.graphics`: FrameGraph3D.Pass bis GraphicsQualityAndFramingServices.TransitionConvergenceVerifier
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `FrameGraph3D.Pass`
+
+```text
+final class FrameGraph3D.Pass
+```
+
+Deklarierter 3D-Pass; Zugriffe werden fluent ergänzt und an `FrameGraph2D.Pass` weitergereicht.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String name()` | Liefert den Pass-Namen. | – | Name | – |
+| `FrameGraph3D.PassKind kind()` | Liefert die Kategorie. | – | Pass-Kategorie | – |
+| `FrameGraph3D.Pass reads(FrameGraph2D.ResourceHandle handle, GpuTextureFormat... accepted)` | Deklariert einen Lesezugriff (Textur-Sampling oder Depth-Test gegen ein fremdes Depth-Target). | `handle`: gelesenes Target<br>`accepted`: akzeptierte Formate (leer = beliebig) | dieser Pass | – |
+| `FrameGraph3D.Pass writes(FrameGraph2D.ResourceHandle handle)` | Deklariert einen Schreibzugriff; Depth-Targets werden zum Depth-Attachment, alle anderen zu Color-Attachments (mehrere = MRT). | `handle`: geschriebenes Target | dieser Pass | `IllegalStateException`: wenn der Pass bereits ein Depth-Target schreibt |
+| `FrameGraph3D.Pass sideEffect()` | Markiert den Pass als Seiteneffekt (wird nie entfernt). | – | dieser Pass | – |
 
 ## `FrameGraph3D.PassKind`
 
@@ -2334,7 +2352,7 @@ Zeitbudgetierte GPU-Upload-Warteschlange (`#5645`). Beliebige Threads reihen Upl
 final class GraphemeClusterCursor
 ```
 
-UAX-#29-Grapheme-Cluster-Cursor und -Typewriter (`#2630`). Segmentiert Text strikt nach Extended Grapheme Clusters statt nach UTF-16-Codeunits, damit Typewriter-Fortschritt, Textselektion, Cursorbewegung und Löschvorgänge Emoji-ZWJ-Sequenzen (`👨‍👩‍👧‍👦`), Flaggen, Hautton-Modifier, Hangul-Silben und Devanagari-Konjunkte (`क्ष`) niemals zerschneiden. Basis ist die JDK-21-UAX-#29-Segmentierung (`BreakIterator#getCharacterInstance`, Unicode 15.0); die Indic-Konjunkt-Regel `GB9c` (Unicode 15.1) wird hier ergänzt: ein Konsonant, gefolgt von Extend/Linker-Zeichen mit mindestens einem Linker (Virama), bindet den folgenden Konsonanten an. Eine Instanz ist unveränderlich und thread-sicher; die Grenzen werden einmal beim Erzeugen berechnet.
+UAX-#29-Grapheme-Cluster-Cursor und -Typewriter (`#2630`). Segmentiert Text strikt nach Extended Grapheme Clusters statt nach UTF-16-Codeunits, damit Typewriter-Fortschritt, Textselektion, Cursorbewegung und Löschvorgänge Emoji-ZWJ-Sequenzen (`👨‍👩‍👧‍👦`), Flaggen, Hautton-Modifier, Hangul-Silben und Devanagari-Konjunkte (`क्ष`) niemals zerschneiden. Basis ist die JDK-21-UAX-#29-Segmentierung (`BreakIterator`, Unicode 15.0); die Indic-Konjunkt-Regel `GB9c` (Unicode 15.1) wird hier ergänzt: ein Konsonant, gefolgt von Extend/Linker-Zeichen mit mindestens einem Linker (Virama), bindet den folgenden Konsonanten an. Eine Instanz ist unveränderlich und thread-sicher; die Grenzen werden einmal beim Erzeugen berechnet.
 
 **Konstruktoren**
 
@@ -2580,32 +2598,3 @@ Simulates `Transition` duration convergence independently of display refresh rat
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static double simulateAtRate(Transition transition, int hz)` | Steps `transition` using fixed steps of `1.0 / hz` until completion (`#0998`). | `transition`: descriptor under test (must not be `null`)<br>`hz`: simulated refresh rate in Hz (`> 0`) | measured elapsed seconds until `!isActive()` | – |
-
-## `GraphicsQualityAndFramingServices.ViewportSanitizer`
-
-```text
-static final class GraphicsQualityAndFramingServices.ViewportSanitizer
-```
-
-Guards scissor/viewport rectangles against negative dimensions and non-finite coordinates to prevent OpenGL `GL_INVALID_VALUE` errors (`#0985`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ViewportSanitizer()` | Creates a `ViewportSanitizer`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Rect2f safeRect(float x, float y, float width, float height)` | Clamps negative dimensions to `0.0f` and normalizes non-finite values (`#0985`). | `x`: viewport X<br>`y`: viewport Y<br>`width`: candidate width<br>`height`: candidate height | safe non-negative `Rect2f` | – |
-| `static Rect2f requireNonNegativeRect(float x, float y, float width, float height)` | Strictly rejects negative dimensions or non-finite bounds with `IllegalArgumentException`. | `x`: viewport X<br>`y`: viewport Y<br>`width`: required non-negative width<br>`height`: required non-negative height | validated `Rect2f` | – |
-
-## `GraphicsRuntimeServices`
-
-```text
-final class GraphicsRuntimeServices
-```
-
-Cohesive suite of headless-capable 2D graphics utilities and post-processing/UI runtime helpers for KAGAYAKI: • `FramePacer` — configurable FPS cap (`30/60/120/unlimited`) and `15 FPS` idle throttle • `SoftwareRasterizer` — CPU RGBA8 rasterizer for headless screenshot &amp; UI overlap tests • `AnimatedImageDecoder` — multi-frame GIF decoder via `stbi_load_gif_from_memory` • `VectorDebugRenderer` &amp; `SpeechBubblePointer` — anti-aliased line/Bezier/bubble strips • `ColorMatrixKeyframeTimeline` — keyframed color grading transitions returning to identity • `ColorLut`, `HdrToneMapper`, `SplitViewConfig`, `SafeAreaGuides`, `AdaptiveContrastAdvisor`, `FocusVignetteController`, `ReflectionZone`, `MotionTrailTracker`, `GradientSpec`, `SoftwareCursorRenderer`, and `MaskConfig`

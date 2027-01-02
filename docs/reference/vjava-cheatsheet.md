@@ -18,6 +18,7 @@ Jede Zeile zeigt eine Anweisung mit ihrer kürzesten Form. Der Name führt zum a
 | [`config`](statements/deklarationen.md#config) | `config:` |
 | [`startup`](statements/deklarationen.md#startup) | `startup:` |
 | [`include`](statements/deklarationen.md#include) | `include "<pfad>"` |
+| [`textstyle`](statements/deklarationen.md#textstyle) | `textstyle <name>:` |
 | [`theme`](statements/deklarationen.md#theme) | `theme <name> [extends <eltern>]:` |
 | [`macro`](statements/deklarationen.md#macro) | `macro <name>(<parameter>):` |
 | [`@Java import`](statements/deklarationen.md#java-import) | `@Java import {<Klasse>, <paket>.<Klasse>}` |

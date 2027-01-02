@@ -1,8 +1,47 @@
-# `de.swfdtf.tools`: DuckCurve bis IrExplorerView.Kind
+# `de.swfdtf.tools`: DubTimingRiskChecker.Row bis IrExplorerView.DiffLine
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `DubTimingRiskChecker.Row`
+
+```text
+static final record DubTimingRiskChecker.Row
+```
+
+Ergebniszeile der Prüfung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `lineId` | `String` | Zeilen-ID |
+| `language` | `String` | Zielsprache (Kleinbuchstaben, z. B. `de`) |
+| `estimatedSeconds` | `double` | geschätzte Sprechdauer der Übersetzung in Sekunden |
+| `referenceSeconds` | `double` | Referenz-Audiodauer der Quellsprache in Sekunden |
+| `ratio` | `double` | Duration-Ratio (`estimatedSeconds / referenceSeconds`) |
+| `risk` | `boolean` | `true`, wenn `ratio > RISK_RATIO` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Row(String lineId, String language, double estimatedSeconds, double referenceSeconds, double ratio, boolean risk)` | Prüft die Felder. | `lineId`: Zeilen-ID<br>`language`: Zielsprache<br>`estimatedSeconds`: geschätzte Sprechdauer<br>`referenceSeconds`: Referenzdauer<br>`ratio`: Duration-Ratio<br>`risk`: Risikoflag | `NullPointerException`: wenn ein Textfeld `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String lineId()` | – | – | – | – |
+| `String language()` | – | – | – | – |
+| `double estimatedSeconds()` | – | – | – | – |
+| `double referenceSeconds()` | – | – | – | – |
+| `double ratio()` | – | – | – | – |
+| `boolean risk()` | – | – | – | – |
 
 ## `DuckCurve`
 
@@ -1111,6 +1150,21 @@ Liest die Einbettungsrechte (`OS/2.fsType`) der Projektschriften (`#2742`).
 | :--- | :--- | :--- | :--- | :--- |
 | `static boolean isRestricted(byte[] font)` | Prüft die Einbettungsrechte einer Schrift. | `font`: Inhalt einer `.ttf`/`.otf`/`.ttc` | `true`, wenn die (erste) Schrift „Restricted License Embedding“ setzt | – |
 | `static List<String> restrictedFonts(Path project)` | Sucht Schriften mit gesperrter Einbettung. | `project`: Projektordner | Schriften unter `assets/`, die nicht eingebettet werden dürfen | `IOException`: bei Lesefehlern |
+
+## `FontPackBaker`
+
+```text
+final class FontPackBaker
+```
+
+Build-Schritt für `assets/fonts/prebaked.msdfpack` (`#2721`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int bake(Path projectRoot)` | Backt alle Schriften eines Projekts. | `projectRoot`: Projektverzeichnis | Zahl der Atlanten, 0 ohne eigene Schriften | `IOException`: wenn Lesen oder Schreiben scheitert |
+| `static void main(String[] args)` | Einstieg für `./gradlew bakeFontPack`. | `args`: Projektverzeichnis | – | `IOException`: wenn Lesen oder Schreiben scheitert |
 
 ## `FontPreviewView`
 
@@ -3132,26 +3186,3 @@ Eine Zeile des Diffs.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `IrExplorerView.Kind kind()` | – | – | – | – |
 | `String text()` | – | – | – | – |
-
-## `IrExplorerView.Kind`
-
-```text
-static final enum IrExplorerView.Kind
-```
-
-Art einer Diff-Zeile.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SAME` | Unverändert. |
-| `REMOVED` | Nur vor dem Pass vorhanden. |
-| `ADDED` | Nur nach dem Pass vorhanden. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static IrExplorerView.Kind[] values()` | – | – | – | – |
-| `static IrExplorerView.Kind valueOf(String name)` | – | `name` | – | – |

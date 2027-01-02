@@ -1157,6 +1157,20 @@ apply from: 'gradle/android-native.gradle'
 apply from: 'gradle/ios-native.gradle'
 
 // ./gradlew transformJava -PkagayakiProject=<Ordner>: je .vjava eine Java-Klasse nach build/generated/vjava/.
+tasks.register('bakeFontPack', JavaExec) {
+    group = 'kagayaki'
+    description = 'Bakes the fonts of -PkagayakiProject into assets/fonts/prebaked.msdfpack.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.FontPackBaker'
+    def projectPath = project.findProperty('kagayakiProject')?.toString()
+    doFirst {
+        if (!projectPath) {
+            throw new GradleException('bakeFontPack requires -PkagayakiProject=<dir>')
+        }
+        args = [file(projectPath).absolutePath]
+    }
+}
+
 tasks.register('transformJava', JavaExec) {
     group = 'kagayaki'
     description = 'Translates every .vjava file of -PkagayakiProject into Java sources (only changed files).'
