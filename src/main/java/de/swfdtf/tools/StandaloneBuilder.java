@@ -275,6 +275,15 @@ public final class StandaloneBuilder {
             throw new IllegalStateException(formatLintFailure(lintReport));
         }
 
+        // #2742: Schriften ohne Einbettungsrecht dürfen nicht in ein Release.
+        if (effectiveProfile == ExportProfile.RELEASE) {
+            List<String> restricted = FontLicenseAuditor.restrictedFonts(normalizedProject);
+            if (!restricted.isEmpty()) {
+                throw new IllegalStateException("Lizenz: Diese Schriften verbieten das Einbetten (OS/2 fsType 0x0002)"
+                        + " und dürfen nicht ausgeliefert werden: " + String.join(", ", restricted));
+            }
+        }
+
         Files.createDirectories(normalizedOutput);
         // #2650: Release-Builds mit lqa.json brechen unter der LQA-Schwelle ab.
         if (effectiveProfile == ExportProfile.RELEASE

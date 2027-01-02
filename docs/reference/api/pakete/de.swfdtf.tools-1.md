@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: ActionPlatformerStarter bis CompilerPluginHost.Target
+# `de.swfdtf.tools`: ActionPlatformerStarter bis CompilerPluginHost.Plugin
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -836,6 +836,21 @@ AOT-sichere Skript-VM (`#5548`): führt vJava-Funktionen über den KIR-Interpret
 | `static AotSafeScriptVm fromSource(String sourceFile, String source)` | Übersetzt einen vJava-Quelltext in KIR und prüft ihn. | `sourceFile`: Dateiname für Diagnosen und Anker, z. B. `"main.vjava"`<br>`source`: vJava-Quelltext mit einem Modul | betriebsbereite VM | `IrVerifier.IrVerificationException`: wenn die erzeugte KIR die Verifikation nicht besteht |
 | `KagayakiIr.Module module()` | Liefert das geprüfte KIR-Modul. | – | KIR-Modul | – |
 | `Object call(String function, Object... args)` | Ruft eine Funktion mit frischem Interpreterzustand auf. | `function`: Funktionsname<br>`args`: Argumente (`Long`, `Double`, `Boolean`) | Ergebnis (`Long`, `Double`, `Boolean` oder `null` bei `void`) | `IrInterpreter.IrExecutionException`: bei Laufzeitfehlern oder überschrittenem Limit |
+
+## `ArbBridge`
+
+```text
+final class ArbBridge
+```
+
+Wandelt eine `translate <sprache> strings:`-Datei in Flutter-`.arb` und zurück (`#2737`). Die Kommentarzeilen über `old` werden zur `description`. Der ARB-Schlüssel ist der Quelltext.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String toArb(String vjava, String locale)` | Erzeugt ARB aus einer Übersetzungsdatei. | `vjava`: Übersetzungsdatei<br>`locale`: Sprachkürzel für `@@locale` | ARB-Text | – |
+| `static String toVJava(String arb, String language)` | Erzeugt eine Übersetzungsdatei aus ARB. | `arb`: ARB-Text<br>`language`: Name des `translate`-Blocks | Übersetzungsdatei | – |
 
 ## `AssetBatchProcessor`
 
@@ -2318,6 +2333,20 @@ Summary report produced by an automated headless playthrough.
 | `double labelCoveragePercent()` | – | – | – | – |
 | `Optional<String> terminationReason()` | – | – | – | – |
 
+## `BackTranslationAudit`
+
+```text
+final class BackTranslationAudit
+```
+
+Plausibilitätsprüfung über Rückübersetzung (`#2684`). Den Übersetzer in die Quellsprache liefert der Aufrufer (Dienst oder Wörterbuch); die Engine selbst übersetzt nicht und greift nicht ins Netz.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QaFinding> audit(String id, String source, String target, UnaryOperator<String> backTranslate)` | Vergleicht eine Rückübersetzung mit der Quelle. | `id`: Zeilen-ID<br>`source`: Quelltext<br>`target`: Übersetzung<br>`backTranslate`: Rückübersetzung in die Quellsprache | Befunde für den LQA-Bericht | – |
+
 ## `BlockScriptBridge`
 
 ```text
@@ -3198,41 +3227,3 @@ Ein Compiler-Plugin.
 | :--- | :--- | :--- | :--- | :--- |
 | `String id()` | Liefert die eindeutige Kennung. | – | Kennung | – |
 | `void register(CompilerPluginHost.Registry registry)` | Meldet die Erweiterungen an. | `registry`: Anmeldestelle | – | – |
-
-## `CompilerPluginHost.Registry`
-
-```text
-static interface CompilerPluginHost.Registry
-```
-
-Anmeldestelle für Erweiterungen eines Plugins.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void pass(IrPass pass)` | Fügt einen Pass an die Pipeline an. | `pass`: Pass mit eindeutigem Namen | – | – |
-| `void diagnostic(CompilerPluginHost.Check check)` | Meldet eine Diagnose an. | `check`: Prüfung | – | – |
-| `void codegen(CompilerPluginHost.CodegenHook hook)` | Meldet einen Codegen-Hook an. | `hook`: Hook | – | – |
-
-## `CompilerPluginHost.Target`
-
-```text
-static final enum CompilerPluginHost.Target
-```
-
-Codegen-Zielsprache.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `JAVASCRIPT` | `IrToJsEmitter`. |
-| `WASM` | `IrToWasmEmitter`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static CompilerPluginHost.Target[] values()` | – | – | – | – |
-| `static CompilerPluginHost.Target valueOf(String name)` | – | `name` | – | – |

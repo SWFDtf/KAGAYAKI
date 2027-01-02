@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: CompassBarWidget bis GalleryScreen.GalleryCardView
+# `de.swfdtf.ui`: CompassBarWidget bis FrameBudgetGraph.Zone
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -749,6 +749,27 @@ Ein Ring.
 | `String color()` | – | – | – | – |
 | `double life()` | – | – | – | – |
 | `double age()` | – | – | – | – |
+
+## `CurvedTextWidget`
+
+```text
+final class CurvedTextWidget extends UiNode
+```
+
+Text entlang einer kubischen Bézier-Kurve (`#2716`) für Banner, Karten und Siegel. Im Screen: `text "Kapitel 1" path "0,80 100,0 300,0 400,80"`, Punkte relativ zur linken oberen Ecke.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CurvedTextWidget(String text, String path)` | Erzeugt das Widget. | `text`: Text mit Tags<br>`path`: vier Punkte `x,y` durch Leerzeichen getrennt | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `CurvedTextWidget setStyle(float size, String color)` | Schrift. | `size`: Pixelgröße<br>`color`: Hex-Farbe oder `null` | `this` | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
 
 ## `CustomDisplayableWidget`
 
@@ -2957,6 +2978,49 @@ Code-Ansicht mit Gutter, Falten (`#1248`) sowie Go-to-Definition und Find-All-Re
 | `Map<Path, List<ProjectSymbolIndex.Occurrence>> references()` | Ergebnis der letzten Verweissuche. | – | Verweise gruppiert nach Datei | – |
 | `List<String> shownText()` | Texte der aktuell angezeigten Zeilen, wie sie gezeichnet werden (zugeklappte mit Vorschau). | – | Zeilentexte von oben nach unten | – |
 
+## `FontPairingTester`
+
+```text
+final class FontPairingTester extends Screen
+```
+
+Schrift-Paarungen und Kontrast im Studio (`#2774`, `Shift+K`): Titel-, Oberflächen- und Dialogschrift gleichzeitig vor den Textbox-Hintergründen, mit WCAG-Stufe.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"font_pairing"` | Name in der Screen-Registry. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FontPairingTester(Path projectDir)` | Erzeugt den Tester. | `projectDir`: Projektwurzel; Schriften unter `assets/fonts` und `fonts` bilden die Paarungen | – |
+
+## `FontPairingTester.Level`
+
+```text
+static final enum FontPairingTester.Level
+```
+
+WCAG-Stufe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FAIL` | Nicht erreicht. |
+| `AA` | AA. |
+| `AAA` | AAA. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FontPairingTester.Level[] values()` | – | – | – | – |
+| `static FontPairingTester.Level valueOf(String name)` | – | `name` | – | – |
+
 ## `Frame`
 
 ```text
@@ -3088,56 +3152,3 @@ Eine gemessene Zone.
 | `String name()` | – | – | – | – |
 | `long durationNanos()` | – | – | – | – |
 | `List<FrameBudgetGraph.Zone> children()` | – | – | – | – |
-
-## `GalleryScreen`
-
-```text
-class GalleryScreen extends Screen
-```
-
-Built-in Dark-Slate CG Gallery screen (`Z = 400`, modal) powered by `GalleryManager`, supporting unlocked/locked CG cards, multi-variation cycling, and full-screen zoom mode.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"gallery"` | Canonical screen registry name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GalleryScreen(ScriptSession session, ScreenManager screenManager)` | Creates a `GalleryScreen` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onShow()` | – | – | – | – |
-| `void refreshGallery()` | Reloads gallery entries from `GalleryManager` and updates cards and viewer state. | – | – | – |
-| `void selectEntry(GalleryManager.GalleryEntry entry)` | Selects an unlocked gallery entry and resets variation index to `0`. | `entry`: gallery entry to select | – | – |
-| `void stepVariation(int delta)` | Cycles the active variation index by `delta` (`-1` or `+1`). | `delta`: relative step offset | – | – |
-| `void toggleZoom()` | Toggles full-screen CG zoom mode when an entry is selected. | – | – | – |
-| `void setZoomed(boolean zoomed)` | Sets the zoomed value. | `zoomed`: the zoomed argument | – | – |
-| `boolean isZoomed()` | Returns whether zoomed is active. | – | the resulting value | – |
-| `List<GalleryScreen.GalleryCardView> getCardViews()` | Returns the cardViews value. | – | the resulting value | – |
-| `GalleryManager.GalleryEntry getSelectedEntry()` | Returns the selectedEntry value. | – | the resulting value | – |
-| `int getVariationIndex()` | Returns the variationIndex value. | – | the resulting value | – |
-| `String getActiveVariationPath()` | Returns the activeVariationPath value. | – | the resulting value | – |
-
-## `GalleryScreen.GalleryCardView`
-
-```text
-static final class GalleryScreen.GalleryCardView
-```
-
-Card view model for a gallery entry.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `GalleryManager.GalleryEntry getEntry()` | Returns the entry value. | – | the resulting value | – |
-| `boolean isUnlocked()` | Returns whether unlocked is active. | – | the resulting value | – |
-| `TextButton getSelectButton()` | Returns the selectButton value. | – | the resulting value | – |
-| `String getDisplayedAssetPath()` | Returns the displayedAssetPath value. | – | the resulting value | – |
