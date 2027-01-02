@@ -3,6 +3,7 @@ package de.swfdtf.ui;
 import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.StyledTextLayout;
+import de.swfdtf.graphics.TextStylePreset;
 import de.swfdtf.graphics.TextTagParser;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.graphics.VerticalTextRenderer;
@@ -37,6 +38,7 @@ public class TextWidget extends UiNode {
     private float fontSize = DEFAULT_FONT_SIZE;
     private float lineSpacing = DEFAULT_LINE_SPACING;
     private String colorHex = ThemePalette.TEXT_PRIMARY;
+    private TextStylePreset stylePreset;
     private static final double REVEAL_SECONDS = 0.25;
     private StyledTextLayout.RevealEffect revealEffect = StyledTextLayout.RevealEffect.NONE;
     private final java.util.List<Double> revealedAt = new java.util.ArrayList<>();
@@ -281,6 +283,26 @@ public class TextWidget extends UiNode {
     }
 
     /**
+     * Textstil aus einem {@code textstyle}-Block ({@code #2671}).
+     *
+     * @param preset Stil oder {@code null}
+     * @return {@code this}
+     */
+    public TextWidget setStylePreset(TextStylePreset preset) {
+        this.stylePreset = preset;
+        return this;
+    }
+
+    /**
+     * Aktiver Textstil.
+     *
+     * @return Stil oder {@code null}
+     */
+    public TextStylePreset getStylePreset() {
+        return stylePreset;
+    }
+
+    /**
      * Einblende-Effekt der Schreibmaschine ({@code #2781}).
      *
      * @param effect Effekt
@@ -488,6 +510,7 @@ public class TextWidget extends UiNode {
                 layout.setEdgeFade(fade[1], fade[2]);
             }
         }
+        layout.setStylePreset(stylePreset);
         if (revealEffect != StyledTextLayout.RevealEffect.NONE) {
             trackReveal(visibleChars, elapsedSeconds);
             layout.setReveal(revealEffect, index -> index < revealedAt.size()

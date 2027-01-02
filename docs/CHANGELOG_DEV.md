@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Textstile
+
+- `textstyle dialogue:` legt Schatten, Kontur, inneren Schein und Verlauf des Dialogtexts fest; ein Neuladen der
+  Skripte genügt.
+
 ## [Kapitel 9] Einblende-Effekte
 
 - `textReveal = ink`, `stamp` oder `sparks` im `config:`-Block: neue Buchstaben erscheinen als Tinte, Anschlag oder

@@ -841,6 +841,8 @@ public class AdvDialogueScreen extends Screen {
         dialogueText.setText(InlineGlossaryLink.apply(lineText, glossary.get()));
         dialogueText.setTypewriterCps(cps);
         dialogueText.setRevealEffect(revealEffect(runtime));
+        dialogueText.setStylePreset(de.swfdtf.graphics.TextStylePreset
+                .fromConfig(runtime.getProjectAst().configValues(), "dialogue").orElse(null));
         if (prompt.voicePath() != null && !prompt.voicePath().isBlank()
                 && runtime.getProjectAst().projectRoot() != null) {
             dialogueText.alignToVoice(de.swfdtf.audio.ForcedAlignment.forVoice(

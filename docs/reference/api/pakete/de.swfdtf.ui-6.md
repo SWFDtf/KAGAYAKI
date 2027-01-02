@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: StudioPerspectiveManager bis UiResponsive.Kind
+# `de.swfdtf.ui`: StudioPerspectiveManager bis UiResponsive
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1124,6 +1124,8 @@ Rich-text UI widget powered by `TextTagParser` and `StyledTextLayout`, supportin
 | `TextWidget setTypewriterCps(float cps)` | Configures progressive typewriter reveal speed in characters per second (`<= 0` disables). | `cps`: reveal speed in characters per second | `this` | – |
 | `float getTypewriterCps()` | Returns configured typewriter CPS (`0` when disabled). | – | configured typewriter CPS (`0` when disabled) | – |
 | `TextWidget setFontManager(FontManager fontManager)` | Sets an explicit `FontManager` for layout and rendering (optional). | `fontManager`: font manager (nullable) | `this` | – |
+| `TextWidget setStylePreset(TextStylePreset preset)` | Textstil aus einem `textstyle`-Block (`#2671`). | `preset`: Stil oder `null` | `this` | – |
+| `TextStylePreset getStylePreset()` | Aktiver Textstil. | – | Stil oder `null` | – |
 | `TextWidget setRevealEffect(StyledTextLayout.RevealEffect effect)` | Einblende-Effekt der Schreibmaschine (`#2781`). | `effect`: Effekt | `this` | – |
 | `StyledTextLayout.RevealEffect getRevealEffect()` | Aktiver Einblende-Effekt. | – | Effekt | – |
 | `StyledTextLayout.TypewriterController getTypewriter()` | Returns active `StyledTextLayout.TypewriterController`, or `null` if disabled. | – | active `StyledTextLayout.TypewriterController`, or `null` if disabled | – |
@@ -2950,26 +2952,3 @@ Responsive `@media`- und `@container`-Layout-Queries (`#1846`): schalten Flex-/G
 | `static List<UiResponsive.Rule> rulesOf(Map<String, String> properties)` | Dekodiert die Regeln aus Widget-Eigenschaften. | `properties`: Widget-Eigenschaften | Regeln in Reihenfolge der Bedingungen | `IllegalArgumentException`: bei ungültiger Bedingung oder Eigenschaft |
 | `static List<String> check(Map<String, String> properties)` | Prüft die Regeln eines Widgets ohne Aufbau (für den Linter). | `properties`: Widget-Eigenschaften | Fehlermeldungen; leer, wenn alles gültig ist | – |
 | `static boolean apply(UiNode root, float viewportWidth, float viewportHeight)` | Wertet die Regeln aller Knoten unterhalb von `root` aus und schreibt geänderte Eigenschaften. | `root`: Wurzel<br>`viewportWidth`: Viewport-Breite<br>`viewportHeight`: Viewport-Höhe | `true`, wenn sich mindestens eine Eigenschaft geändert hat (neues Layout nötig) | – |
-
-## `UiResponsive.Kind`
-
-```text
-static final enum UiResponsive.Kind
-```
-
-Art der Abfrage.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `MEDIA` | Viewport-Abfrage. |
-| `CONTAINER` | Abfrage der Elterncontainer-Fläche. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiResponsive.Kind[] values()` | – | – | – | – |
-| `static UiResponsive.Kind valueOf(String name)` | – | `name` | – | – |
-| `String keyword()` | Liefert das `.vjava`-Schlüsselwort. | – | `@media` oder `@container` | – |

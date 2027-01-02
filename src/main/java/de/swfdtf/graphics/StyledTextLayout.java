@@ -768,6 +768,7 @@ public final class StyledTextLayout {
     private float[] shadowColorRgba = SceneNode.parseHexRgba(DEFAULT_SHADOW_HEX);
     private float outlineThickness = 0.0f;
     private RevealEffect revealEffect = RevealEffect.NONE;
+    private TextStylePreset preset;
     private java.util.function.IntToDoubleFunction revealProgress;
     private float[] outlineColorRgba = new float[]{0.0f, 0.0f, 0.0f, 1.0f};
 
@@ -1178,6 +1179,11 @@ public final class StyledTextLayout {
             return;
         }
 
+        if (preset != null) {
+            drawPreset(pipeline, atlas, texId, baseX, baseY, quad, fg, globalAlpha);
+            return;
+        }
+
         if (outlineThickness > 0.0f && outlineColorRgba[3] > 0.0f) {
             float[] outColor = new float[]{
                     outlineColorRgba[0],
@@ -1214,6 +1220,55 @@ public final class StyledTextLayout {
         } else {
             drawRevealed(pipeline, texId, baseX, baseY, quad, fg, progress);
         }
+    }
+
+    private void drawPreset(RenderPipeline2D pipeline, FontAtlas atlas, int texId, float x, float y, GlyphQuad quad,
+            float[] fg, float globalAlpha) {
+        for (TextStylePreset.Shadow shadow : preset.shadows()) {
+            drawStyledGlyph(pipeline, texId, x + shadow.dx(), y + shadow.dy(), quad, faded(shadow.color(), fg[3]));
+        }
+        if (preset.outlineWidth() > 0.0f) {
+            float[] color = faded(preset.outlineColor(), fg[3]);
+            // Ringe im Abstand von höchstens 1,5 px, damit auch dicke Konturen geschlossen bleiben.
+            int rings = (int) Math.ceil(preset.outlineWidth() / 1.5f);
+            for (int ring = 1; ring <= rings; ring++) {
+                float d = preset.outlineWidth() * ring / rings;
+                int steps = Math.max(8, (int) (d * 4));
+                for (int i = 0; i < steps; i++) {
+                    double angle = 2 * Math.PI * i / steps;
+                    drawStyledGlyph(pipeline, texId, x + d * (float) Math.cos(angle), y + d * (float) Math.sin(angle),
+                            quad, color);
+                }
+            }
+        }
+        float[] fill = fg;
+        if (preset.gradient() != null && totalWidth > 0.0f) {
+            float t = Math.clamp((quad.x() + quad.width() / 2) / totalWidth, 0.0f, 1.0f);
+            float[] from = preset.gradient()[0];
+            float[] to = preset.gradient()[1];
+            fill = new float[] {from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t,
+                from[2] + (to[2] - from[2]) * t, fg[3] * globalAlpha};
+        }
+        drawStyledGlyph(pipeline, texId, x, y, quad, fill);
+        if (preset.glowWidth() > 0) {
+            drawStyledGlyph(pipeline, atlas.innerEdgeTexture(preset.glowWidth()), x, y, quad,
+                    faded(preset.glowColor(), fg[3]));
+        }
+    }
+
+    private static float[] faded(float[] color, float alpha) {
+        return new float[] {color[0], color[1], color[2], color[3] * alpha};
+    }
+
+    /**
+     * Legt einen Textstil über die Glyphen; er ersetzt Schatten und Kontur.
+     *
+     * @param value Stil oder {@code null}
+     * @return {@code this}
+     */
+    public StyledTextLayout setStylePreset(TextStylePreset value) {
+        this.preset = value;
+        return this;
     }
 
     /** Einblende-Effekt: nur zusätzliche Quads derselben Atlas-Textur, also kein weiterer Draw-Call. */

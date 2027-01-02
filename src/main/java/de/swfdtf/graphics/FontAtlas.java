@@ -119,6 +119,7 @@ public final class FontAtlas implements AutoCloseable {
     private final Map<Long, Float> kerningCache = new HashMap<>();
 
     private int glTextureId = 0;
+    private final Map<Integer, int[]> edgeTextures = new HashMap<>();
     private boolean dirty = true;
     private boolean disposed = false;
 
@@ -394,6 +395,68 @@ public final class FontAtlas implements AutoCloseable {
             }
         }
         return atlas;
+    }
+
+    /**
+     * Textur mit dem inneren Rand jeder Glyphe (Deckung minus Erosion), gleiche UVs wie der Atlas ({@code #2671}).
+     * Wird erst gebaut, wenn ein Stil sie braucht, und nach neuen Glyphen erneuert.
+     */
+    int innerEdgeTexture(int radius) {
+        checkNotDisposed();
+        int[] cached = edgeTextures.get(radius);
+        if (cached != null && cached[1] == glyphs.size()) {
+            return cached[0];
+        }
+        RenderPipeline2D.flushPendingQuads();
+        int id = cached != null ? cached[0] : GL11.glGenTextures();
+        ByteBuffer pixels = MemoryUtil.memAlloc(atlasRgba.length);
+        try {
+            pixels.put(innerEdge(atlasRgba, atlasWidth, atlasHeight, radius)).flip();
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, atlasWidth, atlasHeight, 0, GL11.GL_RGBA,
+                    GL11.GL_UNSIGNED_BYTE, pixels);
+        } finally {
+            MemoryUtil.memFree(pixels);
+        }
+        edgeTextures.put(radius, new int[] {id, glyphs.size()});
+        return id;
+    }
+
+    static byte[] innerEdge(byte[] rgba, int width, int height, int radius) {
+        // Erosion separabel: erst waagerecht, dann senkrecht das Minimum.
+        byte[] row = new byte[width * height];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int min = 255;
+                for (int d = -radius; d <= radius && min > 0; d++) {
+                    min = Math.min(min, x + d < 0 || x + d >= width ? 0 : rgba[(y * width + x + d) * 4 + 3] & 0xFF);
+                }
+                row[y * width + x] = (byte) min;
+            }
+        }
+        byte[] edge = new byte[rgba.length];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int coverage = rgba[(y * width + x) * 4 + 3] & 0xFF;
+                if (coverage == 0) {
+                    continue;
+                }
+                int min = 255;
+                for (int d = -radius; d <= radius && min > 0; d++) {
+                    min = Math.min(min, y + d < 0 || y + d >= height ? 0 : row[(y + d) * width + x] & 0xFF);
+                }
+                byte band = (byte) (coverage * (255 - min) / 255);
+                int i = (y * width + x) * 4;
+                edge[i] = band;
+                edge[i + 1] = band;
+                edge[i + 2] = band;
+                edge[i + 3] = band;
+            }
+        }
+        return edge;
     }
 
     private static float validateBaseSize(float baseSize) {
@@ -832,6 +895,8 @@ public final class FontAtlas implements AutoCloseable {
             return;
         }
         disposed = true;
+        edgeTextures.values().forEach(edge -> GL11.glDeleteTextures(edge[0]));
+        edgeTextures.clear();
         if (glTextureId != 0) {
             GL11.glDeleteTextures(glTextureId);
             glTextureId = 0;

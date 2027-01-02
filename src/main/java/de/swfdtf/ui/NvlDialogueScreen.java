@@ -182,6 +182,8 @@ public class NvlDialogueScreen extends Screen {
             entry.setFontSize(28.0f);
             entry.setColorHex(isLatest ? ThemePalette.TEXT_PRIMARY : ThemePalette.TEXT_MUTED);
             entry.setDropShadow(true);
+            entry.setStylePreset(de.swfdtf.graphics.TextStylePreset
+                    .fromConfig(session.getRuntime().getProjectAst().configValues(), "dialogue").orElse(null));
             if (isLatest) {
                 entry.setTypewriterCps(cps);
                 latestFallbackTypewriter = new StyledTextLayout.TypewriterController(

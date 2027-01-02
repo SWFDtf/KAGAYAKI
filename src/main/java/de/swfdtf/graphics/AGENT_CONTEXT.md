@@ -82,6 +82,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `FontAtlas` | `final class` | Dynamischer Premultiplied-`RGBA8`-Glyphenatlas auf Basis von `STBTruetype` mit integriertem prozeduralen CPU-Bitmap-Fallback (inkl. Umlauten) für Headless/fehlende Fonts. |
 | `FontManager` | `final class` | Zentrale Font-Registry und `FontAtlas`-Cache mit In-Memory-/Datei-/Ressourcen-/System-Font-Auflösung sowie globalen Barrierefreiheits-Einstellungen (`dyslexiaFriendlyMode`, `globalTextScale`, `setReadingTypography` für Zeichen-/Wortabstand und Mindestzeilenhöhe, `#1835`). |
 | `TextPerfStats` (+ `Frame`) | `final class` / `record` | `#2757`: Messwerte der Text-Pipeline. |
+| `TextStylePreset` (+ `Shadow`) | `record` | `#2671`: `textstyle`-Block. |
 | `FontPack` | `final class` | `#2721`: vorgebackene Atlanten (`.msdfpack`). |
 | `GraphemeBoundaries` | `final class` | Cluster-Grenzen; der Web-Build hat eine eigene Fassung. |
 | `VerticalTextRenderer` (+ `Role`, `Glyph`, `Layout`) | `final class` / `enum` / `record` | `#2700`: senkrechter Satz mit Lesehilfen. |

@@ -1,8 +1,31 @@
-# `de.swfdtf.ui`: UiResponsive.Rule bis ZenMode.TypewriterView
+# `de.swfdtf.ui`: UiResponsive.Kind bis ZenMode.TypewriterView
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `UiResponsive.Kind`
+
+```text
+static final enum UiResponsive.Kind
+```
+
+Art der Abfrage.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MEDIA` | Viewport-Abfrage. |
+| `CONTAINER` | Abfrage der Elterncontainer-Fläche. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiResponsive.Kind[] values()` | – | – | – | – |
+| `static UiResponsive.Kind valueOf(String name)` | – | `name` | – | – |
+| `String keyword()` | Liefert das `.vjava`-Schlüsselwort. | – | `@media` oder `@container` | – |
 
 ## `UiResponsive.Rule`
 
