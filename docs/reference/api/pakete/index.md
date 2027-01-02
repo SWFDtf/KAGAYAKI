@@ -14,7 +14,7 @@ erzeugt aus Signatur und Javadoc. Für eigene Spiele ist zuerst
 | `de.swfdtf.audio` | 302 | [AcousticMaterial bis BusCompressor](de.swfdtf.audio-1.md)<br>[CabinetSimulator bis RadioTuner](de.swfdtf.audio-2.md)<br>[ResonatorBank bis ZeroLatencyConvolver](de.swfdtf.audio-3.md) |
 | `de.swfdtf.core` | 672 | [AccessibilityInputBus bis DwellClickController.ClickKind](de.swfdtf.core-1.md)<br>[DwellClickController.DwellMode bis HotSwapPatchEngine](de.swfdtf.core-2.md)<br>[HotSwapPatchEngine.PatchApplier bis KernelSubsystem](de.swfdtf.core-3.md)<br>[KeybindingRemapper bis PipelineStateCache](de.swfdtf.core-4.md)<br>[PipelineStateCache.Description bis ResourceProvider](de.swfdtf.core-5.md)<br>[ResponseSpring bis TextureBudgetPolicy.Decision](de.swfdtf.core-6.md)<br>[ThreadAffinity bis ZoomAnchor](de.swfdtf.core-7.md) |
 | `de.swfdtf.core.api` | 10 | [alle Typen](de.swfdtf.core.api.md) |
-| `de.swfdtf.ecs` | 43 | [alle Typen](de.swfdtf.ecs.md) |
+| `de.swfdtf.ecs` | 58 | [alle Typen](de.swfdtf.ecs.md) |
 | `de.swfdtf.game` | 19 | [alle Typen](de.swfdtf.game.md) |
 | `de.swfdtf.gameplay` | 189 | [AbstractGenreSubsystem bis RecipeRegistry.Outcome](de.swfdtf.gameplay-1.md)<br>[ResourcePools bis WorldInteractableMap.TriggerResult](de.swfdtf.gameplay-2.md) |
 | `de.swfdtf.git` | 55 | [alle Typen](de.swfdtf.git.md) |

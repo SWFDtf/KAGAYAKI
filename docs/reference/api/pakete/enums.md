@@ -2151,6 +2151,18 @@ Paket `de.swfdtf.core.api`. Manifest-Capability, die ein isoliertes Plugin anfor
 | `FFI_NATIVE` | Native Bibliotheken, Foreign-Function-API, `Unsafe` und Prozessstart. |
 | `NET_RAW` | Rohe Netzwerk-Sockets ohne Protokollrahmen; nur für vertrauenswürdige Signer (`#2850`). |
 
+## `ObserverEvent`
+
+Paket `de.swfdtf.ecs`. Ereignisarten für reaktive Komponenten-Observer (`#3456`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ON_ADD` | Wird ausgelöst, nachdem eine Komponente neu hinzugefügt oder gespawnt wurde. |
+| `ON_REMOVE` | Wird deterministisch ausgelöst, bevor eine Komponente entfernt oder eine Entity despawnt wird. |
+| `ON_SET` | Wird ausgelöst, nachdem ein Komponentenwert beschrieben wurde. |
+
 ## `SystemPhase`
 
 Paket `de.swfdtf.ecs`. Feste Ausführungsstufen der deterministischen System-Pipeline (`#3437`) in Ausführungsreihenfolge. Zwischen zwei Stufen liegt jeweils eine Sync-Barriere: Alle Systeme der Stufe sind beendet und alle in der Stufe aufgezeichneten `CommandBuffer`-Kommandos wurden in die Welt geflusht, bevor die nächste Stufe beginnt (`PhasePipeline`).

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumSet;
@@ -51,6 +52,13 @@ class ThreadAffinityTest {
             ThreadAffinity.Result r = runOnFreshThread(new ThreadAffinity(), ThreadAffinity.WorkerRole.AUDIO);
             assertEquals(ThreadAffinity.Status.APPLIED_QOS_HINT, r.status(), r.toString());
             assertTrue(r.applied());
+        } else if (host == ThreadAffinity.OsFamily.LINUX) {
+            ThreadAffinity.Result r = runOnFreshThread(new ThreadAffinity(), ThreadAffinity.WorkerRole.AUDIO);
+            assertTrue(r.status() == ThreadAffinity.Status.APPLIED_AFFINITY
+                    || r.status() == ThreadAffinity.Status.CALL_FAILED, r.toString());
+        } else if (host == ThreadAffinity.OsFamily.WINDOWS) {
+            ThreadAffinity.Result r = runOnFreshThread(new ThreadAffinity(), ThreadAffinity.WorkerRole.AUDIO);
+            assertTrue(r.applied() || DOCUMENTED_FALLBACKS.contains(r.status()), r.toString());
         }
     }
 
@@ -91,6 +99,28 @@ class ThreadAffinityTest {
         }
         assertEquals(List.of(0, 1), ThreadAffinity.linuxPerformanceCores(root, 4));
         assertEquals(List.of(0, 1, 2), ThreadAffinity.linuxPerformanceCores(root.resolve("missing"), 3));
+        assertEquals(List.of(2, 3), ThreadAffinity.linuxPerformanceCores(root, List.of(2, 3)));
+
+        ByteBuffer mask = ByteBuffer.allocate(ThreadAffinity.LINUX_CPU_SET_BYTES);
+        mask.put(0, (byte) 0b0000_1100); // CPUs 2 und 3
+        mask.put(1, (byte) 0b0000_0001); // CPU 8
+        assertEquals(List.of(2, 3, 8), ThreadAffinity.cpusFromMask(mask, 128));
+    }
+
+    @Test
+    void engineApplicationPinsRenderThreadOnInitialize() {
+        EngineConfig config = EngineConfig.builder()
+                .engineMode(EngineMode.STANDALONE_GAME)
+                .headless(true)
+                .smokeTest(true)
+                .build();
+        try (EngineApplication app = new EngineApplication(config)) {
+            app.initialize();
+            ThreadAffinity.Result affinity = app.getRenderThreadAffinity();
+            assertNotNull(affinity);
+            assertEquals(ThreadAffinity.WorkerRole.RENDER, affinity.role());
+            assertTrue(affinity.applied() || DOCUMENTED_FALLBACKS.contains(affinity.status()), affinity.toString());
+        }
     }
 
     @Test

@@ -10,7 +10,7 @@
 final class Archetype
 ```
 
-Archetype: eindeutige Komponenten-Kombination samt SoA-Chunk-Layout und Chunk-Liste (`#3423`). Alle Chunks bis auf den letzten sind stets voll belegt (dichtes Packen per Swap-Remove mit der letzten Entity des Archetypes); leere Chunks gehen sofort an den `OffHeapBlockPool` zurück. Heap-Float-Spalten (`ComponentType#floatColumn()`) zählen zum 16-KiB-Budget der Chunk-Kapazität, belegen aber keinen Off-Heap-Spaltenbereich. Archetype-Graph (`#3429`): Jeder Archetype hält je Komponenten-Bit eine direkte Add- und eine Remove-Kante zum Ziel-Archetype. Die erste Transition über eine Kante löst das Ziel einmalig über die Masken-Map der Welt auf und cached es beidseitig; jede weitere Transition über dieselbe Kante ist ein Array-Zugriff ohne Hash-Lookup und ohne Allokation. Relationen (`#3450`): Neben der Komponenten-Maske gehört eine sortierte Menge von `(RelationType, TargetEntity)`-Paaren (`RelationType#pair(long)`) zum Archetype-Schlüssel.
+Archetype: eindeutige Komponenten-Kombination samt SoA-Chunk-Layout und Chunk-Liste (`#3423`). Alle Chunks bis auf den letzten sind stets voll belegt (dichtes Packen per Swap-Remove mit der letzten Entity des Archetypes); leere Chunks gehen sofort an den `OffHeapBlockPool` zurück. Heap-Float-Spalten (`ComponentType#floatColumn()`) zählen zum 16-KiB-Budget der Chunk-Kapazität, belegen aber keinen Off-Heap-Spaltenbereich. Archetype-Graph (`#3429`): Jeder Archetype hält je Komponenten-Bit eine direkte, vorberechnete Add- und Remove-Kante (`ArchetypeEdge`) zum Ziel-Archetype. Die erste Transition über eine Kante löst das Ziel einmalig über die Masken-Map der Welt auf und cached es beidseitig; jede weitere Transition über dieselbe Kante ist ein direkter Array-Zugriff mit vorberechneten Spalten-Offsets ohne Hash-Lookup und ohne Allokation. Relationen (`#3450`) und Shared-Components (`#3455`): Neben der Komponenten-Maske gehören eine sortierte Menge von `(RelationType, TargetEntity)`-Paaren (`RelationType#pair(long)`) sowie unveränderliche Shared-Components (als Chunk-Metadaten für Instancing-Gruppierung) zum Archetype-Schlüssel.
 
 **Methoden**
 
@@ -20,6 +20,11 @@ Archetype: eindeutige Komponenten-Kombination samt SoA-Chunk-Layout und Chunk-Li
 | `int pairCount()` | Liefert die Anzahl der Relations-Paare dieses Archetypes (`#3450`). | – | Paar-Anzahl | – |
 | `long pair(int index)` | Liefert ein Relations-Paar (aufsteigend sortiert, `#3450`). | `index`: Paar-Index | Paar-ID (`RelationType#pair(long)`) | – |
 | `boolean hasPair(long pair)` | Prüft, ob der Archetype ein Relations-Paar enthält (`#3450`). | `pair`: Paar-ID (`RelationType#pair(long)`) | `true`, wenn enthalten | – |
+| `int sharedComponentCount()` | Liefert die Anzahl der Shared-Components dieses Archetypes (`#3455`). | – | Anzahl Shared-Components | – |
+| `int sharedComponentHash()` | Liefert den deterministischen Hash aller Shared-Components dieses Archetypes (`#3455`). | – | Shared-Component-Hash (`0` ohne Shared-Components) | – |
+| `boolean hasSharedComponent(SharedComponentType<?> type)` | Prüft, ob der Archetype eine Shared-Component des angegebenen Typs besitzt (`#3455`). | `type`: Shared-Component-Typ | `true`, wenn gesetzt | – |
+| `<T> T sharedComponent(SharedComponentType<T> type)` | Liefert den Wert einer Shared-Component (`#3455`). | `type`: Shared-Component-Typ | Wert oder `null`, wenn nicht gesetzt | – |
+| `Map<SharedComponentType<?>, Object> sharedComponents()` | Liefert alle Shared-Components dieses Archetypes als unveränderliche Map (`#3455`). | – | Map von Typ zu unveränderlichem Wert | – |
 | `List<ComponentType> types()` | Liefert die enthaltenen Komponententypen (nach `ComponentType#id()` sortiert). | – | unveränderliche Typliste | – |
 | `boolean contains(ComponentType type)` | Prüft, ob der Archetype einen Typ enthält. | `type`: Komponententyp | `true`, wenn enthalten | – |
 | `int chunkCapacity()` | Liefert die Entity-Kapazität eines Chunks dieses Archetypes. | – | Zeilen pro Chunk | – |
@@ -35,7 +40,7 @@ Archetype: eindeutige Komponenten-Kombination samt SoA-Chunk-Layout und Chunk-Li
 final class ArchetypeChunk
 ```
 
-16-KiB-alignierter Off-Heap-Chunk im Structure-of-Arrays-Layout (`#3423`). Ein Chunk speichert bis zu `capacity()` Entities eines `Archetype`s: zuerst eine Spalte mit den 64-Bit-Handles, danach je Komponententyp eine zusammenhängende Spalte (16-Byte-aligniert). Für allokationsfreie Hot-Loops liefert `memory()` den nativen Puffer und `columnOffset(ComponentType)` den Spaltenanfang; Feldzugriffe erfolgen dann absolut, z. B. `memory.getFloat(posColumn + row * 12 + 4)`. Komponenten mit `ComponentType#floatColumn()` liegen stattdessen in einer je Chunk einmalig angelegten Heap-`float[]`-Spalte (`floatColumn(ComponentType)`, Feld `f` der Zeile `r` an Index `r * floatCount + f`). Schleifen über solche Spalten sind bounds-check-freundlich, werden von C2 vektorisiert und allokieren nichts (P0-Welle 9b: 1 Mio. Position/Velocity-Entities ≈ 0,5 ms statt ≈ 1,9 ms). Change-Detection (`#3431`): Jede Komponentenspalte trägt einen Versionsstempel (`columnVersion(ComponentType)`) mit dem globalen Change-Tick der Welt (`EcsWorld#changeTick()`) zum Zeitpunkt der letzten Schreiboperation. `setFloat`/`setInt`, strukturelle Änderungen (neue oder verschobene Zeilen) und `floatColumnForWrite(ComponentType)` stempeln automatisch; wer über `memory()` oder `floatColumn(ComponentType)` direkt schreibt, ruft `markChanged(ComponentType)` auf. Ein `Changed<T>`-Filter vergleicht nur diesen Stempel und berührt keine Entity-Spalte.
+16-KiB-alignierter Off-Heap-Chunk im Structure-of-Arrays-Layout (`#3423`). Ein Chunk speichert bis zu `capacity()` Entities eines `Archetype`s: zuerst eine Spalte mit den 64-Bit-Handles, danach je Komponententyp eine zusammenhängende Spalte (16-Byte-aligniert). Für allokationsfreie Hot-Loops liefert `memory()` den nativen Puffer und `columnOffset(ComponentType)` den Spaltenanfang; Feldzugriffe erfolgen dann absolut, z. B. `memory.getFloat(posColumn + row * 12 + 4)`. Komponenten mit `ComponentType#floatColumn()` liegen stattdessen in einer je Chunk einmalig angelegten Heap-`float[]`-Spalte (`floatColumn(ComponentType)`, Feld `f` der Zeile `r` an Index `r * floatCount + f`). Schleifen über solche Spalten sind bounds-check-freundlich, werden von C2 vektorisiert und allokieren nichts (P0-Welle 9b: 1 Mio. Position/Velocity-Entities ≈ 0,5 ms statt ≈ 1,9 ms). Change-Detection (`#3431`): Jede Komponentenspalte trägt einen Versionsstempel (`columnVersion(ComponentType)`) mit dem globalen Change-Tick der Welt (`EcsWorld#changeTick()`) zum Zeitpunkt der letzten Schreiboperation. `setFloat`/`setInt`, strukturelle Änderungen (neue oder verschobene Zeilen) und `floatColumnForWrite(ComponentType)` stempeln automatisch; wer über `memory()` oder `floatColumn(ComponentType)` direkt schreibt, ruft `markChanged(ComponentType)` auf. Ein `Changed<T>`-Filter vergleicht nur diesen Stempel und berührt keine Entity-Spalte. Shared-Components (`#3455`): Unveränderliche Gruppierungskomponenten liegen als Chunk-Metadaten am besitzenden `Archetype` (`sharedComponent(SharedComponentType)`, `sharedComponentHash()`).
 
 **Felder und Konstanten**
 
@@ -57,6 +62,8 @@ final class ArchetypeChunk
 | `boolean isAligned()` | Prüft das 16-KiB-Alignment der nativen Basisadresse. | – | `true`, wenn der Chunk auf `CHUNK_ALIGNMENT` Bytes aligniert ist | – |
 | `long entity(int row)` | Liefert das Handle der Entity in Zeile `row`. | `row`: Zeile | Entity-Handle | – |
 | `int columnOffset(ComponentType type)` | Liefert den Byte-Offset der Spalte eines Komponententyps. | `type`: Komponententyp | Spaltenanfang in `memory()` | `IllegalArgumentException`: wenn der Archetype den Typ nicht enthält |
+| `<T> T sharedComponent(SharedComponentType<T> type)` | Liefert den Wert einer Shared-Component-Metadate dieses Chunks (`#3455`). | `type`: Shared-Component-Typ | Wert oder `null`, wenn nicht gesetzt | – |
+| `int sharedComponentHash()` | Liefert den deterministischen Hash aller Shared-Components dieses Chunks (`#3455`). | – | Shared-Component-Hash (`0` ohne Shared-Components) | – |
 | `float[] floatColumn(ComponentType type)` | Liefert die Heap-`float[]`-Spalte einer Float-Spalten-Komponente (Länge `capacity() * type.floatCount()`; gültig sind die ersten `size() * type.floatCount()` Werte). Das Array ist die Speicherung selbst — Schreibzugriffe wirken direkt. | `type`: Komponententyp mit `ComponentType#floatColumn()` | Spalte | `IllegalArgumentException`: wenn der Archetype den Typ nicht als Float-Spalte enthält |
 | `float[] floatColumnForWrite(ComponentType type)` | Liefert die Float-Spalte wie `floatColumn(ComponentType)` und stempelt die Spalte vorab als geändert (`markChanged(ComponentType)`). | `type`: Komponententyp mit `ComponentType#floatColumn()` | Spalte | `IllegalArgumentException`: wenn der Archetype den Typ nicht als Float-Spalte enthält |
 | `long columnVersion(ComponentType type)` | Liefert den Versionsstempel einer Komponentenspalte: den Change-Tick der letzten Schreiboperation (`#3431`); `0`, wenn nie geschrieben. | `type`: Komponententyp | Versionsstempel | – |
@@ -115,6 +122,20 @@ Satz thread-lokaler `CommandBuffer` mit deterministischem Sync-Point-Flush (`#34
 | `CommandBuffer current()` | Liefert den an den aufrufenden Thread gebundenen Puffer. | – | Puffer | `IllegalStateException`: wenn der Thread nicht gebunden ist |
 | `int pendingCommands()` | Liefert die Gesamtzahl aufgezeichneter Kommandos. | – | Kommandoanzahl | – |
 | `long[] flush(EcsWorld world)` | Deterministischer Sync-Point-Flush: spielt alle Puffer in Worker-ID-Reihenfolge ab und leert sie. | `world`: Zielwelt | echte Handles aller Spawns in Flush-Reihenfolge | – |
+
+## `ComponentObserver`
+
+```text
+interface ComponentObserver
+```
+
+Reaktiver Event-Hook auf Komponentenebene (`#3456`), z. B. für GPU-Buffer-Allokation bei `ObserverEvent#ON_ADD` oder Audio-Source-Cleanup bei `ObserverEvent#ON_REMOVE`. Bei `ObserverEvent#ON_REMOVE` (sowohl `EcsWorld#removeComponent` als auch `EcsWorld#despawn`) zeigt `chunk`/`row` garantiert noch auf die intakten, unveränderten Komponentendaten vor deren Freigabe oder Swap-Back-Überschreibung.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onEvent(EcsWorld world, long entity, ComponentType type, ArchetypeChunk chunk, int row)` | Reagiert auf ein Komponenten-Ereignis einer Entity. | `world`: betroffene Welt<br>`entity`: Handle der Entity<br>`type`: betroffener Komponententyp<br>`chunk`: Chunk der Entity<br>`row`: Zeile der Entity im Chunk | – | – |
 
 ## `ComponentType`
 
@@ -229,7 +250,7 @@ Ein ECS-System, das pro Tick über Komponenten-Chunks einer `EcsWorld` iteriert 
 final class EcsWorld implements AutoCloseable
 ```
 
-ECS-Welt: Entity-Registry, Komponententypen, Archetypes und Off-Heap-Chunks (`#3422`–`#3427`). Strukturelle Mutationen (`spawn`, `despawn`, `addComponent`, `removeComponent`) sind nicht thread-sicher und gehören auf den Haupt-Thread bzw. in den deterministischen Sync-Point eines `CommandBufferSet`. Komponenten-Iteration über `forEachChunk(long, Consumer)` ist allokationsfrei und darf von parallelen Systemen mit disjunkten Schreibzugriffen genutzt werden. P1-Welle 7: Add/Remove-Component folgen den gecachten Kanten des Archetype-Graphen (`#3429`); `query(QueryDescriptor)` liefert inkrementell abonnierte Queries (`#3430`); jede Spalte trägt einen Change-Tick-Stempel (`#3431`); `sparseTag(String)` speichert flüchtige Tags ohne Archetype-Wechsel (`#3428`); `resources()` hält typsichere Singleton-Ressourcen (`#3436`). P1-Welle 8: `addPair(long, RelationType, long)` macht `(RelationType, TargetEntity)`-Paare zum Archetype-Bestandteil; `pairArchetypes(RelationType, long)` liefert genau die passenden Archetypes über einen Paar-Index (`#3450`). Welten mit eigenem ID-Raum (`EcsWorld(int, int)`) stempeln ihre Handles mit der ID-Raum-Nummer und lehnen fremde Handles ab (`#3451`).
+ECS-Welt: Entity-Registry, Komponententypen, Archetypes und Off-Heap-Chunks (`#3422`–`#3427`). Strukturelle Mutationen (`spawn`, `despawn`, `addComponent`, `removeComponent`) sind nicht thread-sicher und gehören auf den Haupt-Thread bzw. in den deterministischen Sync-Point eines `CommandBufferSet`. Komponenten-Iteration über `forEachChunk(long, Consumer)` ist allokationsfrei und darf von parallelen Systemen mit disjunkten Schreibzugriffen genutzt werden. P1-Welle 7: Add/Remove-Component folgen den gecachten, vorberechneten Kanten des Archetype-Graphen (`#3429`); `query(QueryDescriptor)` liefert inkrementell abonnierte Queries (`#3430`); jede Spalte trägt einen Change-Tick-Stempel (`#3431`); `sparseTag(String)` speichert flüchtige Tags ohne Archetype-Wechsel (`#3428`); `resources()` hält typsichere Singleton-Ressourcen (`#3436`). P1-Welle 8 &amp; P2: `addPair(long, RelationType, long)` macht `(RelationType, TargetEntity)`-Paare zum Archetype-Bestandteil (`#3450`); `setSharedComponent` gruppiert Entities über unveränderliche Shared-Components in gemeinsame Chunks (`#3455`); `onAdd`/`onRemove`/`onSet` feuern deterministische reaktive Observer auf Komponentenebene (`#3456`); `toBinarySnapshot()`/ `fromBinarySnapshot(byte[])` serialisieren und laden Welten binär per Zstd (`#3452`). Welten mit eigenem ID-Raum (`EcsWorld(int, int)`) stempeln ihre Handles mit der ID-Raum-Nummer und lehnen fremde Handles ab (`#3451`).
 
 **Felder und Konstanten**
 
@@ -252,6 +273,20 @@ ECS-Welt: Entity-Registry, Komponententypen, Archetypes und Off-Heap-Chunks (`#3
 | :--- | :--- | :--- | :--- | :--- |
 | `ComponentType component(String name, int sizeBytes)` | Registriert (oder liefert) einen Komponententyp; IDs werden in Registrierungsreihenfolge vergeben. | `name`: eindeutiger Name<br>`sizeBytes`: Größe in Bytes | Komponententyp | `IllegalArgumentException`: bei Größenkonflikt mit bestehender Registrierung oder mehr als 64 Typen |
 | `ComponentType floatComponent(String name, int floatCount)` | Registriert (oder liefert) einen reinen `float`-Komponententyp, der je Chunk in einer Heap- `float[]`-Spalte liegt (`ArchetypeChunk#floatColumn(ComponentType)`); für vektorisierbare, allokationsfreie Hot-Loops (z. B. Position/Velocity). | `name`: eindeutiger Name<br>`floatCount`: Floats je Instanz | Komponententyp mit `ComponentType#floatColumn()` | `IllegalArgumentException`: bei Größen-/Speicherkonflikt mit bestehender Registrierung oder mehr als 64 Typen |
+| `<T> SharedComponentType<T> sharedComponent(String name, Class<T> valueType)` | Registriert (oder liefert) einen Shared-Component-Typ (`#3455`). | `name`: eindeutiger Name<br>`valueType`: Wertklasse (z. B. `MeshMaterialKey`) | Shared-Component-Typ | `IllegalArgumentException`: bei Typkonflikt mit bestehender Registrierung |
+| `SharedComponentType<?> sharedComponentType(String name)` | Sucht einen registrierten Shared-Component-Typ per Name (`#3455`). | `name`: Name | Typ oder `null` | – |
+| `SharedComponentType<?> sharedComponentType(int id)` | Sucht einen registrierten Shared-Component-Typ per ID (`#3455`). | `id`: Typ-ID | Typ | `IllegalArgumentException`: bei unbekannter ID |
+| `<T> boolean setSharedComponent(long handle, SharedComponentType<T> type, T value)` | Setzt (oder ersetzt) eine unveränderliche Shared-Component einer Entity und verschiebt sie in den entsprechenden Archetype-/Chunk-Batch (`#3455`). | `handle`: lebendes Handle<br>`type`: Shared-Component-Typ<br>`value`: unveränderlicher Wert (nicht `null`) | `true`, wenn sich der Wert geändert hat (oder neu gesetzt wurde) | `IllegalArgumentException`: wenn das Handle nicht lebt oder der Wert nicht zum Typ passt |
+| `boolean removeSharedComponent(long handle, SharedComponentType<?> type)` | Entfernt eine Shared-Component von einer Entity (`#3455`). | `handle`: lebendes Handle<br>`type`: Shared-Component-Typ | `true`, wenn die Shared-Component vorhanden war | `IllegalArgumentException`: wenn das Handle nicht lebt |
+| `<T> T getSharedComponent(long handle, SharedComponentType<T> type)` | Liefert den aktuellen Shared-Component-Wert einer Entity (`#3455`). | `handle`: Handle<br>`type`: Shared-Component-Typ | Wert oder `null`, wenn tot oder nicht gesetzt | – |
+| `<T> long spawnShared(SharedComponentType<T> sharedType, T sharedValue, ComponentType... types)` | Erzeugt eine Entity direkt im Archetype mit einer Shared-Component (`#3455`). | `sharedType`: Shared-Component-Typ<br>`sharedValue`: unveränderlicher Wert<br>`types`: Komponententypen | Handle | – |
+| `<T> List<Archetype> sharedArchetypes(SharedComponentType<T> type, T value)` | Liefert alle Archetypes mit der angegebenen Shared-Component-Ausprägung in O(1) über den Shared-Index (`#3455`). | `type`: Shared-Component-Typ<br>`value`: gesuchter Wert | unveränderliche Liste passender Archetypes | – |
+| `<T> void forEachSharedChunk(long requiredMask, SharedComponentType<T> type, T value, Consumer<ArchetypeChunk> action)` | Iteriert über alle nicht-leeren Chunks, die `requiredMask` und die Shared-Component `(type, value)` tragen (`#3455`). | `requiredMask`: benötigte Komponenten-Maske<br>`type`: Shared-Component-Typ<br>`value`: gesuchter Wert<br>`action`: Chunk-Verarbeitung | – | – |
+| `ObserverHandle observe(ObserverEvent event, ComponentType type, ComponentObserver observer)` | Registriert einen reaktiven Observer für ein Komponenten-Ereignis (`#3456`). Observer desselben Typs und Ereignisses feuern deterministisch in Registrierungsreihenfolge. | `event`: Ereignisart (`ObserverEvent#ON_ADD`, `ObserverEvent#ON_REMOVE`, `ObserverEvent#ON_SET`)<br>`type`: Komponententyp<br>`observer`: Callback | Abmelde-Handle | – |
+| `ObserverHandle onAdd(ComponentType type, ComponentObserver observer)` | Registriert einen `ObserverEvent#ON_ADD`-Observer (`#3456`). | `type`: Komponententyp<br>`observer`: Callback | Abmelde-Handle | – |
+| `ObserverHandle onRemove(ComponentType type, ComponentObserver observer)` | Registriert einen `ObserverEvent#ON_REMOVE`-Observer (`#3456`). Feuert deterministisch beim `removeComponent` und beim `despawn` vor Freigabe der Komponentendaten. | `type`: Komponententyp<br>`observer`: Callback | Abmelde-Handle | – |
+| `ObserverHandle onSet(ComponentType type, ComponentObserver observer)` | Registriert einen `ObserverEvent#ON_SET`-Observer (`#3456`). | `type`: Komponententyp<br>`observer`: Callback | Abmelde-Handle | – |
+| `void notifySet(long handle, ComponentType type)` | Benachrichtigt registrierte `ObserverEvent#ON_SET`-Observer explizit nach direkten Speicherzugriffen (`#3456`). | `handle`: lebendes Handle<br>`type`: Komponententyp | – | `IllegalArgumentException`: wenn das Handle nicht lebt oder die Komponente nicht besitzt |
 | `int idSpace()` | Liefert die ID-Raum-Nummer dieser Welt (`#3451`). | – | ID-Raum (`0` = Standardwelt) | – |
 | `RelationType relation(String name)` | Registriert (oder liefert) einen Relationstyp (`#3450`); IDs werden ab 1 in Registrierungsreihenfolge vergeben. | `name`: eindeutiger Name (z. B. `ChildOf`) | Relationstyp | `IllegalArgumentException`: bei mehr als `RelationType#MAX_RELATION_TYPES` Relationstypen |
 | `boolean addPair(long handle, RelationType relation, long target)` | Fügt das Paar `(relation, target)` hinzu und verschiebt die Entity in den Archetype mit diesem Paar (`#3450`). | `handle`: Entity<br>`relation`: Relationstyp dieser Welt<br>`target`: lebendes Ziel dieser Welt | `true`, wenn das Paar neu ist | `IllegalArgumentException`: wenn Entity oder Ziel nicht leben |
@@ -263,14 +298,18 @@ ECS-Welt: Entity-Registry, Komponententypen, Archetypes und Off-Heap-Chunks (`#3
 | `ComponentType componentType(int id)` | Sucht einen registrierten Komponententyp per ID. | `id`: Typ-ID | Typ | `IllegalArgumentException`: wenn die ID nicht registriert ist |
 | `long spawn(ComponentType... types)` | Erzeugt eine Entity mit den angegebenen (genullten) Komponenten. | `types`: Komponententypen | Handle | – |
 | `long spawnWithMask(long mask)` | Erzeugt eine Entity mit der Komponenten-Maske `mask`. | `mask`: Archetype-Maske (nur registrierte Typen) | Handle | `IllegalArgumentException`: bei unbekannten Typ-Bits |
-| `boolean despawn(long handle)` | Zerstört eine Entity. | `handle`: Handle | `true`, wenn die Entity lebte | – |
+| `boolean despawn(long handle)` | Zerstört eine Entity. Registrierte `ObserverEvent#ON_REMOVE`-Observer feuern deterministisch vor Freigabe bzw. Swap-Remove der Komponentendaten (`#3456`). | `handle`: Handle | `true`, wenn die Entity lebte | – |
 | `boolean isAlive(long handle)` | Prüft, ob ein Handle lebt. | `handle`: Handle | `true`, wenn lebendig | – |
 | `boolean addComponent(long handle, ComponentType type)` | Fügt eine (genullte) Komponente hinzu und verschiebt die Entity in den neuen Archetype. | `handle`: Handle<br>`type`: Komponententyp | `true`, wenn die Komponente neu ist | `IllegalArgumentException`: wenn das Handle nicht lebt |
-| `boolean removeComponent(long handle, ComponentType type)` | Entfernt eine Komponente und verschiebt die Entity in den neuen Archetype. | `handle`: Handle<br>`type`: Komponententyp | `true`, wenn die Komponente vorhanden war | `IllegalArgumentException`: wenn das Handle nicht lebt |
+| `boolean removeComponent(long handle, ComponentType type)` | Entfernt eine Komponente und verschiebt die Entity in den neuen Archetype. Ein registrierter `ObserverEvent#ON_REMOVE`-Observer feuert deterministisch vor der Migration (`#3456`). | `handle`: Handle<br>`type`: Komponententyp | `true`, wenn die Komponente vorhanden war | `IllegalArgumentException`: wenn das Handle nicht lebt |
 | `boolean hasComponent(long handle, ComponentType type)` | Prüft, ob eine Entity eine Komponente besitzt. | `handle`: Handle<br>`type`: Komponententyp | `true`, wenn lebendig und Komponente vorhanden | – |
 | `long archetypeMask(long handle)` | Liefert die Archetype-Maske einer Entity. | `handle`: Handle | Maske | `IllegalArgumentException`: wenn das Handle nicht lebt |
 | `float getFloat(long handle, ComponentType type, int floatIndex)` | Liest ein `float`-Feld einer Komponente. | `handle`: Handle<br>`type`: Komponententyp<br>`floatIndex`: Float-Index innerhalb der Komponente | Wert | – |
 | `void setFloat(long handle, ComponentType type, int floatIndex, float value)` | Schreibt ein `float`-Feld einer Komponente. | `handle`: Handle<br>`type`: Komponententyp<br>`floatIndex`: Float-Index innerhalb der Komponente<br>`value`: Wert | – | – |
+| `int getInt(long handle, ComponentType type, int intIndex)` | Liest ein `int`-Feld einer Komponente. | `handle`: Handle<br>`type`: Komponententyp<br>`intIndex`: Int-Index innerhalb der Komponente | Wert | – |
+| `void setInt(long handle, ComponentType type, int intIndex, int value)` | Schreibt ein `int`-Feld einer Komponente. | `handle`: Handle<br>`type`: Komponententyp<br>`intIndex`: Int-Index innerhalb der Komponente<br>`value`: Wert | – | – |
+| `long getLong(long handle, ComponentType type, int longIndex)` | Liest ein `long`-Feld einer Off-Heap-Komponente. | `handle`: Handle<br>`type`: Komponententyp<br>`longIndex`: Long-Index innerhalb der Komponente | Wert | – |
+| `void setLong(long handle, ComponentType type, int longIndex, long value)` | Schreibt ein `long`-Feld einer Off-Heap-Komponente. | `handle`: Handle<br>`type`: Komponententyp<br>`longIndex`: Long-Index innerhalb der Komponente<br>`value`: Wert | – | – |
 | `ArchetypeChunk chunkOf(long handle)` | Liefert den Chunk, in dem eine Entity liegt (O(1) über die Entity-Location-Tabelle, `#3438`). | `handle`: Handle | Chunk | `IllegalArgumentException`: wenn das Handle nicht lebt |
 | `int rowOf(long handle)` | Liefert die Chunk-Zeile einer Entity (O(1) über die Entity-Location-Tabelle, `#3438`). | `handle`: Handle | Zeile im Chunk `chunkOf(long)` | `IllegalArgumentException`: wenn das Handle nicht lebt |
 | `void forEachChunk(long requiredMask, Consumer<ArchetypeChunk> action)` | Ruft `action` für jeden nicht-leeren Chunk aller Archetypes auf, die `requiredMask` enthalten. Die Iteration erzeugt keine Heap-Objekte. | `requiredMask`: benötigte Komponenten-Bits<br>`action`: Chunk-Verarbeitung | – | – |
@@ -286,6 +325,9 @@ ECS-Welt: Entity-Registry, Komponententypen, Archetypes und Off-Heap-Chunks (`#3
 | `OffHeapBlockPool chunkPool()` | Liefert den Off-Heap-Chunk-Pool. | – | Pool | – |
 | `long[] aliveEntities()` | Liefert alle lebendigen Entities in deterministischer Reihenfolge (aufsteigender Slot-Index). | – | Handles | – |
 | `long[] instantiate(Prefab prefab)` | Instanziiert ein Prefab (`#3442`); Kurzform für `Prefab#instantiate(EcsWorld)`. | `prefab`: Prefab | neue Handles in Prefab-Reihenfolge | – |
+| `byte[] toBinarySnapshot()` | Serialisiert diese Welt verlustfrei als Zstd-komprimierten Binär-Snapshot inkl. XXH3-Prüfsumme (`#3452`). | – | Binär-Snapshot | – |
+| `static EcsWorld fromBinarySnapshot(byte[] data)` | Lädt eine neue Welt aus einem Binär-Snapshot inkl. Prüfsummen-Verifikation (`#3452`). | `data`: Binär-Snapshot aus `toBinarySnapshot()` | wiederhergestellte Welt | `IllegalArgumentException`: bei ungültigem Format oder Prüfsummenfehler |
+| `void restoreFromBinarySnapshot(byte[] data)` | Stellt den Zustand dieser Welt in-place aus einem Binär-Snapshot wieder her (`#3452`). | `data`: Binär-Snapshot | – | `IllegalArgumentException`: bei ungültigem Format, Prüfsummenfehler oder inkompatibler Kapazität |
 | `void close()` | Gibt alle Chunks an den Pool zurück und schließt ihn. | – | – | – |
 
 ## `EntityHandle`
@@ -406,6 +448,105 @@ Leser mit eigenem Sequenz-Cursor; liest jedes Event höchstens einmal.
 | `long missed()` | Liefert die Anzahl ungelesen verworfener Events. | – | Anzahl | – |
 | `long cursor()` | Liefert den Cursor (Sequenznummer des nächsten ungelesenen Events). | – | Cursor | – |
 
+## `HotReloadableSystemLoader`
+
+```text
+final class HotReloadableSystemLoader implements AutoCloseable
+```
+
+Isolierter, hot-reloadfähiger `URLClassLoader`-Verwalter für kompilierte `.vjava`-ECS-Systeme (`#3454`). Jede Generation kompilierter Systeme wird über einen eigenen, child-first-isolierten `URLClassLoader` geladen und über `PhasePipeline#replace(SystemPhase, EcsSystem)` im laufenden Frame oder an einer Phasen-Barriere in die laufende Pipeline eingehängt, ohne die `EcsWorld` oder deren Entity-Daten zu berühren. Der vorherige `URLClassLoader` wird sofort geschlossen (`URLClassLoader#close()`) und alle starken Referenzen auf die alte Generation werden gelöst, sodass die alten Klassen und der ClassLoader vollständig vom Garbage Collector freigegeben werden können (keine Memory-Leaks).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HotReloadableSystemLoader()` | Erzeugt einen Loader mit dem Klassenlader der ECS-Engine als Eltern-ClassLoader. | – | – |
+| `HotReloadableSystemLoader(ClassLoader parentLoader)` | Erzeugt einen Loader mit explizitem Eltern-ClassLoader. | `parentLoader`: Eltern-ClassLoader (muss `de.swfdtf.ecs` auflösen können) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `HotReloadableSystemLoader attach(PhasePipeline pipeline, SystemPhase defaultPhase)` | Bindet den Loader an eine `PhasePipeline`, in der geladene Systeme automatisch registriert bzw. beim Hot-Reload in-place ausgetauscht werden. | `pipeline`: Ziel-Pipeline<br>`defaultPhase`: Standardphase für Systeme ohne explizite Zuordnung | dieser Loader | – |
+| `HotReloadableSystemLoader assignPhase(String systemName, SystemPhase phase)` | Ordnet einem Systemnamen eine explizite `SystemPhase` in der gebundenen Pipeline zu. | `systemName`: Systemname<br>`phase`: Zielphase | dieser Loader | – |
+| `static Path stageClasses(VJavaSystemCompiler.CompiledSystems compiled, Path targetDir)` | Schreibt den Bytecode eines `VJavaSystemCompiler.CompiledSystems` als `.class`-Dateien in ein Zielverzeichnis (für Hintergrund-Vorbereitung vor dem Frame-Swap). | `compiled`: Kompilat<br>`targetDir`: Zielverzeichnis | das Zielverzeichnis | `IOException`: bei Schreibfehlern |
+| `List<DeclarativeEcsSystem> reload(VJavaSystemCompiler.CompiledSystems compiled)` | Lädt oder tauscht Systeme aus einem `VJavaSystemCompiler.CompiledSystems` über einen frischen, isolierten `URLClassLoader` aus. | `compiled`: kompiliertes `.vjava`-Systemmodul | aktive Systeminstanzen der neuen Generation | `IllegalStateException`: bei Lade- oder Schreibfehlern |
+| `List<DeclarativeEcsSystem> reloadFromDirectory(Path classesRoot, String factoryClass)` | Lädt oder tauscht vorkompilierte Systeme direkt aus einem `.class`-Verzeichnis oder einer JAR-Datei über einen frischen `URLClassLoader` aus (schnellster Pfad für den Austausch im laufenden Frame). | `classesRoot`: Verzeichnis oder JAR mit den kompilierten `.class`-Dateien<br>`factoryClass`: Binärname der generierten Factory (`VJavaSystemCompiler.CompiledSystems#factoryClass()`) | aktive Systeminstanzen der neuen Generation | – |
+| `List<DeclarativeEcsSystem> reloadFromUrl(URL classesUrl, String factoryClass)` | Lädt oder tauscht vorkompilierte Systeme direkt von einer `URL` über einen frischen `URLClassLoader` aus. | `classesUrl`: URL des Klassenverzeichnisses oder JARs<br>`factoryClass`: Binärname der Factory | aktive Systeminstanzen der neuen Generation | – |
+| `int generation()` | Liefert die aktuelle Generation (startet bei 0 vor dem ersten Laden). | – | Generationszähler | – |
+| `URLClassLoader currentClassLoader()` | Liefert den aktuell aktiven, isolierten `URLClassLoader` oder `null` vor dem ersten Laden bzw. nach `close()`. | – | aktiver `URLClassLoader` oder `null` | – |
+| `List<DeclarativeEcsSystem> currentSystems()` | Liefert die aktuell geladenen Systeme in Deklarationsreihenfolge. | – | unveränderliche Systemliste | – |
+| `DeclarativeEcsSystem system(String name)` | Liefert das aktive System mit dem Namen `name` oder `null`. | `name`: Systemname | System oder `null` | – |
+| `long lastReloadNanos()` | Liefert die Dauer des letzten Reload-Austauschs in Nanosekunden. | – | Dauer in Nanosekunden | – |
+| `void close()` | Schließt den aktiven `URLClassLoader`, entfernt geladene Systeme aus der gebundenen Pipeline und räumt eigene temporäre Klassenverzeichnisse auf (idempotent). | – | – | – |
+
+## `InstancedBatchCollector`
+
+```text
+final class InstancedBatchCollector
+```
+
+Extrahiert Instanced-Draw-Calls direkt aus Shared-Component-gruppierten Chunks (`#3455`). Da Entities mit identischem `MeshMaterialKey` und `RenderLayer` automatisch in denselben Archetypes und Chunks liegen, entsteht pro eindeutiger `(RenderLayer, MeshMaterialKey)`-Gruppe genau ein instanziierter Draw-Call (`DrawCall`) — deterministisch nach `RenderLayer` und `MeshMaterialKey` sortiert, ohne einzelne Entities umzusortieren.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<InstancedBatchCollector.DrawCall> collect(EcsWorld world, long requiredMask, SharedComponentType<MeshMaterialKey> meshMaterialType, SharedComponentType<RenderLayer> layerType)` | Sammelt alle Instanced-Draw-Calls für Entities mit `requiredMask` und `MeshMaterialKey`. | `world`: ECS-Welt<br>`requiredMask`: erforderliche Komponenten-Maske (z. B. Transform)<br>`meshMaterialType`: registrierte Shared-Component `MeshMaterialKey`<br>`layerType`: optionale Shared-Component `RenderLayer` (darf `null` sein) | deterministisch sortierte Liste von Draw-Calls (genau einer je `(RenderLayer, MeshMaterialKey)`) | – |
+| `static int collect(EcsWorld world, long requiredMask, SharedComponentType<MeshMaterialKey> meshMaterialType, SharedComponentType<RenderLayer> layerType, InstancedBatchCollector.DrawCallSink sink)` | Sammelt alle Instanced-Draw-Calls und übergibt sie in deterministischer Reihenfolge an `sink`. | `world`: ECS-Welt<br>`requiredMask`: erforderliche Komponenten-Maske<br>`meshMaterialType`: registrierte Shared-Component `MeshMaterialKey`<br>`layerType`: optionale Shared-Component `RenderLayer` (darf `null` sein)<br>`sink`: Empfänger der Draw-Calls | Anzahl erzeugter Draw-Calls | – |
+
+## `InstancedBatchCollector.DrawCall`
+
+```text
+static final record InstancedBatchCollector.DrawCall
+```
+
+Ein einzelner Instanced-Draw-Call für alle Entities mit demselben `MeshMaterialKey` (und optional `RenderLayer`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `meshMaterial` | `MeshMaterialKey` | Mesh-/Material-Schlüssel |
+| `renderLayer` | `RenderLayer` | optionale Render-Ebene (kann `null` sein) |
+| `sharedHash` | `int` | Shared-Component-Hash der Gruppe |
+| `instanceCount` | `int` | Gesamtanzahl Instanzen über alle Chunks dieses Draw-Calls |
+| `chunks` | `List<ArchetypeChunk>` | alle zugehörigen Chunks (unveränderlich) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DrawCall(MeshMaterialKey meshMaterial, RenderLayer renderLayer, int sharedHash, int instanceCount, List<ArchetypeChunk> chunks)` | Erzeugt eine unveränderliche Draw-Call-Beschreibung. | `meshMaterial`: Mesh-/Material-Schlüssel<br>`renderLayer`: Render-Ebene (darf `null` sein)<br>`sharedHash`: Shared-Component-Hash<br>`instanceCount`: Instanzanzahl<br>`chunks`: Chunks | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int chunkCount()` | Liefert die Anzahl der Chunks dieses Draw-Calls. | – | Chunk-Anzahl | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `MeshMaterialKey meshMaterial()` | – | – | – | – |
+| `RenderLayer renderLayer()` | – | – | – | – |
+| `int sharedHash()` | – | – | – | – |
+| `int instanceCount()` | – | – | – | – |
+| `List<ArchetypeChunk> chunks()` | – | – | – | – |
+
+## `InstancedBatchCollector.DrawCallSink`
+
+```text
+static interface InstancedBatchCollector.DrawCallSink
+```
+
+Empfänger der erzeugten Instanced-Draw-Calls.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void emit(InstancedBatchCollector.DrawCall drawCall)` | Nimmt einen gebatchten Instanced-Draw-Call entgegen. | `drawCall`: Draw-Call-Beschreibung inkl. Instanzzahl und Chunks | – | – |
+
 ## `IsolatedWorld`
 
 ```text
@@ -434,13 +575,84 @@ Isolierte ECS-Welt mit eigenem Scheduler und eigenem ID-Raum (`#3451`), z. B. Ha
 | `static void tickParallel(double deltaSeconds, int tickCount, IsolatedWorld... worlds)` | Tickt mehrere isolierte Welten parallel: jede Welt läuft `tickCount` Ticks auf einem eigenen Thread, ohne Synchronisation mit den anderen Welten. | `deltaSeconds`: Zeitschritt je Tick<br>`tickCount`: Anzahl Ticks je Welt<br>`worlds`: Welten (paarweise verschieden, eindeutige ID-Räume) | – | `IllegalArgumentException`: bei doppelter Welt oder doppeltem ID-Raum<br>`IllegalStateException`: wenn ein Tick fehlschlägt oder der Aufrufer unterbrochen wird |
 | `void close()` | Schließt die eigene ECS-Welt. | – | – | – |
 
+## `MeshMaterialKey`
+
+```text
+final record MeshMaterialKey implements Comparable<MeshMaterialKey>
+```
+
+Unveränderliche Shared-Component für Mesh-/Material-Instancing-Gruppierung (`#3455`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `meshId` | `int` | Mesh-Kennung |
+| `materialId` | `int` | Material-Kennung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MeshMaterialKey(int meshId, int materialId)` | – | `meshId`<br>`materialId` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int compareTo(MeshMaterialKey other)` | – | `other` | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int meshId()` | – | – | – | – |
+| `int materialId()` | – | – | – | – |
+
+## `ObserverEvent`
+
+```text
+final enum ObserverEvent
+```
+
+Ereignisarten für reaktive Komponenten-Observer (`#3456`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ON_ADD` | Wird ausgelöst, nachdem eine Komponente neu hinzugefügt oder gespawnt wurde. |
+| `ON_REMOVE` | Wird deterministisch ausgelöst, bevor eine Komponente entfernt oder eine Entity despawnt wird. |
+| `ON_SET` | Wird ausgelöst, nachdem ein Komponentenwert beschrieben wurde. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ObserverEvent[] values()` | – | – | – | – |
+| `static ObserverEvent valueOf(String name)` | – | `name` | – | – |
+
+## `ObserverHandle`
+
+```text
+final class ObserverHandle implements AutoCloseable
+```
+
+Abmelde-Handle für einen registrierten `ComponentObserver` (`#3456`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isActive()` | Prüft, ob der Observer noch registriert ist. | – | `true`, wenn aktiv | – |
+| `void unregister()` | Meldet den Observer ab (idempotent). | – | – | – |
+| `void close()` | Entspricht `unregister()`. | – | – | – |
+
 ## `PhasePipeline`
 
 ```text
 final class PhasePipeline
 ```
 
-Deterministische System-Phasen-Pipeline (`#3437`). Systeme werden einer festen `SystemPhase` zugeordnet. `run(EcsWorld, double, Executor)` führt die Stufen strikt in Enum-Reihenfolge aus; innerhalb einer Stufe plant ein `SystemScheduler` Parallel-Batches. Nach jeder Stufe folgt eine explizite Sync-Barriere: Der Scheduler-Lauf kehrt erst nach dem Join aller Systeme zurück, danach werden die `CommandBuffer` der Stufe deterministisch (System-Registrierungsreihenfolge) in die Welt geflusht. Strukturelle Änderungen einer Stufe sind damit erst in der nächsten Stufe sichtbar. Jedes System einer Stufe besitzt einen eigenen Puffer (Single-Writer) und erreicht ihn während seines `update` über `commands()`.
+Deterministische System-Phasen-Pipeline (`#3437`). Systeme werden einer festen `SystemPhase` zugeordnet. `run(EcsWorld, double, Executor)` führt die Stufen strikt in Enum-Reihenfolge aus; innerhalb einer Stufe plant ein `SystemScheduler` Parallel-Batches. Nach jeder Stufe folgt eine explizite Sync-Barriere: Der Scheduler-Lauf kehrt erst nach dem Join aller Systeme zurück, danach werden die `CommandBuffer` der Stufe deterministisch (System-Registrierungsreihenfolge) in die Welt geflusht. Strukturelle Änderungen einer Stufe sind damit erst in der nächsten Stufe sichtbar. Jedes System einer Stufe besitzt einen eigenen Puffer (Single-Writer) und erreicht ihn während seines `update` über `commands()`. Über `replace(SystemPhase, EcsSystem)` lassen sich Systeme zur Laufzeit (auch zwischen Phasen im laufenden Frame, `#3454`) ohne Verlust der Registrierungsreihenfolge austauschen.
 
 **Konstruktoren**
 
@@ -452,8 +664,11 @@ Deterministische System-Phasen-Pipeline (`#3437`). Systeme werden einer festen `
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `PhasePipeline add(SystemPhase phase, EcsSystem system)` | Registriert ein System mit Zugriffen aus seinen Annotationen (`Read`, `Write` …). | `phase`: Stufe<br>`system`: System | diese Pipeline | `IllegalArgumentException`: bei doppeltem Systemnamen in derselben Stufe |
+| `PhasePipeline add(SystemPhase phase, EcsSystem system)` | Registriert ein System mit Zugriffen aus seinen Annotationen (`Read`, `Write` …) bzw. statischen Metadaten bei `DeclarativeEcsSystem`. | `phase`: Stufe<br>`system`: System | diese Pipeline | `IllegalArgumentException`: bei doppeltem Systemnamen in derselben Stufe |
 | `PhasePipeline add(SystemPhase phase, EcsSystem system, Set<String> reads, Set<String> writes)` | Registriert ein System mit programmatisch deklarierten Zugriffen. | `phase`: Stufe<br>`system`: System<br>`reads`: gelesene Komponenten<br>`writes`: geschriebene Komponenten | diese Pipeline | `IllegalArgumentException`: bei doppeltem Systemnamen in derselben Stufe |
+| `PhasePipeline replace(SystemPhase phase, EcsSystem system)` | Ersetzt ein bestehendes System desselben Namens in-place (Hot-Reload, `#3454`). Bleiben Zugriffe und Ordnungskanten unverändert, wird die Instanz in O(1) ohne Schedule-Neuaufbau getauscht; alle Referenzen auf die vorherige Systeminstanz werden sofort gelöst. | `phase`: Stufe<br>`system`: neues System mit demselben Namen | diese Pipeline | `IllegalArgumentException`: wenn kein System dieses Namens in der Stufe registriert ist |
+| `PhasePipeline replace(SystemPhase phase, EcsSystem system, Set<String> reads, Set<String> writes)` | Ersetzt ein bestehendes System desselben Namens mit explizit deklarierten Zugriffen (`#3454`). | `phase`: Stufe<br>`system`: neues System<br>`reads`: gelesene Komponenten<br>`writes`: geschriebene Komponenten | diese Pipeline | `IllegalArgumentException`: wenn kein System dieses Namens in der Stufe registriert ist |
+| `boolean remove(SystemPhase phase, String systemName)` | Entfernt ein System aus einer Stufe und gibt alle Referenzen darauf frei. | `phase`: Stufe<br>`systemName`: Systemname | `true`, wenn das System vorhanden war | – |
 | `PhasePipeline runAfter(SystemPhase phase, String system, String predecessor)` | Erzwingt innerhalb einer Stufe, dass `system` nach `predecessor` läuft. | `phase`: Stufe<br>`system`: später laufendes System<br>`predecessor`: früher laufendes System | diese Pipeline | – |
 | `PhasePipeline onBarrier(PhasePipeline.BarrierListener barrierListener)` | Setzt den Barrieren-Beobachter. | `barrierListener`: Beobachter oder `null` | diese Pipeline | – |
 | `CommandBuffer commands()` | Liefert den Kommandopuffer des gerade auf diesem Thread laufenden Systems. | – | Puffer | `IllegalStateException`: außerhalb eines von der Pipeline ausgeführten `update` |
@@ -467,7 +682,7 @@ Deterministische System-Phasen-Pipeline (`#3437`). Systeme werden einer festen `
 static interface PhasePipeline.BarrierListener
 ```
 
-Beobachter der Sync-Barrieren (z. B. für Profiling oder Tests).
+Beobachter der Sync-Barrieren (z. B. für Profiling, Hot-Reload oder Tests).
 
 **Methoden**
 
@@ -615,6 +830,38 @@ Typ einer First-Class-Relation (`#3450`), z. B. `ChildOf`, `EquippedIn` oder `Ta
 | `int id()` | – | – | – | – |
 | `String name()` | – | – | – | – |
 
+## `RenderLayer`
+
+```text
+final record RenderLayer implements Comparable<RenderLayer>
+```
+
+Unveränderliche Shared-Component für Render-Ebenen und Sortierreihenfolge (`#3455`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `layer` | `int` | logische Render-Ebene (z. B. 0 = Hintergrund, 1 = Welt, 2 = Vordergrund) |
+| `sortOrder` | `int` | sekundäre Sortierordnung innerhalb der Ebene |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RenderLayer(int layer, int sortOrder)` | – | `layer`<br>`sortOrder` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int compareTo(RenderLayer other)` | – | `other` | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int layer()` | – | – | – | – |
+| `int sortOrder()` | – | – | – | – |
+
 ## `ResourceRegistry`
 
 ```text
@@ -674,6 +921,40 @@ Wird vom `SystemScheduler` geworfen, wenn explizite Ordnungsabhängigkeiten eine
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `List<String> cycle()` | Liefert die Systemnamen entlang des Zyklus. | – | unveränderliche Liste | – |
+
+## `SharedComponentType`
+
+```text
+final record SharedComponentType<T>
+```
+
+Typ-Deskriptor einer unveränderlichen Shared-Component (`#3455`), die als Chunk-/Archetype-Metadaten statt pro Entity-Zeile gespeichert wird (z. B. `MeshMaterialKey`, `RenderLayer`). Entities mit demselben Wert (gleicher `hashCode` und `equals`) landen im selben `Archetype` und damit in denselben `ArchetypeChunk`s, was automatisches Instancing-Batching ohne per-Entity-Sortierung ermöglicht.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `int` | eindeutige Typ-ID innerhalb einer `EcsWorld` |
+| `name` | `String` | eindeutiger Name |
+| `valueType` | `Class<T>` | Laufzeitklasse des Werttyps |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SharedComponentType(int id, String name, Class<T> valueType)` | Validiert die Shared-Component-Beschreibung. | `id`: Typ-ID (&ge; 0)<br>`name`: nicht-leerer Name<br>`valueType`: Wertklasse | `IllegalArgumentException`: bei ungültiger ID oder leerem Namen |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `T cast(Object value)` | Prüft und wandelt einen Wert in den Zieltyp `T`. | `value`: Wert (darf nicht `null` sein) | typisierter Wert | `IllegalArgumentException`: wenn der Wert nicht vom Typ `valueType()` ist |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int id()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `Class<T> valueType()` | – | – | – | – |
 
 ## `SparseTagStorage`
 
@@ -1112,6 +1393,147 @@ Deklaration eines Systems aus dem `.vjava`-Quelltext.
 | `List<String> changed()` | – | – | – | – |
 | `String body()` | – | – | – | – |
 | `int line()` | – | – | – | – |
+
+## `WorldBinarySerializer`
+
+```text
+final class WorldBinarySerializer
+```
+
+Schneller binärer World-Snapshot-Serializer mit Bulk-Chunk-Reads, Zstd-Kompression und XXH3-64-Prüfsumme (`#3452`). Format `KWS1` (Little Endian): • 24-Byte-Kopf: `int magic ('KWS1')`, `int version (1)`, `int flags (bit 0 = Zstd)`, `int uncompressedLength`, `long xxh3Checksum` (über die Nutzlast). • Nutzlast (Zstd-Frame nach RFC 8878): ID-Raum, Change-Tick, Entity-Registry-Zustandswörter, Komponenten-, Relations- und Shared-Component-Definitionen, alle Archetypes samt Chunks (Zeilenanzahl, Spalten-Versionsstempel, Bulk-Handles und Bulk-Komponentenspalten) sowie Sparse-Tags. Java 21 führt `MemorySegment` als Preview-API; Bulk-Reads/-Writes laufen daher direkt über `ByteBuffer#get(int, byte[], int, int)`/`ByteBuffer#put(int, byte[], int, int)` auf den Off-Heap-Chunks sowie Bulk-`FloatBuffer`-Kopien auf Heap-Float-Spalten.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FORMAT_MAGIC` | `int` | `827545419` | Magic des Binär-Snapshot-Formats (`"KWS1"`). |
+| `FORMAT_VERSION` | `int` | `1` | Aktuelle Formatversion. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] serialize(EcsWorld world)` | Serialisiert eine `EcsWorld` verlustfrei als Zstd-komprimierten `KWS1`-Snapshot inkl. XXH3-64-Prüfsumme. | `world`: zu serialisierende Welt | Binär-Snapshot | – |
+| `static EcsWorld deserialize(byte[] data)` | Prüft Header und XXH3-64-Prüfsumme, dekomprimiert den Snapshot und baut daraus eine neue `EcsWorld`. | `data`: Binär-Snapshot | wiederhergestellte Welt | `IllegalArgumentException`: bei beschädigtem Header, Prüfsummen- oder Formatfehler |
+| `static void deserializeInto(byte[] data, EcsWorld target)` | Prüft Header und XXH3-64-Prüfsumme und stellt den Zustand in-place in `target` wieder her. | `data`: Binär-Snapshot<br>`target`: Zielwelt (muss passenden ID-Raum und ausreichende Kapazität besitzen) | – | `IllegalArgumentException`: bei Prüfsummen-, Format- oder Kapazitätsfehler |
+| `static long verifyChecksum(byte[] data)` | Verifiziert Header und XXH3-64-Prüfsumme eines Snapshots ohne Dekompression und liefert die Prüfsumme. | `data`: Binär-Snapshot | geprüfte XXH3-64-Prüfsumme | `IllegalArgumentException`: bei ungültigem Header oder Prüfsummenfehler |
+
+## `WorldDeltaEngine`
+
+```text
+final class WorldDeltaEngine
+```
+
+Delta-Snapshot-Diff-Engine mit Chunk-Versions-Überspringen und Byte-Level-XOR-Diffing (`#3453`) für Rewind, Replay und Netzwerk-Replikation. Beim Diffing zweier `WorldStateSnapshot`s werden unveränderte Spalten in O(1) über ihre `ArchetypeChunk#columnVersion(ComponentType)`-Stempel übersprungen; für geänderte Spalten wird ein Byte-Level-XOR (`base[i] ^ target[i]`) in dünnbesetzter Zero-Run-Kodierung (Varint-Null-Lauf + Nicht-Null-Bytes) gebildet und das gesamte Delta per Zstd (`EcsZstdCodec`) komprimiert. Basis- und Ziel-Prüfsummen (XXH3-64) im 32-Byte-Kopf (`KWD1`) sichern exakte Rekonstruktion ab.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DELTA_MAGIC` | `int` | `826562379` | Magic des Delta-Paket-Formats (`"KWD1"`). |
+| `DELTA_VERSION` | `int` | `1` | Aktuelle Delta-Formatversion. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WorldDeltaEngine.WorldStateSnapshot capture(EcsWorld world)` | Erfasst den aktuellen Zustand einer `EcsWorld` als `WorldStateSnapshot`. | `world`: Welt | Snapshot inkl. Spalten-Versionsstempeln und XXH3-64-Prüfsumme | – |
+| `static WorldDeltaEngine.WorldStateSnapshot fromBinarySnapshot(byte[] binarySnapshot)` | Erzeugt einen `WorldStateSnapshot` aus einem serialisierten `KWS1`-Binär-Snapshot. | `binarySnapshot`: Binär-Snapshot aus `WorldBinarySerializer#serialize(EcsWorld)` | Snapshot | – |
+| `static byte[] diff(WorldDeltaEngine.WorldStateSnapshot base, WorldDeltaEngine.WorldStateSnapshot target)` | Berechnet ein komprimiertes Delta-Paket von `base` nach `target`. | `base`: Ausgangszustand<br>`target`: Zielzustand | Delta-Paket (`KWD1`) | – |
+| `static WorldDeltaEngine.DeltaResult diffWithStats(WorldDeltaEngine.WorldStateSnapshot base, WorldDeltaEngine.WorldStateSnapshot target)` | Berechnet ein Delta-Paket samt Diagnosestatistiken über Versions-Skipping und XOR-Bytes. | `base`: Ausgangszustand<br>`target`: Zielzustand | Delta-Ergebnis | – |
+| `static byte[] diffSnapshots(byte[] baseBinarySnapshot, byte[] targetBinarySnapshot)` | Berechnet ein Delta-Paket direkt zwischen zwei `KWS1`-Binär-Snapshots. | `baseBinarySnapshot`: Ausgangs-Snapshot<br>`targetBinarySnapshot`: Ziel-Snapshot | Delta-Paket (`KWD1`) | – |
+| `static WorldDeltaEngine.WorldStateSnapshot apply(WorldDeltaEngine.WorldStateSnapshot base, byte[] deltaPacket)` | Wendet ein Delta-Paket auf `base` an und verifiziert per XXH3-64, dass der Zielzustand exakt rekonstruiert wurde. | `base`: Ausgangszustand<br>`deltaPacket`: Delta-Paket (`KWD1`) | exakt rekonstruierter Zielzustand | `IllegalArgumentException`: bei Prüfsummen-, Basis- oder Formatfehler |
+| `static void applyToWorld(EcsWorld world, byte[] deltaPacket)` | Wendet ein Delta-Paket direkt auf eine `EcsWorld` (im Ausgangszustand) an. | `world`: Welt im Ausgangszustand (wird in-place in den Zielzustand überführt)<br>`deltaPacket`: Delta-Paket (`KWD1`) | – | – |
+| `static byte[] applyToBinarySnapshot(byte[] baseBinarySnapshot, byte[] deltaPacket)` | Wendet ein Delta-Paket auf einen `KWS1`-Binär-Snapshot an und liefert den rekonstruierten `KWS1`-Ziel-Snapshot. | `baseBinarySnapshot`: Ausgangs-Snapshot<br>`deltaPacket`: Delta-Paket (`KWD1`) | rekonstruierter `KWS1`-Ziel-Snapshot | – |
+
+## `WorldDeltaEngine.DeltaResult`
+
+```text
+static final record WorldDeltaEngine.DeltaResult
+```
+
+Ergebnis eines Delta-Diffs inkl. Diagnosestatistiken.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `packet` | `byte[]` | komprimiertes Delta-Paket (`KWD1`) |
+| `stats` | `WorldDeltaEngine.DiffStats` | Diff-Statistiken |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DeltaResult(byte[] packet, WorldDeltaEngine.DiffStats stats)` | Erzeugt ein Delta-Ergebnis. | `packet`: Paketbytes<br>`stats`: Statistiken | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `byte[] packet()` | – | – | – | – |
+| `WorldDeltaEngine.DiffStats stats()` | – | – | – | – |
+
+## `WorldDeltaEngine.DiffStats`
+
+```text
+static final record WorldDeltaEngine.DiffStats
+```
+
+Statistiken eines Delta-Laufs (Diagnose für Chunk-Versions-Skipping und XOR-Dichte).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `chunksCompared` | `int` | verglichene Chunks |
+| `chunksSkippedByVersion` | `int` | vollständig per Versionsstempel übersprungene Chunks |
+| `columnsCompared` | `int` | verglichene Komponentenspalten |
+| `columnsSkippedByVersion` | `int` | per Versionsstempel übersprungene Komponentenspalten |
+| `xorNonZeroBytes` | `int` | Anzahl Nicht-Null-XOR-Bytes über alle geänderten Spalten |
+| `deltaBytes` | `int` | Gesamtgröße des erzeugten Delta-Pakets in Bytes |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DiffStats(int chunksCompared, int chunksSkippedByVersion, int columnsCompared, int columnsSkippedByVersion, int xorNonZeroBytes, int deltaBytes)` | – | `chunksCompared`<br>`chunksSkippedByVersion`<br>`columnsCompared`<br>`columnsSkippedByVersion`<br>`xorNonZeroBytes`<br>`deltaBytes` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int chunksCompared()` | – | – | – | – |
+| `int chunksSkippedByVersion()` | – | – | – | – |
+| `int columnsCompared()` | – | – | – | – |
+| `int columnsSkippedByVersion()` | – | – | – | – |
+| `int xorNonZeroBytes()` | – | – | – | – |
+| `int deltaBytes()` | – | – | – | – |
+
+## `WorldDeltaEngine.WorldStateSnapshot`
+
+```text
+static final class WorldDeltaEngine.WorldStateSnapshot
+```
+
+Unveränderlicher In-Memory-Welt-Snapshot inkl. Chunk-Versionsstempeln und kanonischer XXH3-64-Prüfsumme.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long stateChecksum()` | Liefert die kanonische XXH3-64-Prüfsumme dieses Weltzustands. | – | 64-Bit-Prüfsumme | – |
+| `long changeTick()` | Liefert den Change-Tick dieses Zustands. | – | Change-Tick | – |
+| `int archetypeCount()` | Liefert die Anzahl der Archetypes. | – | Archetype-Anzahl | – |
+| `byte[] toBinarySnapshot()` | Exportiert diesen Zustand als vollständigen `KWS1`-Binär-Snapshot (`WorldBinarySerializer`). | – | komprimierter Vollsnapshot | – |
+| `EcsWorld toWorld()` | Baut aus diesem Zustand eine neue `EcsWorld`. | – | neue Welt | – |
+| `void restoreInto(EcsWorld target)` | Stellt diesen Zustand in-place in `target` wieder her. | `target`: Zielwelt | – | – |
 
 ## `WorldSnapshotBuffer`
 

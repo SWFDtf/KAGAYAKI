@@ -179,6 +179,59 @@ public final class EntityRegistry {
         return states.get(index) >>> 1;
     }
 
+    /**
+     * Kopiert alle Zustandswörter bis {@link #highWater()} für Binär-Snapshots ({@code #3452}).
+     *
+     * @return Zustandswörter {@code 0..highWater()-1}
+     */
+    int[] copyStates() {
+        int hw = highWater();
+        int[] copy = new int[hw];
+        for (int i = 0; i < hw; i++) {
+            copy[i] = states.getOpaque(i);
+        }
+        return copy;
+    }
+
+    /**
+     * Stellt alle Zustandswörter und die Freiliste aus einem Snapshot wieder her ({@code #3452}, {@code #3453}).
+     * Darf nur single-threaded während einer Welt-Wiederherstellung aufgerufen werden.
+     *
+     * @param restoredStates Zustandswörter {@code 0..restoredHighWater-1}
+     */
+    void restoreStates(int[] restoredStates) {
+        if (restoredStates.length > capacity) {
+            throw new IllegalArgumentException("snapshot highWater " + restoredStates.length
+                    + " exceeds registry capacity " + capacity);
+        }
+        int prevHighWater = highWater();
+        for (int i = restoredStates.length; i < prevHighWater; i++) {
+            states.setPlain(i, 0);
+        }
+        freeHead.set(0L);
+        int alive = 0;
+        int retired = 0;
+        for (int i = 0; i < restoredStates.length; i++) {
+            int state = restoredStates[i];
+            states.setPlain(i, state);
+            if ((state & 1) != 0) {
+                alive++;
+            } else if ((state >>> 1) >= EntityHandle.MAX_GENERATION) {
+                retired++;
+            }
+        }
+        // Tote, nicht stillgelegte Slots in umgekehrter Reihenfolge auf den Treiber-Stack legen.
+        for (int i = restoredStates.length - 1; i >= 0; i--) {
+            int state = restoredStates[i];
+            if ((state & 1) == 0 && (state >>> 1) > 0 && (state >>> 1) < EntityHandle.MAX_GENERATION) {
+                pushFree(i);
+            }
+        }
+        highWater.set(restoredStates.length);
+        aliveCount.set(alive);
+        retiredSlots.set(retired);
+    }
+
     private void pushFree(int index) {
         while (true) {
             long head = freeHead.get();

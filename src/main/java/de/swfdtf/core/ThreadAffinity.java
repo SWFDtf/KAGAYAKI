@@ -260,13 +260,26 @@ public final class ThreadAffinity {
     }
 
     private Result pinLinux(WorkerRole role) {
-        long fn = lookup(LINUX_LIBRARY, "sched_setaffinity");
-        if (fn == 0L) {
+        long setFn = lookupLinux("sched_setaffinity");
+        if (setFn == 0L) {
             return unavailable(role, LINUX_LIBRARY + "!sched_setaffinity");
         }
-        List<Integer> cores = linuxPerformanceCores(Path.of("/sys/devices/system/cpu"),
-                Runtime.getRuntime().availableProcessors());
+        Path cpuRoot = Path.of("/sys/devices/system/cpu");
         try (MemoryStack stack = MemoryStack.stackPush()) {
+            List<Integer> allowed = null;
+            long getFn = lookupLinux("sched_getaffinity");
+            if (getFn != 0L) {
+                ByteBuffer currentMask = stack.calloc(LINUX_CPU_SET_BYTES);
+                if (JNI.invokePPI(0, (long) LINUX_CPU_SET_BYTES, MemoryUtil.memAddress(currentMask), getFn) == 0) {
+                    List<Integer> parsed = cpusFromMask(currentMask, LINUX_CPU_SET_BYTES * 8);
+                    if (!parsed.isEmpty()) {
+                        allowed = parsed;
+                    }
+                }
+            }
+            List<Integer> cores = allowed != null
+                    ? linuxPerformanceCores(cpuRoot, allowed)
+                    : linuxPerformanceCores(cpuRoot, Runtime.getRuntime().availableProcessors());
             ByteBuffer mask = stack.calloc(LINUX_CPU_SET_BYTES);
             for (int cpu : cores) {
                 if (cpu < LINUX_CPU_SET_BYTES * 8) {
@@ -274,12 +287,31 @@ public final class ThreadAffinity {
                     mask.put(idx, (byte) (mask.get(idx) | (1 << (cpu & 7))));
                 }
             }
-            int rc = JNI.invokePPI(0, (long) LINUX_CPU_SET_BYTES, MemoryUtil.memAddress(mask), fn);
+            int rc = JNI.invokePPI(0, (long) LINUX_CPU_SET_BYTES, MemoryUtil.memAddress(mask), setFn);
             if (rc != 0) {
                 return new Result(platform, role, Status.CALL_FAILED, "sched_setaffinity rc=" + rc);
             }
+            return new Result(platform, role, Status.APPLIED_AFFINITY, "cpus=" + cores);
         }
-        return new Result(platform, role, Status.APPLIED_AFFINITY, "cpus=" + cores);
+    }
+
+    private static long lookupLinux(String symbol) {
+        long fn = lookup(LINUX_LIBRARY, symbol);
+        return fn != 0L ? fn : lookup("libc", symbol);
+    }
+
+    static List<Integer> cpusFromMask(ByteBuffer mask, int maxBits) {
+        List<Integer> cpus = new ArrayList<>();
+        int bytes = Math.min(mask.capacity(), (maxBits + 7) >>> 3);
+        for (int i = 0; i < bytes; i++) {
+            int b = mask.get(i) & 0xFF;
+            while (b != 0) {
+                int bit = Integer.numberOfTrailingZeros(b);
+                cpus.add((i << 3) + bit);
+                b &= b - 1;
+            }
+        }
+        return cpus;
     }
 
     private Result pinWindows(WorkerRole role) {
@@ -323,16 +355,25 @@ public final class ThreadAffinity {
      * @return Kernindizes (alle, wenn keine Frequenzangaben lesbar sind)
      */
     static List<Integer> linuxPerformanceCores(Path cpuRoot, int logicalCpus) {
-        long[] freq = new long[logicalCpus];
-        long max = -1L;
+        List<Integer> candidates = new ArrayList<>(logicalCpus);
         for (int i = 0; i < logicalCpus; i++) {
-            freq[i] = readLong(cpuRoot.resolve("cpu" + i).resolve("cpufreq").resolve("cpuinfo_max_freq"));
+            candidates.add(i);
+        }
+        return linuxPerformanceCores(cpuRoot, candidates);
+    }
+
+    static List<Integer> linuxPerformanceCores(Path cpuRoot, List<Integer> candidates) {
+        long[] freq = new long[candidates.size()];
+        long max = -1L;
+        for (int i = 0; i < candidates.size(); i++) {
+            int cpu = candidates.get(i);
+            freq[i] = readLong(cpuRoot.resolve("cpu" + cpu).resolve("cpufreq").resolve("cpuinfo_max_freq"));
             max = Math.max(max, freq[i]);
         }
         List<Integer> cores = new ArrayList<>();
-        for (int i = 0; i < logicalCpus; i++) {
+        for (int i = 0; i < candidates.size(); i++) {
             if (max <= 0L || freq[i] == max) {
-                cores.add(i);
+                cores.add(candidates.get(i));
             }
         }
         return cores;

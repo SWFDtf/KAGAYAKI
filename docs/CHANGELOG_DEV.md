@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 13] ECS: Delta-Snapshots, System-Austausch zur Laufzeit und reaktive Observer
+
+- Abgehakt: #3453, #3454, #3456. Beleg: `WorldDeltaEngineTest`, `HotReloadableSystemLoaderTest`,
+  `ReactiveObserverTest`.
+- Grenzen: Delta-Engine und System-Loader sind Bausteine der ECS-Schnittstelle, die das Spiel noch nicht selbst
+  nutzt.
+- Gebaut, aber offen: #3423 und #3429 (Zeitziele in der Cloud nicht erreicht), #3444 (nur unter Linux
+  ausgeführt), #3452 (rund 34 statt 15 ms), #3455 (Draw-Calls noch nicht an die Grafik angebunden).
+
 ## [Kapitel 8] Stick-Kalibrierung und Aktionsleiste
 
 - Abgehakt: #2458, #2489. Beleg: `Ch08WiringTest`.

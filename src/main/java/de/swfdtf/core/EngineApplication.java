@@ -57,6 +57,7 @@ public final class EngineApplication implements AutoCloseable {
     private boolean gameHostInitialized = false;
     private boolean initialized = false;
     private boolean disposed = false;
+    private ThreadAffinity.Result renderThreadAffinity;
     private StartupOverlay startupOverlay;
     private FontManager startupFonts;
     private TextureManager startupTextures;
@@ -140,6 +141,9 @@ public final class EngineApplication implements AutoCloseable {
                 + " mode=" + config.engineMode()
                 + " render=" + requestedMode
                 + " headless=" + config.headless());
+        renderThreadAffinity = new ThreadAffinity().pinCurrentThread(ThreadAffinity.WorkerRole.RENDER);
+        api.getLogger().debug("Engine", "Render thread affinity: " + renderThreadAffinity.status()
+                + " (" + renderThreadAffinity.detail() + ")");
         if (resourceProvider != null) {
             api.getLogger().info("Engine", "Loaded project '" + api.getProjectDescriptor().getTitle()
                     + "' from " + resourceProvider.getSourceDescription()
@@ -651,6 +655,16 @@ public final class EngineApplication implements AutoCloseable {
      */
     public boolean isInitialized() {
         return initialized;
+    }
+
+    /**
+     * Returns the {@link ThreadAffinity.Result} recorded for the render/main thread during {@link #initialize()}
+     * ({@code #3444}), or {@code null} before initialization.
+     *
+     * @return render thread affinity result or {@code null}
+     */
+    public ThreadAffinity.Result getRenderThreadAffinity() {
+        return renderThreadAffinity;
     }
 
     /**

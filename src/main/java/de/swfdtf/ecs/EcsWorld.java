@@ -3,13 +3,18 @@ package de.swfdtf.ecs;
 import de.swfdtf.core.JobSystem;
 import de.swfdtf.core.OffHeapBlockPool;
 
+import java.lang.ref.WeakReference;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -21,15 +26,18 @@ import java.util.function.Consumer;
  * {@link #forEachChunk(long, Consumer)} ist allokationsfrei und darf von parallelen Systemen mit
  * disjunkten Schreibzugriffen genutzt werden.</p>
  *
- * <p>P1-Welle 7: Add/Remove-Component folgen den gecachten Kanten des Archetype-Graphen ({@code #3429});
- * {@link #query(QueryDescriptor)} liefert inkrementell abonnierte Queries ({@code #3430}); jede Spalte trägt einen
- * Change-Tick-Stempel ({@code #3431}); {@link #sparseTag(String)} speichert flüchtige Tags ohne Archetype-Wechsel
- * ({@code #3428}); {@link #resources()} hält typsichere Singleton-Ressourcen ({@code #3436}).</p>
+ * <p>P1-Welle 7: Add/Remove-Component folgen den gecachten, vorberechneten Kanten des Archetype-Graphen
+ * ({@code #3429}); {@link #query(QueryDescriptor)} liefert inkrementell abonnierte Queries ({@code #3430}); jede
+ * Spalte trägt einen Change-Tick-Stempel ({@code #3431}); {@link #sparseTag(String)} speichert flüchtige Tags ohne
+ * Archetype-Wechsel ({@code #3428}); {@link #resources()} hält typsichere Singleton-Ressourcen ({@code #3436}).</p>
  *
- * <p>P1-Welle 8: {@link #addPair(long, RelationType, long)} macht {@code (RelationType, TargetEntity)}-Paare zum
- * Archetype-Bestandteil; {@link #pairArchetypes(RelationType, long)} liefert genau die passenden Archetypes über einen
- * Paar-Index ({@code #3450}). Welten mit eigenem ID-Raum ({@link #EcsWorld(int, int)}) stempeln ihre Handles mit der
- * ID-Raum-Nummer und lehnen fremde Handles ab ({@code #3451}).</p>
+ * <p>P1-Welle 8 &amp; P2: {@link #addPair(long, RelationType, long)} macht {@code (RelationType, TargetEntity)}-Paare
+ * zum Archetype-Bestandteil ({@code #3450}); {@link #setSharedComponent} gruppiert Entities über unveränderliche
+ * Shared-Components in gemeinsame Chunks ({@code #3455}); {@link #onAdd}/{@link #onRemove}/{@link #onSet} feuern
+ * deterministische reaktive Observer auf Komponentenebene ({@code #3456}); {@link #toBinarySnapshot()}/
+ * {@link #fromBinarySnapshot(byte[])} serialisieren und laden Welten binär per Zstd ({@code #3452}). Welten mit
+ * eigenem ID-Raum ({@link #EcsWorld(int, int)}) stempeln ihre Handles mit der ID-Raum-Nummer und lehnen fremde
+ * Handles ab ({@code #3451}).</p>
  */
 public final class EcsWorld implements AutoCloseable {
 
@@ -41,22 +49,39 @@ public final class EcsWorld implements AutoCloseable {
 
     private static final int SLAB_BLOCKS = 64;
     private static final long[] NO_PAIRS = new long[0];
+    private static final SharedComponentType<?>[] NO_SHARED_TYPES = new SharedComponentType<?>[0];
+    private static final Object[] NO_SHARED_VALUES = new Object[0];
 
     private final EntityRegistry registry;
     private final OffHeapBlockPool pool;
     private final Map<String, ComponentType> componentsByName = new LinkedHashMap<>();
     private final ComponentType[] componentsById = new ComponentType[ComponentType.MAX_COMPONENT_TYPES];
+    private final Map<String, SharedComponentType<?>> sharedByName = new LinkedHashMap<>();
+    private final List<SharedComponentType<?>> sharedById = new ArrayList<>();
     private final Map<Long, Archetype> archetypesByMask = new HashMap<>();
-    private final Map<PairKey, Archetype> archetypesByPairs = new HashMap<>();
+    private final Map<ComplexKey, Archetype> archetypesByComplex = new HashMap<>();
     private final Map<Long, List<Archetype>> archetypesByPair = new HashMap<>();
+    private final Map<SharedEntry, List<Archetype>> archetypesByShared = new HashMap<>();
     private final Map<String, RelationType> relationsByName = new LinkedHashMap<>();
     private final int idSpace;
     private final List<Archetype> archetypes = new ArrayList<>();
+    private Archetype[] archetypeArray = new Archetype[16];
+    private int archetypeCount;
     private final Archetype[] archetypeOf;
     private final int[] slotOf;
-    private final List<EcsQuery> queries = new ArrayList<>();
+    private final List<WeakReference<EcsQuery>> queries = new ArrayList<>();
     private final Map<String, SparseTagStorage> sparseTags = new LinkedHashMap<>();
     private final ResourceRegistry resources = new ResourceRegistry();
+    @SuppressWarnings("unchecked")
+    private final List<ComponentObserver>[] onAddObservers = new List[ComponentType.MAX_COMPONENT_TYPES];
+    @SuppressWarnings("unchecked")
+    private final List<ComponentObserver>[] onRemoveObservers = new List[ComponentType.MAX_COMPONENT_TYPES];
+    @SuppressWarnings("unchecked")
+    private final List<ComponentObserver>[] onSetObservers = new List[ComponentType.MAX_COMPONENT_TYPES];
+    private long addObserverMask;
+    private long removeObserverMask;
+    private long setObserverMask;
+    private Set<Long> despawningHandles;
     private long changeTick = 1L;
     private boolean closed;
     /** Anzahl Komponenten-Kopiervorgänge zwischen Chunk-Zeilen (Diagnose, {@code #3428}). */
@@ -145,6 +170,284 @@ public final class EcsWorld implements AutoCloseable {
     }
 
     /**
+     * Registriert (oder liefert) einen Shared-Component-Typ ({@code #3455}).
+     *
+     * @param <T>       unveränderlicher Werttyp
+     * @param name      eindeutiger Name
+     * @param valueType Wertklasse (z. B. {@link MeshMaterialKey})
+     * @return Shared-Component-Typ
+     * @throws IllegalArgumentException bei Typkonflikt mit bestehender Registrierung
+     */
+    @SuppressWarnings("unchecked")
+    public <T> SharedComponentType<T> sharedComponent(String name, Class<T> valueType) {
+        Objects.requireNonNull(name, "name must not be null");
+        Objects.requireNonNull(valueType, "valueType must not be null");
+        SharedComponentType<?> existing = sharedByName.get(name);
+        if (existing != null) {
+            if (existing.valueType() != valueType) {
+                throw new IllegalArgumentException("shared component " + name + " already registered with type "
+                        + existing.valueType().getName());
+            }
+            return (SharedComponentType<T>) existing;
+        }
+        SharedComponentType<T> type = new SharedComponentType<>(sharedById.size(), name, valueType);
+        sharedByName.put(name, type);
+        sharedById.add(type);
+        return type;
+    }
+
+    /**
+     * Sucht einen registrierten Shared-Component-Typ per Name ({@code #3455}).
+     *
+     * @param name Name
+     * @return Typ oder {@code null}
+     */
+    public SharedComponentType<?> sharedComponentType(String name) {
+        return sharedByName.get(name);
+    }
+
+    /**
+     * Sucht einen registrierten Shared-Component-Typ per ID ({@code #3455}).
+     *
+     * @param id Typ-ID
+     * @return Typ
+     * @throws IllegalArgumentException bei unbekannter ID
+     */
+    public SharedComponentType<?> sharedComponentType(int id) {
+        if (id < 0 || id >= sharedById.size()) {
+            throw new IllegalArgumentException("unknown shared component id " + id);
+        }
+        return sharedById.get(id);
+    }
+
+    /**
+     * Setzt (oder ersetzt) eine unveränderliche Shared-Component einer Entity und verschiebt sie in den
+     * entsprechenden Archetype-/Chunk-Batch ({@code #3455}).
+     *
+     * @param <T>    Werttyp
+     * @param handle lebendes Handle
+     * @param type   Shared-Component-Typ
+     * @param value  unveränderlicher Wert (nicht {@code null})
+     * @return {@code true}, wenn sich der Wert geändert hat (oder neu gesetzt wurde)
+     * @throws IllegalArgumentException wenn das Handle nicht lebt oder der Wert nicht zum Typ passt
+     */
+    public <T> boolean setSharedComponent(long handle, SharedComponentType<T> type, T value) {
+        Objects.requireNonNull(type, "type must not be null");
+        T typed = type.cast(value);
+        Archetype current = requireArchetype(handle);
+        SharedComponentType<?>[] types = current.sharedTypeArray();
+        Object[] values = current.sharedValueArray();
+        int pos = findSharedIndex(types, type.id());
+        if (pos >= 0) {
+            if (values[pos].equals(typed)) {
+                return false;
+            }
+            Object[] nextValues = values.clone();
+            nextValues[pos] = typed;
+            move(handle, current, archetype(current.mask(), current.pairArray(), types, nextValues));
+            return true;
+        }
+        int insert = -pos - 1;
+        SharedComponentType<?>[] nextTypes = new SharedComponentType<?>[types.length + 1];
+        Object[] nextValues = new Object[values.length + 1];
+        System.arraycopy(types, 0, nextTypes, 0, insert);
+        System.arraycopy(values, 0, nextValues, 0, insert);
+        nextTypes[insert] = type;
+        nextValues[insert] = typed;
+        System.arraycopy(types, insert, nextTypes, insert + 1, types.length - insert);
+        System.arraycopy(values, insert, nextValues, insert + 1, values.length - insert);
+        move(handle, current, archetype(current.mask(), current.pairArray(), nextTypes, nextValues));
+        return true;
+    }
+
+    /**
+     * Entfernt eine Shared-Component von einer Entity ({@code #3455}).
+     *
+     * @param handle lebendes Handle
+     * @param type   Shared-Component-Typ
+     * @return {@code true}, wenn die Shared-Component vorhanden war
+     * @throws IllegalArgumentException wenn das Handle nicht lebt
+     */
+    public boolean removeSharedComponent(long handle, SharedComponentType<?> type) {
+        Objects.requireNonNull(type, "type must not be null");
+        Archetype current = requireArchetype(handle);
+        SharedComponentType<?>[] types = current.sharedTypeArray();
+        int pos = findSharedIndex(types, type.id());
+        if (pos < 0) {
+            return false;
+        }
+        Object[] values = current.sharedValueArray();
+        SharedComponentType<?>[] nextTypes = new SharedComponentType<?>[types.length - 1];
+        Object[] nextValues = new Object[values.length - 1];
+        System.arraycopy(types, 0, nextTypes, 0, pos);
+        System.arraycopy(values, 0, nextValues, 0, pos);
+        System.arraycopy(types, pos + 1, nextTypes, pos, nextTypes.length - pos);
+        System.arraycopy(values, pos + 1, nextValues, pos, nextValues.length - pos);
+        move(handle, current, archetype(current.mask(), current.pairArray(), nextTypes, nextValues));
+        return true;
+    }
+
+    /**
+     * Liefert den aktuellen Shared-Component-Wert einer Entity ({@code #3455}).
+     *
+     * @param <T>    Werttyp
+     * @param handle Handle
+     * @param type   Shared-Component-Typ
+     * @return Wert oder {@code null}, wenn tot oder nicht gesetzt
+     */
+    public <T> T getSharedComponent(long handle, SharedComponentType<T> type) {
+        if (!isAlive(handle)) {
+            return null;
+        }
+        return archetypeOf[EntityHandle.index(handle)].sharedComponent(type);
+    }
+
+    /**
+     * Erzeugt eine Entity direkt im Archetype mit einer Shared-Component ({@code #3455}).
+     *
+     * @param <T>         Werttyp
+     * @param sharedType  Shared-Component-Typ
+     * @param sharedValue unveränderlicher Wert
+     * @param types       Komponententypen
+     * @return Handle
+     */
+    public <T> long spawnShared(SharedComponentType<T> sharedType, T sharedValue, ComponentType... types) {
+        Objects.requireNonNull(sharedType, "sharedType must not be null");
+        T typed = sharedType.cast(sharedValue);
+        long mask = ComponentType.maskOf(types);
+        Archetype archetype = archetype(mask, NO_PAIRS,
+                new SharedComponentType<?>[] {sharedType}, new Object[] {typed});
+        return spawnInArchetype(archetype);
+    }
+
+    /**
+     * Liefert alle Archetypes mit der angegebenen Shared-Component-Ausprägung in O(1) über den Shared-Index
+     * ({@code #3455}).
+     *
+     * @param <T>   Werttyp
+     * @param type  Shared-Component-Typ
+     * @param value gesuchter Wert
+     * @return unveränderliche Liste passender Archetypes
+     */
+    public <T> List<Archetype> sharedArchetypes(SharedComponentType<T> type, T value) {
+        Objects.requireNonNull(type, "type must not be null");
+        T typed = type.cast(value);
+        List<Archetype> matching = archetypesByShared.get(new SharedEntry(type.id(), typed));
+        return matching == null ? List.of() : Collections.unmodifiableList(matching);
+    }
+
+    /**
+     * Iteriert über alle nicht-leeren Chunks, die {@code requiredMask} und die Shared-Component {@code (type, value)}
+     * tragen ({@code #3455}).
+     *
+     * @param <T>          Werttyp
+     * @param requiredMask benötigte Komponenten-Maske
+     * @param type         Shared-Component-Typ
+     * @param value        gesuchter Wert
+     * @param action       Chunk-Verarbeitung
+     */
+    public <T> void forEachSharedChunk(long requiredMask, SharedComponentType<T> type, T value,
+                                       Consumer<ArchetypeChunk> action) {
+        Objects.requireNonNull(type, "type must not be null");
+        T typed = type.cast(value);
+        List<Archetype> matching = archetypesByShared.get(new SharedEntry(type.id(), typed));
+        if (matching == null) {
+            return;
+        }
+        for (int a = 0; a < matching.size(); a++) {
+            Archetype archetype = matching.get(a);
+            if ((archetype.mask() & requiredMask) != requiredMask) {
+                continue;
+            }
+            ArchetypeChunk[] arr = archetype.chunkArray();
+            int count = archetype.chunkCount();
+            for (int c = 0; c < count; c++) {
+                action.accept(arr[c]);
+            }
+        }
+    }
+
+    /**
+     * Registriert einen reaktiven Observer für ein Komponenten-Ereignis ({@code #3456}). Observer desselben Typs
+     * und Ereignisses feuern deterministisch in Registrierungsreihenfolge.
+     *
+     * @param event    Ereignisart ({@link ObserverEvent#ON_ADD}, {@link ObserverEvent#ON_REMOVE},
+     *                 {@link ObserverEvent#ON_SET})
+     * @param type     Komponententyp
+     * @param observer Callback
+     * @return Abmelde-Handle
+     */
+    public ObserverHandle observe(ObserverEvent event, ComponentType type, ComponentObserver observer) {
+        Objects.requireNonNull(event, "event must not be null");
+        Objects.requireNonNull(type, "type must not be null");
+        Objects.requireNonNull(observer, "observer must not be null");
+        int id = type.id();
+        List<ComponentObserver>[] table = observerTable(event);
+        List<ComponentObserver> list = table[id];
+        if (list == null) {
+            list = new ArrayList<>(2);
+            table[id] = list;
+        }
+        list.add(observer);
+        updateObserverMask(event, id, true);
+        return new ObserverHandle(this, event, id, observer);
+    }
+
+    /**
+     * Registriert einen {@link ObserverEvent#ON_ADD}-Observer ({@code #3456}).
+     *
+     * @param type     Komponententyp
+     * @param observer Callback
+     * @return Abmelde-Handle
+     */
+    public ObserverHandle onAdd(ComponentType type, ComponentObserver observer) {
+        return observe(ObserverEvent.ON_ADD, type, observer);
+    }
+
+    /**
+     * Registriert einen {@link ObserverEvent#ON_REMOVE}-Observer ({@code #3456}). Feuert deterministisch beim
+     * {@link #removeComponent} und beim {@link #despawn} vor Freigabe der Komponentendaten.
+     *
+     * @param type     Komponententyp
+     * @param observer Callback
+     * @return Abmelde-Handle
+     */
+    public ObserverHandle onRemove(ComponentType type, ComponentObserver observer) {
+        return observe(ObserverEvent.ON_REMOVE, type, observer);
+    }
+
+    /**
+     * Registriert einen {@link ObserverEvent#ON_SET}-Observer ({@code #3456}).
+     *
+     * @param type     Komponententyp
+     * @param observer Callback
+     * @return Abmelde-Handle
+     */
+    public ObserverHandle onSet(ComponentType type, ComponentObserver observer) {
+        return observe(ObserverEvent.ON_SET, type, observer);
+    }
+
+    /**
+     * Benachrichtigt registrierte {@link ObserverEvent#ON_SET}-Observer explizit nach direkten Speicherzugriffen
+     * ({@code #3456}).
+     *
+     * @param handle lebendes Handle
+     * @param type   Komponententyp
+     * @throws IllegalArgumentException wenn das Handle nicht lebt oder die Komponente nicht besitzt
+     */
+    public void notifySet(long handle, ComponentType type) {
+        Archetype archetype = requireArchetype(handle);
+        if (!archetype.contains(type)) {
+            throw new IllegalArgumentException("entity does not have component " + type.name());
+        }
+        int slot = slotOf[EntityHandle.index(handle)];
+        ArchetypeChunk chunk = archetype.chunkOfSlot(slot);
+        int row = Archetype.slotRow(slot);
+        chunk.markChanged(type);
+        fireOnSetIfObserved(type, chunk, row);
+    }
+
+    /**
      * Liefert die ID-Raum-Nummer dieser Welt ({@code #3451}).
      *
      * @return ID-Raum ({@code 0} = Standardwelt)
@@ -195,7 +498,7 @@ public final class EcsWorld implements AutoCloseable {
         System.arraycopy(pairs, 0, next, 0, insert);
         next[insert] = pair;
         System.arraycopy(pairs, insert, next, insert + 1, pairs.length - insert);
-        move(handle, current, archetype(current.mask(), next));
+        move(handle, current, archetype(current.mask(), next, current.sharedTypeArray(), current.sharedValueArray()));
         return true;
     }
 
@@ -218,7 +521,7 @@ public final class EcsWorld implements AutoCloseable {
         long[] next = new long[pairs.length - 1];
         System.arraycopy(pairs, 0, next, 0, at);
         System.arraycopy(pairs, at + 1, next, at, next.length - at);
-        move(handle, current, archetype(current.mask(), next));
+        move(handle, current, archetype(current.mask(), next, current.sharedTypeArray(), current.sharedValueArray()));
         return true;
     }
 
@@ -263,8 +566,10 @@ public final class EcsWorld implements AutoCloseable {
         for (int a = 0; a < matching.size(); a++) {
             Archetype archetype = matching.get(a);
             pairArchetypeVisits++;
-            for (int c = 0; c < archetype.chunkCount(); c++) {
-                action.accept(archetype.chunk(c));
+            ArchetypeChunk[] arr = archetype.chunkArray();
+            int count = archetype.chunkCount();
+            for (int c = 0; c < count; c++) {
+                action.accept(arr[c]);
             }
         }
     }
@@ -312,16 +617,24 @@ public final class EcsWorld implements AutoCloseable {
      * @throws IllegalArgumentException bei unbekannten Typ-Bits
      */
     public long spawnWithMask(long mask) {
-        Archetype archetype = archetype(mask);
+        return spawnInArchetype(archetype(mask));
+    }
+
+    private long spawnInArchetype(Archetype archetype) {
         long handle = registry.spawn(idSpace);
         int index = EntityHandle.index(handle);
+        int slot = archetype.append(handle);
         archetypeOf[index] = archetype;
-        slotOf[index] = archetype.append(handle);
+        slotOf[index] = slot;
+        if ((addObserverMask & archetype.mask()) != 0L) {
+            fireOnAddForSpawned(archetype, handle, archetype.chunkOfSlot(slot), Archetype.slotRow(slot));
+        }
         return handle;
     }
 
     /**
-     * Zerstört eine Entity.
+     * Zerstört eine Entity. Registrierte {@link ObserverEvent#ON_REMOVE}-Observer feuern deterministisch vor
+     * Freigabe bzw. Swap-Remove der Komponentendaten ({@code #3456}).
      *
      * @param handle Handle
      * @return {@code true}, wenn die Entity lebte
@@ -331,6 +644,29 @@ public final class EcsWorld implements AutoCloseable {
             return false;
         }
         int index = EntityHandle.index(handle);
+        Archetype current = archetypeOf[index];
+        if ((removeObserverMask & current.mask()) != 0L) {
+            if (despawningHandles == null) {
+                despawningHandles = new HashSet<>();
+            }
+            if (!despawningHandles.add(handle)) {
+                return false;
+            }
+            try {
+                ComponentType[] types = current.typeArray();
+                for (int t = 0; t < types.length; t++) {
+                    ComponentType type = types[t];
+                    if ((removeObserverMask & type.bit()) != 0L) {
+                        Archetype curArch = archetypeOf[index];
+                        int curSlot = slotOf[index];
+                        fireObservers(onRemoveObservers[type.id()], handle, type,
+                                curArch.chunkOfSlot(curSlot), Archetype.slotRow(curSlot));
+                    }
+                }
+            } finally {
+                despawningHandles.remove(handle);
+            }
+        }
         detach(index);
         archetypeOf[index] = null;
         if (!sparseTags.isEmpty()) {
@@ -364,17 +700,25 @@ public final class EcsWorld implements AutoCloseable {
         if (current.contains(type)) {
             return false;
         }
-        Archetype target = current.addEdge(type.id());
-        if (target == null) {
-            target = archetype(current.mask() | type.bit(), current.pairArray());
-            current.linkAdd(type.id(), target);
+        ArchetypeEdge edge = current.addEdgeInfo(type.id());
+        if (edge == null) {
+            Archetype target = archetype(current.mask() | type.bit(), current.pairArray(),
+                    current.sharedTypeArray(), current.sharedValueArray());
+            edge = current.linkAdd(type, target);
         }
-        move(handle, current, target);
+        int index = EntityHandle.index(handle);
+        int newSlot = moveWithEdge(handle, index, current, edge);
+        if ((addObserverMask & type.bit()) != 0L) {
+            Archetype target = edge.target;
+            fireObservers(onAddObservers[type.id()], handle, type,
+                    target.chunkOfSlot(newSlot), Archetype.slotRow(newSlot));
+        }
         return true;
     }
 
     /**
-     * Entfernt eine Komponente und verschiebt die Entity in den neuen Archetype.
+     * Entfernt eine Komponente und verschiebt die Entity in den neuen Archetype. Ein registrierter
+     * {@link ObserverEvent#ON_REMOVE}-Observer feuert deterministisch vor der Migration ({@code #3456}).
      *
      * @param handle Handle
      * @param type   Komponententyp
@@ -386,12 +730,21 @@ public final class EcsWorld implements AutoCloseable {
         if (!current.contains(type)) {
             return false;
         }
-        Archetype target = current.removeEdge(type.id());
-        if (target == null) {
-            target = archetype(current.mask() & ~type.bit(), current.pairArray());
-            target.linkAdd(type.id(), current);
+        int index = EntityHandle.index(handle);
+        if ((removeObserverMask & type.bit()) != 0L) {
+            int curSlot = slotOf[index];
+            fireObservers(onRemoveObservers[type.id()], handle, type,
+                    current.chunkOfSlot(curSlot), Archetype.slotRow(curSlot));
+            current = archetypeOf[index];
         }
-        move(handle, current, target);
+        ArchetypeEdge edge = current.removeEdgeInfo(type.id());
+        if (edge == null) {
+            Archetype target = archetype(current.mask() & ~type.bit(), current.pairArray(),
+                    current.sharedTypeArray(), current.sharedValueArray());
+            target.linkAdd(type, current);
+            edge = current.removeEdgeInfo(type.id());
+        }
+        moveWithEdge(handle, index, current, edge);
         return true;
     }
 
@@ -428,7 +781,7 @@ public final class EcsWorld implements AutoCloseable {
     public float getFloat(long handle, ComponentType type, int floatIndex) {
         Archetype archetype = requireArchetype(handle);
         int slot = slotOf[EntityHandle.index(handle)];
-        return archetype.chunkOfSlot(slot).getFloat(type, slot % archetype.chunkCapacity(), floatIndex);
+        return archetype.chunkOfSlot(slot).getFloat(type, Archetype.slotRow(slot), floatIndex);
     }
 
     /**
@@ -442,7 +795,63 @@ public final class EcsWorld implements AutoCloseable {
     public void setFloat(long handle, ComponentType type, int floatIndex, float value) {
         Archetype archetype = requireArchetype(handle);
         int slot = slotOf[EntityHandle.index(handle)];
-        archetype.chunkOfSlot(slot).setFloat(type, slot % archetype.chunkCapacity(), floatIndex, value);
+        archetype.chunkOfSlot(slot).setFloat(type, Archetype.slotRow(slot), floatIndex, value);
+    }
+
+    /**
+     * Liest ein {@code int}-Feld einer Komponente.
+     *
+     * @param handle   Handle
+     * @param type     Komponententyp
+     * @param intIndex Int-Index innerhalb der Komponente
+     * @return Wert
+     */
+    public int getInt(long handle, ComponentType type, int intIndex) {
+        Archetype archetype = requireArchetype(handle);
+        int slot = slotOf[EntityHandle.index(handle)];
+        return archetype.chunkOfSlot(slot).getInt(type, Archetype.slotRow(slot), intIndex);
+    }
+
+    /**
+     * Schreibt ein {@code int}-Feld einer Komponente.
+     *
+     * @param handle   Handle
+     * @param type     Komponententyp
+     * @param intIndex Int-Index innerhalb der Komponente
+     * @param value    Wert
+     */
+    public void setInt(long handle, ComponentType type, int intIndex, int value) {
+        Archetype archetype = requireArchetype(handle);
+        int slot = slotOf[EntityHandle.index(handle)];
+        archetype.chunkOfSlot(slot).setInt(type, Archetype.slotRow(slot), intIndex, value);
+    }
+
+    /**
+     * Liest ein {@code long}-Feld einer Off-Heap-Komponente.
+     *
+     * @param handle    Handle
+     * @param type      Komponententyp
+     * @param longIndex Long-Index innerhalb der Komponente
+     * @return Wert
+     */
+    public long getLong(long handle, ComponentType type, int longIndex) {
+        Archetype archetype = requireArchetype(handle);
+        int slot = slotOf[EntityHandle.index(handle)];
+        return archetype.chunkOfSlot(slot).getLong(type, Archetype.slotRow(slot), longIndex);
+    }
+
+    /**
+     * Schreibt ein {@code long}-Feld einer Off-Heap-Komponente.
+     *
+     * @param handle    Handle
+     * @param type      Komponententyp
+     * @param longIndex Long-Index innerhalb der Komponente
+     * @param value     Wert
+     */
+    public void setLong(long handle, ComponentType type, int longIndex, long value) {
+        Archetype archetype = requireArchetype(handle);
+        int slot = slotOf[EntityHandle.index(handle)];
+        archetype.chunkOfSlot(slot).setLong(type, Archetype.slotRow(slot), longIndex, value);
     }
 
     /**
@@ -465,8 +874,8 @@ public final class EcsWorld implements AutoCloseable {
      * @throws IllegalArgumentException wenn das Handle nicht lebt
      */
     public int rowOf(long handle) {
-        Archetype archetype = requireArchetype(handle);
-        return slotOf[EntityHandle.index(handle)] % archetype.chunkCapacity();
+        requireArchetype(handle);
+        return Archetype.slotRow(slotOf[EntityHandle.index(handle)]);
     }
 
     /**
@@ -477,13 +886,17 @@ public final class EcsWorld implements AutoCloseable {
      * @param action       Chunk-Verarbeitung
      */
     public void forEachChunk(long requiredMask, Consumer<ArchetypeChunk> action) {
-        for (int a = 0; a < archetypes.size(); a++) {
-            Archetype archetype = archetypes.get(a);
+        Archetype[] arr = archetypeArray;
+        int n = archetypeCount;
+        for (int a = 0; a < n; a++) {
+            Archetype archetype = arr[a];
             if ((archetype.mask() & requiredMask) != requiredMask) {
                 continue;
             }
-            for (int c = 0; c < archetype.chunkCount(); c++) {
-                action.accept(archetype.chunk(c));
+            ArchetypeChunk[] chunks = archetype.chunkArray();
+            int chunkCount = archetype.chunkCount();
+            for (int c = 0; c < chunkCount; c++) {
+                action.accept(chunks[c]);
             }
         }
     }
@@ -501,18 +914,21 @@ public final class EcsWorld implements AutoCloseable {
      */
     public void forEachChunkParallel(long requiredMask, Consumer<ArchetypeChunk> action, JobSystem jobs) {
         JobSystem.JobHandle root = jobs.submit(() -> {
-            for (int a = 0; a < archetypes.size(); a++) {
-                Archetype archetype = archetypes.get(a);
+            Archetype[] arr = archetypeArray;
+            int n = archetypeCount;
+            for (int a = 0; a < n; a++) {
+                Archetype archetype = arr[a];
                 if ((archetype.mask() & requiredMask) != requiredMask) {
                     continue;
                 }
                 int count = archetype.chunkCount();
+                ArchetypeChunk[] chunks = archetype.chunkArray();
                 for (int from = 0; from < count; from += PARALLEL_CHUNK_BATCH) {
                     int start = from;
                     int end = Math.min(count, from + PARALLEL_CHUNK_BATCH);
                     jobs.spawnChild(() -> {
                         for (int c = start; c < end; c++) {
-                            action.accept(archetype.chunk(c));
+                            action.accept(chunks[c]);
                         }
                     });
                 }
@@ -530,11 +946,12 @@ public final class EcsWorld implements AutoCloseable {
      * @return kompilierte Query
      */
     public EcsQuery query(QueryDescriptor descriptor) {
+        pruneDeadQueries();
         EcsQuery query = new EcsQuery(this, descriptor);
-        for (int a = 0; a < archetypes.size(); a++) {
-            query.offer(archetypes.get(a));
+        for (int a = 0; a < archetypeCount; a++) {
+            query.offer(archetypeArray[a]);
         }
-        queries.add(query);
+        queries.add(new WeakReference<>(query));
         return query;
     }
 
@@ -624,7 +1041,7 @@ public final class EcsWorld implements AutoCloseable {
             Archetype archetype = archetypeOf[index];
             if (archetype != null) {
                 int slot = slotOf[index];
-                result[n++] = archetype.chunkOfSlot(slot).entity(slot % archetype.chunkCapacity());
+                result[n++] = archetype.chunkOfSlot(slot).rawEntity(Archetype.slotRow(slot));
             }
         }
         return result;
@@ -641,6 +1058,36 @@ public final class EcsWorld implements AutoCloseable {
     }
 
     /**
+     * Serialisiert diese Welt verlustfrei als Zstd-komprimierten Binär-Snapshot inkl. XXH3-Prüfsumme ({@code #3452}).
+     *
+     * @return Binär-Snapshot
+     */
+    public byte[] toBinarySnapshot() {
+        return WorldBinarySerializer.serialize(this);
+    }
+
+    /**
+     * Lädt eine neue Welt aus einem Binär-Snapshot inkl. Prüfsummen-Verifikation ({@code #3452}).
+     *
+     * @param data Binär-Snapshot aus {@link #toBinarySnapshot()}
+     * @return wiederhergestellte Welt
+     * @throws IllegalArgumentException bei ungültigem Format oder Prüfsummenfehler
+     */
+    public static EcsWorld fromBinarySnapshot(byte[] data) {
+        return WorldBinarySerializer.deserialize(data);
+    }
+
+    /**
+     * Stellt den Zustand dieser Welt in-place aus einem Binär-Snapshot wieder her ({@code #3452}).
+     *
+     * @param data Binär-Snapshot
+     * @throws IllegalArgumentException bei ungültigem Format, Prüfsummenfehler oder inkompatibler Kapazität
+     */
+    public void restoreFromBinarySnapshot(byte[] data) {
+        WorldBinarySerializer.deserializeInto(data, this);
+    }
+
+    /**
      * Gibt alle Chunks an den Pool zurück und schließt ihn.
      */
     @Override
@@ -649,20 +1096,23 @@ public final class EcsWorld implements AutoCloseable {
             return;
         }
         closed = true;
-        for (Archetype archetype : archetypes) {
-            archetype.releaseAll();
+        for (int i = 0; i < archetypeCount; i++) {
+            archetypeArray[i].releaseAll();
         }
         pool.close();
     }
 
     Archetype archetype(long mask) {
-        return archetype(mask, NO_PAIRS);
+        return archetype(mask, NO_PAIRS, NO_SHARED_TYPES, NO_SHARED_VALUES);
     }
 
-    private Archetype archetype(long mask, long[] sortedPairs) {
+    Archetype archetype(long mask, long[] sortedPairs, SharedComponentType<?>[] sortedSharedTypes,
+                        Object[] sortedSharedValues) {
         archetypeLookups++;
-        PairKey key = sortedPairs.length == 0 ? null : new PairKey(mask, sortedPairs);
-        Archetype archetype = key == null ? archetypesByMask.get(mask) : archetypesByPairs.get(key);
+        boolean simple = sortedPairs.length == 0 && sortedSharedTypes.length == 0;
+        ComplexKey complexKey = simple ? null
+                : new ComplexKey(mask, sortedPairs, sortedSharedTypes, sortedSharedValues);
+        Archetype archetype = simple ? archetypesByMask.get(mask) : archetypesByComplex.get(complexKey);
         if (archetype != null) {
             return archetype;
         }
@@ -675,20 +1125,99 @@ public final class EcsWorld implements AutoCloseable {
                 types.add(componentsById[id]);
             }
         }
-        archetype = new Archetype(mask, sortedPairs, types, this);
-        if (key == null) {
+        archetype = new Archetype(mask, sortedPairs, sortedSharedTypes, sortedSharedValues, types, this);
+        if (simple) {
             archetypesByMask.put(mask, archetype);
         } else {
-            archetypesByPairs.put(key, archetype);
+            archetypesByComplex.put(complexKey, archetype);
             for (long pair : sortedPairs) {
                 archetypesByPair.computeIfAbsent(pair, p -> new ArrayList<>()).add(archetype);
             }
+            for (int i = 0; i < sortedSharedTypes.length; i++) {
+                SharedEntry entry = new SharedEntry(sortedSharedTypes[i].id(), sortedSharedValues[i]);
+                archetypesByShared.computeIfAbsent(entry, e -> new ArrayList<>()).add(archetype);
+            }
         }
         archetypes.add(archetype);
-        for (int q = 0; q < queries.size(); q++) {
-            queries.get(q).offer(archetype);
+        if (archetypeCount == archetypeArray.length) {
+            archetypeArray = Arrays.copyOf(archetypeArray, archetypeCount * 2);
         }
+        archetypeArray[archetypeCount++] = archetype;
+        offerToQueries(archetype);
         return archetype;
+    }
+
+    List<ComponentType> registeredComponents() {
+        return List.copyOf(componentsByName.values());
+    }
+
+    List<RelationType> registeredRelations() {
+        return List.copyOf(relationsByName.values());
+    }
+
+    List<SharedComponentType<?>> registeredSharedComponents() {
+        return List.copyOf(sharedById);
+    }
+
+    Map<String, SparseTagStorage> sparseTagMap() {
+        return sparseTags;
+    }
+
+    void setChangeTickRaw(long tick) {
+        this.changeTick = tick;
+    }
+
+    void clearChunksAndLocationsForRestore() {
+        for (int i = 0; i < archetypeCount; i++) {
+            archetypeArray[i].releaseAll();
+        }
+        int hw = registry.highWater();
+        Arrays.fill(archetypeOf, 0, hw, null);
+        Arrays.fill(slotOf, 0, hw, 0);
+        for (SparseTagStorage tags : sparseTags.values()) {
+            tags.clear();
+        }
+    }
+
+    void indexRestoredEntity(long handle, Archetype archetype, int packedSlot) {
+        int index = EntityHandle.index(handle);
+        archetypeOf[index] = archetype;
+        slotOf[index] = packedSlot;
+    }
+
+    void fireOnAddForSpawned(Archetype archetype, long handle, ArchetypeChunk chunk, int row) {
+        if ((addObserverMask & archetype.mask()) == 0L) {
+            return;
+        }
+        ComponentType[] types = archetype.typeArray();
+        for (int t = 0; t < types.length; t++) {
+            ComponentType type = types[t];
+            if ((addObserverMask & type.bit()) != 0L) {
+                fireObservers(onAddObservers[type.id()], handle, type, chunk, row);
+            }
+        }
+    }
+
+    void fireOnSetIfObserved(ComponentType type, ArchetypeChunk chunk, int row) {
+        if ((setObserverMask & type.bit()) != 0L) {
+            fireObservers(onSetObservers[type.id()], chunk.rawEntity(row), type, chunk, row);
+        }
+    }
+
+    void unregisterObserver(ObserverEvent event, int componentId, ComponentObserver observer) {
+        List<ComponentObserver>[] table = observerTable(event);
+        List<ComponentObserver> list = table[componentId];
+        if (list != null) {
+            list.remove(observer);
+            if (list.isEmpty()) {
+                updateObserverMask(event, componentId, false);
+            }
+        }
+    }
+
+    int liveQueryCount() {
+        pruneDeadQueries();
+        return queries.size();
     }
 
     /**
@@ -707,10 +1236,10 @@ public final class EcsWorld implements AutoCloseable {
     }
 
     /**
-     * Liefert die globale Zeile eines Handles ohne Lebendigkeitsprüfung (nur für frisch erzeugte Entities).
+     * Liefert die gepackte Zeile eines Handles ohne Lebendigkeitsprüfung (nur für frisch erzeugte Entities).
      *
      * @param handle lebendes Handle
-     * @return globale Zeile ({@code chunkIndex * chunkCapacity + row})
+     * @return gepackte Zeile ({@code (chunkIndex << 16) | row})
      */
     int slotUnchecked(long handle) {
         return slotOf[EntityHandle.index(handle)];
@@ -721,7 +1250,7 @@ public final class EcsWorld implements AutoCloseable {
      *
      * @param handle    Handle
      * @param archetype erwarteter Archetype
-     * @param slot      erwartete globale Zeile
+     * @param slot      erwartete gepackte Zeile
      * @return {@code true}, wenn lebendig und korrekt verortet
      */
     boolean locatedAt(long handle, Archetype archetype, int slot) {
@@ -730,6 +1259,58 @@ public final class EcsWorld implements AutoCloseable {
         }
         int index = EntityHandle.index(handle);
         return archetypeOf[index] == archetype && slotOf[index] == slot;
+    }
+
+    private void fireObservers(List<ComponentObserver> list, long handle, ComponentType type,
+                               ArchetypeChunk chunk, int row) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        int n = list.size();
+        if (n == 1) {
+            list.get(0).onEvent(this, handle, type, chunk, row);
+            return;
+        }
+        ComponentObserver[] snapshot = list.toArray(new ComponentObserver[0]);
+        for (int i = 0; i < snapshot.length; i++) {
+            snapshot[i].onEvent(this, handle, type, chunk, row);
+        }
+    }
+
+    private List<ComponentObserver>[] observerTable(ObserverEvent event) {
+        return switch (event) {
+            case ON_ADD -> onAddObservers;
+            case ON_REMOVE -> onRemoveObservers;
+            case ON_SET -> onSetObservers;
+        };
+    }
+
+    private void updateObserverMask(ObserverEvent event, int id, boolean enabled) {
+        long bit = 1L << id;
+        switch (event) {
+            case ON_ADD -> addObserverMask = enabled ? (addObserverMask | bit) : (addObserverMask & ~bit);
+            case ON_REMOVE -> removeObserverMask = enabled ? (removeObserverMask | bit) : (removeObserverMask & ~bit);
+            case ON_SET -> setObserverMask = enabled ? (setObserverMask | bit) : (setObserverMask & ~bit);
+        }
+    }
+
+    private void offerToQueries(Archetype archetype) {
+        for (int q = queries.size() - 1; q >= 0; q--) {
+            EcsQuery query = queries.get(q).get();
+            if (query == null) {
+                queries.remove(q);
+            } else {
+                query.offer(archetype);
+            }
+        }
+    }
+
+    private void pruneDeadQueries() {
+        for (int q = queries.size() - 1; q >= 0; q--) {
+            if (queries.get(q).get() == null) {
+                queries.remove(q);
+            }
+        }
     }
 
     private Archetype requireArchetype(long handle) {
@@ -748,14 +1329,105 @@ public final class EcsWorld implements AutoCloseable {
         }
     }
 
+    private int moveWithEdge(long handle, int index, Archetype from, ArchetypeEdge edge) {
+        Archetype to = edge.target;
+        int oldSlot = slotOf[index];
+        int newSlot = to.appendUninitialized(handle);
+        ArchetypeChunk source = from.chunkOfSlot(oldSlot);
+        int sourceRow = oldSlot & Archetype.SLOT_ROW_MASK;
+        ArchetypeChunk target = to.chunkOfSlot(newSlot);
+        int targetRow = newSlot & Archetype.SLOT_ROW_MASK;
+        long tick = changeTick;
+        int copyCount = edge.copyCount;
+        for (int i = 0; i < copyCount; i++) {
+            int id = edge.copyTypeIds[i];
+            target.setColumnVersion(id, tick);
+            if (edge.copyFloat[i]) {
+                int floats = edge.copySizes[i];
+                float[] srcArr = source.floatColumnUnchecked(id);
+                float[] dstArr = target.floatColumnUnchecked(id);
+                int s = sourceRow * floats;
+                int d = targetRow * floats;
+                if (floats == 2) {
+                    dstArr[d] = srcArr[s];
+                    dstArr[d + 1] = srcArr[s + 1];
+                } else if (floats == 3) {
+                    dstArr[d] = srcArr[s];
+                    dstArr[d + 1] = srcArr[s + 1];
+                    dstArr[d + 2] = srcArr[s + 2];
+                } else if (floats <= 16) {
+                    for (int f = 0; f < floats; f++) {
+                        dstArr[d + f] = srcArr[s + f];
+                    }
+                } else {
+                    System.arraycopy(srcArr, s, dstArr, d, floats);
+                }
+            } else {
+                int bytes = edge.copySizes[i];
+                int s = edge.copySrcOffsets[i] + sourceRow * bytes;
+                int d = edge.copyDstOffsets[i] + targetRow * bytes;
+                ByteBuffer srcMem = source.memory();
+                ByteBuffer dstMem = target.memory();
+                if (bytes == Integer.BYTES) {
+                    dstMem.putInt(d, srcMem.getInt(s));
+                } else if (bytes == Long.BYTES) {
+                    dstMem.putLong(d, srcMem.getLong(s));
+                } else if (bytes <= 64 && (bytes & (Integer.BYTES - 1)) == 0) {
+                    for (int b = 0; b < bytes; b += Integer.BYTES) {
+                        dstMem.putInt(d + b, srcMem.getInt(s + b));
+                    }
+                } else {
+                    dstMem.put(d, srcMem, s, bytes);
+                }
+            }
+        }
+        componentCopies += copyCount;
+        if (edge.hasAdded) {
+            int id = edge.addedTypeId;
+            target.setColumnVersion(id, tick);
+            if (edge.addedFloat) {
+                int floats = edge.addedSize;
+                float[] dstArr = target.floatColumnUnchecked(id);
+                int d = targetRow * floats;
+                for (int f = 0; f < floats; f++) {
+                    dstArr[d + f] = 0.0f;
+                }
+            } else {
+                int bytes = edge.addedSize;
+                int d = edge.addedDstOffset + targetRow * bytes;
+                ByteBuffer dstMem = target.memory();
+                if (bytes == Integer.BYTES) {
+                    dstMem.putInt(d, 0);
+                } else if (bytes == Long.BYTES) {
+                    dstMem.putLong(d, 0L);
+                } else {
+                    int b = 0;
+                    for (; b + Integer.BYTES <= bytes; b += Integer.BYTES) {
+                        dstMem.putInt(d + b, 0);
+                    }
+                    for (; b < bytes; b++) {
+                        dstMem.put(d + b, (byte) 0);
+                    }
+                }
+            }
+        }
+        long moved = from.removeSwapBack(oldSlot);
+        if (moved != EntityHandle.NULL) {
+            slotOf[EntityHandle.index(moved)] = oldSlot;
+        }
+        archetypeOf[index] = to;
+        slotOf[index] = newSlot;
+        return newSlot;
+    }
+
     private void move(long handle, Archetype from, Archetype to) {
         int index = EntityHandle.index(handle);
         int oldSlot = slotOf[index];
         int newSlot = to.appendUninitialized(handle);
         ArchetypeChunk source = from.chunkOfSlot(oldSlot);
-        int sourceRow = oldSlot % from.chunkCapacity();
+        int sourceRow = Archetype.slotRow(oldSlot);
         ArchetypeChunk target = to.chunkOfSlot(newSlot);
-        int targetRow = newSlot % to.chunkCapacity();
+        int targetRow = Archetype.slotRow(newSlot);
         ComponentType[] targetTypes = to.typeArray();
         for (int t = 0; t < targetTypes.length; t++) {
             ComponentType type = targetTypes[t];
@@ -770,21 +1442,61 @@ public final class EcsWorld implements AutoCloseable {
         slotOf[index] = newSlot;
     }
 
-    /** Archetype-Schlüssel aus Maske und sortierten Paaren ({@code #3450}). */
-    private record PairKey(long mask, long[] pairs) {
+    private static int findSharedIndex(SharedComponentType<?>[] types, int id) {
+        int lo = 0;
+        int hi = types.length - 1;
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            int midId = types[mid].id();
+            if (midId < id) {
+                lo = mid + 1;
+            } else if (midId > id) {
+                hi = mid - 1;
+            } else {
+                return mid;
+            }
+        }
+        return -(lo + 1);
+    }
+
+    /** Index-Schlüssel für eine einzelne Shared-Component-Ausprägung ({@code #3455}). */
+    private record SharedEntry(int typeId, Object value) {
+    }
+
+    /** Archetype-Schlüssel aus Maske, Paaren und Shared-Components ({@code #3450}, {@code #3455}). */
+    private static final class ComplexKey {
+        private final long mask;
+        private final long[] pairs;
+        private final int[] sharedIds;
+        private final Object[] sharedValues;
+        private final int hash;
+
+        private ComplexKey(long mask, long[] pairs, SharedComponentType<?>[] sharedTypes, Object[] sharedValues) {
+            this.mask = mask;
+            this.pairs = pairs;
+            this.sharedIds = new int[sharedTypes.length];
+            for (int i = 0; i < sharedTypes.length; i++) {
+                this.sharedIds[i] = sharedTypes[i].id();
+            }
+            this.sharedValues = sharedValues;
+            int h = Long.hashCode(mask);
+            h = 31 * h + Arrays.hashCode(pairs);
+            h = 31 * h + Arrays.hashCode(sharedIds);
+            h = 31 * h + Arrays.hashCode(sharedValues);
+            this.hash = h;
+        }
+
         @Override
         public boolean equals(Object o) {
-            return o instanceof PairKey other && other.mask == mask && Arrays.equals(other.pairs, pairs);
+            return o instanceof ComplexKey other && other.mask == mask
+                    && Arrays.equals(other.pairs, pairs)
+                    && Arrays.equals(other.sharedIds, sharedIds)
+                    && Arrays.equals(other.sharedValues, sharedValues);
         }
 
         @Override
         public int hashCode() {
-            return Long.hashCode(mask) * 31 + Arrays.hashCode(pairs);
-        }
-
-        @Override
-        public String toString() {
-            return "PairKey[" + mask + ", " + Arrays.toString(pairs) + "]";
+            return hash;
         }
     }
 }

@@ -1195,6 +1195,7 @@ Dedizierter High-Priority-Audio-Render-Thread für einen `CompiledAudioGraph` (`
 | `AudioRenderThread.RenderStats awaitCompletion(long timeoutMillis)` | Wartet auf das Ende eines begrenzten Laufs. | `timeoutMillis`: maximale Wartezeit | Statistik des Laufs | `InterruptedException`: bei Unterbrechung<br>`IllegalStateException`: bei Timeout oder Fehler im Render-Thread |
 | `boolean isRunning()` | Ob der Thread läuft. | – | `true`, solange gerendert wird | – |
 | `long periodNanos()` | Blockperiode in Nanosekunden. | – | Periode | – |
+| `ThreadAffinity.Result affinityResult()` | Liefert das Ergebnis der Thread-Affinitäts-Zuordnung (`#3444`) oder `null` vor dem Start. | – | Affinitäts-Ergebnis oder `null` | – |
 | `void close()` | Stoppt den Thread und wartet kurz auf sein Ende. | – | – | – |
 
 ## `AudioRenderThread.RenderStats`

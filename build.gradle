@@ -264,11 +264,16 @@ test {
     if (project.hasProperty('testLocale')) {
         jvmArgs "-Duser.language=${project.property('testLocale')}"
     }
-    // #3446/#3428/#3441: Hot-Paths nicht mit JaCoCo-Sonden instrumentieren (verfälscht die Laufzeitmessung).
+    // #3446/#3428/#3441/#3423/#3429/#3452: Hot-Paths nicht mit JaCoCo-Sonden instrumentieren (verfälscht Laufzeit).
     jacoco {
         excludes = ['de.swfdtf.core.FrameProfiler', 'de.swfdtf.core.FrameProfiler$*', 'de.swfdtf.ecs.SparseTagStorage',
                     'de.swfdtf.ecs.SparseTagStorageTest', 'de.swfdtf.ecs.TransformHierarchy',
-                    'de.swfdtf.ecs.TransformHierarchy$*', 'de.swfdtf.assets.ContentHasher',
+                    'de.swfdtf.ecs.TransformHierarchy$*', 'de.swfdtf.ecs.EcsWorld', 'de.swfdtf.ecs.EcsWorld$*',
+                    'de.swfdtf.ecs.Archetype', 'de.swfdtf.ecs.Archetype$*', 'de.swfdtf.ecs.ArchetypeEdge',
+                    'de.swfdtf.ecs.ArchetypeChunk', 'de.swfdtf.ecs.ArchetypeChunkLayoutTest',
+                    'de.swfdtf.ecs.ArchetypeGraphTest', 'de.swfdtf.ecs.WorldBinarySerializer',
+                    'de.swfdtf.ecs.WorldBinarySerializerTest', 'de.swfdtf.ecs.EcsZstdCodec',
+                    'de.swfdtf.ecs.EcsZstdCodec$*', 'de.swfdtf.assets.ContentHasher',
                     'de.swfdtf.physics.DynamicAabbTree', 'de.swfdtf.physics.SceneQuery',
                     'de.swfdtf.physics.SceneQuery$*', 'de.swfdtf.physics.GjkRay',
                     'de.swfdtf.physics.ConvexSupport', 'de.swfdtf.physics.ConvexSupport$*']

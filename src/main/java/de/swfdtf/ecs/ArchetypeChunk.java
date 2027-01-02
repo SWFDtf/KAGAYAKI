@@ -1,6 +1,7 @@
 package de.swfdtf.ecs;
 
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.Arrays;
 
 /**
@@ -23,6 +24,9 @@ import java.util.Arrays;
  * verschobene Zeilen) und {@link #floatColumnForWrite(ComponentType)} stempeln automatisch; wer über
  * {@link #memory()} oder {@link #floatColumn(ComponentType)} direkt schreibt, ruft {@link #markChanged(ComponentType)}
  * auf. Ein {@code Changed<T>}-Filter vergleicht nur diesen Stempel und berührt keine Entity-Spalte.</p>
+ *
+ * <p>Shared-Components ({@code #3455}): Unveränderliche Gruppierungskomponenten liegen als Chunk-Metadaten am
+ * besitzenden {@link Archetype} ({@link #sharedComponent(SharedComponentType)}, {@link #sharedComponentHash()}).</p>
  */
 public final class ArchetypeChunk {
 
@@ -47,7 +51,9 @@ public final class ArchetypeChunk {
     ArchetypeChunk(Archetype archetype, ByteBuffer memory) {
         this.archetype = archetype;
         this.memory = memory;
-        for (ComponentType type : archetype.types()) {
+        ComponentType[] types = archetype.typeArray();
+        for (int i = 0; i < types.length; i++) {
+            ComponentType type = types[i];
             if (type.floatColumn()) {
                 floatColumns[type.id()] = new float[archetype.chunkCapacity() * type.floatCount()];
             }
@@ -132,6 +138,26 @@ public final class ArchetypeChunk {
     }
 
     /**
+     * Liefert den Wert einer Shared-Component-Metadate dieses Chunks ({@code #3455}).
+     *
+     * @param <T>  Werttyp
+     * @param type Shared-Component-Typ
+     * @return Wert oder {@code null}, wenn nicht gesetzt
+     */
+    public <T> T sharedComponent(SharedComponentType<T> type) {
+        return archetype.sharedComponent(type);
+    }
+
+    /**
+     * Liefert den deterministischen Hash aller Shared-Components dieses Chunks ({@code #3455}).
+     *
+     * @return Shared-Component-Hash ({@code 0} ohne Shared-Components)
+     */
+    public int sharedComponentHash() {
+        return archetype.sharedComponentHash();
+    }
+
+    /**
      * Liefert die Heap-{@code float[]}-Spalte einer Float-Spalten-Komponente (Länge
      * {@code capacity() * type.floatCount()}; gültig sind die ersten {@code size() * type.floatCount()} Werte).
      * Das Array ist die Speicherung selbst — Schreibzugriffe wirken direkt.
@@ -141,7 +167,7 @@ public final class ArchetypeChunk {
      * @throws IllegalArgumentException wenn der Archetype den Typ nicht als Float-Spalte enthält
      */
     public float[] floatColumn(ComponentType type) {
-        float[] column = archetype.contains(type) ? floatColumns[type.id()] : null;
+        float[] column = floatColumns[type.id()];
         if (column == null) {
             throw new IllegalArgumentException("no heap float column for " + type.name());
         }
@@ -215,7 +241,9 @@ public final class ArchetypeChunk {
         } else {
             memory.putFloat(fieldOffset(type, row, floatIndex * Float.BYTES, Float.BYTES), value);
         }
-        columnVersions[type.id()] = archetype.world().changeTick();
+        EcsWorld world = archetype.world();
+        columnVersions[type.id()] = world.changeTick();
+        world.fireOnSetIfObserved(type, this, row);
     }
 
     /**
@@ -247,7 +275,9 @@ public final class ArchetypeChunk {
             return;
         }
         memory.putInt(fieldOffset(type, row, intIndex * Integer.BYTES, Integer.BYTES), value);
-        columnVersions[type.id()] = archetype.world().changeTick();
+        EcsWorld world = archetype.world();
+        columnVersions[type.id()] = world.changeTick();
+        world.fireOnSetIfObserved(type, this, row);
     }
 
     /**
@@ -272,7 +302,63 @@ public final class ArchetypeChunk {
      */
     public void setLong(ComponentType type, int row, int longIndex, long value) {
         memory.putLong(fieldOffset(type, row, longIndex * Long.BYTES, Long.BYTES), value);
-        columnVersions[type.id()] = archetype.world().changeTick();
+        EcsWorld world = archetype.world();
+        columnVersions[type.id()] = world.changeTick();
+        world.fireOnSetIfObserved(type, this, row);
+    }
+
+    float[] floatColumnUnchecked(int typeId) {
+        return floatColumns[typeId];
+    }
+
+    void setColumnVersion(int typeId, long version) {
+        columnVersions[typeId] = version;
+    }
+
+    void setSizeUnchecked(int newSize) {
+        this.size = newSize;
+    }
+
+    void readHandlesBytes(int rows, byte[] dst, int dstOffset) {
+        if (rows > 0) {
+            memory.get(0, dst, dstOffset, rows * Long.BYTES);
+        }
+    }
+
+    void writeHandlesBytes(int rows, byte[] src, int srcOffset) {
+        if (rows > 0) {
+            memory.put(0, src, srcOffset, rows * Long.BYTES);
+        }
+    }
+
+    void readColumnBytes(ComponentType type, int rows, byte[] dst, int dstOffset) {
+        if (rows <= 0) {
+            return;
+        }
+        int bytes = rows * type.sizeBytes();
+        if (type.floatColumn()) {
+            ByteBuffer.wrap(dst, dstOffset, bytes)
+                    .order(ByteOrder.nativeOrder())
+                    .asFloatBuffer()
+                    .put(floatColumns[type.id()], 0, rows * type.floatCount());
+        } else {
+            memory.get(archetype.columnOffset(type), dst, dstOffset, bytes);
+        }
+    }
+
+    void writeColumnBytes(ComponentType type, int rows, byte[] src, int srcOffset) {
+        if (rows <= 0) {
+            return;
+        }
+        int bytes = rows * type.sizeBytes();
+        if (type.floatColumn()) {
+            ByteBuffer.wrap(src, srcOffset, bytes)
+                    .order(ByteOrder.nativeOrder())
+                    .asFloatBuffer()
+                    .get(floatColumns[type.id()], 0, rows * type.floatCount());
+        } else {
+            memory.put(archetype.columnOffset(type), src, srcOffset, bytes);
+        }
     }
 
     long rawEntity(int row) {

@@ -156,7 +156,7 @@ public final class Prefab {
             Archetype archetype = archetypes[i];
             int slot = world.slotUnchecked(out[offset + i]);
             ArchetypeChunk chunk = archetype.chunkOfSlot(slot);
-            int row = slot % archetype.chunkCapacity();
+            int row = Archetype.slotRow(slot);
             ByteBuffer memory = chunk.memory();
             ComponentType[] ts = types[i];
             int[] offsets = byteOffsets[i];
@@ -179,6 +179,7 @@ public final class Prefab {
                     memory.putLong(columns[handleColumn[i][f]] + row * Long.BYTES, out[offset + refs[f]]);
                 }
             }
+            world.fireOnAddForSpawned(archetype, out[offset + i], chunk, row);
         }
     }
 

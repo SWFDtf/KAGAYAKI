@@ -64,6 +64,20 @@ als Archetype-Bestandteil und isolierte Welten mit eigenem Scheduler und ID-Raum
 | `EventStream.Reader<E>` | `final class` | Leser mit eigenem Sequenz-Cursor: liest jedes Event höchstens einmal (`read`, `missed`, `cursor`). |
 | `RelationType` | `record` | First-Class-Relation (`id` 1..255, `name`), Paar-Kodierung `pair(target)` = Relation-ID im Flag-Byte des Ziel-Handles (`#3450`). |
 | `IsolatedWorld` | `final class` | Isolierte Welt (Hauptszene, Minigame, UI-Preview, Background-Sim) mit eigener `EcsWorld` (eigener ID-Raum), eigener `PhasePipeline`; `tickParallel` je Welt auf eigenem Thread (`#3451`). |
+| `WorldBinarySerializer` | `final class` | Binärer World-Snapshot-Serializer (`KWS1`) mit Bulk-Chunk-Reads, Zstd-Kompression (`EcsZstdCodec`, RFC 8878) und XXH3-64-Prüfsumme (`#3452`). |
+| `WorldDeltaEngine` | `final class` | Delta-Snapshot-Diff-Engine (`KWD1`) mit Chunk-Versions-Überspringen und dünnbesetztem Byte-Level-XOR-Diffing + Zstd für Rewind, Replay und Netz-Replikation (`#3453`). |
+| `WorldDeltaEngine.WorldStateSnapshot` | `final class` | Unveränderlicher In-Memory-Welt-Snapshot inkl. Spalten-Versionsstempeln und XXH3-64-Prüfsumme (`#3453`). |
+| `WorldDeltaEngine.DiffStats` / `DeltaResult` | `record` | Diff-Statistiken (übersprungene Chunks/Spalten, XOR-Bytes, Paketgröße) und Delta-Ergebnis (`#3453`). |
+| `HotReloadableSystemLoader` | `final class` | Isolierter, child-first-`URLClassLoader`-Austausch für kompilierte `.vjava`-Systeme inkl. In-Place-Swap in `PhasePipeline` und sauberem `ClassLoader.close()` ohne Leaks (`#3454`). |
+| `SharedComponentType<T>` | `record` | Typ-Deskriptor einer unveränderlichen Shared-Component als Chunk-/Archetype-Metadaten (`#3455`). |
+| `MeshMaterialKey` | `record` | Unveränderlicher Mesh-/Material-Schlüssel (`meshId`, `materialId`) für Instancing-Gruppierung (`#3455`). |
+| `RenderLayer` | `record` | Unveränderliche Render-Ebene (`layer`, `sortOrder`) für sortierte Instanced-Batches (`#3455`). |
+| `InstancedBatchCollector` | `final class` | Extrahiert genau einen sortierten `DrawCall` je eindeutiger `(RenderLayer, MeshMaterialKey)`-Shared-Component-Gruppe (`DrawCall`, `DrawCallSink`) (`#3455`). |
+| `ArchetypeEdge` | `final class` | Zwischengespeicherte Übergangskante zwischen zwei Archetypen. |
+| `EcsZstdCodec` | `final class` | Zstd-Kompression für die binären World-Snapshots. |
+| `ObserverEvent` | `enum` | Ereignisarten reaktiver Komponenten-Observer (`ON_ADD`, `ON_REMOVE`, `ON_SET`) (`#3456`). |
+| `ComponentObserver` | `@FunctionalInterface` | Event-Hook auf Komponentenebene (`onEvent(world, entity, type, chunk, row)`) (`#3456`). |
+| `ObserverHandle` | `final class` | `AutoCloseable`-Abmelde-Handle für einen registrierten `ComponentObserver` (`#3456`). |
 
 ## Öffentliche API-Signaturen
 
@@ -486,6 +500,74 @@ public final class IsolatedWorld implements AutoCloseable {
     public void tick(double deltaSeconds)
     public static void tickParallel(double deltaSeconds, int tickCount, IsolatedWorld... worlds)
     @Override public void close()
+}
+```
+
+### Binär-Serializer, Delta-Diff, Hot-Reload, Shared-Components & Observer (Ziele 3452 bis 3456)
+```java
+public final class WorldBinarySerializer {
+    public static final int FORMAT_MAGIC = 0x3153574B;
+    public static final int FORMAT_VERSION = 1;
+    public static byte[] serialize(EcsWorld world)
+    public static EcsWorld deserialize(byte[] data)
+    public static void deserializeInto(byte[] data, EcsWorld target)
+    public static long verifyChecksum(byte[] data)
+}
+
+public final class WorldDeltaEngine {
+    public static final int DELTA_MAGIC = 0x3144574B;
+    public static final int DELTA_VERSION = 1;
+    public record DiffStats(int chunksCompared, int chunksSkippedByVersion, int columnsCompared,
+                            int columnsSkippedByVersion, int xorNonZeroBytes, int deltaBytes)
+    public record DeltaResult(byte[] packet, DiffStats stats)
+    public static final class WorldStateSnapshot {
+        public long stateChecksum(); public long changeTick(); public int archetypeCount()
+        public byte[] toBinarySnapshot(); public EcsWorld toWorld(); public void restoreInto(EcsWorld target)
+    }
+    public static WorldStateSnapshot capture(EcsWorld world)
+    public static WorldStateSnapshot fromBinarySnapshot(byte[] binarySnapshot)
+    public static byte[] diff(WorldStateSnapshot base, WorldStateSnapshot target)
+    public static DeltaResult diffWithStats(WorldStateSnapshot base, WorldStateSnapshot target)
+    public static byte[] diffSnapshots(byte[] baseBinarySnapshot, byte[] targetBinarySnapshot)
+    public static WorldStateSnapshot apply(WorldStateSnapshot base, byte[] deltaPacket)
+    public static void applyToWorld(EcsWorld world, byte[] deltaPacket)
+    public static byte[] applyToBinarySnapshot(byte[] baseBinarySnapshot, byte[] deltaPacket)
+}
+
+public final class HotReloadableSystemLoader implements AutoCloseable {
+    public HotReloadableSystemLoader(); public HotReloadableSystemLoader(ClassLoader parentLoader)
+    public HotReloadableSystemLoader attach(PhasePipeline pipeline, SystemPhase defaultPhase)
+    public HotReloadableSystemLoader assignPhase(String systemName, SystemPhase phase)
+    public static Path stageClasses(VJavaSystemCompiler.CompiledSystems compiled, Path targetDir) throws IOException
+    public List<DeclarativeEcsSystem> reload(VJavaSystemCompiler.CompiledSystems compiled)
+    public List<DeclarativeEcsSystem> reloadFromDirectory(Path classesRoot, String factoryClass)
+    public List<DeclarativeEcsSystem> reloadFromUrl(URL classesUrl, String factoryClass)
+    public int generation(); public URLClassLoader currentClassLoader()
+    public List<DeclarativeEcsSystem> currentSystems(); public DeclarativeEcsSystem system(String name)
+    public long lastReloadNanos(); @Override public void close()
+}
+
+public record SharedComponentType<T>(int id, String name, Class<T> valueType) { public T cast(Object value) }
+public record MeshMaterialKey(int meshId, int materialId) implements Comparable<MeshMaterialKey>
+public record RenderLayer(int layer, int sortOrder) implements Comparable<RenderLayer>
+public final class InstancedBatchCollector {
+    @FunctionalInterface public interface DrawCallSink { void emit(DrawCall drawCall); }
+    public record DrawCall(MeshMaterialKey meshMaterial, RenderLayer renderLayer, int sharedHash, int instanceCount,
+                           List<ArchetypeChunk> chunks) { public int chunkCount() }
+    public static List<DrawCall> collect(EcsWorld world, long requiredMask,
+                                         SharedComponentType<MeshMaterialKey> meshMaterialType,
+                                         SharedComponentType<RenderLayer> layerType)
+    public static int collect(EcsWorld world, long requiredMask,
+                              SharedComponentType<MeshMaterialKey> meshMaterialType,
+                              SharedComponentType<RenderLayer> layerType, DrawCallSink sink)
+}
+
+public enum ObserverEvent { ON_ADD, ON_REMOVE, ON_SET }
+@FunctionalInterface public interface ComponentObserver {
+    void onEvent(EcsWorld world, long entity, ComponentType type, ArchetypeChunk chunk, int row);
+}
+public final class ObserverHandle implements AutoCloseable {
+    public boolean isActive(); public void unregister(); @Override public void close()
 }
 ```
 

@@ -19,12 +19,14 @@ import java.util.concurrent.Executor;
  * in die Welt geflusht. Strukturelle Änderungen einer Stufe sind damit erst in der nächsten Stufe sichtbar.</p>
  *
  * <p>Jedes System einer Stufe besitzt einen eigenen Puffer (Single-Writer) und erreicht ihn während seines
- * {@code update} über {@link #commands()}.</p>
+ * {@code update} über {@link #commands()}. Über {@link #replace(SystemPhase, EcsSystem)} lassen sich Systeme zur
+ * Laufzeit (auch zwischen Phasen im laufenden Frame, {@code #3454}) ohne Verlust der Registrierungsreihenfolge
+ * austauschen.</p>
  */
 public final class PhasePipeline {
 
     /**
-     * Beobachter der Sync-Barrieren (z. B. für Profiling oder Tests).
+     * Beobachter der Sync-Barrieren (z. B. für Profiling, Hot-Reload oder Tests).
      */
     @FunctionalInterface
     public interface BarrierListener {
@@ -53,7 +55,8 @@ public final class PhasePipeline {
     }
 
     /**
-     * Registriert ein System mit Zugriffen aus seinen Annotationen ({@link Read}, {@link Write} …).
+     * Registriert ein System mit Zugriffen aus seinen Annotationen ({@link Read}, {@link Write} …) bzw. statischen
+     * Metadaten bei {@link DeclarativeEcsSystem}.
      *
      * @param phase  Stufe
      * @param system System
@@ -61,6 +64,19 @@ public final class PhasePipeline {
      * @throws IllegalArgumentException bei doppeltem Systemnamen in derselben Stufe
      */
     public PhasePipeline add(SystemPhase phase, EcsSystem system) {
+        Objects.requireNonNull(system, "system must not be null");
+        if (system instanceof DeclarativeEcsSystem declared) {
+            add(phase, declared, new TreeSet<>(declared.reads()), new TreeSet<>(declared.writes()));
+            Stage stage = stages.get(phase);
+            for (String predecessor : declared.runsAfter()) {
+                stage.declarativeOrder.add(new DeclarativeEdge(declared.name(), predecessor, declared.name()));
+            }
+            for (String successor : declared.runsBefore()) {
+                stage.declarativeOrder.add(new DeclarativeEdge(declared.name(), declared.name(), successor));
+            }
+            stage.invalidate();
+            return this;
+        }
         Set<String>[] access = SystemScheduler.annotatedAccess(system);
         return add(phase, system, access[0], access[1]);
     }
@@ -77,14 +93,83 @@ public final class PhasePipeline {
      */
     public PhasePipeline add(SystemPhase phase, EcsSystem system, Set<String> reads, Set<String> writes) {
         Stage stage = stages.get(Objects.requireNonNull(phase, "phase"));
+        Objects.requireNonNull(system, "system must not be null");
         for (Registration registration : stage.systems) {
             if (registration.system.name().equals(system.name())) {
                 throw new IllegalArgumentException("duplicate system name in " + phase + ": " + system.name());
             }
         }
         stage.systems.add(new Registration(system, new TreeSet<>(reads), new TreeSet<>(writes)));
-        stage.schedule = null;
+        stage.invalidate();
         return this;
+    }
+
+    /**
+     * Ersetzt ein bestehendes System desselben Namens in-place (Hot-Reload, {@code #3454}). Bleiben Zugriffe und
+     * Ordnungskanten unverändert, wird die Instanz in O(1) ohne Schedule-Neuaufbau getauscht; alle Referenzen auf
+     * die vorherige Systeminstanz werden sofort gelöst.
+     *
+     * @param phase  Stufe
+     * @param system neues System mit demselben Namen
+     * @return diese Pipeline
+     * @throws IllegalArgumentException wenn kein System dieses Namens in der Stufe registriert ist
+     */
+    public PhasePipeline replace(SystemPhase phase, EcsSystem system) {
+        Objects.requireNonNull(system, "system must not be null");
+        if (system instanceof DeclarativeEcsSystem declared) {
+            return replaceDeclarative(phase, declared);
+        }
+        Set<String>[] access = SystemScheduler.annotatedAccess(system);
+        return replace(phase, system, access[0], access[1]);
+    }
+
+    /**
+     * Ersetzt ein bestehendes System desselben Namens mit explizit deklarierten Zugriffen ({@code #3454}).
+     *
+     * @param phase  Stufe
+     * @param system neues System
+     * @param reads  gelesene Komponenten
+     * @param writes geschriebene Komponenten
+     * @return diese Pipeline
+     * @throws IllegalArgumentException wenn kein System dieses Namens in der Stufe registriert ist
+     */
+    public PhasePipeline replace(SystemPhase phase, EcsSystem system, Set<String> reads, Set<String> writes) {
+        Stage stage = stages.get(Objects.requireNonNull(phase, "phase"));
+        Objects.requireNonNull(system, "system must not be null");
+        Set<String> nextReads = new TreeSet<>(reads);
+        Set<String> nextWrites = new TreeSet<>(writes);
+        int idx = indexOfSystem(stage, system.name());
+        if (idx < 0) {
+            throw new IllegalArgumentException("system not registered in " + phase + ": " + system.name());
+        }
+        Registration prev = stage.systems.get(idx);
+        stage.systems.set(idx, new Registration(system, nextReads, nextWrites));
+        boolean metadataUnchanged = prev.reads.equals(nextReads) && prev.writes.equals(nextWrites);
+        if (metadataUnchanged && stage.boundSystems != null && idx < stage.boundSystems.size()) {
+            stage.boundSystems.get(idx).setInner(system);
+        } else {
+            stage.invalidate();
+        }
+        return this;
+    }
+
+    /**
+     * Entfernt ein System aus einer Stufe und gibt alle Referenzen darauf frei.
+     *
+     * @param phase      Stufe
+     * @param systemName Systemname
+     * @return {@code true}, wenn das System vorhanden war
+     */
+    public boolean remove(SystemPhase phase, String systemName) {
+        Stage stage = stages.get(Objects.requireNonNull(phase, "phase"));
+        int idx = indexOfSystem(stage, Objects.requireNonNull(systemName, "systemName"));
+        if (idx < 0) {
+            return false;
+        }
+        stage.systems.remove(idx);
+        stage.declarativeOrder.removeIf(edge -> edge.owner.equals(systemName));
+        stage.invalidate();
+        return true;
     }
 
     /**
@@ -98,7 +183,7 @@ public final class PhasePipeline {
     public PhasePipeline runAfter(SystemPhase phase, String system, String predecessor) {
         Stage stage = stages.get(phase);
         stage.order.add(new String[] {predecessor, system});
-        stage.schedule = null;
+        stage.invalidate();
         return this;
     }
 
@@ -179,24 +264,83 @@ public final class PhasePipeline {
         }
     }
 
+    private PhasePipeline replaceDeclarative(SystemPhase phase, DeclarativeEcsSystem declared) {
+        Stage stage = stages.get(Objects.requireNonNull(phase, "phase"));
+        String name = declared.name();
+        int idx = indexOfSystem(stage, name);
+        if (idx < 0) {
+            throw new IllegalArgumentException("system not registered in " + phase + ": " + name);
+        }
+        List<DeclarativeEdge> oldEdges = new ArrayList<>();
+        for (DeclarativeEdge edge : stage.declarativeOrder) {
+            if (edge.owner.equals(name)) {
+                oldEdges.add(edge);
+            }
+        }
+        List<DeclarativeEdge> newEdges = new ArrayList<>();
+        for (String predecessor : declared.runsAfter()) {
+            newEdges.add(new DeclarativeEdge(name, predecessor, name));
+        }
+        for (String successor : declared.runsBefore()) {
+            newEdges.add(new DeclarativeEdge(name, name, successor));
+        }
+        Set<String> nextReads = new TreeSet<>(declared.reads());
+        Set<String> nextWrites = new TreeSet<>(declared.writes());
+        Registration prev = stage.systems.get(idx);
+        stage.systems.set(idx, new Registration(declared, nextReads, nextWrites));
+        boolean metadataUnchanged = prev.reads.equals(nextReads) && prev.writes.equals(nextWrites)
+                && oldEdges.equals(newEdges);
+        if (!oldEdges.equals(newEdges)) {
+            stage.declarativeOrder.removeIf(edge -> edge.owner.equals(name));
+            stage.declarativeOrder.addAll(newEdges);
+        }
+        if (metadataUnchanged && stage.boundSystems != null && idx < stage.boundSystems.size()) {
+            stage.boundSystems.get(idx).setInner(declared);
+        } else {
+            stage.invalidate();
+        }
+        return this;
+    }
+
+    private static int indexOfSystem(Stage stage, String name) {
+        for (int i = 0; i < stage.systems.size(); i++) {
+            if (stage.systems.get(i).system.name().equals(name)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     private final class Stage {
         private final List<Registration> systems = new ArrayList<>();
         private final List<String[]> order = new ArrayList<>();
+        private final List<DeclarativeEdge> declarativeOrder = new ArrayList<>();
         private SystemScheduler.Schedule schedule;
+        private List<BoundSystem> boundSystems;
         private CommandBufferSet buffers;
+
+        void invalidate() {
+            schedule = null;
+            boundSystems = null;
+        }
 
         SystemScheduler.Schedule schedule() {
             if (schedule == null) {
                 buffers = new CommandBufferSet(systems.size());
+                boundSystems = new ArrayList<>(systems.size());
                 SystemScheduler scheduler = new SystemScheduler();
                 for (int i = 0; i < systems.size(); i++) {
                     Registration registration = systems.get(i);
                     CommandBuffer buffer = buffers.forWorker(i);
-                    EcsSystem inner = registration.system;
-                    scheduler.add(new BoundSystem(inner, buffer), registration.reads, registration.writes);
+                    BoundSystem bound = new BoundSystem(registration.system, buffer);
+                    boundSystems.add(bound);
+                    scheduler.add(bound, registration.reads, registration.writes);
                 }
                 for (String[] edge : order) {
                     scheduler.runAfter(edge[1], edge[0]);
+                }
+                for (DeclarativeEdge edge : declarativeOrder) {
+                    scheduler.runAfter(edge.successor, edge.predecessor);
                 }
                 schedule = scheduler.build();
             }
@@ -205,12 +349,16 @@ public final class PhasePipeline {
     }
 
     private final class BoundSystem implements EcsSystem {
-        private final EcsSystem inner;
+        private volatile EcsSystem inner;
         private final CommandBuffer buffer;
 
         BoundSystem(EcsSystem inner, CommandBuffer buffer) {
             this.inner = inner;
             this.buffer = buffer;
+        }
+
+        void setInner(EcsSystem next) {
+            this.inner = next;
         }
 
         @Override
@@ -235,5 +383,8 @@ public final class PhasePipeline {
     }
 
     private record Registration(EcsSystem system, Set<String> reads, Set<String> writes) {
+    }
+
+    private record DeclarativeEdge(String owner, String predecessor, String successor) {
     }
 }

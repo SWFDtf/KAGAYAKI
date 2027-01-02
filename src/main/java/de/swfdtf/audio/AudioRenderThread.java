@@ -1,5 +1,7 @@
 package de.swfdtf.audio;
 
+import de.swfdtf.core.ThreadAffinity;
+
 import java.lang.management.ManagementFactory;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
@@ -43,6 +45,7 @@ public final class AudioRenderThread implements AutoCloseable {
     private volatile boolean stopRequested;
     private volatile RenderStats result;
     private volatile Throwable failure;
+    private volatile ThreadAffinity.Result affinityResult;
     private Thread thread;
 
     /**
@@ -84,6 +87,7 @@ public final class AudioRenderThread implements AutoCloseable {
 
     private void runLoop(long blockLimit, boolean paced) {
         try {
+            affinityResult = new ThreadAffinity().pinCurrentThread(ThreadAffinity.WorkerRole.AUDIO);
             com.sun.management.ThreadMXBean mx = threadMxBean();
             float[] block = new float[graph.blockFrames()];
             int frames = graph.blockFrames();
@@ -181,6 +185,15 @@ public final class AudioRenderThread implements AutoCloseable {
      */
     public long periodNanos() {
         return periodNanos;
+    }
+
+    /**
+     * Liefert das Ergebnis der Thread-Affinitäts-Zuordnung ({@code #3444}) oder {@code null} vor dem Start.
+     *
+     * @return Affinitäts-Ergebnis oder {@code null}
+     */
+    public ThreadAffinity.Result affinityResult() {
+        return affinityResult;
     }
 
     /** Stoppt den Thread und wartet kurz auf sein Ende. */

@@ -304,6 +304,7 @@ Top-level KAGAYAKI runtime coordinator managing initialization, the deterministi
 | `WindowManager getWindowManager()` | Returns the GLFW window manager. | – | GLFW window manager | – |
 | `IRenderPipeline getActivePipeline()` | Returns the currently active render pipeline. | – | currently active render pipeline | – |
 | `boolean isInitialized()` | Returns whether `initialize()` has completed. | – | `true` if `initialize()` has completed | – |
+| `ThreadAffinity.Result getRenderThreadAffinity()` | Returns the `ThreadAffinity.Result` recorded for the render/main thread during `initialize()` (`#3444`), or `null` before initialization. | – | render thread affinity result or `null` | – |
 | `GameHost getGameHost()` | Returns the active `GameHost`. | – | active `GameHost`, or `null` if no project host was loaded | – |
 | `void close()` | – | – | – | – |
 
