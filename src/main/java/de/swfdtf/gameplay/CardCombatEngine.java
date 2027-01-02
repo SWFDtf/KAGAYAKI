@@ -38,7 +38,9 @@ public final class CardCombatEngine {
         /** Ausgeteilter Schaden × 3/4. */
         WEAK,
         /** Schaden zu Zugbeginn. */
-        POISON
+        POISON,
+        /** Erhöht ausgeteilten Angriffsschaden additiv um die Stapelanzahl. */
+        STRENGTH
     }
 
     /** Kampfseite. */
@@ -153,6 +155,7 @@ public final class CardCombatEngine {
     private final Map<Side, Map<Status, Integer>> statuses = new EnumMap<>(Side.class);
     private final Map<Side, Integer> hp = new EnumMap<>(Side.class);
     private final Set<Status> fresh = EnumSet.noneOf(Status.class);
+    private Runnable onShuffle = () -> { };
     private int deckSize;
     private int serial;
     private int energy;
@@ -314,6 +317,31 @@ public final class CardCombatEngine {
     }
 
     /**
+     * Registriert einen Rückruf, der bei jedem Mischen des Ablagestapels in den Nachziehstapel ausgelöst wird
+     * (z. B. für {@link RelicEventBus.Hook#ON_SHUFFLE}).
+     *
+     * @param listener Rückruf (oder {@code null} zum Zurücksetzen)
+     */
+    public void setOnShuffle(Runnable listener) {
+        this.onShuffle = listener != null ? listener : () -> { };
+    }
+
+    /**
+     * Ändert einen Statuseffekt auf einer Kampfseite unmittelbar (z. B. für Relikte oder Gegner-Buffs).
+     *
+     * @param side   Zielseite
+     * @param status Statuseffekt
+     * @param delta  Stapeländerung (kann negativ sein; {@code <= 0} entfernt den Status)
+     */
+    public void applyStatus(Side side, Status status, int delta) {
+        Objects.requireNonNull(side, "side");
+        Objects.requireNonNull(status, "status");
+        if (delta != 0) {
+            add(side, status, delta);
+        }
+    }
+
+    /**
      * Ausgang des Kampfs.
      *
      * @return Ausgang
@@ -349,7 +377,7 @@ public final class CardCombatEngine {
     }
 
     private void attack(Side from, Side to, int base) {
-        long damage = base;
+        long damage = Math.max(0L, (long) base + stacks(from, Status.STRENGTH));
         if (stacks(from, Status.WEAK) > 0) {
             damage = damage * 3 / 4;
         }
@@ -380,12 +408,13 @@ public final class CardCombatEngine {
         List<Instance> hand = piles.get(Pile.HAND);
         for (int i = 0; i < count && hand.size() < HAND_LIMIT; i++) {
             if (drawPile.isEmpty()) {
+                if (piles.get(Pile.DISCARD).isEmpty()) {
+                    return;
+                }
                 drawPile.addAll(piles.get(Pile.DISCARD));
                 piles.get(Pile.DISCARD).clear();
                 shuffle(drawPile);
-                if (drawPile.isEmpty()) {
-                    return;
-                }
+                onShuffle.run();
             }
             hand.add(drawPile.remove(drawPile.size() - 1));
         }

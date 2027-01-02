@@ -33,17 +33,28 @@ Gameplay-Kernsysteme (P0-Welle 13, `#4022`–`#4025`, `#4027`); `#4026` (Quest-D
   `CoopSplitScreenDirector` mit `Camera2D` (`#3037`, noch nicht an Renderer/Studio angebunden), `CardCombatEngine`
   (`#3039`).
 
-- **Vorlagen-Gameplay-Module (Kapitel 11, `#3052`, `#3053`, `#3055`–`#3057`, `#3061`–`#3063`)**:
+- **Vorlagen-Gameplay-Module (Kapitel 11, `#3052`, `#3053`, `#3055`–`#3059`, `#3061`–`#3069`)**:
   `RpgTurnBattleSystem` (`#3052`, Rundenkampf mit Angriff, Magie, Item, Flucht und Elementar-Multiplikatoren über
   `DamageTypeMatrix`) und `WorldInteractableMap` (`#3053`, Truhen-, Hebel-, Miniboss- und Trigger-Persistenz im
   `StateStore` je Map-ID und Koordinate) für `TOP_DOWN_RPG`; `TacticalMoveHistory` (`#3055`, Bewegungs-Undo mit
   bitgenauer AP-/Positions-/Kontrollzonen-Wiederherstellung, Sperre nach Angriff), `TacticalLineOfSight` (`#3056`,
   symmetrisches Bresenham-Raycasting ohne Eck-Tunneling, volle/halbe Deckung, +25 % Flankenschaden) und
   `TacticalUtilityAi` (`#3057`, deterministischer Utility-Zugplaner nach Schaden, Deckung, Heilung und Fokus-Feuer)
-  für `TURN_TACTICS`; `PlatformerAbilities` (`#3061`, Wall-Slide, Wall-Jump und 8-Wege-Air-Dash mit 150 ms ohne
-  Schwerkraft und Cooldown), `OneWayTileCollider` (`#3062`, Einweg-Plattformen mit `vy > 0`-Prüfung, `Down + Jump`
-  und zerbrechliche Blöcke) und `CombatJuiceController` (`#3063`, 50 ms Hitstop, Rückstoß, 1,0 s Blink-I-Frames) für
-  `ACTION_PLATFORMER_2D`.
+  für `TURN_TACTICS`; `BoardLinkController` (`#3058`, Ziehen, Färben und Beschriften von Fäden zwischen
+  Indizien-Karten mit pixelgenauer Verankerung bei Zoom/Pan) und `AlibiTimelineValidator` (`#3059`, 08:00–24:00-
+  Zeitachse mit Überschneidungs-Highlights und Erkennung widersprüchlicher Ortsangaben derselben Person zur selben
+  Minute) für `DETECTIVE_BOARD`; `PlatformerAbilities` (`#3061`, Wall-Slide, Wall-Jump und 8-Wege-Air-Dash mit 150 ms
+  ohne Schwerkraft und Cooldown), `OneWayTileCollider` (`#3062`, Einweg-Plattformen mit `vy > 0`-Prüfung,
+  `Down + Jump` und zerbrechliche Blöcke) und `CombatJuiceController` (`#3063`, 50 ms Hitstop, Rückstoß, 1,0 s
+  Blink-I-Frames) für `ACTION_PLATFORMER_2D`; `AdaptiveCoopCamera` (`#3064`, Shared-Camera mit Herauszoomen, weichem
+  Auto-Split-Übergang und flackerfreier Hysterese), `CoopLobbyScreen` (`#3065`, „Press Start“-Beitritt, Charakterwahl
+  und Bereit-Bestätigung für lokales Keyboard-Split und Gamepads) und `CoopNetSync` (`#3066`, Client-Side-Prediction
+  mit Sequenznummern, Host-Reconciliation und gleitender Snapshot-Interpolation) für `COOP_LOCAL_ONLINE`;
+  `DeckMapGenerator` (`#3067`, prozedurale kreuzungsfreie Pfadkarten mit Boss-Erreichbarkeit und Mindestabständen),
+  `RelicEventBus` (`#3068`, deterministischer Relikt-Bus an `onCombatStart`/`onCardPlay`/`onTurnEnd`/`onShuffle` und
+  Karten-Upgrades mit dynamischen Tooltips) sowie `EnemyIntentPredictor` (`#3069`, Echtzeit-Gegner-Intent-Vorschau
+  inkl. `Weak`/`Strength`/`Vulnerable`) für `CARD_DECKBUILDER` (inkl. `Status.STRENGTH`, `setOnShuffle` und
+  `applyStatus` in `CardCombatEngine`).
 
 - **Buffs, Pools, Schaden, Status, Hitboxen (P1-Welle 40, Ziele `#4033`–`#4038`)**: `BuffManager` mit temporären
   `StatusModifier` (Sekunden oder Runden, `StackPolicy`, `DispelCategory`) über `StatContainer`-Quellen;
@@ -160,6 +171,14 @@ eigener DSL-Befehl existiert noch nicht).
 | `PlatformerAbilities` | `final class` | Wall-Slide, Wall-Jump und 8-Wege-Air-Dash (150 ms schwerkraftfrei, Cooldown) für `ACTION_PLATFORMER_2D` (`#3061`); `Input`, `StepEvent`. |
 | `OneWayTileCollider` | `final class` | Einweg-Plattformen (`vy > 0`, `Down + Jump`) und zerbrechliche Blöcke (`#3062`); `OneWayPlatform`, `BreakableBlockState`, `VerticalResolution`. |
 | `CombatJuiceController` | `final class` | 50-ms-Hitstop, gerichteter Rückstoß und 1,0-s-Blink-Unverwundbarkeit mit Kontaktschaden-Ignorierung (`#3063`); `Config`, `HitResult`. |
+| `BoardLinkController` | `final class` | Rote-Fäden-Verknüpfung auf dem Evidence-Board (`#3058`) mit Ziehen, Färben, Beschriften und pixelgenauer Ankerprojektion bei Zoom/Pan; `Point2D`, `BoardCard`, `BoardLink`, `ResolvedLink`, `DragPreview`. |
+| `AlibiTimelineValidator` | `final class` | Alibi-Zeitachse 08:00–24:00 Uhr (`#3059`) mit normierten Überschneidungs-Highlights und Ortswiderspruchs-Erkennung pro Minute; `AlibiEntry`, `TimelineOverlap`, `TimelineHighlight`, `ValidationReport`. |
+| `AdaptiveCoopCamera` | `final class` | Dynamische Shared-Camera mit weichem Auto-Split-Übergang und Hysterese-Band für `COOP_LOCAL_ONLINE` (`#3064`); `Mode`, `Config`, `FrameState`. |
+| `CoopLobbyScreen` | `final class` | Koop-Lobby- und Geräte-Zuweisungs-Screen (`#3065`) für Keyboard-Split und Gamepads mit „Press Start“, Charakterwahl und Bereit-Bestätigung; `SlotPhase`, `InputSource`, `CharacterOption`, `PlayerSlotView`. |
+| `CoopNetSync` | `final class` | Client-Side-Prediction, Host-Reconciliation und Snapshot-Interpolation für Online-Co-op (`#3066`); `InputCommand`, `PlayerState`, `WorldSnapshot`, `NetworkProfile`, `Position`, `SimulatedNetworkLink`, `AuthoritativeHost`, `PredictedClient`. |
+| `DeckMapGenerator` | `final class` | Prozeduraler Node-Map-Generator für `CARD_DECKBUILDER` (`#3067`) mit Boss-Erreichbarkeit, Knotentyp-Regeln und euklidischem Mindestabstand; `NodeType`, `Config`, `MapNode`, `DeckMap`, `ValidationResult`. |
+| `RelicEventBus` | `final class` | Deterministischer Relikt-Trigger-Bus (`onCombatStart`, `onCardPlay`, `onTurnEnd`, `onShuffle`) und Karten-Upgrade-System mit dynamischen Tooltips (`#3068`); `Hook`, `RelicHandler`, `Relic`, `RelicContext`, `CardUpgradeSpec`, `UpgradedCardView`. |
+| `EnemyIntentPredictor` | `final class` | Echtzeit-Gegner-Intent-Vorschau im Deckbuilder (`#3069`) mit `Weak`-, `Strength`- und `Vulnerable`-Modifikatoren; `IntentType`, `PlannedIntent`, `PredictedIntent`. |
 
 ## Öffentliche API-Signaturen
 

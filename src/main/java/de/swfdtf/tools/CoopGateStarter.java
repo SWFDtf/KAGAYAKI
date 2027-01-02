@@ -1,7 +1,10 @@
 package de.swfdtf.tools;
 
 import de.swfdtf.audio.AudioDecoder;
+import de.swfdtf.gameplay.AdaptiveCoopCamera;
+import de.swfdtf.gameplay.CoopLobbyScreen;
 import de.swfdtf.gameplay.CoopLobbySubsystem;
+import de.swfdtf.gameplay.CoopNetSync;
 import de.swfdtf.gameplay.CoopSplitScreenDirector;
 import de.swfdtf.graphics.SceneController;
 import de.swfdtf.graphics.TextureManager;
@@ -11,7 +14,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -41,14 +43,8 @@ public final class CoopGateStarter {
     private static final int BG_HEIGHT = 360;
     private static final int SPRITE_SIZE = 64;
     private static final int AUDIO_RATE = 22_050;
-    private static final int KEY_A = 65;
     private static final int KEY_D = 68;
-    private static final int KEY_W = 87;
-    private static final int KEY_S = 83;
-    private static final int KEY_RIGHT = 262;
     private static final int KEY_LEFT = 263;
-    private static final int KEY_DOWN = 264;
-    private static final int KEY_UP = 265;
 
     /** Spielmodus des Zwei-Spieler-Koop-Levels. */
     public enum Mode {
@@ -88,6 +84,9 @@ public final class CoopGateStarter {
         private final Mode mode;
         private final CoopLobbySubsystem lobby;
         private final CoopSplitScreenDirector splitScreen;
+        private final CoopLobbyScreen lobbyScreen;
+        private final AdaptiveCoopCamera adaptiveCamera;
+        private final CoopNetSync netSync;
         private final Server server;
         private final Client first;
         private final Client second;
@@ -132,28 +131,23 @@ public final class CoopGateStarter {
             this.mode = Objects.requireNonNull(mode, "mode");
             this.lobby = new CoopLobbySubsystem();
             this.lobby.initialize(36L);
-            this.lobby.execute("join", List.of("player1"));
-            this.lobby.execute("join", List.of("player2"));
-            this.lobby.execute("ready", List.of("player1", "true"));
-            this.lobby.execute("ready", List.of("player2", "true"));
+            this.splitScreen = new CoopSplitScreenDirector(1920, 1080);
+            this.lobbyScreen = new CoopLobbyScreen(this.lobby, this.splitScreen);
+            // Beide Spieler treten über den Lobby-Screen per Keyboard-Split bei und bestätigen Bereit (#3065)
+            this.lobbyScreen.handleInput(CoopSplitScreenDirector.DeviceKind.KEYBOARD, 0, CoopLobbyScreen.KEY_E);
+            this.lobbyScreen.handleInput(CoopSplitScreenDirector.DeviceKind.KEYBOARD, 0, CoopLobbyScreen.KEY_E);
+            this.lobbyScreen.handleInput(CoopSplitScreenDirector.DeviceKind.KEYBOARD, 0, CoopLobbyScreen.KEY_ENTER);
+            this.lobbyScreen.handleInput(CoopSplitScreenDirector.DeviceKind.KEYBOARD, 0, CoopLobbyScreen.KEY_ENTER);
             if (mode == Mode.LOCAL_SPLITSCREEN) {
                 for (int i = 0; i < CoopLobbySubsystem.COUNTDOWN_TICKS; i++) {
-                    this.lobby.tick();
+                    this.lobbyScreen.tick();
                 }
             }
-            this.splitScreen = new CoopSplitScreenDirector(1920, 1080);
-            this.splitScreen.assign(CoopSplitScreenDirector.Player.ONE, new CoopSplitScreenDirector.Profile(
-                    CoopSplitScreenDirector.DeviceKind.KEYBOARD, 0, Map.of(
-                            KEY_A, CoopSplitScreenDirector.Action.LEFT,
-                            KEY_D, CoopSplitScreenDirector.Action.RIGHT,
-                            KEY_W, CoopSplitScreenDirector.Action.UP,
-                            KEY_S, CoopSplitScreenDirector.Action.DOWN)));
-            this.splitScreen.assign(CoopSplitScreenDirector.Player.TWO, new CoopSplitScreenDirector.Profile(
-                    CoopSplitScreenDirector.DeviceKind.KEYBOARD, 0, Map.of(
-                            KEY_LEFT, CoopSplitScreenDirector.Action.LEFT,
-                            KEY_RIGHT, CoopSplitScreenDirector.Action.RIGHT,
-                            KEY_UP, CoopSplitScreenDirector.Action.UP,
-                            KEY_DOWN, CoopSplitScreenDirector.Action.DOWN)));
+            this.adaptiveCamera = new AdaptiveCoopCamera(this.splitScreen);
+            this.netSync = new CoopNetSync(STEP * 60.0, 0.0, ARENA_WIDTH, 0.0, 1080.0,
+                    new CoopNetSync.NetworkProfile(80.0, 5.0, 0.02, 3066L));
+            this.netSync.addClient(1, 0.0, 540.0);
+            this.netSync.addClient(2, ARENA_WIDTH, 540.0);
             this.server = new Server();
             this.first = new Client(true, PLATE_LEFT);
             this.second = new Client(false, PLATE_RIGHT);
@@ -184,6 +178,9 @@ public final class CoopGateStarter {
                     if (mode == Mode.LOCAL_SPLITSCREEN) {
                         stepLocalInputs();
                     } else {
+                        double p1Dir = server.leftX() < PLATE_LEFT ? 1.0 : 0.0;
+                        double p2Dir = server.rightX() > PLATE_RIGHT ? -1.0 : 0.0;
+                        netSync.step(Map.of(1, new double[] {p1Dir, 0.0}, 2, new double[] {p2Dir, 0.0}), 1.0 / 60.0);
                         first.sendIntent(server);
                         second.sendIntent(server);
                     }
@@ -216,7 +213,7 @@ public final class CoopGateStarter {
         }
 
         private void updateSplitScreen() {
-            splitScreen.follow(server.leftX(), 540.0, server.rightX(), 540.0);
+            adaptiveCamera.update(server.leftX(), 540.0, server.rightX(), 540.0, 1.0 / 60.0);
             CoopSplitScreenDirector.Viewport leftVp = splitScreen.viewport(CoopSplitScreenDirector.Player.ONE);
             CoopSplitScreenDirector.Viewport rightVp = splitScreen.viewport(CoopSplitScreenDirector.Player.TWO);
             viewportsNonOverlapping = !leftVp.overlaps(rightVp);
@@ -240,6 +237,9 @@ public final class CoopGateStarter {
             state.set("clients_agree", clientsAgree);
             state.set("split_non_overlapping", viewportsNonOverlapping);
             state.set("split_layout", splitScreen.split().name());
+            state.set("camera_mode", adaptiveCamera.mode().name());
+            state.set("camera_split_weight", adaptiveCamera.splitWeight());
+            state.set("net_snapshots", netSync.client(1).snapshotsApplied());
             state.set("coop_state", mode.name() + ";" + tick);
             if (scene == null) {
                 return;
@@ -312,6 +312,33 @@ public final class CoopGateStarter {
          */
         public CoopSplitScreenDirector splitScreen() {
             return splitScreen;
+        }
+
+        /**
+         * Liefert die adaptive Shared-/Splitscreen-Kamera der Sitzung ({@code #3064}).
+         *
+         * @return adaptive Koop-Kamera
+         */
+        public AdaptiveCoopCamera adaptiveCamera() {
+            return adaptiveCamera;
+        }
+
+        /**
+         * Liefert den Koop-Lobby- und Gerätezuweisungs-Screen der Sitzung ({@code #3065}).
+         *
+         * @return Lobby-Screen
+         */
+        public CoopLobbyScreen lobbyScreen() {
+            return lobbyScreen;
+        }
+
+        /**
+         * Liefert die Online-Co-op-Synchronisation (Prediction &amp; Interpolation) der Sitzung ({@code #3066}).
+         *
+         * @return Netzwerk-Synchronisation
+         */
+        public CoopNetSync netSync() {
+            return netSync;
         }
 
         /**

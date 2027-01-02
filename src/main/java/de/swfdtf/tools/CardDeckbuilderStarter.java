@@ -9,6 +9,9 @@ import de.swfdtf.gameplay.CardCombatEngine.Draw;
 import de.swfdtf.gameplay.CardCombatEngine.Outcome;
 import de.swfdtf.gameplay.CardCombatEngine.Side;
 import de.swfdtf.gameplay.CardCombatEngine.Status;
+import de.swfdtf.gameplay.DeckMapGenerator;
+import de.swfdtf.gameplay.EnemyIntentPredictor;
+import de.swfdtf.gameplay.RelicEventBus;
 import de.swfdtf.gameplay.SeededRandom;
 import de.swfdtf.graphics.SceneController;
 import de.swfdtf.graphics.TextureManager;
@@ -20,12 +23,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Spielkern und Vorlagen-Generator des Starter-Templates {@code CARD_DECKBUILDER} ({@code #3038}): 18 Starter-Karten,
- * ein Lauf aus drei Gegner-Begegnungen, einer Pfad-Auswahlkarte (Kartenshop oder Rastroute) und einem Bosskampf.
- * Jeder Kampf läuft über {@link CardCombatEngine}; ein Zug ist nach {@link #MAX_TURNS_PER_COMBAT} Zügen zwangsweise
- * beendet.
+ * Spielkern und Vorlagen-Generator des Starter-Templates {@code CARD_DECKBUILDER} ({@code #3038}, {@code #3067},
+ * {@code #3068}, {@code #3069}): 18 Starter-Karten, ein Lauf aus drei Gegner-Begegnungen, prozeduraler
+ * Pfadkarte ({@link DeckMapGenerator}), Kartenshop oder Rastroute mit Karten-Upgrade ({@link RelicEventBus}),
+ * Gegner-Intent-Vorschau ({@link EnemyIntentPredictor}) und einem Bosskampf. Jeder Kampf läuft über
+ * {@link CardCombatEngine}; ein Zug ist nach {@link #MAX_TURNS_PER_COMBAT} Zügen zwangsweise beendet.
  */
 public final class CardDeckbuilderStarter {
 
@@ -86,12 +91,95 @@ public final class CardDeckbuilderStarter {
     private static final int[] BOSS = {40, 8};
 
     /**
+     * Erzeugt eine prozedurale Pfadkarte für einen {@code CARD_DECKBUILDER}-Lauf ({@code #3067}).
+     *
+     * @param seed Zufalls-Seed
+     * @return generierte Pfadkarte
+     */
+    public static DeckMapGenerator.DeckMap generateRunMap(long seed) {
+        return new DeckMapGenerator().generate(seed);
+    }
+
+    /**
+     * Erzeugt den vorkonfigurierten {@link RelicEventBus} ({@code #3068}) mit Starter-Relikten an allen
+     * Kampf-Haken ({@code onCombatStart}, {@code onCardPlay}, {@code onTurnEnd}, {@code onShuffle}) und allen
+     * Karten-Upgrade-Regeln.
+     *
+     * @return konfigurierter Relikt-Bus
+     */
+    public static RelicEventBus createStarterRelicBus() {
+        RelicEventBus bus = new RelicEventBus();
+        bus.register(new RelicEventBus.Relic(
+                "iron_brooch",
+                "Eisenbrosche",
+                "Gewährt zu Kampfbeginn +3 Block.",
+                10,
+                Map.of(RelicEventBus.Hook.ON_COMBAT_START, ctx -> ctx.addBlock(3))));
+        bus.register(new RelicEventBus.Relic(
+                "spark_charm",
+                "Funkenamulett",
+                "Protokolliert ausgespielte Karten und gewährt +1 Bonusschaden.",
+                20,
+                Map.of(RelicEventBus.Hook.ON_CARD_PLAY, ctx -> {
+                    ctx.addBonusDamage(1);
+                    if (ctx.playedCard() != null) {
+                        ctx.log("gespielt:" + ctx.playedCard().id());
+                    }
+                })));
+        bus.register(new RelicEventBus.Relic(
+                "lantern_seal",
+                "Laternensiegel",
+                "Gewährt am Zugende +1 Block.",
+                30,
+                Map.of(RelicEventBus.Hook.ON_TURN_END, ctx -> ctx.addBlock(1))));
+        bus.register(new RelicEventBus.Relic(
+                "hourglass_coil",
+                "Sanduhrspirale",
+                "Gewährt beim Neumischen +1 Stärke.",
+                40,
+                Map.of(RelicEventBus.Hook.ON_SHUFFLE, ctx -> ctx.addStrength(1))));
+        return bus;
+    }
+
+    /**
+     * Erzeugt den {@link EnemyIntentPredictor} ({@code #3069}) für die aktuelle Begegnung oder den Bosskampf.
+     *
+     * @param encounterIndex Index der Begegnung ({@code 0..2})
+     * @param isBoss         {@code true} für den Bosskampf
+     * @return konfigurierter Intent-Predictor
+     */
+    public static EnemyIntentPredictor createEncounterIntentPredictor(int encounterIndex, boolean isBoss) {
+        EnemyIntentPredictor predictor = new EnemyIntentPredictor();
+        if (isBoss) {
+            predictor.registerEnemy("card_golem", "Karten-Golem", List.of(
+                    EnemyIntentPredictor.PlannedIntent.attack(BOSS[1]),
+                    EnemyIntentPredictor.PlannedIntent.attackAndBlock(BOSS[1], 6),
+                    EnemyIntentPredictor.PlannedIntent.attackAndDebuff(BOSS[1], Status.VULNERABLE, 1)));
+            return predictor;
+        }
+        int clamped = Math.clamp(encounterIndex, 0, ENCOUNTERS.length - 1);
+        int atk = ENCOUNTERS[clamped][1];
+        String id = "encounter_" + (clamped + 1);
+        String name = switch (clamped) {
+            case 0 -> "Wachposten";
+            case 1 -> "Plünderer";
+            default -> "Klingenwächter";
+        };
+        predictor.registerEnemy(id, name, List.of(
+                EnemyIntentPredictor.PlannedIntent.attack(atk),
+                EnemyIntentPredictor.PlannedIntent.attackAndBlock(atk, 3)));
+        return predictor;
+    }
+
+    /**
      * Schrittweise spielbare Run-Sitzung für {@code @->{ ... }<<}-Skriptblöcke mit Save/Load-sicherer
      * Serialisierung im {@link StateStore} ({@code #3038}).
      */
     public static final class RunSession {
 
         private final long runSeed;
+        private final DeckMapGenerator.DeckMap runMap;
+        private final RelicEventBus relicBus;
         private final List<Card> deck = new ArrayList<>();
         private final List<String> purchases = new ArrayList<>();
         private int heroHp;
@@ -104,6 +192,9 @@ public final class CardDeckbuilderStarter {
         private Outcome outcome;
         private String currentNode;
         private boolean conservationVerified = true;
+        private EnemyIntentPredictor.PredictedIntent lastPredictedIntent;
+        private int relicTriggersCount;
+        private int upgradedCardsCount;
 
         /**
          * Stellt eine Run-Sitzung aus dem {@link StateStore} wieder her oder beginnt einen neuen Lauf.
@@ -139,16 +230,27 @@ public final class CardDeckbuilderStarter {
                     }
                 }
             }
+            if (parts.length >= 13) {
+                session.relicTriggersCount = Math.max(0, Integer.parseInt(parts[11]));
+                int upgrades = Math.max(0, Integer.parseInt(parts[12]));
+                for (int i = 0; i < upgrades; i++) {
+                    session.upgradeCardInDeck("strike");
+                }
+            }
+            session.lastPredictedIntent = session.previewNextEnemyIntent();
             return session;
         }
 
         /**
-         * Erzeugt einen neuen Deckbuilder-Lauf mit den 18 Starter-Karten.
+         * Erzeugt einen neuen Deckbuilder-Lauf mit den 18 Starter-Karten, prozeduraler Pfadkarte ({@code #3067})
+         * und Starter-Relikten ({@code #3068}).
          *
          * @param runSeed deterministischer Seed dieses Laufs
          */
         public RunSession(long runSeed) {
             this.runSeed = runSeed;
+            this.runMap = generateRunMap(runSeed);
+            this.relicBus = createStarterRelicBus();
             this.deck.addAll(STARTER_DECK);
             this.heroHp = START_HP;
             this.gold = START_GOLD;
@@ -159,6 +261,7 @@ public final class CardDeckbuilderStarter {
             this.shopVisited = false;
             this.outcome = Outcome.ONGOING;
             this.currentNode = "ENCOUNTER_1";
+            this.lastPredictedIntent = previewNextEnemyIntent();
         }
 
         /**
@@ -192,18 +295,53 @@ public final class CardDeckbuilderStarter {
         }
 
         /**
-         * Rastet auf der Alternativroute und heilt bis {@link #START_HP}.
+         * Rastet auf der Alternativroute, heilt bis {@link #START_HP} und wertet eine {@code strike}-Karte im Deck
+         * über {@link RelicEventBus#upgradeCard(Card)} auf ({@code #3068}).
          *
          * @param heal Heilmenge ({@code >= 0})
          */
         public void restAtCamp(int heal) {
             pathChosen = true;
             heroHp = Math.min(START_HP, heroHp + Math.max(0, heal));
+            upgradeCardInDeck("strike");
             currentNode = "ENCOUNTER_2";
         }
 
         /**
-         * Führt die aktuelle Begegnung (Begegnung 1 bis 3 oder Bosskampf) über {@link CardCombatEngine} aus.
+         * Wertet die erste passende Karte im Deck über {@link RelicEventBus#upgradeCard(Card)} auf ({@code #3068}).
+         *
+         * @param cardId Karten-ID (z. B. {@code "strike"})
+         * @return aufgewertete Kartenansicht samt aktualisiertem Tooltip oder {@code null}, wenn nicht im Deck
+         */
+        public RelicEventBus.UpgradedCardView upgradeCardInDeck(String cardId) {
+            for (int i = 0; i < deck.size(); i++) {
+                Card current = deck.get(i);
+                if (current.id().equals(cardId)) {
+                    RelicEventBus.UpgradedCardView upgraded = relicBus.upgradeCard(current);
+                    deck.set(i, upgraded.card());
+                    upgradedCardsCount++;
+                    return upgraded;
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Liefert die aktuelle Intent-Vorschau für den Gegner der nächsten Begegnung ({@code #3069}).
+         *
+         * @return berechnete Gegner-Intent-Vorschau
+         */
+        public EnemyIntentPredictor.PredictedIntent previewNextEnemyIntent() {
+            boolean isBoss = encounterIndex >= ENCOUNTERS.length;
+            EnemyIntentPredictor predictor = createEncounterIntentPredictor(encounterIndex, isBoss);
+            String enemyId = isBoss ? "card_golem" : "encounter_" + (Math.clamp(encounterIndex, 0,
+                    ENCOUNTERS.length - 1) + 1);
+            return predictor.predict(enemyId, 0, 0, 0);
+        }
+
+        /**
+         * Führt die aktuelle Begegnung (Begegnung 1 bis 3 oder Bosskampf) über {@link CardCombatEngine},
+         * {@link RelicEventBus} ({@code #3068}) und {@link EnemyIntentPredictor} ({@code #3069}) aus.
          *
          * @param strategy Spielstrategie ({@code "AGGRESSIVE"}, {@code "DEFENSIVE"} oder {@code "BALANCED"})
          * @return Ausgang des Laufs nach diesem Kampf
@@ -214,14 +352,22 @@ public final class CardDeckbuilderStarter {
             }
             boolean isBoss = encounterIndex >= ENCOUNTERS.length;
             int[] stats = isBoss ? BOSS : ENCOUNTERS[encounterIndex];
+            String enemyId = isBoss ? "card_golem" : "encounter_" + (encounterIndex + 1);
+            EnemyIntentPredictor predictor = createEncounterIntentPredictor(encounterIndex, isBoss);
             long combatSeed = SeededRandom.mix64(runSeed + 31L * (encounterIndex + 1) + totalTurns);
             CardCombatEngine engine = new CardCombatEngine(deck, Math.max(1, heroHp), stats[0], combatSeed, e -> { });
+            int[] turnRef = {0};
+            engine.setOnShuffle(() -> relicTriggersCount += relicBus.onShuffle(turnRef[0], engine)
+                    .triggeredRelicIds().size());
+            relicTriggersCount += relicBus.onCombatStart(engine).triggeredRelicIds().size();
             int turns = 0;
             while (engine.outcome() == Outcome.ONGOING) {
                 if (turns >= MAX_TURNS_PER_COMBAT) {
                     throw new IllegalStateException("Zugobergrenze überschritten: " + MAX_TURNS_PER_COMBAT);
                 }
-                playTurn(engine, strategy);
+                turnRef[0] = turns;
+                relicTriggersCount += playTurn(engine, strategy, turns, relicBus);
+                lastPredictedIntent = predictor.predict(enemyId, engine);
                 int totalCards = engine.count(CardCombatEngine.Pile.DRAW)
                         + engine.count(CardCombatEngine.Pile.HAND)
                         + engine.count(CardCombatEngine.Pile.DISCARD)
@@ -229,7 +375,9 @@ public final class CardDeckbuilderStarter {
                 if (totalCards != engine.deckSize()) {
                     conservationVerified = false;
                 }
+                relicTriggersCount += relicBus.onTurnEnd(turns, engine).triggeredRelicIds().size();
                 engine.endTurn(stats[1], null);
+                predictor.advanceAllTurns();
                 turns++;
             }
             totalTurns += turns;
@@ -273,6 +421,13 @@ public final class CardDeckbuilderStarter {
             state.set("run_outcome", outcome.name());
             state.set("current_node", currentNode);
             state.set("conservation_ok", conservationVerified);
+            state.set("map_floors", runMap.floors());
+            state.set("map_nodes", runMap.nodes().size());
+            state.set("relic_triggers", relicTriggersCount);
+            state.set("upgraded_cards", upgradedCardsCount);
+            state.set("enemy_intent", lastPredictedIntent != null
+                    ? lastPredictedIntent.displayText()
+                    : previewNextEnemyIntent().displayText());
             state.set("deck_state", encode());
             if (scene != null && outcome == Outcome.WON) {
                 scene.hideSprite("boss_avatar", null);
@@ -352,6 +507,60 @@ public final class CardDeckbuilderStarter {
         }
 
         /**
+         * Liefert die prozedurale Pfadkarte dieses Laufs ({@code #3067}).
+         *
+         * @return Pfadkarte
+         */
+        public DeckMapGenerator.DeckMap runMap() {
+            return runMap;
+        }
+
+        /**
+         * Liefert den aktiven {@link RelicEventBus} dieses Laufs ({@code #3068}).
+         *
+         * @return Relikt-Bus
+         */
+        public RelicEventBus relicBus() {
+            return relicBus;
+        }
+
+        /**
+         * Liefert die zuletzt berechnete Gegner-Intent-Vorschau ({@code #3069}).
+         *
+         * @return Intent-Vorschau
+         */
+        public EnemyIntentPredictor.PredictedIntent lastPredictedIntent() {
+            return lastPredictedIntent;
+        }
+
+        /**
+         * Liefert die Anzahl ausgelöster Relikt-Effekte in diesem Lauf.
+         *
+         * @return Auslösezähler
+         */
+        public int relicTriggersCount() {
+            return relicTriggersCount;
+        }
+
+        /**
+         * Liefert die Anzahl aufgewerteter Karten in diesem Lauf.
+         *
+         * @return Upgrade-Zähler
+         */
+        public int upgradedCardsCount() {
+            return upgradedCardsCount;
+        }
+
+        /**
+         * Liefert eine unveränderliche Kopie des aktuellen Decks.
+         *
+         * @return Deck
+         */
+        public List<Card> deck() {
+            return List.copyOf(deck);
+        }
+
+        /**
          * Wandelt die Sitzung in ein {@link RunResult} um.
          *
          * @return Ergebnis
@@ -363,19 +572,26 @@ public final class CardDeckbuilderStarter {
         private String encode() {
             return runSeed + ";" + heroHp + ";" + gold + ";" + encounterIndex + ";" + combatsWon + ";"
                     + totalTurns + ";" + (pathChosen ? "1" : "0") + ";" + (shopVisited ? "1" : "0") + ";"
-                    + outcome.name() + ";" + currentNode + ";" + String.join(",", purchases);
+                    + outcome.name() + ";" + currentNode + ";" + String.join(",", purchases) + ";"
+                    + relicTriggersCount + ";" + upgradedCardsCount;
         }
 
-        private static void playTurn(CardCombatEngine engine, String strategy) {
+        private static int playTurn(CardCombatEngine engine, String strategy, int turn, RelicEventBus relicBus) {
+            int triggers = 0;
             boolean played = true;
             while (played && engine.outcome() == Outcome.ONGOING) {
                 played = false;
                 List<Card> hand = engine.cards(CardCombatEngine.Pile.HAND);
                 int chosen = pickCardIndex(hand, engine.energy(), strategy);
-                if (chosen >= 0 && engine.play(chosen)) {
-                    played = true;
+                if (chosen >= 0) {
+                    Card card = hand.get(chosen);
+                    if (engine.play(chosen)) {
+                        triggers += relicBus.onCardPlay(turn, card, engine).triggeredRelicIds().size();
+                        played = true;
+                    }
                 }
             }
+            return triggers;
         }
 
         private static int pickCardIndex(List<Card> hand, int energy, String strategy) {
@@ -399,12 +615,14 @@ public final class CardDeckbuilderStarter {
         }
 
         private static boolean isDefensive(Card card) {
-            return "defend".equals(card.id()) || "guard".equals(card.id()) || "weaken".equals(card.id());
+            String id = card.id();
+            return id.startsWith("defend") || id.startsWith("guard") || id.startsWith("weaken");
         }
 
         private static boolean isOffensive(Card card) {
-            return "heavy_strike".equals(card.id()) || "double_strike".equals(card.id())
-                    || "strike".equals(card.id()) || "vulnerable".equals(card.id()) || "poison".equals(card.id());
+            String id = card.id();
+            return id.startsWith("heavy_strike") || id.startsWith("double_strike")
+                    || id.startsWith("strike") || id.startsWith("vulnerable") || id.startsWith("poison");
         }
 
         private static Card findShopCard(String id) {

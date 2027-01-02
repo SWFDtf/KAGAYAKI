@@ -234,6 +234,7 @@ public final class StudioWindowController implements StudioBridge {
     private UiSnippetHistoryDrawer snippetDrawer;
     private final StudioUiStylePanel uiStylePanel =
             new StudioUiStylePanel(() -> api == null ? null : api.getService(UiStyleHotPatchBridge.class));
+    private final RpgBalancePreview rpgBalancePreview = new RpgBalancePreview();
     private WindowBox varsWindowBox;
     private WindowBox consoleWindowBox;
 
@@ -633,6 +634,10 @@ public final class StudioWindowController implements StudioBridge {
         varsCol.addChild(variablesListWidget);
         uiStylePanel.bindPipette(() -> api == null ? null : api.getService(StudioThemePipetteTool.class));
         varsCol.addChild(uiStylePanel.node());
+        rpgBalancePreview.update(
+                TopDownRpgStarter.defaultHeroBaseline(false),
+                TopDownRpgStarter.defaultBalanceFloors());
+        varsCol.addChild(rpgBalancePreview.node());
         varsCol.addChild(new AccessibilitySimulatorToolbar(mode -> {
             if (api != null) {
                 api.setProperty("studio.previewFilter", mode.name());
@@ -822,6 +827,11 @@ public final class StudioWindowController implements StudioBridge {
                 this::launchMultiClientTest));
         commandPalette.register(new StudioCommandPalette.PaletteCommand(
                 "tools.irexplorer", "KIR-Explorer (Passes)", "Analysis", "", this::openIrExplorer));
+        commandPalette.register(new StudioCommandPalette.PaletteCommand(
+                "tools.rpgbalance", "RPG Loot- & Gegner-Balancer", "Analysis", "",
+                () -> rpgBalancePreview.update(
+                        TopDownRpgStarter.defaultHeroBaseline(false),
+                        TopDownRpgStarter.defaultBalanceFloors())));
         for (TargetProfile profile : deviceProfiles.profiles()) {
             commandPalette.register(new StudioCommandPalette.PaletteCommand(
                     "sim.profile." + profile.id(), "Zielprofil: " + profile.name(), "Simulator", "",
@@ -968,6 +978,15 @@ public final class StudioWindowController implements StudioBridge {
      */
     public StudioUiStylePanel uiStylePanel() {
         return uiStylePanel;
+    }
+
+    /**
+     * Abschnitt „RPG Loot- &amp; Gegner-Balancer“ im Studio-Inspector ({@code #3054}).
+     *
+     * @return RPG-Balancer-Inspector
+     */
+    public RpgBalancePreview rpgBalancePreview() {
+        return rpgBalancePreview;
     }
 
     /**

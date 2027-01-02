@@ -117,6 +117,7 @@ public final class StudioCliRunner {
                 case "release-check" -> runReleaseCheck(projectDir, out, err);
                 case "html-report" -> runHtmlReport(projectDir, posArgs, out, err);
                 case "story-lint" -> runStoryLint(projectDir, out);
+                case "detective-verify" -> runDetectiveVerify(projectDir, out, err);
                 case "perf-budget" -> PlaythroughBudgetCheck.run(projectDir, out, err);
                 case "l10n-audit" -> LocalizationAudit.runCli(
                         json ? new String[] {projectDir.toString(), "--json"} : new String[] {projectDir.toString()},
@@ -389,6 +390,17 @@ public final class StudioCliRunner {
         }
         out.println("Story lint result: diagnostics=" + diagnostics.size());
         return diagnostics.isEmpty() ? 0 : 1;
+    }
+
+    private static int runDetectiveVerify(Path projectDir, PrintStream out, PrintStream err) {
+        DetectiveCaseVerifier.VerificationReport report = DetectiveCaseVerifier.verify(projectDir);
+        for (DetectiveCaseVerifier.Diagnostic d : report.diagnostics()) {
+            PrintStream target = d.severity() == DetectiveCaseVerifier.Severity.ERROR ? err : out;
+            target.println("[" + d.severity() + "] " + d.code() + " (" + d.subject() + "): " + d.message());
+        }
+        out.println("Detective verify result: solvable=" + report.solvable()
+                + ", diagnostics=" + report.diagnostics().size());
+        return report.solvable() ? 0 : 1;
     }
 
     private static int runPreflight(Path projectDir, PrintStream out, PrintStream err) {
