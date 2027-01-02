@@ -143,6 +143,7 @@ Rich text word-wrapping, layout, animation-aware OpenGL renderer, and progressiv
 | :--- | :--- | :--- | :--- | :--- |
 | `static StyledTextLayout layout(TextTagParser.ParsedRichText richText, FontManager fontManager, float maxWidth, float baseFontSize, float lineSpacing, String baseColorHex, boolean uploadGl)` | Convenience factory delegating to `StyledTextLayout`. | `richText`: parsed rich text model<br>`fontManager`: font atlas provider<br>`maxWidth`: maximum line width in pixels<br>`baseFontSize`: base pixel font size<br>`lineSpacing`: line height multiplier<br>`baseColorHex`: default hex color<br>`uploadGl`: whether to upload atlases to OpenGL | computed `StyledTextLayout` | – |
 | `StyledTextLayout setDropShadow(float offsetX, float offsetY, String shadowColorHex)` | Configures drop-shadow rendering offset and color (set offsets to `0` to disable). | `offsetX`: horizontal shadow offset in pixels<br>`offsetY`: vertical shadow offset in pixels<br>`shadowColorHex`: hex shadow color (e.g. `"#000000b3"`) | `this` for fluent chaining | – |
+| `StyledTextLayout setReveal(StyledTextLayout.RevealEffect effect, IntToDoubleFunction progress)` | Setzt den Einblende-Effekt. | `effect`: Effekt<br>`progress`: Fortschritt 0..1 je Zeichenindex | `this` | – |
 | `StyledTextLayout setOutline(float thickness, String outlineColorHex)` | Configures character outline rendering thickness and color (set `thickness <= 0` to disable). | `thickness`: outline offset radius in pixels (`>= 0`)<br>`outlineColorHex`: hex outline color (e.g. `"#0d0e15"`) | `this` for fluent chaining | – |
 | `void render(RenderPipeline2D pipeline, TextureManager textureManager, float originX, float originY, double elapsedTimeSeconds)` | Renders the complete layout (all characters visible at full opacity). | `pipeline`: active 2D render pipeline<br>`textureManager`: texture manager for inline images (may be `null`)<br>`originX`: top-left canvas X coordinate<br>`originY`: top-left canvas Y coordinate<br>`elapsedTimeSeconds`: total elapsed animation clock in seconds | – | – |
 | `void render(RenderPipeline2D pipeline, TextureManager textureManager, float originX, float originY, double elapsedTimeSeconds, int visibleCharLimit, float globalAlpha)` | Renders visible glyphs, drop shadows/outlines, decorations, Furigana, and inline images through `RenderPipeline2D`, applying real-time `{wave}`, `{jitter}`, and `{gradient}` effects. | `pipeline`: initialized 2D render pipeline<br>`textureManager`: texture manager for `{image=...}` inline icons (may be `null`)<br>`originX`: top-left X origin on the logical canvas<br>`originY`: top-left Y origin on the logical canvas<br>`elapsedTimeSeconds`: elapsed animation time in seconds for `{wave}` / `{jitter}`<br>`visibleCharLimit`: maximum visible character index (`< 0` reveals all characters)<br>`globalAlpha`: global opacity multiplier in `[0, 1]` | – | – |
@@ -418,6 +419,30 @@ static final record StyledTextLayout.PunctuationPauses
 | `double comma()` | – | – | – | – |
 | `double period()` | – | – | – | – |
 | `double ellipsis()` | – | – | – | – |
+
+## `StyledTextLayout.RevealEffect`
+
+```text
+static final enum StyledTextLayout.RevealEffect
+```
+
+Wie neu erscheinende Zeichen einblenden (`#2781`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Sofort da. |
+| `INK` | Tinte, die in die Form zieht. |
+| `STAMP` | Anschlag einer Schreibmaschine. |
+| `SPARKS` | Davonstiebende Funken. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StyledTextLayout.RevealEffect[] values()` | – | – | – | – |
+| `static StyledTextLayout.RevealEffect valueOf(String name)` | – | `name` | – | – |
 
 ## `StyledTextLayout.RubyLayout`
 

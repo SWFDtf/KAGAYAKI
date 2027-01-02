@@ -232,6 +232,17 @@ public class AdvDialogueScreen extends Screen {
                 runtime.getProjectAst().configValues().get("voiceLanguage")).fallback();
     }
 
+    /** {@code config textReveal = ink|stamp|sparks} ({@code #2781}); Reduced Motion schaltet die Effekte ab. */
+    private StyledTextLayout.RevealEffect revealEffect(ScriptRuntime runtime) {
+        String value = runtime.getProjectAst().configValues().get("textReveal");
+        if (value == null || prefs().isReduceMotion()) {
+            return StyledTextLayout.RevealEffect.NONE;
+        }
+        return java.util.Arrays.stream(StyledTextLayout.RevealEffect.values())
+                .filter(effect -> effect.name().equalsIgnoreCase(value.trim())).findFirst()
+                .orElse(StyledTextLayout.RevealEffect.NONE);
+    }
+
     private PreferencesState prefs() {
         return session.getPreferencesState();
     }
@@ -829,6 +840,7 @@ public class AdvDialogueScreen extends Screen {
         dialogueText.setVertical(prefs.isVerticalTextActive());
         dialogueText.setText(InlineGlossaryLink.apply(lineText, glossary.get()));
         dialogueText.setTypewriterCps(cps);
+        dialogueText.setRevealEffect(revealEffect(runtime));
         if (prompt.voicePath() != null && !prompt.voicePath().isBlank()
                 && runtime.getProjectAst().projectRoot() != null) {
             dialogueText.alignToVoice(de.swfdtf.audio.ForcedAlignment.forVoice(

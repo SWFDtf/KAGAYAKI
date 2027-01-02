@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Einblende-Effekte
+
+- `textReveal = ink`, `stamp` oder `sparks` im `config:`-Block: neue Buchstaben erscheinen als Tinte, Anschlag oder
+  Funken, ohne zusätzliche Draw-Calls. „Bewegung reduzieren“ schaltet das ab.
+
 ## [Kapitel 9] Bilder für die Übersetzung
 
 - `ContextCardBuilder` baut einen Übersetzer-Ordner: XLIFF 2.1 mit einem Kontextbild je Label.

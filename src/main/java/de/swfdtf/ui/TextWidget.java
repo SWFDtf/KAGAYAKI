@@ -37,6 +37,9 @@ public class TextWidget extends UiNode {
     private float fontSize = DEFAULT_FONT_SIZE;
     private float lineSpacing = DEFAULT_LINE_SPACING;
     private String colorHex = ThemePalette.TEXT_PRIMARY;
+    private static final double REVEAL_SECONDS = 0.25;
+    private StyledTextLayout.RevealEffect revealEffect = StyledTextLayout.RevealEffect.NONE;
+    private final java.util.List<Double> revealedAt = new java.util.ArrayList<>();
     private boolean vertical;
     private boolean dropShadow = false;
     private float typewriterCps = 0.0f;
@@ -146,7 +149,8 @@ public class TextWidget extends UiNode {
                 this.typewriter.advance(typewriterElapsed);
             }
         }
-        this.layoutDirty = true;
+        this.revealedAt.clear();
+        layoutDirty = true;
     }
 
     /**
@@ -274,6 +278,39 @@ public class TextWidget extends UiNode {
         this.customFontManager = fontManager;
         this.layoutDirty = true;
         return this;
+    }
+
+    /**
+     * Einblende-Effekt der Schreibmaschine ({@code #2781}).
+     *
+     * @param effect Effekt
+     * @return {@code this}
+     */
+    public TextWidget setRevealEffect(StyledTextLayout.RevealEffect effect) {
+        this.revealEffect = effect;
+        revealedAt.clear();
+        return this;
+    }
+
+    /**
+     * Aktiver Einblende-Effekt.
+     *
+     * @return Effekt
+     */
+    public StyledTextLayout.RevealEffect getRevealEffect() {
+        return revealEffect;
+    }
+
+    /** Merkt je Zeichen, wann es erschienen ist; ein neuer Satz beginnt bei weniger sichtbaren Zeichen neu. */
+    private void trackReveal(int visibleChars, double now) {
+        int visible = visibleChars < 0 ? Integer.MAX_VALUE : visibleChars;
+        int shown = Math.min(visible, parsedText.plainText().length());
+        while (revealedAt.size() > shown) {
+            revealedAt.remove(revealedAt.size() - 1);
+        }
+        while (revealedAt.size() < shown) {
+            revealedAt.add(now);
+        }
     }
 
     /**
@@ -450,6 +487,11 @@ public class TextWidget extends UiNode {
                 originX += fade[0];
                 layout.setEdgeFade(fade[1], fade[2]);
             }
+        }
+        if (revealEffect != StyledTextLayout.RevealEffect.NONE) {
+            trackReveal(visibleChars, elapsedSeconds);
+            layout.setReveal(revealEffect, index -> index < revealedAt.size()
+                    ? (elapsedSeconds - revealedAt.get(index)) / REVEAL_SECONDS : 1.0);
         }
         layout.render(pipeline, textureManager, originX, inner.y(), elapsedSeconds, visibleChars, getAlpha());
     }

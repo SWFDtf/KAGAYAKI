@@ -1124,6 +1124,8 @@ Rich-text UI widget powered by `TextTagParser` and `StyledTextLayout`, supportin
 | `TextWidget setTypewriterCps(float cps)` | Configures progressive typewriter reveal speed in characters per second (`<= 0` disables). | `cps`: reveal speed in characters per second | `this` | – |
 | `float getTypewriterCps()` | Returns configured typewriter CPS (`0` when disabled). | – | configured typewriter CPS (`0` when disabled) | – |
 | `TextWidget setFontManager(FontManager fontManager)` | Sets an explicit `FontManager` for layout and rendering (optional). | `fontManager`: font manager (nullable) | `this` | – |
+| `TextWidget setRevealEffect(StyledTextLayout.RevealEffect effect)` | Einblende-Effekt der Schreibmaschine (`#2781`). | `effect`: Effekt | `this` | – |
+| `StyledTextLayout.RevealEffect getRevealEffect()` | Aktiver Einblende-Effekt. | – | Effekt | – |
 | `StyledTextLayout.TypewriterController getTypewriter()` | Returns active `StyledTextLayout.TypewriterController`, or `null` if disabled. | – | active `StyledTextLayout.TypewriterController`, or `null` if disabled | – |
 | `StyledTextLayout getLayout()` | Returns the computed `StyledTextLayout`, building it lazily with headless fallback if needed. | – | computed `StyledTextLayout` | – |
 | `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |

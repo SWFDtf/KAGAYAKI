@@ -767,6 +767,8 @@ public final class StyledTextLayout {
     private float shadowOffsetY = DEFAULT_SHADOW_OFFSET;
     private float[] shadowColorRgba = SceneNode.parseHexRgba(DEFAULT_SHADOW_HEX);
     private float outlineThickness = 0.0f;
+    private RevealEffect revealEffect = RevealEffect.NONE;
+    private java.util.function.IntToDoubleFunction revealProgress;
     private float[] outlineColorRgba = new float[]{0.0f, 0.0f, 0.0f, 1.0f};
 
     /**
@@ -863,6 +865,33 @@ public final class StyledTextLayout {
         this.shadowColorRgba = shadowColorHex != null
                 ? SceneNode.parseHexRgba(shadowColorHex)
                 : new float[]{0.0f, 0.0f, 0.0f, 0.0f};
+        return this;
+    }
+
+    /**
+     * Wie neu erscheinende Zeichen einblenden ({@code #2781}).
+     */
+    public enum RevealEffect {
+        /** Sofort da. */
+        NONE,
+        /** Tinte, die in die Form zieht. */
+        INK,
+        /** Anschlag einer Schreibmaschine. */
+        STAMP,
+        /** Davonstiebende Funken. */
+        SPARKS
+    }
+
+    /**
+     * Setzt den Einblende-Effekt.
+     *
+     * @param effect   Effekt
+     * @param progress Fortschritt 0..1 je Zeichenindex
+     * @return {@code this}
+     */
+    public StyledTextLayout setReveal(RevealEffect effect, java.util.function.IntToDoubleFunction progress) {
+        this.revealEffect = effect == null ? RevealEffect.NONE : effect;
+        this.revealProgress = progress;
         return this;
     }
 
@@ -1178,7 +1207,50 @@ public final class StyledTextLayout {
             drawStyledGlyph(pipeline, texId, baseX + shadowOffsetX, baseY + shadowOffsetY, quad, shColor);
         }
 
-        drawStyledGlyph(pipeline, texId, baseX, baseY, quad, fg);
+        float progress = revealEffect == RevealEffect.NONE || revealProgress == null ? 1.0f
+                : Math.clamp((float) revealProgress.applyAsDouble(quad.charIndex()), 0.0f, 1.0f);
+        if (progress >= 1.0f) {
+            drawStyledGlyph(pipeline, texId, baseX, baseY, quad, fg);
+        } else {
+            drawRevealed(pipeline, texId, baseX, baseY, quad, fg, progress);
+        }
+    }
+
+    /** Einblende-Effekt: nur zusätzliche Quads derselben Atlas-Textur, also kein weiterer Draw-Call. */
+    private void drawRevealed(RenderPipeline2D pipeline, int texId, float x, float y, GlyphQuad quad, float[] fg,
+            float p) {
+        float rest = 1.0f - p;
+        float size = quad.effectiveSizePx();
+        switch (revealEffect) {
+            case INK -> {
+                float[] bleed = {fg[0], fg[1], fg[2], fg[3] * rest * 0.4f};
+                float radius = rest * size * 0.12f;
+                drawStyledGlyph(pipeline, texId, x - radius, y, quad, bleed);
+                drawStyledGlyph(pipeline, texId, x + radius, y, quad, bleed);
+                drawStyledGlyph(pipeline, texId, x, y - radius, quad, bleed);
+                drawStyledGlyph(pipeline, texId, x, y + radius, quad, bleed);
+                drawStyledGlyph(pipeline, texId, x, y, quad, new float[] {fg[0], fg[1], fg[2], fg[3] * p});
+            }
+            case STAMP -> {
+                float scale = 1.0f + rest * rest * 0.6f;
+                float w = quad.width() * scale;
+                float h = quad.height() * scale;
+                pipeline.drawTexturedQuad(texId, x - (w - quad.width()) / 2, y - (h - quad.height()) / 2, w, h,
+                        quad.uvRect(), fg, ColorMatrix4f.identity());
+            }
+            case SPARKS -> {
+                drawStyledGlyph(pipeline, texId, x, y, quad, fg);
+                float[] spark = {1.0f, 0.75f * fg[3], 0.25f * fg[3], fg[3] * rest};
+                float reach = p * size * 0.7f;
+                float small = quad.width() * 0.25f;
+                for (int i = 0; i < 4; i++) {
+                    pipeline.drawTexturedQuad(texId, x + quad.width() / 2 + (i < 2 ? -reach : reach),
+                            y + quad.height() / 2 + (i % 2 == 0 ? -reach : reach), small, quad.height() * 0.25f,
+                            quad.uvRect(), spark, ColorMatrix4f.identity());
+                }
+            }
+            case NONE -> drawStyledGlyph(pipeline, texId, x, y, quad, fg);
+        }
     }
 
     private static void drawStyledGlyph(
