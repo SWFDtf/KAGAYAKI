@@ -43,6 +43,7 @@ final class ComfortOverlays {
     private final GamepadChordHintBar chords;
     private final UiAtlasProfilerOverlay profiler;
     private final TextPerfOverlay textPerf;
+    private final FontPairingTester pairing;
     private final DialogueBranchGraphOverlay branches;
     private LoadingLoreScreen loading;
     private boolean statsDue;
@@ -65,11 +66,12 @@ final class ComfortOverlays {
         chords = new GamepadChordHintBar(chordList);
         profiler = new UiAtlasProfilerOverlay(host.fonts(), host.textures());
         textPerf = new TextPerfOverlay();
+        pairing = new FontPairingTester(host.api().getConfig().projectDir());
         branches = new DialogueBranchGraphOverlay(this::branchGraph,
                 label -> session.getPersistentState().get(SEEN + label) != null,
                 () -> session.getRuntime().getCurrentLabel(), this::jumpTo, screens);
         for (Screen screen : List.of(vignette, focusPause, timing, choiceStats, stickers, chords, profiler,
-                branches, textPerf)) {
+                branches, textPerf, pairing)) {
             screen.setVisible(false);
             screens.registerScreen(screen);
         }
@@ -240,7 +242,7 @@ final class ComfortOverlays {
         return chords.tapped();
     }
 
-    /** Entwickler-Kürzel: {@code Shift+F11} Atlas, im Studio {@code Shift+G} Verzweigungen, {@code Shift+P} Text. */
+    /** Entwickler-Kürzel: {@code Shift+F11} Atlas, im Studio {@code Shift+G/P/K} Zweige, Text, Schriften. */
     boolean developerShortcuts(boolean shift, java.util.function.IntPredicate pressed) {
         if (shift && pressed.test(GLFW.GLFW_KEY_F11)) {
             host.screens().toggleScreen(UiAtlasProfilerOverlay.SCREEN_NAME);
@@ -248,6 +250,10 @@ final class ComfortOverlays {
         }
         if (shift && host.api().getConfig().isStudioMode() && pressed.test(GLFW.GLFW_KEY_P)) {
             host.screens().toggleScreen(TextPerfOverlay.SCREEN_NAME);
+            return true;
+        }
+        if (shift && host.api().getConfig().isStudioMode() && pressed.test(GLFW.GLFW_KEY_K)) {
+            host.screens().toggleScreen(FontPairingTester.SCREEN_NAME);
             return true;
         }
         if (shift && host.api().getConfig().isStudioMode() && pressed.test(GLFW.GLFW_KEY_G)) {

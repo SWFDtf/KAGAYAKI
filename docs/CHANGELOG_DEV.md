@@ -4,6 +4,10 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Schriften und Kontrast prüfen
+
+- `Shift+K` im Studio zeigt Titel-, Oberflächen- und Dialogschrift vor den Textbox-Gründen mit WCAG-Stufe.
+
 ## [Kapitel 9] Text auf Bögen
 
 - In Screens setzt `text "…" path "x,y x,y x,y x,y"` den Text entlang einer Bézier-Kurve.
