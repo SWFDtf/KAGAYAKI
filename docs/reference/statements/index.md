@@ -27,10 +27,14 @@ Alphabetische Übersicht aller Anweisungen, Deklarationen und Sprachelemente von
 | [`after`](kontrollfluss.md#after) | Kontrollfluss | Startet einen Zeitgeber. |
 | [`$` am linken Rand](deklarationen.md#-am-linken-rand) | Deklarationen | Eine Zuweisung außerhalb eines Labels. |
 | [`anim_state`](buehne-2d.md#anim_state) | Bühne in 2D | Wechselt das Bild eines Sprites von selbst, je nachdem ob er steht, läuft oder springt. |
+| [`apply_snapshot`](audio.md#apply_snapshot) | Audio | Blendet auf eine `audio_snapshot`-Mischeinstellung über. |
 | [`@async_iter`](kernsprache.md#async_iter) | Kernsprache | Macht aus einer asynchronen Funktion eine Quelle: Jedes `yield` sendet in einen Kanal. |
 | [`async def`](kernsprache.md#async-def) | Kernsprache | Legt eine Funktion an, die warten kann, ohne das Spiel anzuhalten (eine Koroutine). |
 | [`attach`](buehne-2d.md#attach) | Bühne in 2D | Hängt einen Sprite an einen anderen, zum Beispiel ein Schwert an eine Hand. |
 | [`attract`](bewegung-und-physik.md#attract) | Bewegung und Physik | Zieht einen Sprite wie ein Magnet zu einem anderen, sobald dieser nah genug ist. |
+| [`@audio_material`](audio.md#audio_material) | Audio | Ordnet einer Fläche ein Material für die Raumakustik zu. **Wird gelesen und vom Linter geprüft, ohne Wirkung im Spiel.** |
+| [`@audio_portal`](audio.md#audio_portal) | Audio | Beschreibt eine Öffnung zwischen zwei Räumen, durch die Schall geht. **Wird nur gelesen, ohne Wirkung im Spiel.** |
+| [`audio_snapshot`](audio.md#audio_snapshot) | Audio | Beschreibt eine Mischeinstellung: Wie viel leiser jeder genannte Kanal werden soll. |
 | [`audio_zone`](audio.md#audio_zone) | Audio | Beschreibt einen Bereich im Raum mit eigenem Klang. **Wird nur gelesen, ohne Prüfung und ohne Wirkung.** |
 | [`ausdruck als anweisung`](kernsprache.md#ausdruck-als-anweisung) | Kernsprache | Ein Ausdruck, meist ein Aufruf, steht allein in einer Zeile. |
 | [`@autotile`](eingabe-koerper-tilemap.md#autotile) | Eingabe, Körper, Tilemaps und Verhalten | Nennt die Regel, nach der Ränder und Ecken einer Ebene passend zu den Nachbarn gewählt werden sollen. |
@@ -141,6 +145,7 @@ Alphabetische Übersicht aller Anweisungen, Deklarationen und Sprachelemente von
 | [`@platform`](deklarationen.md#platform) | Deklarationen | Markiert Zeilen für bestimmte Zielsysteme. **Beim normalen Laden eines Projekts wird diese Form nicht verarbeitet und führt zu einem Fehler.** |
 | [`play`](audio.md#play) | Audio | Startet eine Audiodatei auf einem Kanal. |
 | [`point_click_init`](bewegung-und-physik.md#point_click_init) | Bewegung und Physik | Merkt einen Sprite für „Klicken zum Gehen“ vor. **Im Spiel passiert dabei nichts von selbst:** Die Engine leitet Mausklicks derzeit nicht an diese Funktion weiter. |
+| [`polyphony_group`](audio.md#polyphony_group) | Audio | Begrenzt, wie viele Stimmen einer Gruppe gleichzeitig klingen sollen. **Wird nur gelesen, ohne Wirkung im Spiel.** |
 | [`(p, q)`](kernsprache.md#p-q) | Kernsprache | Zerlegt ein Tupel. |
 | [`preload`](kontrollfluss.md#preload) | Kontrollfluss | Bittet darum, Dateien früher zu laden. **Engine und Studio melden dafür keinen Empfänger an. |
 | [`[p, ..rest]`](kernsprache.md#p-rest) | Kernsprache | Zerlegt eine Liste. |
