@@ -1,13 +1,22 @@
 package de.swfdtf.ui;
 
+import de.swfdtf.core.EngineAPI;
+import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.InputManager;
 import de.swfdtf.core.InputTiming;
+import de.swfdtf.parser.ProjectScanner;
+import de.swfdtf.parser.ScriptSession;
 import de.swfdtf.state.CodexGlossaryManager;
+import de.swfdtf.tools.ProjectTemplateGenerator;
 import de.swfdtf.state.PersistentState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.lwjgl.glfw.GLFW;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -81,6 +90,35 @@ class Ch08WiringTest {
             focused.add(screens.getFocusedNode());
         }
         assertEquals(6, new HashSet<>(focused).size(), "je Kippen genau ein neues Ziel");
+    }
+
+    @Test
+    void actionTagsInAScriptTextboxFollowTheDeviceInTheNextFrame(@TempDir Path dir) throws IOException {
+        Path root = ProjectTemplateGenerator.generate(dir.resolve("p"), "Glyphs", "2D",
+                ProjectTemplateGenerator.TemplateType.STARTER);
+        Files.writeString(root.resolve("script.vjava"), """
+                label start:
+                    "Press {action:interact}"
+                """);
+        ScriptSession session = new ScriptSession(ProjectScanner.scan(root),
+                new EngineAPI(EngineConfig.builder().projectDir(root).headless(true).build()));
+        ScreenManager screens = new ScreenManager();
+        ActionGlyphResolver resolver = new ActionGlyphResolver(GamepadHintScreen.padActions());
+        resolver.setGamepadName("DualSense Wireless Controller");
+        screens.setActionGlyphResolver(resolver);
+        AdvDialogueScreen dialogue = new AdvDialogueScreen(session, screens);
+        screens.showScreen(dialogue);
+        session.start();
+        screens.update(0.016, new InputManager());
+        assertEquals("Press [E]", dialogue.getDialogueTextWidget().getText());
+
+        InputManager pressed = pad(0.0f, 0.0f);
+        boolean[] buttons = new boolean[GLFW.GLFW_GAMEPAD_BUTTON_LAST + 1];
+        buttons[GLFW.GLFW_GAMEPAD_BUTTON_A] = true;
+        float[] axes = new float[GLFW.GLFW_GAMEPAD_AXIS_LAST + 1];
+        pressed.updateGamepadState(0, true, buttons, axes);
+        screens.update(0.016, pressed);
+        assertEquals("Press [Cross]", dialogue.getDialogueTextWidget().getText());
     }
 
     private static InputManager pad(float leftY, float rightY) {

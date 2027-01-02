@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 8] Einbindung ins Spiel
+
+- Abgehakt: #2442, #2509, #2592. Beleg: `Ch08WiringTest`.
+- Geändert: Ein Spielstand wird erst gelöscht, wenn „Löschen“ gehalten wird (Standard 0,8 s, einstellbar unter
+  „Long-Press-Dauer“, jetzt bis 3 s). Verweil-Klick und Switch-Scan lösen weiter sofort aus.
+- #2442 und #2509 waren schon angebunden; neu ist nur der Beleg.
+
 ## [Kapitel 8] Formate, Aufzeichnungen, Anordnung und Barrierefreiheit
 
 - Abgehakt: #2452, #2473, #2484, #2494, #2499, #2505, #2525, #2526, #2543, #2568, #2572, #2576, #2582, #2586, #2590.

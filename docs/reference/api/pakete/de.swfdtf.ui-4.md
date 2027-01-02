@@ -1,8 +1,46 @@
-# `de.swfdtf.ui`: MultiMonitorWindowManager bis SceneTimeline.Keyframe
+# `de.swfdtf.ui`: MultiModeCommandPalette.Mode bis SceneTimeline.Keyframe
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `MultiModeCommandPalette.Mode`
+
+```text
+static final enum MultiModeCommandPalette.Mode
+```
+
+Palettenmodus.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `COMMAND` | Befehle. |
+| `SYMBOL` | Symbole und Labels. |
+| `LINE` | Zeilensprung. |
+| `ASSET` | Asset-Tags. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static MultiModeCommandPalette.Mode[] values()` | – | – | – | – |
+| `static MultiModeCommandPalette.Mode valueOf(String name)` | – | `name` | – | – |
+
+## `MultiModeCommandPalette.Navigator`
+
+```text
+static interface MultiModeCommandPalette.Navigator
+```
+
+Empfänger eines Sprungziels.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void goTo(Path file, int line)` | Springt zu einer Stelle. | `file`: Datei<br>`line`: 1-basierte Zeile | – | – |
 
 ## `MultiMonitorWindowManager`
 

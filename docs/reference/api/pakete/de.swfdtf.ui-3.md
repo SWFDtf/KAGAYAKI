@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: GamepadChordHintBar bis MultiModeCommandPalette.Navigator
+# `de.swfdtf.ui`: GamepadChordHintBar bis MultiModeCommandPalette.Entry
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1000,6 +1000,29 @@ Halten-zum-Bestätigen-Button für kritische Aktionen (`#1878`). Die Aktion lös
 | `void press()` | Beginnt das Halten. | – | – | – |
 | `void release()` | Bricht das Halten ab. | – | – | – |
 | `double progress()` | Sichtbarer Ringfortschritt. | – | `[0, 1]` | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `HoldDeleteButton`
+
+```text
+final class HoldDeleteButton extends TextButton
+```
+
+Textknopf mit Bestätigungsbalken für unwiderrufliche Aktionen (`#2592`): Maus, Finger, Taste oder Gamepad-A müssen so lange halten, wie `InputTiming` vorgibt. `click()` löst sofort aus; so bedienen Verweil-Klick und Switch-Scan den Knopf, die nicht halten können.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HoldDeleteButton(String label, Runnable action)` | Erzeugt den Knopf. | `label`: Beschriftung<br>`action`: Aktion nach vollem Halten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double holdSeconds()` | Nötige Haltedauer. | – | Sekunden | – |
+| `double progress()` | Füllstand des Balkens. | – | `[0, 1]` | – |
+| `void release()` | Bricht das Halten ab. | – | – | – |
 | `void update(double dt)` | – | `dt` | – | – |
 
 ## `Hotbar`
@@ -3111,41 +3134,3 @@ Ein wählbarer Eintrag.
 | `Path file()` | – | – | – | – |
 | `int line()` | – | – | – | – |
 | `Runnable action()` | – | – | – | – |
-
-## `MultiModeCommandPalette.Mode`
-
-```text
-static final enum MultiModeCommandPalette.Mode
-```
-
-Palettenmodus.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `COMMAND` | Befehle. |
-| `SYMBOL` | Symbole und Labels. |
-| `LINE` | Zeilensprung. |
-| `ASSET` | Asset-Tags. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static MultiModeCommandPalette.Mode[] values()` | – | – | – | – |
-| `static MultiModeCommandPalette.Mode valueOf(String name)` | – | `name` | – | – |
-
-## `MultiModeCommandPalette.Navigator`
-
-```text
-static interface MultiModeCommandPalette.Navigator
-```
-
-Empfänger eines Sprungziels.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void goTo(Path file, int line)` | Springt zu einer Stelle. | `file`: Datei<br>`line`: 1-basierte Zeile | – | – |
