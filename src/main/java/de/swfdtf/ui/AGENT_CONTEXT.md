@@ -168,6 +168,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `ColorVisionSupport` | `final class` (paketintern) | Schaltet die Daltonisierungs-Korrektur zur Laufzeit (#1834). |
 | `TextWidget` | `class` | Rich-Text-UI-Widget (`extends UiNode`) auf Basis von `TextTagParser` und `StyledTextLayout` mit Wortumbruch, Drop-Shadow und optionalem `TypewriterController`. |
 | `TextButton` | `class` | Interaktiver Dark-Slate-Button (`extends UiNode`) mit Hover-/Focus-/Selected-/Disabled-Styling sowie Mausklick- und `Enter`/`Space`-Aktivierung. |
+| `InlineGlossaryLink` (+ `Term`) | `final class` / `record` | `#2754`: Begriffe im Dialog als Codex-Links. |
 | `ImageButton` | `class` | Bildbasierter interaktiver Button (`extends UiNode`) mit eigenen Asset-Pfaden für Idle, Hover, Selected und Disabled. |
 | `Hotspot` | `class` | Klickbarer Rechteckbereich (`extends UiNode`) innerhalb von `Imagemap` oder `Fixed` mit optionalem Hover-Overlay-Farbton. |
 | `Hotbar` | `class` | Regionsbasierte Fortschrittsanzeige (`extends UiNode`) innerhalb von `Imagemap`/`Fixed` mit dynamischem `Supplier<Float>`. |

@@ -449,6 +449,19 @@ public final class GameRuntimeCoordinator implements GameHost {
             String clip = "assets/audio/codex/" + session.getPreferencesState().getLanguage() + "/" + id + ".ogg";
             return java.nio.file.Files.isRegularFile(api.getConfig().projectDir().resolve(clip)) ? clip : null;
         }, audioEngine::voice);
+        // #2754: Begriff und Zieleintrag je Sprache über codex.<id>.title und codex.<id>.target.
+        this.advScreen.setGlossary(() -> {
+            if (!Boolean.parseBoolean(session.getRuntime().getProjectAst().configValues().get("glossaryLinks"))) {
+                return java.util.List.of();
+            }
+            var localization = session.getLocalizationManager();
+            return codexGlossaryManager.listAll().stream()
+                    .filter(entry -> codexGlossaryManager.isUnlocked(entry.id()))
+                    .map(entry -> new InlineGlossaryLink.Term(
+                            localization.translateUi("codex." + entry.id() + ".title", entry.title()),
+                            localization.translateUi("codex." + entry.id() + ".target", entry.id())))
+                    .toList();
+        });
         this.chapterSelectScreen = new ChapterSelectScreen(chapterRegistry, session, screenManager);
         this.relationshipOverviewScreen = new RelationshipOverviewScreen(relationshipTracker, screenManager);
         this.quoteBookScreen = new QuoteBookScreen(quoteBook, screenManager);

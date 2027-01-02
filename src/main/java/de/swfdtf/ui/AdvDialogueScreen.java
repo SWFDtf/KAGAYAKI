@@ -21,7 +21,9 @@ import de.swfdtf.state.Romanizer;
 import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Classic ADV bottom-panel dialogue presentation screen ({@code Z = 200}).
@@ -58,6 +60,7 @@ public class AdvDialogueScreen extends Screen {
     public static final double SKIP_STEP_SECONDS = 0.05;
 
     /** Höhe, um die das Sprecher-Badge über die Textbox hinausragt. */
+    private Supplier<List<InlineGlossaryLink.Term>> glossary = List::of;
     private static final float SPEAKER_RISE = 42.0f;
 
     private final ScriptSession session;
@@ -326,6 +329,7 @@ public class AdvDialogueScreen extends Screen {
         addKeyBinding(GLFW.GLFW_KEY_S, this::performQuickSave);
         addKeyBinding(GLFW.GLFW_KEY_L, this::performQuickLoad);
         addKeyBinding(GLFW.GLFW_KEY_H, () -> showScreen(HistoryLogScreen.SCREEN_NAME));
+        addKeyBinding(GLFW.GLFW_KEY_G, this::openFirstGlossaryLink);
         addKeyBinding(GLFW.GLFW_KEY_V, this::toggleSelfVoicing);
         addKeyBinding(GLFW.GLFW_KEY_PAGE_UP, () -> session.rollback());
         addKeyBinding(GLFW.GLFW_KEY_PAGE_DOWN, () -> session.rollForward());
@@ -592,6 +596,38 @@ public class AdvDialogueScreen extends Screen {
     }
 
     /**
+     * Begriffe, die im Dialog zu Codex-Links werden ({@code #2754}).
+     *
+     * @param terms Begriffe der aktiven Sprache, je Zeile neu abgefragt
+     */
+    public void setGlossary(Supplier<List<InlineGlossaryLink.Term>> terms) {
+        this.glossary = Objects.requireNonNull(terms, "terms");
+    }
+
+    /** Öffnet den ersten Glossar-Link der Zeile (Taste G). */
+    private void openFirstGlossaryLink() {
+        StyledTextLayout layout = dialogueText.getLayout();
+        if (layout == null) {
+            return;
+        }
+        layout.getHyperlinkHitboxes().stream()
+                .map(StyledTextLayout.HyperlinkHitbox::actionTarget)
+                .filter(target -> target != null && target.startsWith("codex:"))
+                .findFirst()
+                .ifPresent(target -> openCodex(target.substring("codex:".length()).trim()));
+    }
+
+    private void openCodex(String entryId) {
+        if (screenManager == null) {
+            return;
+        }
+        if (screenManager.getScreen(CodexScreen.SCREEN_NAME) instanceof CodexScreen codex) {
+            codex.openEntry(entryId);
+        }
+        screenManager.showScreen(CodexScreen.SCREEN_NAME);
+    }
+
+    /**
      * Returns the speaker side-image portrait node.
      *
      * @return side portrait {@link UiNode}
@@ -612,12 +648,7 @@ public class AdvDialogueScreen extends Screen {
             if (hitbox.bounds().contains(localX, localY)) {
                 String target = hitbox.actionTarget();
                 if (target != null && target.startsWith("codex:") && screenManager != null) {
-                    String entryId = target.substring("codex:".length()).trim();
-                    Screen screen = screenManager.getScreen(CodexScreen.SCREEN_NAME);
-                    if (screen instanceof CodexScreen codex) {
-                        codex.openEntry(entryId);
-                    }
-                    screenManager.showScreen(CodexScreen.SCREEN_NAME);
+                    openCodex(target.substring("codex:".length()).trim());
                     return true;
                 }
                 if (target != null && target.startsWith("jump:")) {
@@ -788,7 +819,7 @@ public class AdvDialogueScreen extends Screen {
 
         String lineText = prompt.interpolatedText() != null ? prompt.interpolatedText() : "";
         float cps = prefs.getTextSpeedCps();
-        dialogueText.setText(lineText);
+        dialogueText.setText(InlineGlossaryLink.apply(lineText, glossary.get()));
         dialogueText.setTypewriterCps(cps);
         if (prompt.voicePath() != null && !prompt.voicePath().isBlank()
                 && runtime.getProjectAst().projectRoot() != null) {
