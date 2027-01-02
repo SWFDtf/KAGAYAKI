@@ -423,6 +423,47 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `DialogTreeMonteCarlo` | `final class` | `#1378` (Kern): seed-basierte Simulation gewichteter Dialogdurchläufe, Endings-Trefferkarte, Warnung bei 0 Treffern. Beleg: `DialogTreeMonteCarloTest`. |
 | `ChurnHeatMap` | `final class` | `#1367` (Datenmodell): Parser für `git log --name-only --format=@%ct`, Heat-Stufen im Zeitfenster. Beleg: `ChurnHeatMapTest`. |
 | `IosProjectGenerator` | `final class` | Erzeugt aus dem Web-Build das Xcode-Projekt der iOS-WKWebView-Hülle (`generate(web, projekt, out)`, Gradle `buildIos`, Vorlagen `ios/`); liest `[ios] application_id`, `orientation`, `audio_session` (`#5475`) aus `kagayaki.toml`. `--plist` fuellt damit die `Info.plist` des nativen Baus (`buildIosNative`). Beleg: `IosProjectGeneratorTest`. |
+| `VJavaLocMergeDriver` | `final class` | `#2682`: Git-Merge-Treiber für `tl/`. |
+| `HotFontWatcher` | `final class` | `#2795`: Projektschriften im Studio neu laden. |
+| `LocSnapshotSuite` | `final class` | `#2710`: Text-Schnappschüsse. |
+| `VisualLocDiff` | `final class` | `#2697`: Screenshot-Vergleich. |
+| `GlyphCoverageHeatmap` | `final class` | `#2694`: Codepoint-Matrix. |
+| `QaFinding` | `record` | Befund der Übersetzungsprüfungen. |
+| `NumericUnitQaCheck` | `final class` | `#2685`: Zahlen, Einheiten, Verneinungen. |
+| `PunctuationQaCheck` | `final class` | `#2686`: Satzzeichenregeln je Sprache. |
+| `RegisterQaCheck` | `final class` | `#2729`: meldet Du/Sie, das nicht zu `register_<sprecher>` passt (`LQA_REGISTER_MISMATCH`). |
+| `VoiceImportCheck` | `final class` | `#2735`: Stille am Rand und Lautheit (-16 LUFS) neuer Sprachaufnahmen. |
+| `ReadabilityReport` | `final class` | `#2792`: Flesch-Index je Label und die fünf schwersten Zeilen. |
+| `LocDeltaPackager` | `final class` | `#2731`: Delta-Paket der seit einem Git-Stand neuen Zeilen mit Vorschlägen und Audio. |
+| `LocCiNotifier` | `final class` | `#2768`: Webhook-Meldung neuer unübersetzter Wörter je Sprache. |
+| `MtDraftAdapter` | `final class` | `#2733`: Vorübersetzung als ungeprüfter Entwurf, mit Glossar. |
+| `StoreTextExporter` | `final class` | `#2740`: Store- und Achievement-Texte je Sprache als JSON. |
+| `VisemeMapper` | `final class` | `#2790`: Mundstellungen aus Text und Wort-Zeitstempeln. |
+| `LocReviewWorkspace` | `final class` | `#2747`: Übersetzungs-Ansicht im Studio (Shift+F4). |
+| `IcuMigrationCli` | `final class` | `#2730`: alte Mehrzahl-Behelfe zu ICU-`plural` umschreiben. |
+| `ParallelLocAudit` | `final class` | `#2739`: paralleler Übersetzungs-Check mit Hash-Cache. |
+| `SpeakerGlossary` | `final class` | `#2788`: Sprecherliste mit Lesehinweis als CSV. |
+| `LocaleCollation` | `final class` | `#2796`: Sortierung nach den Regeln der Sprache. |
+| `LocaleSmokeRunner` | `final class` | `#2693`: alle Screens in allen Sprachen auf fehlende Glyphen prüfen. |
+| `VJavaEditorScreen` | `final class` | `#2786`/`#2775`: Skript-Editor im Studio (Shift+F6) mit ICU-Vorschlägen. |
+| `ModLocLayering` | `final class` | `#2762`: Ladereihenfolge der Übersetzungen aus Spiel, DLCs und Mods. |
+| `PortableLqaPack` | `final class` | `#2763`: Lektoratspaket als einzelne HTML-Datei. |
+| `LocalizationWorkspace` | `final class` | Zeilen, Vorschläge, Hinweise und Speichern der Übersetzungs-Ansicht. |
+| `TokenDiff` | `final class` | `#2755`: Unterschied auf Wort- und Zeichenebene. |
+| `RenameLocKey` | `final class` | `#2793`: UI-String-Schlüssel projektweit umbenennen. |
+| `BackTranslationAudit` | `final class` | `#2684`: Prüfung über gelieferte Rückübersetzung. |
+| `SubtitleExporter` | `final class` | `#2688`: SRT, VTT, ASS. |
+| `SubtitleReadabilityCheck` | `final class` | `#2690`: Zeilen- und Tempogrenzen. |
+| `TmConcordanceIndex` | `final class` | `#2683`: Teilstringsuche im TM. |
+| `TranslationWordCounter` | `final class` | `#2696`: Wortzählung je Trefferklasse. |
+| `TranslationStatusStore` | `final class` | `#2687`: Status je Zeile, `status.tsv`. |
+| `SheetSyncBridge` | CSV-Blatt (Sheets/Airtable) in beide Richtungen mit `tl/<lang>/sheet.vjava` (`#2681`) |
+| `RemoteLocSyncCli` | Quelltexte nach Weblate, geprüfte Übersetzungen zurück (`#2680`) |
+| `HiddenCharSanitizer`, `ArbBridge`, `WidgetBudgetPolicy` | unsichtbare Zeichen/NFC, ARB-Brücke, Textbudget je Widget |
+| `FontLicenseAuditor`, `VoiceSubtitleCoverage`, `SubtitleRetimer`, `TabularAligner` | Schriftlizenz, Aufnahmen ohne Übersetzung, Untertitel verschieben, Dezimalausrichtung |
+| `PseudoLocScreenCheck` | `final class` | `#2644`: Gradle-Task `pseudoLocScreenCheck`, alle Screens mit Pseudotext gegen eine Basisliste. |
+| `PoProjectExchange` | `final class` | `#2645`: `.vjava`-Projekt ↔ PO-Einträge mit `msgctxt` und Pluralformen. |
+| `LocalizationTextChecks` | `final class` | `#2675`–`#2678`, `#2711`: Lokalisierungs-Lints, von `VJavaLinter` aufgerufen. |
 
 ## Öffentliche API-Signaturen
 

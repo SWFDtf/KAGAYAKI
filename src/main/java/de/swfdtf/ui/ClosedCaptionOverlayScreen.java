@@ -2,9 +2,11 @@ package de.swfdtf.ui;
 
 import de.swfdtf.audio.ClosedCaptionQueue;
 import de.swfdtf.graphics.SceneLayer;
+import de.swfdtf.state.PreferencesState;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -24,6 +26,8 @@ public class ClosedCaptionOverlayScreen extends Screen {
     private final List<TextWidget> captionWidgets = new ArrayList<>(MAX_VISIBLE_CAPTIONS);
     private SpeakerCaptionStyler styler;
     private float lineHeight = 32.0f;
+    private PreferencesState preferences;
+    private String presetBox = ThemePalette.PANEL_GLASS;
 
     /**
      * Creates a {@code ClosedCaptionOverlayScreen} backed by {@code queue}.
@@ -94,11 +98,13 @@ public class ClosedCaptionOverlayScreen extends Screen {
                             styler.style(entry.source(), entry.text(), SpeakerCaptionStyler.Direction.NONE);
                     setCaption(tw, styled.richText());
                     tw.setColorHex(styled.textHex());
-                    captionPanel.setBackgroundColorHex(styled.boxHex());
+                    captionPanel.setBackgroundColorHex(withUserOpacity(styled.boxHex()));
                     tw.setVisible(true);
                     continue;
                 }
-                String formatted = (entry.source() != null && !entry.source().isBlank())
+                captionPanel.setBackgroundColorHex(withUserOpacity(presetBox));
+                boolean prefix = preferences == null || preferences.isCaptionSpeakerPrefix();
+                String formatted = (prefix && entry.source() != null && !entry.source().isBlank())
                         ? entry.source() + ": " + entry.text()
                         : entry.text();
                 setCaption(tw, formatted);
@@ -112,11 +118,39 @@ public class ClosedCaptionOverlayScreen extends Screen {
     }
 
     private void setCaption(TextWidget line, String text) {
+        line.setFontSize(22.0f * scale());
         line.setText(RubyAnnotationRenderer.fromBrackets(text));
         // Zeilen mit Lesehilfe brauchen Kopfhöhe, sonst überlappt die Anmerkung die Zeile darüber (#2083).
-        float needed = line.getLayout().getRubyLayouts().isEmpty() ? lineHeight
-                : Math.max(lineHeight, line.getLayout().getTotalHeight());
+        float height = lineHeight * scale();
+        float needed = line.getLayout().getRubyLayouts().isEmpty() ? height
+                : Math.max(height, line.getLayout().getTotalHeight());
         line.setPreferredSize(1140.0f, needed);
+    }
+
+    /**
+     * Größe, Deckkraft und Sprecherpräfix aus den Einstellungen ({@code #2753}).
+     *
+     * @param value Einstellungen
+     */
+    public void bindPreferences(PreferencesState value) {
+        this.preferences = value;
+    }
+
+    /** Hintergrund der Box, für Tests. */
+    String boxColor() {
+        return captionPanel.getBackgroundColorHex();
+    }
+
+    private float scale() {
+        return preferences == null ? 1.0f : preferences.getCaptionScale();
+    }
+
+    private String withUserOpacity(String color) {
+        float opacity = preferences == null ? -1.0f : preferences.getCaptionOpacity();
+        if (opacity < 0.0f) {
+            return color;
+        }
+        return color.substring(0, 7) + String.format(Locale.ROOT, "%02x", Math.round(opacity * 255));
     }
 
     /**
@@ -134,7 +168,8 @@ public class ClosedCaptionOverlayScreen extends Screen {
      * @param preset Vorgabe
      */
     public void applyPreset(CaptionStylePresetsBar.Preset preset) {
-        captionPanel.setBackgroundColorHex(preset.boxColor());
+        presetBox = preset.boxColor();
+        captionPanel.setBackgroundColorHex(presetBox);
         captionPanel.setBorderThickness(0.0f);
         lineHeight = 22.0f * preset.lineHeight();
         for (TextWidget line : captionWidgets) {

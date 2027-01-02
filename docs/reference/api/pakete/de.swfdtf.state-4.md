@@ -1,8 +1,47 @@
-# `de.swfdtf.state`: SimplePersistentAccess bis ZstdDictionaryTrainer
+# `de.swfdtf.state`: SignalStateStore bis ZstdDictionaryTrainer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SignalStateStore`
+
+```text
+final class SignalStateStore implements StateStore
+```
+
+`StateStore`-Dekorator, der einzelne State-Pfade als `UiSignal` in einem `SignalGraph` veröffentlicht (`#1824`, MVVM-Data-Binding). Schreibzugriffe über `set(String, Object)` gehen an den Delegate und aktualisieren – falls für den Pfad ein Signal existiert – genau dieses Signal; die Propagation erreicht nur die davon abhängigen `ComputedSignal`s und Bindings. Pfad-Lookup und Propagation sind im Steady-State allokationsfrei (vorausgesetzt, der Delegate alloziert beim Überschreiben eines vorhandenen Schlüssels nicht, wie `SimpleStateStore`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SignalStateStore(StateStore delegate)` | Erzeugt den Dekorator mit eigenem Graphen. | `delegate`: dekorierter Store | – |
+| `SignalStateStore(StateStore delegate, SignalGraph graph)` | Erzeugt den Dekorator auf einem vorhandenen Graphen. | `delegate`: dekorierter Store<br>`graph`: Signal-Graph | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SignalGraph graph()` | Liefert den Signal-Graphen. | – | Graph | – |
+| `StateStore delegate()` | Liefert den dekorierten Store. | – | Delegate | – |
+| `UiSignal signal(String path)` | Liefert (und erzeugt beim ersten Zugriff) das Signal eines State-Pfades. | `path`: State-Pfad, z. B. `"player.hp"` | Signal mit dem aktuellen Wert | – |
+| `Set<String> observedPaths()` | Liefert die Pfade, für die Signale existieren. | – | beobachtete Pfade | – |
+| `void set(String key, Object value)` | – | `key`<br>`value` | – | – |
+| `Object get(String key)` | – | `key` | – | – |
+| `Object getOrDefault(String key, Object defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `String getString(String key, String defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `int getInt(String key, int defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `double getDouble(String key, double defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `boolean getBoolean(String key, boolean defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `boolean has(String key)` | – | `key` | – | – |
+| `Object remove(String key)` | – | `key` | – | – |
+| `Set<String> keys()` | – | – | – | – |
+| `Map<String, Object> snapshotMap()` | – | – | – | – |
+| `void restoreMap(Map<String, Object> snapshot)` | – | `snapshot` | – | – |
+| `void blockRollback()` | – | – | – | – |
+| `boolean isRollbackBlocked()` | – | – | – | – |
+| `void clear()` | – | – | – | – |
 
 ## `SimplePersistentAccess`
 

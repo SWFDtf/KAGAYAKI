@@ -73,6 +73,8 @@ dependencies {
     testImplementation 'org.mockito:mockito-junit-jupiter:5.14.2'
     // jqwik 1.9.2 (EPL-2.0): Property-Based-Testing (#3229), nur Test-Classpath, nicht im ausgelieferten JAR.
     testImplementation 'net.jqwik:jqwik:1.9.2'
+    // Nur Tests: Referenz für die ICU-Nachrichten (#2623).
+    testImplementation 'com.ibm.icu:icu4j:76.1'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // #2249: eigener Annotation-Prozessor (SchemaRegistryCompiler) erzeugt BinaryCodecs für @SaveRecord-Testtypen.
     testAnnotationProcessor files(sourceSets.main.output.classesDirs)
@@ -1212,4 +1214,12 @@ tasks.register('exportGame', JavaExec) {
             args '--encrypt-strings'
         }
     }
+}
+
+tasks.register('pseudoLocScreenCheck', JavaExec) {
+    group = 'verification'
+    description = 'Prüft alle eingebauten Screens mit Pseudotext auf Überläufe (#2644).'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.PseudoLocScreenCheck'
+    args = [project.findProperty('pseudoProject') ?: 'demo/project', 'src/test/resources/de/pseudoloc-demo-baseline.txt']
 }

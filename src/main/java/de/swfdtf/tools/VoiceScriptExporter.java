@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
@@ -35,6 +36,12 @@ public final class VoiceScriptExporter {
      */
     public record VoiceLine(String id, String speaker, String text, String context, String label, String location) {
     }
+
+    private static final double CHARS_PER_SECOND = 14;
+    private static final String HEAD = "<!DOCTYPE html>\n<html lang=\"de\"><head><meta charset=\"utf-8\">"
+            + "<title>Sprecher-Drehbuch</title><style>body{font:12pt Georgia,serif;margin:2em}"
+            + "section{break-before:page}section:first-of-type{break-before:auto}article{break-inside:avoid;"
+            + "margin:0 0 1em}small,.context{color:#666}</style></head><body>\n";
 
     private VoiceScriptExporter() {
     }
@@ -81,10 +88,7 @@ public final class VoiceScriptExporter {
         for (VoiceLine line : collect(project)) {
             bySpeaker.computeIfAbsent(line.speaker(), key -> new ArrayList<>()).add(line);
         }
-        StringBuilder html = new StringBuilder("<!DOCTYPE html>\n<html lang=\"de\"><head><meta charset=\"utf-8\">"
-                + "<title>Sprecher-Drehbuch</title><style>body{font:12pt Georgia,serif;margin:2em}"
-                + "section{break-before:page}section:first-of-type{break-before:auto}article{break-inside:avoid;"
-                + "margin:0 0 1em}small,.context{color:#666}</style></head><body>\n");
+        StringBuilder html = new StringBuilder(HEAD);
         new LinkedHashMap<>(bySpeaker).forEach((speaker, lines) -> {
             html.append("<section><h1>").append(ScriptMetricsReport.escape(speaker)).append("</h1>\n");
             for (VoiceLine line : lines) {
@@ -100,6 +104,70 @@ public final class VoiceScriptExporter {
             html.append("</section>\n");
         });
         return html.append("</body></html>\n").toString();
+    }
+
+    /**
+     * Druckfertiges Aufnahmeskript für das Tonstudio ({@code #2744}): je Charakter und Aufnahmesitzung eine Seite
+     * mit Dateiname, Regieanweisung, Satz davor und danach und Ziel-Dauer.
+     *
+     * @param project Projekt-AST
+     * @param linesPerSession Zeilen je Sitzung
+     * @return HTML
+     */
+    public static String toRecordingHtml(VJavaAst.ProjectAst project, int linesPerSession) {
+        if (linesPerSession <= 0) {
+            throw new IllegalArgumentException("linesPerSession muss positiv sein");
+        }
+        List<VoiceLine> lines = collect(project);
+        Map<String, List<String>> audio = LocDeltaPackager.audio(project);
+        Map<String, String> emotions = emotions(project);
+        Map<String, List<Integer>> bySpeaker = new TreeMap<>();
+        for (int i = 0; i < lines.size(); i++) {
+            bySpeaker.computeIfAbsent(lines.get(i).speaker(), key -> new ArrayList<>()).add(i);
+        }
+        StringBuilder html = new StringBuilder(HEAD.replace("Sprecher-Drehbuch", "Aufnahmeskript"));
+        bySpeaker.forEach((speaker, indices) -> {
+            for (int start = 0; start < indices.size(); start += linesPerSession) {
+                html.append("<section><h1>").append(ScriptMetricsReport.escape(speaker)).append(" · Sitzung ")
+                        .append(start / linesPerSession + 1).append("</h1>\n");
+                for (int index : indices.subList(start, Math.min(indices.size(), start + linesPerSession))) {
+                    VoiceLine line = lines.get(index);
+                    List<String> takes = audio.getOrDefault(line.location(), List.of());
+                    String file = takes.isEmpty() ? line.id() + ".ogg" : takes.get(takes.size() - 1);
+                    String next = index + 1 < lines.size() && lines.get(index + 1).label().equals(line.label())
+                            ? lines.get(index + 1).speaker() + ": " + lines.get(index + 1).text() : "";
+                    html.append("<article><small>").append(ScriptMetricsReport.escape(file)).append(" · ")
+                            .append(String.format(Locale.ROOT, "%.1f s",
+                                    Math.max(1, line.text().length() / CHARS_PER_SECOND)))
+                            .append(" · ").append(ScriptMetricsReport.escape(
+                                    emotions.getOrDefault(line.location(), "neutral")))
+                            .append("</small><div class=\"context\">")
+                            .append(ScriptMetricsReport.escape(line.context()))
+                            .append("</div><div>").append(ScriptMetricsReport.escape(line.text()))
+                            .append("</div><div class=\"context\">").append(ScriptMetricsReport.escape(next))
+                            .append("</div></article>\n");
+                }
+                html.append("</section>\n");
+            }
+        });
+        return html.append("</body></html>\n").toString();
+    }
+
+    /** Je Dialogzeile die Attribute des letzten {@code show} ihres Sprechers im selben Label. */
+    private static Map<String, String> emotions(VJavaAst.ProjectAst project) {
+        Map<String, String> result = new HashMap<>();
+        for (VJavaAst.LabelNode label : project.labels().values()) {
+            Map<String, String> shown = new HashMap<>();
+            SayStatements.walk(label.statements(), statement -> {
+                if (statement instanceof VJavaAst.ShowStatement show && !show.attributes().isEmpty()) {
+                    shown.put(show.tag(), String.join(" ", show.attributes()));
+                } else if (statement instanceof VJavaAst.SayStatement say && say.speakerId() != null
+                        && shown.containsKey(say.speakerId())) {
+                    result.put(say.sourceFile() + ":" + say.lineNumber(), shown.get(say.speakerId()));
+                }
+            });
+        }
+        return result;
     }
 
     private static String hash(String value) {

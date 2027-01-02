@@ -1,8 +1,214 @@
-# `de.swfdtf.ui`: SceneTimeline.Track bis StudioThemePipetteTool.Result
+# `de.swfdtf.ui`: SaveLoadScreen bis StudioPerspectiveManager.Perspective
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SaveLoadScreen`
+
+```text
+class SaveLoadScreen extends Screen
+```
+
+Dual-mode Save/Load screen (`Z = 400`, modal) supporting paginated 6-slot grids across 5 pages, Quick Save / Auto Save filter tabs, custom save naming, PNG thumbnail previews, metadata display, and slot deletion.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"save_load"` | Canonical screen registry name. |
+| `SLOTS_PER_PAGE` | `int` | `6` | Number of save cards rendered per page. |
+| `TOTAL_PAGES` | `int` | `5` | Number of manual save pages (`1..5`). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SaveLoadScreen(ScriptSession session, ScreenManager screenManager)` | Creates a `SaveLoadScreen` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void applyLocalizedLabels()` | Updates header, filter tabs, and action labels from `LocalizationManager`. | – | – | – |
+| `void toggleKeyboard()` | Öffnet oder schließt die Bildschirmtastatur für den Spielstandnamen (`#1921`). Solange sie offen ist, ersetzt sie die Slot-Liste und hat den Fokus. | – | – | – |
+| `OnScreenVirtualKeyboard getVirtualKeyboard()` | Die offene Bildschirmtastatur. | – | Tastatur oder `null` | – |
+| `void onHide()` | – | – | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void onShow()` | – | – | – | – |
+| `void setMode(SaveLoadScreen.Mode mode)` | Switches between `Mode#SAVE` and `Mode#LOAD` and refreshes slots. | `mode`: target mode | – | – |
+| `SaveLoadScreen.Mode getMode()` | Returns the mode value. | – | the resulting value | – |
+| `void setFilterTab(SaveLoadScreen.FilterTab tab)` | Selects the active slot filter tab (`MANUAL`, `QUICK`, or `AUTO`). | `tab`: target slot category tab | – | – |
+| `SaveLoadScreen.FilterTab getFilterTab()` | Returns the active slot filter tab. | – | active `FilterTab` | – |
+| `void setPage(int pageIndex)` | Navigates to a 0-based page index in `[0, TOTAL_PAGES - 1]`. | `pageIndex`: target 0-based page index | – | – |
+| `int getCurrentPage()` | Returns the 0-based current save page index. | – | current page index | – |
+| `void refreshSlots()` | Reloads slot metadata from `SaveManager` and rebuilds the slot grid. | – | – | – |
+| `void handleSlotAction(String slotId)` | Executes save or load for the given `slotId` according to the active `Mode`. | `slotId`: save slot identifier | – | – |
+| `void handleSlotDelete(String slotId)` | Deletes `slotId` from disk and refreshes the grid. | `slotId`: save slot identifier | – | – |
+| `List<SaveLoadScreen.SlotCardView> getVisibleCards()` | Returns the visibleCards value. | – | the resulting value | – |
+| `TextInput getCustomNameInput()` | Returns the customNameInput value. | – | the resulting value | – |
+| `List<TextButton> getPageButtons()` | Returns the pageButtons value. | – | the resulting value | – |
+
+## `SaveLoadScreen.FilterTab`
+
+```text
+static final enum SaveLoadScreen.FilterTab
+```
+
+Slot filter category tab.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MANUAL` | Manual option. |
+| `QUICK` | Quick option. |
+| `AUTO` | Auto option. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SaveLoadScreen.FilterTab[] values()` | – | – | – | – |
+| `static SaveLoadScreen.FilterTab valueOf(String name)` | – | `name` | – | – |
+
+## `SaveLoadScreen.Mode`
+
+```text
+static final enum SaveLoadScreen.Mode
+```
+
+Active interaction mode.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SAVE` | Save option. |
+| `LOAD` | Load option. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SaveLoadScreen.Mode[] values()` | – | – | – | – |
+| `static SaveLoadScreen.Mode valueOf(String name)` | – | `name` | – | – |
+
+## `SaveLoadScreen.SlotCardView`
+
+```text
+static final class SaveLoadScreen.SlotCardView
+```
+
+Interactive slot card model exposed for UI binding and verification.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String getSlotId()` | Returns the slotId value. | – | the resulting value | – |
+| `Frame getCardNode()` | Returns the cardNode value. | – | the resulting value | – |
+| `TextWidget getTitleLabel()` | Returns the titleLabel value. | – | the resulting value | – |
+| `TextWidget getMetaLabel()` | Returns the metaLabel value. | – | the resulting value | – |
+| `TextWidget getPreviewTextLabel()` | Returns the previewTextLabel value. | – | the resulting value | – |
+| `TextButton getActionButton()` | Returns the actionButton value. | – | the resulting value | – |
+| `TextButton getDeleteButton()` | Returns the deleteButton value. | – | the resulting value | – |
+| `boolean isOccupied()` | Returns whether occupied is active. | – | the resulting value | – |
+| `boolean hasThumbnail()` | Executes `hasThumbnail`. | – | the resulting value | – |
+| `int getThumbnailWidth()` | Returns the thumbnailWidth value. | – | the resulting value | – |
+| `int getThumbnailHeight()` | Returns the thumbnailHeight value. | – | the resulting value | – |
+
+## `SaveModMismatchPanel`
+
+```text
+final class SaveModMismatchPanel
+```
+
+Hilfen für die Mod-Liste im Spielstand (`#5850`): aktive Mods in die Spielstand-Form bringen und beim Laden eine Warnung mit Mod-Namen anzeigen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `WARNING_ID` | `String` | `"save-mod-warning"` | ID des Warnungs-Widgets, damit Tests und Oberflächen es finden. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<SaveSlotData.SavedMod> activeMods(List<InstalledMod> loadOrder)` | Aktive Mods in Ladereihenfolge als Spielstand-Einträge. Fehlt ein Anzeigename, wird die ID verwendet. | `loadOrder`: aktive Mods | Einträge für `SaveSlotData#activeMods()` | – |
+| `static VBox panel(List<String> warnings)` | Warnungen als sichtbare Textelemente. Ohne Warnungen ist das Ergebnis leer. | `warnings`: Warnungen aus `SaveModCompatibility.warnings` | Container mit einem Textelement je Warnung | – |
+
+## `ScanHighlightStyle`
+
+```text
+final class ScanHighlightStyle
+```
+
+Aussehen und Ansage des Scan-Rahmens (`#2505`). `highContrast()` schaltet auf 6 px in `#FFD600` und sagt das markierte Element an.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScanHighlightStyle(Consumer<String> speech)` | Erzeugt die Instanz. | `speech`: Sprachausgabe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void highContrast(String label)` | Schaltet den Hochkontrast ein. | `label`: Beschriftung des markierten Elements | – | – |
+| `void highContrast()` | Schaltet den Hochkontrast ein, ohne Ansage eines Elements. | – | – | – |
+| `void focus(String label)` | Meldet das neu markierte Element. | `label`: Beschriftung | – | – |
+| `void setBlinkHertz(double hertz)` | Legt die Blinkfrequenz fest. | `hertz`: `0` = kein Blinken, höchstens 3 gegen Anfälle | – | – |
+| `double blinkHertz()` | Liefert die Blinkfrequenz. | – | Hertz | – |
+| `float borderWidth()` | Liefert die Rahmenbreite. | – | Pixel | – |
+| `String color()` | Liefert die Rahmenfarbe. | – | Hex-Farbe | – |
+
+## `SceneTimeline`
+
+```text
+final class SceneTimeline
+```
+
+Gemeinsames Datenmodell von Dope-Sheet und Kurven-Editor (`#1233`, `#1234`): Zeitspuren mit Keyframes. Jeder Keyframe trägt die Kontrollpunkte der kubischen Bezier-Kurve zum nachfolgenden Keyframe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SceneTimeline()` | Erzeugt eine leere Zeitleiste. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SceneTimeline.Track addTrack(SceneTimeline.TrackKind kind, String target, String property)` | Fügt eine Spur hinzu. | `kind`: Art<br>`target`: Zielobjekt<br>`property`: Eigenschaft oder `null` | Spur | – |
+| `List<SceneTimeline.Track> tracks()` | Liefert die Spuren. | – | unveränderliche Sicht | – |
+| `void addMarker(double time)` | Setzt einen Marker als Fangpunkt (`#1268`). | `time`: Sekunden | – | – |
+| `List<Double> markers()` | Liefert die Marker. | – | Zeiten | – |
+| `boolean isAudible(SceneTimeline.Track track)` | Prüft, ob eine Spur wirkt: nicht stumm und, falls irgendeine Spur solo ist, selbst solo. | `track`: Spur | `true`, wenn hörbar bzw. sichtbar | – |
+
+## `SceneTimeline.Keyframe`
+
+```text
+static final class SceneTimeline.Keyframe
+```
+
+Ein veränderlicher Keyframe.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double time()` | Liefert die Zeit. | – | Sekunden | – |
+| `float value()` | Liefert den Wert. | – | Wert | – |
+| `float x1()` | Liefert den ersten Kontrollpunkt, Zeitanteil. | – | Wert in `[0, 1]` | – |
+| `float y1()` | Liefert den ersten Kontrollpunkt, Wertanteil. | – | Anteil (darf überschwingen) | – |
+| `float x2()` | Liefert den zweiten Kontrollpunkt, Zeitanteil. | – | Wert in `[0, 1]` | – |
+| `float y2()` | Liefert den zweiten Kontrollpunkt, Wertanteil. | – | Anteil (darf überschwingen) | – |
+| `void setValue(float newValue)` | Setzt den Wert. | `newValue`: Wert | – | – |
+| `void setEase(float p1x, float p1y, float p2x, float p2y)` | Setzt die Kurve zum nächsten Keyframe; die Zeitanteile werden auf `[0, 1]` geklemmt. | `p1x`: erster Punkt, Zeit<br>`p1y`: erster Punkt, Wert<br>`p2x`: zweiter Punkt, Zeit<br>`p2y`: zweiter Punkt, Wert | – | – |
 
 ## `SceneTimeline.Track`
 
@@ -2606,6 +2812,7 @@ Tastenbelegung der Studio-Aktionen mit Mehrfach-Chords (`#1290`), z. B. `Ctrl+K 
 | :--- | :--- | :--- | :--- | :--- |
 | `static StudioKeymap studioDefaults()` | Erzeugt die Vorgabebelegung der Studio-Aktionen. | – | Keymap | – |
 | `static List<StudioKeymap.Stroke> parse(String chord)` | Zerlegt eine Folge wie `"Ctrl+K Ctrl+C"`. | `chord`: Text | Anschläge | – |
+| `static String displayChord(String chord, Locale locale, IntFunction<String> keyName)` | Beschriftet eine Folge so, wie die Tasten auf dem Layout des Nutzers heißen (`#2704`). | `chord`: Folge wie `"Ctrl+Z"`<br>`locale`: Sprache der Oberfläche<br>`keyName`: Tastenname zum GLFW-Code, sonst `null`; im Spiel `glfwGetKeyName` | Beschriftung, z. B. `"Strg+Y"` unter deutschem Layout | – |
 | `List<StudioKeymap.Conflict> bind(String action, String chord)` | Belegt eine Aktion neu. Die Belegung gilt auch bei Kollision; die Warnung steht im Ergebnis. | `action`: Aktion<br>`chord`: Folge | Kollisionen dieser Belegung | – |
 | `List<StudioKeymap.Conflict> conflicts()` | Liefert alle Kollisionen. | – | Paare mit gleicher Folge oder Präfixbeziehung | – |
 | `Optional<String> chordOf(String action)` | Liefert die Folge einer Aktion. | `action`: Aktion | Text oder leer | – |
@@ -2738,206 +2945,3 @@ Die vier Perspektiven; die Reihenfolge entspricht den Kurzbefehlen 1 bis 4.
 | :--- | :--- | :--- | :--- | :--- |
 | `static StudioPerspectiveManager.Perspective[] values()` | – | – | – | – |
 | `static StudioPerspectiveManager.Perspective valueOf(String name)` | – | `name` | – | – |
-
-## `StudioPerspectiveManager.WindowGeometry`
-
-```text
-static final record StudioPerspectiveManager.WindowGeometry
-```
-
-Position und Größe des Studio-Fensters.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `int` | linke Kante |
-| `y` | `int` | obere Kante |
-| `width` | `int` | Breite |
-| `height` | `int` | Höhe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `WindowGeometry(int x, int y, int width, int height)` | – | `x`<br>`y`<br>`width`<br>`height` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-
-## `StudioRoleProfile`
-
-```text
-final enum StudioRoleProfile
-```
-
-Produktionsrollen im Studio (`#1333`): ausgeblendete Docking-Panels, standardmäßig aktive Linter-Regeln und bevorzugte Befehle der Command-Palette.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `WRITER` | Autorinnen und Autoren. |
-| `ARTIST` | Grafik. |
-| `ENGINEER` | Technik. |
-| `QA` | Qualitätssicherung. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StudioRoleProfile[] values()` | – | – | – | – |
-| `static StudioRoleProfile valueOf(String name)` | – | `name` | – | – |
-| `Set<String> hiddenPanels()` | Liefert die ausgeblendeten Panel-IDs. | – | IDs | – |
-| `Set<String> lintRules()` | Liefert die standardmäßig aktiven Linter-Regel-Codes. | – | Codes | – |
-| `int priority(String commandName)` | Priorität eines Befehls: früher genannte Stichworte zählen mehr. | `commandName`: Anzeigename | `0` ohne Bezug zur Rolle | – |
-| `void apply(DockWorkspace workspace, String fullLayout, MultiModeCommandPalette palette)` | Wendet die Rolle auf Arbeitsfläche und Palette an. | `workspace`: Docking-Arbeitsfläche<br>`fullLayout`: Layout mit allen Panels als JSON (`DockLayoutEngine#toJson()`)<br>`palette`: Befehlspalette | – | – |
-
-## `StudioTextField`
-
-```text
-class StudioTextField extends UiNode
-```
-
-Einzeiliges Studio-Textfeld mit Bidi-fähiger Caret-Navigation (`#2635`). Links/Rechts bewegen den Caret um genau ein angezeigtes Zeichen (visuelle Navigation, siehe `BidiTextModel`); Shift erweitert die Auswahl als lückenloses visuelles Intervall. An Richtungswechseln gehört der logische Einfügeoffset zu zwei Plätzen, dort liefert `caretView()` einen zweiten (geteilten) Caret. Eingaben ändern den logischen Text; Backspace/Entf löschen logisch (bzw. die ganze Auswahl). Das Widget ist eigenständig nutzbar, aber noch nicht in `tools.StudioWindowController` eingebaut.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_FONT_SIZE` | `float` | `20.0` | Vorgabeschriftgröße. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StudioTextField()` | Erzeugt ein leeres Textfeld mit Vorschubmessung über die Engine-Schrift. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `StudioTextField setAdvance(BidiTextModel.Advance advance)` | Ersetzt die Vorschubfunktion (Tests, Sonderschriften) und berechnet das Modell neu. | `advance`: Vorschub je Zeichen | `this` | – |
-| `StudioTextField setText(String value)` | Setzt den Text; der Caret wandert ans Ende der Anzeige. | `value`: neuer Text (`null` wie leer) | `this` | – |
-| `String getText()` | Liefert den logischen Text. | – | Text | – |
-| `StudioTextField setFontSize(float size)` | Setzt die Schriftgröße. | `size`: Größe in Pixeln (`> 0`) | `this` | – |
-| `StudioTextField setOnChanged(Consumer<String> onChanged)` | Registriert einen Beobachter für Textänderungen. | `onChanged`: Beobachter oder `null` | `this` | – |
-| `BidiTextModel model()` | Liefert das Bidi-Modell des aktuellen Textes. | – | Modell | – |
-| `int getCaretSlot()` | Liefert den visuellen Caret-Platz. | – | Platz `0..n` | – |
-| `int getAnchorSlot()` | Liefert den visuellen Ankerplatz der Auswahl. | – | Platz `0..n` | – |
-| `int getCaretOffset()` | Liefert den logischen Offset des Carets. | – | Offset `0..n` | – |
-| `StudioTextField setCaretSlot(int slot, boolean extend)` | Setzt den Caret auf einen Platz. | `slot`: Platz `0..n`<br>`extend`: `true` behält den Anker (Auswahl erweitern) | `this` | – |
-| `StudioTextField moveVisual(int delta, boolean extend)` | Bewegt den Caret visuell. | `delta`: `-1` = ein angezeigtes Zeichen nach links, `+1` nach rechts<br>`extend`: `true` erweitert die Auswahl | `this` | – |
-| `StudioTextField.CaretView caretView()` | Liefert die Caret-Geometrie (aktiver und ggf. zweiter Caret). | – | Caret-Ansicht | – |
-| `List<Rect2f> selectionRects(float height)` | Liefert die Auswahl als Rechteckliste relativ zum linken Textrand (höchstens ein, stets lückenloses Rechteck). | `height`: Höhe der Rechtecke | Rechtecke, leer ohne Auswahl | – |
-| `boolean hasSelection()` | Liefert, ob eine Auswahl besteht. | – | `true` bei nicht leerer Auswahl | – |
-| `String getSelectedText()` | Liefert den markierten Text in logischer Reihenfolge. | – | markierter Text, leer ohne Auswahl | – |
-| `void insert(String inserted)` | Fügt Text am Caret ein (ersetzt eine bestehende Auswahl). | `inserted`: einzufügender Text | – | – |
-| `void backspace()` | Löscht die Auswahl bzw. das logisch vorangehende Zeichen. | – | – | – |
-| `void deleteForward()` | Löscht die Auswahl bzw. das logisch folgende Zeichen. | – | – | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-
-## `StudioTextField.CaretView`
-
-```text
-static final record StudioTextField.CaretView
-```
-
-Sichtbare Caret-Geometrie.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `primaryX` | `float` | X des aktiven Carets relativ zum linken Textrand |
-| `secondaryX` | `float` | X des zweiten Carets am Richtungswechsel, sonst `NaN` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CaretView(float primaryX, float secondaryX)` | – | `primaryX`<br>`secondaryX` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isSplit()` | Liefert, ob ein geteilter Caret gezeichnet wird. | – | `true` bei zwei Carets | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float primaryX()` | – | – | – | – |
-| `float secondaryX()` | – | – | – | – |
-
-## `StudioThemePipetteTool`
-
-```text
-final class StudioThemePipetteTool extends Screen
-```
-
-Pipette mit Kontrastprüfung für das Studio (`#1973`): scharfgestellt liegt sie unsichtbar über der Vorschau, der nächste Klick wählt das Pixel, und der Render-Schritt meldet dessen Kontrast zur gewählten Textfarbe nach WCAG für normalen Text (AA ab 4,5 : 1, AAA ab 7 : 1).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"theme_pipette"` | Screen-Name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StudioThemePipetteTool(ScreenManager screens)` | Erzeugt das Werkzeug. | `screens`: Screen-Stapel des Spiels | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void arm(String hex, Consumer<StudioThemePipetteTool.Result> onResult)` | Stellt die Pipette scharf. | `hex`: Textfarbe `#rrggbb`<br>`onResult`: Empfänger der Messung | – | `IllegalArgumentException`: wenn die Farbe ungültig ist |
-| `boolean pending()` | Ob ein Klick auf seine Messung wartet. | – | wartet | – |
-| `void sample(byte[] rgba, int width, int height, int logicalWidth)` | Wertet den Klick auf dem fertigen Bild aus. | `rgba`: RGBA8, obere Zeile zuerst<br>`width`: Bildbreite<br>`height`: Bildhöhe<br>`logicalWidth`: Canvas-Breite | – | – |
-
-## `StudioThemePipetteTool.Result`
-
-```text
-static final record StudioThemePipetteTool.Result
-```
-
-Messung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `background` | `String` | Farbe des Pixels als `#rrggbb` |
-| `text` | `String` | Textfarbe |
-| `ratio` | `double` | Kontrastverhältnis |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(String background, String text, double ratio)` | – | `background`<br>`text`<br>`ratio` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean aa()` | WCAG AA. | – | bestanden | – |
-| `boolean aaa()` | WCAG AAA. | – | bestanden | – |
-| `String message()` | Zeile für die Anzeige. | – | Text | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String background()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-| `double ratio()` | – | – | – | – |

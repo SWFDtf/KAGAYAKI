@@ -56,6 +56,12 @@ public final class VJavaAutocompleteEngine {
         List<Suggestion> results = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
 
+        int brace = trimmedLeft.lastIndexOf('{');
+        if (brace >= 0 && trimmedLeft.indexOf('}', brace) < 0 && trimmedLeft.indexOf('"') >= 0) {
+            addTextTags(project, trimmedLeft.substring(brace).toLowerCase(Locale.ROOT), results);
+            return List.copyOf(results);
+        }
+
         if (project != null) {
             if (lower.startsWith("show ") || lower.startsWith("scene ") || lower.startsWith("spawn ")) {
                 String token = extractTrailingToken(trimmedLeft);
@@ -99,6 +105,33 @@ public final class VJavaAutocompleteEngine {
             addIfMatches(kw, token, "keyword", "DSL command", results, seen);
         }
         return List.copyOf(results);
+    }
+
+    private static final List<String> TEXT_TAGS = List.of("{b}", "{i}", "{u}", "{s}", "{sc}", "{color=#ffffff}",
+            "{size=+4}", "{font=}", "{w}", "{p}", "{nw}", "{fast}", "{cps=20}", "{ruby=}", "{em=dot}", "{icon=}",
+            "{wave}", "{shake}", "{gradient=}", "{a=}");
+
+    /** Text-Tags und ICU-Gerüste in einer offenen Klammer ({@code #2786}). */
+    private static void addTextTags(VJavaAst.ProjectAst project, String typed, List<Suggestion> results) {
+        for (String tag : TEXT_TAGS) {
+            if (tag.startsWith(typed)) {
+                results.add(new Suggestion(tag, "tag", "Text-Tag"));
+            }
+        }
+        Set<String> variables = new LinkedHashSet<>();
+        if (project != null) {
+            project.defaultVariables().forEach(v -> variables.add(v.varName()));
+        }
+        for (String kind : List.of("plural", "select", "selectordinal")) {
+            if (("{" + kind).startsWith(typed) && typed.length() > 1) {
+                String cases = kind.equals("select") ? "female {} male {} other {}"
+                        : kind.equals("plural") ? "one {# } other {# }" : "one {#.} two {#.} few {#.} other {#.}";
+                for (String variable : variables.isEmpty() ? Set.of("count") : variables) {
+                    results.add(new Suggestion("{" + variable + ", " + kind + ", " + cases + "}", "icu",
+                            "ICU " + kind + " für " + variable));
+                }
+            }
+        }
     }
 
     private static void addBuiltInAndCustomTransforms(

@@ -54,6 +54,7 @@ public class PreferencesScreen extends Screen {
     private final TextButton renderModeButton;
     private final TextButton selfVoicingToggle;
     private final TextButton dyslexiaFontToggle;
+    private final TextButton bionicToggle;
     private final TextButton colorVisionToggle;
     private final TextButton switchScanToggle;
     private final TextButton statHintsToggle;
@@ -225,6 +226,16 @@ public class PreferencesScreen extends Screen {
                     }
                     refreshLabels();
                 });
+        // Neben dem Schalter statt als eigene Zeile, damit die Spalte in 1080p passt (#2773).
+        this.bionicToggle = UiMediaSupport.createActionButton("", 160.0f, 56.0f, () -> {
+            prefs.setBionicReading(!prefs.isBionicReading());
+            if (fontManager != null) {
+                fontManager.setBionicReading(prefs.isBionicReading());
+            }
+            refreshLabels();
+        });
+        bionicToggle.setId("prefs-bionic");
+        dyslexiaFontToggle.getParent().addChild(bionicToggle);
         this.colorVisionToggle = addToggleRow(rightCol, "Color Vision", false, () -> {
             List<String> modes = List.of("none", "protanopia", "deuteranopia", "tritanopia");
             prefs.setColorVision(modes.get((modes.indexOf(prefs.getColorVision()) + 1) % modes.size()));
@@ -427,6 +438,9 @@ public class PreferencesScreen extends Screen {
 
         dyslexiaFontToggle.setText(prefs.isHighContrastDyslexiaFont() ? "ON" : "OFF");
         dyslexiaFontToggle.setSelected(prefs.isHighContrastDyslexiaFont());
+        // Ein Wort ohne Leerzeichen, sonst bricht der längere Pseudotext um.
+        bionicToggle.setText(prefs.isBionicReading() ? "Bionic✓" : "Bionic");
+        bionicToggle.setSelected(prefs.isBionicReading());
     }
 
     /**
@@ -447,6 +461,10 @@ public class PreferencesScreen extends Screen {
         LocalizationManager loc = session.getLocalizationManager();
         if (loc != null) {
             choices.addAll(loc.getAvailableLanguages());
+            // Lesespur in Lateinschrift (#2767), nur wenn es japanische oder koreanische Fassungen gibt.
+            if (loc.getAvailableLanguages().stream().anyMatch(l -> l.startsWith("ja") || l.startsWith("ko"))) {
+                choices.add("romaji");
+            }
         }
         int next = (choices.indexOf(prefs.getSecondSubtitleLanguage()) + 1) % choices.size();
         prefs.setSecondSubtitleLanguage(choices.get(next));

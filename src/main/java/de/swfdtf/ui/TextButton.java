@@ -22,6 +22,7 @@ public class TextButton extends UiNode {
     public static final float DEFAULT_CORNER_RADIUS = 6.0f;
 
     private String text = "";
+    private int previewRevision;
     private Runnable onClick;
     private boolean selected = false;
     private boolean armed = false;
@@ -285,10 +286,12 @@ public class TextButton extends UiNode {
     }
 
     private StyledTextLayout ensureLabelLayout(FontManager fm, boolean uploadGl) {
-        if (cachedLabelLayout == null || labelDirty || labelEpoch != UiRenderSupport.typographyEpoch()) {
+        if (cachedLabelLayout == null || labelDirty || labelEpoch != UiRenderSupport.typographyEpoch()
+                || previewRevision != PseudoLocPreview.revision()) {
+            previewRevision = PseudoLocPreview.revision();
             labelEpoch = UiRenderSupport.typographyEpoch();
             cachedLabelLayout = StyledTextLayout.layout(
-                    TextTagParser.parse(text),
+                    TextTagParser.parse(PseudoLocPreview.apply(text)),
                     UiRenderSupport.resolveFontManager(fm),
                     Float.POSITIVE_INFINITY,
                     fontSize,
@@ -350,7 +353,7 @@ public class TextButton extends UiNode {
 
     /** Grundlinie der ersten Zeile relativ zur Oberkante, zentriert wie beim Zeichnen ({@code #1910}). */
     float firstBaseline() {
-        StyledTextLayout layout = StyledTextLayout.layout(TextTagParser.parse(text),
+        StyledTextLayout layout = StyledTextLayout.layout(TextTagParser.parse(PseudoLocPreview.apply(text)),
                 UiRenderSupport.resolveFontManager(null), Math.max(1.0f, getContentBounds().width()), fontSize, 1.1f,
                 getCurrentTextColorHex(), false);
         if (layout.getLines().isEmpty()) {
@@ -372,7 +375,8 @@ public class TextButton extends UiNode {
             return;
         }
         StyledTextLayout layout = StyledTextLayout.layout(
-                TextTagParser.parse(isMirrored() ? RtlLayoutMirror.mirrorNavigationGlyphs(text) : text),
+                TextTagParser.parse(PseudoLocPreview.apply(
+                        isMirrored() ? RtlLayoutMirror.mirrorNavigationGlyphs(text) : text)),
                 UiRenderSupport.resolveFontManager(fontManager),
                 Math.max(1.0f, getContentBounds().width()),
                 fontSize,

@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.IntFunction;
 
 /**
  * Tastenbelegung der Studio-Aktionen mit Mehrfach-Chords ({@code #1290}), z. B. {@code Ctrl+K Ctrl+C}.
@@ -121,6 +122,33 @@ public final class StudioKeymap {
             strokes.add(new Stroke(key, mods));
         }
         return List.copyOf(strokes);
+    }
+
+    /**
+     * Beschriftet eine Folge so, wie die Tasten auf dem Layout des Nutzers heißen ({@code #2704}).
+     *
+     * @param chord    Folge wie {@code "Ctrl+Z"}
+     * @param locale   Sprache der Oberfläche
+     * @param keyName  Tastenname zum GLFW-Code, sonst {@code null}; im Spiel {@code glfwGetKeyName}
+     * @return Beschriftung, z. B. {@code "Strg+Y"} unter deutschem Layout
+     */
+    public static String displayChord(String chord, Locale locale, IntFunction<String> keyName) {
+        boolean german = "de".equals(locale.getLanguage());
+        List<String> parts = new ArrayList<>();
+        for (Stroke stroke : parse(chord)) {
+            String name = format(List.of(stroke));
+            String local = name.substring(name.lastIndexOf('+') + 1);
+            String layout = keyName.apply(stroke.key);
+            if (layout != null && !layout.isBlank()) {
+                local = layout.toUpperCase(locale);
+            }
+            String modifiers = name.substring(0, name.lastIndexOf('+') + 1);
+            if (german) {
+                modifiers = modifiers.replace("Ctrl+", "Strg+").replace("Shift+", "Umschalt+");
+            }
+            parts.add(modifiers + local);
+        }
+        return String.join(" ", parts);
     }
 
     private static String format(List<Stroke> strokes) {

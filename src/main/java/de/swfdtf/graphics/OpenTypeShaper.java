@@ -35,8 +35,10 @@ public final class OpenTypeShaper implements TextShaper {
     private static final int DEVA_PRE_BASE_MATRA = 0x093F;
 
     private static final List<String> LATIN_GSUB = List.of("ccmp", "locl", "rlig", "liga", "clig", "calt");
-    private static final List<String> ARABIC_FORMS = List.of("isol", "fina", "medi", "init");
-    private static final List<String> ARABIC_GSUB_TAIL = List.of("rlig", "calt", "liga");
+    private static final List<List<String>> ARABIC_STAGES = List.of(List.of("ccmp", "locl"), List.of("isol"),
+            List.of("fina"), List.of("medi"), List.of("init"), List.of("rlig"), List.of("rclt", "calt"),
+            List.of("liga", "clig", "mset"));
+    private static final List<String> ARABIC_GPOS = List.of("curs", "kern", "mark", "mkmk");
     private static final List<String> INDIC_GSUB = List.of("nukt", "akhn", "rphf", "half", "pres", "abvs",
             "blws", "psts", "haln", "calt", "liga");
     private static final List<String> DEFAULT_GPOS = List.of("kern", "mark", "mkmk");
@@ -140,12 +142,12 @@ public final class OpenTypeShaper implements TextShaper {
             i += Character.charCount(cp);
         }
         boolean indic = "dev2".equals(scriptTag) || "deva".equals(scriptTag);
-        boolean arabic = "arab".equals(scriptTag);
+        if ("arab".equals(scriptTag)) {
+            return shapeArabic(text, dir, features);
+        }
         List<String> scriptTags = indic ? List.of("dev2", "deva") : List.of(scriptTag);
         if (indic) {
             prepareIndic(buffer);
-        } else if (arabic) {
-            assignArabicForms(buffer);
         }
         for (Info info : buffer) {
             info.glyph = font.glyphForCodepoint(info.codepoint);
@@ -154,10 +156,6 @@ public final class OpenTypeShaper implements TextShaper {
         if (indic) {
             applyGsubFeatures(buffer, scriptTags, featureList(INDIC_GSUB, features, INDIC_GSUB.size()));
             finalIndicReordering(buffer);
-        } else if (arabic) {
-            applyGsubFeatures(buffer, scriptTags, List.of("ccmp", "locl"));
-            applyGsubFeatures(buffer, scriptTags, ARABIC_FORMS);
-            applyGsubFeatures(buffer, scriptTags, featureList(ARABIC_GSUB_TAIL, features, 0));
         } else {
             applyGsubFeatures(buffer, scriptTags, featureList(LATIN_GSUB, features, 2));
         }
@@ -289,6 +287,100 @@ public final class OpenTypeShaper implements TextShaper {
             }
             buffer.get(i).form = form;
         }
+    }
+
+    /** Arabisch läuft über die vollständige {@link OpenTypeLayoutEngine} ({@code #2631}). */
+    private ShapedRun shapeArabic(String text, Direction dir, FontFeatureSet features) {
+        List<Info> characters = new ArrayList<>();
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            Info info = new Info(cp, i);
+            if (!characters.isEmpty() && continuesCluster(cp)) {
+                info.cluster = characters.get(characters.size() - 1).cluster;
+            }
+            characters.add(info);
+            i += Character.charCount(cp);
+        }
+        assignArabicForms(characters);
+        orderHarakat(characters);
+        List<OpenTypeLayoutEngine.Glyph> glyphs = new ArrayList<>(characters.size());
+        for (Info info : characters) {
+            glyphs.add(new OpenTypeLayoutEngine.Glyph(font.glyphForCodepoint(info.codepoint), info.cluster,
+                    info.form));
+        }
+        OpenTypeLayoutEngine engine = new OpenTypeLayoutEngine(font);
+        List<String> scripts = List.of("arab");
+        for (List<String> stage : ARABIC_STAGES) {
+            engine.apply(true, scripts, featureList(stage, features, stage.size()).stream()
+                    .filter(stage::contains).toList(), glyphs);
+        }
+        for (OpenTypeLayoutEngine.Glyph glyph : glyphs) {
+            glyph.xAdvance = font.advanceWidth(glyph.id);
+        }
+        engine.apply(false, scripts, featureList(ARABIC_GPOS, features, ARABIC_GPOS.size()), glyphs);
+        if (font.lookupIndices(false, scripts, "kern").length == 0 && !features.isDisabled("kern")) {
+            for (int i = 0; i + 1 < glyphs.size(); i++) {
+                glyphs.get(i).xAdvance += font.legacyKerning(glyphs.get(i).id, glyphs.get(i + 1).id);
+            }
+        }
+        for (OpenTypeLayoutEngine.Glyph glyph : glyphs) {
+            if (font.isMark(glyph.id)) {
+                glyph.xAdvance = 0;
+            }
+        }
+        List<OpenTypeLayoutEngine.Glyph> visual = new ArrayList<>(glyphs);
+        if (dir == Direction.RTL) {
+            Collections.reverse(visual);
+        }
+        int[] pen = new int[glyphs.size()];
+        int x = 0;
+        for (OpenTypeLayoutEngine.Glyph glyph : visual) {
+            pen[glyphs.indexOf(glyph)] = x;
+            x += glyph.xAdvance;
+        }
+        // Kursive Höhenketten zeigen in beide Richtungen, Verankerungen immer nach vorn.
+        int[] height = new int[glyphs.size()];
+        for (int i = 0; i < glyphs.size(); i++) {
+            int y = 0;
+            for (int g = i, steps = 0; g >= 0 && steps <= glyphs.size(); g = glyphs.get(g).cursiveParent, steps++) {
+                y += glyphs.get(g).yOffset;
+            }
+            height[i] = y;
+        }
+        int[] xOffsets = new int[glyphs.size()];
+        for (int i = 0; i < glyphs.size(); i++) {
+            OpenTypeLayoutEngine.Glyph glyph = glyphs.get(i);
+            int base = glyph.attachedTo;
+            if (base < 0) {
+                xOffsets[i] = glyph.xOffset;
+            } else {
+                xOffsets[i] = pen[base] + xOffsets[base] + glyph.anchorDx - pen[i];
+                height[i] = height[base] + glyph.anchorDy;
+            }
+        }
+        List<ShapedGlyph> shaped = new ArrayList<>(visual.size());
+        for (OpenTypeLayoutEngine.Glyph glyph : visual) {
+            int i = glyphs.indexOf(glyph);
+            shaped.add(new ShapedGlyph(glyph.id, glyph.cluster, glyph.xAdvance, 0, xOffsets[i], height[i]));
+        }
+        return new ShapedRun(shaped, "arab", dir);
+    }
+
+    /** Wie HarfBuzz steht Schadda vor den Vokalzeichen, sonst gilt die Unicode-Kombinationsklasse. */
+    private static void orderHarakat(List<Info> buffer) {
+        for (int i = 1; i < buffer.size(); i++) {
+            for (int j = i; j > 0 && harakaRank(buffer.get(j).codepoint) >= 0
+                    && harakaRank(buffer.get(j - 1).codepoint) > harakaRank(buffer.get(j).codepoint); j--) {
+                Collections.swap(buffer, j, j - 1);
+            }
+        }
+    }
+
+    private static int harakaRank(int cp) {
+        if (cp == 0x0651) {
+            return 0;
+        }
+        return cp >= 0x064B && cp <= 0x0652 ? cp - 0x064A : -1;
     }
 
     // ------------------------------------------------------------------ Devanagari

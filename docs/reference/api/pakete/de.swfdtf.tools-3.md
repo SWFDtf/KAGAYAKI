@@ -1,8 +1,39 @@
-# `de.swfdtf.tools`: EffectAnalyzer.Violation bis IrToWasmEmitter
+# `de.swfdtf.tools`: EffectAnalyzer.Report bis IrPassManager.Result
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `EffectAnalyzer.Report`
+
+```text
+static final record EffectAnalyzer.Report
+```
+
+Ergebnis der Analyse.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `effects` | `Map<String, Set<EffectAnalyzer.Effect>>` | Effekte je Funktion (leer = rein) |
+| `violations` | `List<EffectAnalyzer.Violation>` | Meldungen zu `@pure`-Funktionen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(Map<String, Set<EffectAnalyzer.Effect>> effects, List<EffectAnalyzer.Violation> violations)` | – | `effects`<br>`violations` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, Set<EffectAnalyzer.Effect>> effects()` | – | – | – | – |
+| `List<EffectAnalyzer.Violation> violations()` | – | – | – | – |
 
 ## `EffectAnalyzer.Violation`
 
@@ -789,6 +820,21 @@ Glyphen-Abdeckung einer TTF/OTF-Schrift gegen die aktiven `tl/`-Sprachen (`#1281
 | `static Map<String, SortedSet<Integer>> requiredByLanguage(Path projectRoot)` | Sammelt je Sprache alle in `tl/<sprache>/` verwendeten Zeichen; Deutsch verlangt zusätzlich die Umlaute. | `projectRoot`: Projekt | Sprache zu Codepoints | – |
 | `static List<Integer> missing(OpenTypeFontFile font, SortedSet<Integer> required)` | Fehlende Glyphen. | `font`: Schrift<br>`required`: benötigte Codepoints | Codepoints ohne Glyphe | – |
 
+## `FontLicenseAuditor`
+
+```text
+final class FontLicenseAuditor
+```
+
+Liest die Einbettungsrechte (`OS/2.fsType`) der Projektschriften (`#2742`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isRestricted(byte[] font)` | Prüft die Einbettungsrechte einer Schrift. | `font`: Inhalt einer `.ttf`/`.otf`/`.ttc` | `true`, wenn die (erste) Schrift „Restricted License Embedding“ setzt | – |
+| `static List<String> restrictedFonts(Path project)` | Sucht Schriften mit gesperrter Einbettung. | `project`: Projektordner | Schriften unter `assets/`, die nicht eingebettet werden dürfen | `IOException`: bei Lesefehlern |
+
 ## `FontPreviewView`
 
 ```text
@@ -841,6 +887,7 @@ Deterministisches Font-Subsetting für `.vpak`-Release-Builds (`#2626`) in reine
 | :--- | :--- | :--- | :--- | :--- |
 | `SortedSet<Integer> collectProjectCodepoints(Path projectRoot)` | Sammelt alle Codepoints aus `.vjava`-, `.json`- und `.java`-Dateien eines Projekts (inklusive `tl/`), ohne `saves/`, `build/` und `dist/`. | `projectRoot`: Projektwurzel | sortierte Codepoints (ohne Steuerzeichen) | `IOException`: bei Lesefehlern |
 | `List<FontSubsetterService.SubsetResult> subsetProjectFonts(Path projectRoot, Path outputRoot, String extraCharacters)` | Subsettet alle TrueType-Schriften (`.ttf`/`.otf`) unter `projectRoot/assets` auf die Projekt-Codepoints plus `DEFAULT_UI_CHARSET` und `extraCharacters`; die Ausgaben landen unter gleichem relativen Pfad in `outputRoot`. | `projectRoot`: Projektwurzel<br>`outputRoot`: Zielverzeichnis (z. B. Staging-Verzeichnis des `.vpak`-Builds)<br>`extraCharacters`: zusätzliche dynamische Zeichen (z. B. Namenseingabe), darf leer sein | Ergebnisse je Schrift in sortierter Pfadreihenfolge | `IOException`: bei Lese-/Schreibfehlern |
+| `FontSubsetterService.SubsetFont subsetDelta(byte[] fontBytes, Set<Integer> base, Set<Integer> wanted)` | Ergänzungsschrift nur mit den Zeichen, die dem Basis-Subset fehlen (`#2743`). Im Spiel hängt man sie mit `FontManager.addFallbackFont` an. | `fontBytes`: volle Quellschrift<br>`base`: Codepoints, die das ausgelieferte Subset schon hat<br>`wanted`: Codepoints, die Patch oder Mod brauchen | Delta-Schrift und Kennzahlen | – |
 | `FontSubsetterService.SubsetFont subset(byte[] fontBytes, Set<Integer> codepoints)` | Subsettet eine Schrift auf die angegebenen Codepoints. | `fontBytes`: Quellschrift<br>`codepoints`: benötigte Codepoints | Ausgabeschrift und Kennzahlen | `IllegalArgumentException`: bei ungültigen Schriftdaten |
 
 ## `FontSubsetterService.SubsetFont`
@@ -1889,6 +1936,7 @@ Art eines Befunds.
 | :--- | :--- |
 | `FORBIDDEN_SYNONYM` | Verbotene Benennung. |
 | `WRONG_INFLECTION` | Falsch gebeugte Fachbenennung. |
+| `SPELLING_VARIANT` | Abweichende Umschrift eines Namens, z. B. `Kagajaki` (`#2741`). |
 
 **Methoden**
 
@@ -1948,6 +1996,20 @@ Importer `kagayaki.model.gltf` (`#5631`) für glTF-2.0-JSON-Dateien. Der Importe
 | `String id()` | – | – | – | – |
 | `int version()` | – | – | – | – |
 | `void importAsset(byte[] source, ImportSettings settings, ImportContext context)` | – | `source`<br>`settings`<br>`context` | – | – |
+
+## `GlyphCoverageHeatmap`
+
+```text
+final class GlyphCoverageHeatmap
+```
+
+Codepoint-Bedarf je Sprache und geschätzte Ersparnis durch Subsetting als CSV (`#2694`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String csv(OpenTypeFontFile font, long fontBytes, Map<String, SortedSet<Integer>> required)` | Zählt die Abdeckung je Sprache als CSV. | `font`: Schrift<br>`fontBytes`: Größe der Schriftdatei<br>`required`: Codepoints je Sprache, z. B. aus `FontCoverage#requiredByLanguage` | CSV `language,codepoints,missing,used_glyphs,estimated_saving_bytes`, letzte Zeile über alle | – |
 
 ## `GpuInfoInspector`
 
@@ -2022,6 +2084,43 @@ Erzeugt Railroad-Diagramme (SVG) aller Grammatikregeln für die Sprachreferenz (
 | `static String generate(String ungram, String ebnfDoc)` | Baut die Referenzseite. | `ungram`: Inhalt von `vjava.ungram`<br>`ebnfDoc`: Inhalt von `docs/VJAVA_EBNF.md` | vollständiges HTML-Dokument | – |
 | `static String generate(Path repoRoot)` | Erzeugt die Seite aus dem Repository-Stand. | `repoRoot`: Repository-Wurzel | HTML | `IOException`: bei Lesefehlern |
 | `static void main(String[] args)` | Schreibt `{@value #OUTPUT}`. | `args`: optional die Repository-Wurzel | – | `IOException`: bei Ein-/Ausgabefehlern |
+
+## `HiddenCharSanitizer`
+
+```text
+final class HiddenCharSanitizer
+```
+
+Findet unsichtbare Zeichen aus Word oder Google Docs (`#2738`) und bringt `.vjava`-Dateien auf NFC mit `LF` (`#2760`). Aufruf: `HiddenCharSanitizer <ordner> [--fix]`; Exit-Code 1, solange Befunde offen sind.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QaFinding> scan(String text)` | Sucht versteckte Zeichen, NFD und CR. | `text`: Dateiinhalt | ein Befund je verstecktem Zeichen mit Zeile und Spalte, dazu NFD und `CR` | – |
+| `static String strip(String text)` | Bereinigt einen Text. | `text`: Dateiinhalt | ohne unsichtbare Zeichen, Sonderleerzeichen als Leerzeichen, NFC und `LF` | – |
+| `static List<String> run(Path root, boolean fix)` | Prüft alle `.vjava`-Dateien unter `root`. | `root`: Projektordner<br>`fix`: Dateien bereinigen | Befunde als `Datei: Meldung`, vor dem Bereinigen | `IOException`: bei Lese- oder Schreibfehlern |
+| `static void main(String[] args)` | Kommandozeile. | `args`: Ordner und wahlweise `--fix` | – | `IOException`: bei Lese- oder Schreibfehlern |
+
+## `HotFontWatcher`
+
+```text
+final class HotFontWatcher implements Runnable
+```
+
+Lädt im laufenden Studio geänderte Projektschriften neu (`#2795`). Geprüft werden die Änderungszeiten unter `fonts/` und `assets/fonts/`; ein `WatchService` meldet unter macOS erst nach Sekunden. `run()` gehört auf den Render-Thread, weil das Neuladen Texturen freigibt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HotFontWatcher(Path projectRoot, FontManager fonts)` | Merkt sich den jetzigen Stand; nur spätere Änderungen werden geladen. | `projectRoot`: Projektwurzel<br>`fonts`: Schriftverwaltung der Engine | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void run()` | – | – | – | – |
 
 ## `HotReloadChangeSet`
 
@@ -2142,6 +2241,63 @@ Ergebnis der Prüfung.
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `List<String> warnings()` | – | – | – | – |
+
+## `IcuMigrationCli`
+
+```text
+final class IcuMigrationCli
+```
+
+Codemod für alte Mehrzahl-Behelfe (`#2730`): `[n] Münze(n)` und `[n] Kind/Kinder` werden zu ICU-`plural`. Ohne `--write` nur Vorschläge; zu jedem gehören die erwarteten Ausgaben für 1 und 2.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String convert(String text, Path file, int line, List<IcuMigrationCli.Change> changes)` | Wandelt eine Zeile um und sammelt die Vorschläge. | `text`: Quellzeile<br>`file`: Datei für den Bericht<br>`line`: Zeilennummer<br>`changes`: nimmt die Vorschläge auf | umgewandelte Zeile | – |
+| `static List<IcuMigrationCli.Change> migrate(Path root, boolean write)` | Durchsucht alle `.vjava`-Dateien. | `root`: Projektordner<br>`write`: Dateien ändern | Vorschläge | `IOException`: bei Lese- oder Schreibfehlern |
+| `static void main(String[] args)` | Aufruf: `IcuMigrationCli <projekt> [--write]`. | `args`: Argumente | – | `IOException`: bei Lese- oder Schreibfehlern |
+
+## `IcuMigrationCli.Change`
+
+```text
+static final record IcuMigrationCli.Change
+```
+
+Ein Vorschlag mit Testfall.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `Path` | Datei |
+| `line` | `int` | Zeile ab 1 |
+| `before` | `String` | alter Text |
+| `after` | `String` | ICU-Ausdruck |
+| `variable` | `String` | Zählvariable |
+| `one` | `String` | erwartete Ausgabe für 1 |
+| `other` | `String` | erwartete Ausgabe für 2 |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Change(Path file, int line, String before, String after, String variable, String one, String other)` | – | `file`<br>`line`<br>`before`<br>`after`<br>`variable`<br>`one`<br>`other` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String before()` | – | – | – | – |
+| `String after()` | – | – | – | – |
+| `String variable()` | – | – | – | – |
+| `String one()` | – | – | – | – |
+| `String other()` | – | – | – | – |
 
 ## `IdeSetup`
 
@@ -2943,149 +3099,3 @@ Ergebnis eines Laufs.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `KagayakiIr.Module module()` | – | – | – | – |
 | `List<IrPassManager.Step> steps()` | – | – | – | – |
-
-## `IrPassManager.Step`
-
-```text
-static final record IrPassManager.Step
-```
-
-Anwendung eines Passes auf eine Funktion.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `index` | `int` | Position in der Pipeline (ab 0) |
-| `pass` | `String` | Pass-Name |
-| `before` | `KagayakiIr.Function` | Funktion vor dem Pass |
-| `after` | `KagayakiIr.Function` | Funktion nach dem Pass |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Step(int index, String pass, KagayakiIr.Function before, KagayakiIr.Function after)` | – | `index`<br>`pass`<br>`before`<br>`after` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int index()` | – | – | – | – |
-| `String pass()` | – | – | – | – |
-| `KagayakiIr.Function before()` | – | – | – | – |
-| `KagayakiIr.Function after()` | – | – | – | – |
-
-## `IrStandardPasses`
-
-```text
-final class IrStandardPasses
-```
-
-Standard-Passes und -Analysen für den `IrPassManager` (`#5304`): Konstantenfaltung (`constfold`), Entfernen toter Kanten und Blöcke (`simplifycfg`) und Entfernen toter Instruktionen (`dce`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `REACHABLE_BLOCKS` | `IrAnalysis<Set<Integer>>` | – | Vom Eintrittsblock erreichbare Block-IDs. |
-| `USE_COUNTS` | `IrAnalysis<Map<Integer, Integer>>` | – | Anzahl der Verwendungen je SSA-Wert. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<IrPass> all()` | Liefert die Standard-Passes in sinnvoller Reihenfolge. | – | `constfold`, `simplifycfg`, `dce` | – |
-
-## `IrSuperoptimizer`
-
-```text
-final class IrSuperoptimizer
-```
-
-Superoptimierer für kleine KIR-Funktionen (`#5407`): sucht für geradlinige Ganzzahlfunktionen (`add`, `sub`, `mul`, `neg`) die kürzeste äquivalente Instruktionsfolge. Die Suche zählt Programme mit wachsender Länge auf (iterative Vertiefung), filtert Kandidaten über feste Testvektoren und beweist jeden Treffer durch Vergleich der Polynom-Normalform im Ring `Z/2^64`. Gleiche Normalform bedeutet für alle Eingaben gleiche Ergebnisse (auch bei Überlauf). Es wird kein SMT-Solver eingesetzt; Funktionen mit Verzweigungen, Aufrufen, Division oder anderen Typen bleiben unverändert.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_LENGTH` | `int` | `4` | Größte gesuchte Programmlänge. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IrSuperoptimizer()` | Erzeugt den Superoptimierer mit einem Budget von zwei Millionen Suchknoten je Funktion. | – | – |
-| `IrSuperoptimizer(long nodeBudget)` | Erzeugt den Superoptimierer. | `nodeBudget`: maximale Zahl untersuchter Suchknoten je Funktion | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `KagayakiIr.Module optimize(KagayakiIr.Module module)` | Optimiert alle Funktionen eines Moduls. | `module`: KIR-Modul | neues Modul | – |
-| `IrSuperoptimizer.Result optimize(KagayakiIr.Function fn)` | Optimiert eine Funktion. | `fn`: Funktion | Ergebnis; bei nicht unterstützten Funktionen die Eingabe selbst | – |
-
-## `IrSuperoptimizer.Result`
-
-```text
-static final record IrSuperoptimizer.Result
-```
-
-Ergebnis für eine Funktion.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `function` | `KagayakiIr.Function` | optimierte (oder unveränderte) Funktion |
-| `before` | `int` | Instruktionen vorher |
-| `after` | `int` | Instruktionen nachher |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(KagayakiIr.Function function, int before, int after)` | – | `function`<br>`before`<br>`after` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double reduction()` | Liefert die relative Verkürzung. | – | Anteil eingesparter Instruktionen (0 bis 1) | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `KagayakiIr.Function function()` | – | – | – | – |
-| `int before()` | – | – | – | – |
-| `int after()` | – | – | – | – |
-
-## `IrToJsEmitter`
-
-```text
-final class IrToJsEmitter
-```
-
-KIR-Backend für JavaScript (`#5340`). Erzeugt eine Fabrik `function createModule(host)`, die ein Objekt mit allen Modulfunktionen und dem Array `trace` liefert. Semantik wie `IrInterpreter`: `int` ist ein `BigInt` mit 64-Bit-Überlauf, `float` eine `number`, `bool` ein `boolean`; Ganzzahldivision durch null wirft. Unbekannte Builtins rufen `host.name(..)` auf. Die Coroutinen-Builtins `frame` und `sleep` werden nicht unterstützt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String emit(KagayakiIr.Module module)` | Übersetzt ein Modul. | `module`: verifiziertes KIR-Modul | JavaScript-Quelltext mit der Fabrik `createModule` | `UnsupportedOperationException`: bei `frame`/`sleep` |
-
-## `IrToWasmEmitter`
-
-```text
-final class IrToWasmEmitter
-```
-
-KIR-Backend für WebAssembly (`#5341`); schreibt das Binärformat direkt, ohne externe Werkzeuge. Abbildung: `int` → `i64`, `float` → `f64`, `bool` → `i32`. Der beliebige KIR-Sprunggraph wird zu einer Schleife mit `br_table`. Das Protokoll von `trace` liegt in einem wachsenden WasmGC-Array; KIR selbst kennt nur Skalare, weitere GC-Typen entstehen deshalb nicht. Semantik wie `IrInterpreter`; Ganzzahldivision durch null ist ein Trap. Exporte: jede Modulfunktion unter ihrem Namen sowie `__traceLength()` und `__traceGet(i)`. Importe: `env.frem` (Gleitkommarest, in JavaScript `(a, b) => a % b`), falls benötigt, und je Host-Builtin `host.<name>$<Signatur>` (Signatur aus `I`, `F`, `B`, `V`). `frame` und `sleep` werden nicht unterstützt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] emit(KagayakiIr.Module module)` | Übersetzt ein Modul. | `module`: verifiziertes KIR-Modul | WebAssembly-Binärmodul | `UnsupportedOperationException`: bei `frame`/`sleep` |

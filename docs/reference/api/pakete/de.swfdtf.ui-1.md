@@ -737,6 +737,7 @@ Classic ADV bottom-panel dialogue presentation screen (`Z = 200`). Features the 
 | `boolean isSkipActive()` | Returns whether skip mode is currently active. | – | `true` if skip mode is currently active | – |
 | `void startSkipToNextChoice()` | Activates skip-to-next-choice fast-forward mode regardless of `skipUnread` until a menu choice (`WAITING_MENU`) or script end is reached. | – | – | – |
 | `boolean isSkipToChoiceActive()` | Returns whether skip-to-next-choice mode is currently active. | – | `true` if skipping to next choice | – |
+| `void setGlossary(Supplier<List<InlineGlossaryLink.Term>> terms)` | Begriffe, die im Dialog zu Codex-Links werden (`#2754`). | `terms`: Begriffe der aktiven Sprache, je Zeile neu abgefragt | – | – |
 | `UiNode getSidePortraitNode()` | Returns the speaker side-image portrait node. | – | side portrait `UiNode` | – |
 | `boolean isAutoActive()` | Returns whether auto-advance mode is currently active. | – | `true` if auto-advance mode is currently active | – |
 | `int getBleepCount()` | Returns the number of voice bleeps triggered so far. | – | number of voice bleeps triggered so far | – |
@@ -2695,6 +2696,7 @@ Non-modal bottom-anchored overlay (`Z = Z_TOAST - 10`) displaying up to `{@value
 | :--- | :--- | :--- | :--- | :--- |
 | `void update(double dt)` | – | `dt` | – | – |
 | `void syncFromQueue()` | Synchronizes displayed caption widgets with `ClosedCaptionQueue#getVisibleCaptions()`, retaining at most `{@value #MAX_VISIBLE_CAPTIONS}` newest captions and hiding when empty. | – | – | – |
+| `void bindPreferences(PreferencesState value)` | Größe, Deckkraft und Sprecherpräfix aus den Einstellungen (`#2753`). | `value`: Einstellungen | – | – |
 | `List<TextWidget> getCaptionWidgets()` | Returns the immutable list of reusable caption row widgets. | – | caption row widgets | – |
 | `void applyPreset(CaptionStylePresetsBar.Preset preset)` | Übernimmt eine Untertitel-Vorgabe (`#1987`); ein Sprecher-Styler hat bei den Farben Vorrang. | `preset`: Vorgabe | – | – |
 | `void setStyler(SpeakerCaptionStyler captionStyler)` | Aktiviert sprecherfarbcodierte Captions (`#1849`); `null` stellt die bisherige Darstellung wieder her. | `captionStyler`: Styler oder `null` | – | – |
@@ -2908,6 +2910,7 @@ In-game Codex / Glossary modal screen (`Z = 460`) displaying unlocked lore entri
 | `void openEntry(String entryId)` | Selects an entry by ID if unlocked, marks it read, and refreshes displayed details. | `entryId`: target codex entry identifier | – | – |
 | `void refreshEntries()` | Rebuilds the entry list and selected detail card from `CodexGlossaryManager`. | – | – | – |
 | `TextWidget getDetailBodyWidget()` | Liefert den Volltext der Detailkarte (Ziel des Leselineals, `#1906`). | – | Text-Widget | – |
+| `void setPronunciation(Function<String, String> clip, Consumer<String> play)` | Aussprache-Knopf je Eintrag (`#2797`). Der Pfad wird bei jedem Anzeigen neu bestimmt, ein Sprachwechsel greift also sofort. | `clip`: Eintrags-ID auf Asset-Pfad der aktiven Sprache, `null` ohne Aufnahme<br>`play`: spielt den Pfad ab | – | – |
 
 ## `CollaborationPresence`
 

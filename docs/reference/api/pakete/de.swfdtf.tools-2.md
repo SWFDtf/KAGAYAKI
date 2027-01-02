@@ -1,8 +1,46 @@
-# `de.swfdtf.tools`: CompilerShootout bis EffectAnalyzer.Report
+# `de.swfdtf.tools`: CompilerPluginHost.Registry bis EffectAnalyzer.Effect
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `CompilerPluginHost.Registry`
+
+```text
+static interface CompilerPluginHost.Registry
+```
+
+Anmeldestelle für Erweiterungen eines Plugins.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void pass(IrPass pass)` | Fügt einen Pass an die Pipeline an. | `pass`: Pass mit eindeutigem Namen | – | – |
+| `void diagnostic(CompilerPluginHost.Check check)` | Meldet eine Diagnose an. | `check`: Prüfung | – | – |
+| `void codegen(CompilerPluginHost.CodegenHook hook)` | Meldet einen Codegen-Hook an. | `hook`: Hook | – | – |
+
+## `CompilerPluginHost.Target`
+
+```text
+static final enum CompilerPluginHost.Target
+```
+
+Codegen-Zielsprache.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `JAVASCRIPT` | `IrToJsEmitter`. |
+| `WASM` | `IrToWasmEmitter`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static CompilerPluginHost.Target[] values()` | – | – | – | – |
+| `static CompilerPluginHost.Target valueOf(String name)` | – | `name` | – | – |
 
 ## `CompilerShootout`
 
@@ -3119,34 +3157,3 @@ Seiteneffekt; eine Funktion ohne Effekte ist rein.
 | :--- | :--- | :--- | :--- | :--- |
 | `static EffectAnalyzer.Effect[] values()` | – | – | – | – |
 | `static EffectAnalyzer.Effect valueOf(String name)` | – | `name` | – | – |
-
-## `EffectAnalyzer.Report`
-
-```text
-static final record EffectAnalyzer.Report
-```
-
-Ergebnis der Analyse.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `effects` | `Map<String, Set<EffectAnalyzer.Effect>>` | Effekte je Funktion (leer = rein) |
-| `violations` | `List<EffectAnalyzer.Violation>` | Meldungen zu `@pure`-Funktionen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(Map<String, Set<EffectAnalyzer.Effect>> effects, List<EffectAnalyzer.Violation> violations)` | – | `effects`<br>`violations` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, Set<EffectAnalyzer.Effect>> effects()` | – | – | – | – |
-| `List<EffectAnalyzer.Violation> violations()` | – | – | – | – |

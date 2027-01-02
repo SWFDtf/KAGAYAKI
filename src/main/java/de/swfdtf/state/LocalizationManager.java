@@ -554,7 +554,10 @@ public class LocalizationManager {
 
     private static String lookupMap(Map<String, Map<String, String>> rootMap, String langKey, String key) {
         Map<String, String> langMap = rootMap.get(langKey);
-        return langMap != null ? langMap.get(key) : null;
+        String found = langMap != null ? langMap.get(key) : null;
+        // Regionale Überlagerung (#2764): de_ch erbt fehlende Einträge von de.
+        int region = langKey.lastIndexOf('_');
+        return found != null || region <= 0 ? found : lookupMap(rootMap, langKey.substring(0, region), key);
     }
 
     private static String normalizeLanguageKey(String language) {
