@@ -150,6 +150,15 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `SparseTileGrid` | `final class` | `#2358`: dünn besetzte Weltkarte. |
 | `SpeedrunSplitExporter` | `final class` | `#2364`: LiveSplit-Export aus signiertem Replay. |
 | `BatteryAwareAutoSaveThrottler` | `final class` | `#2399`: Wartung pausiert bei wenig Akku. |
+| `CrossSavePlatformIdMapper` | `final class` | `#2322`: Plattform-Tokens übersetzen. |
+| `ShadowSimulationDesyncDetector<I>` | `final class` | `#2323`: Schatten-Simulation je Tick. |
+| `MinigamePhysicsSnapshotAdapter` | `final class` | `#2331`: JOML-Werte bitgenau im Puffer. |
+| `CloudDeltaPackNegotiator` | `final class` | `#2332`: Timeline-Abgleich mit Bloomfilter. |
+| `ReadOnlySaveMount` | `final class` | `#2336`: Saves von schreibgeschützten Medien. |
+| `SnapshotPinRegistry<T>` | `final class` | `#2342`: Pins halten Snapshot-Wurzeln fest. |
+| `CommunityChallengeSeedBox` | `final class` | `#2374`: Challenge-Code mit Startzustand. |
+| `SchemaDocMarkdownPublisher` | `final class` | `#2390`: Markdown-Referenz der Save-Typen. |
+| `SaveSlotBadges` | `final class` | `#2391`: Badges in den Metadaten. |
 | `VectorClock` | `final class` | Unveränderliche Vektoruhr (`increment`, `merge`, `compare` → `BEFORE`/`AFTER`/`EQUAL`/`CONCURRENT`) (`#2225`). |
 | `ThreeWayMergeEngine` | `final class` | Deterministischer, symmetrischer Drei-Wege-Merge über LCA-Basis + Vektoruhren (`merge`, `mergeFields`, `mergePersistent`) inkl. Konfliktprotokoll (`FieldDecision`, `FieldMerge`, `MergeResult`, `Resolution`) (`#2225`). |
 | `Hkdf` | `final class` | HKDF-SHA256 nach RFC 5869 (`extract`, `expand`, `derive`) (`#2226`). |

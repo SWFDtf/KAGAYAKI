@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Plattformwechsel, Schattensimulation, schreibgeschützte Saves und Badges
+
+- Abgehakt: #2322, #2323, #2331, #2332, #2336, #2342, #2374, #2390, #2391. Beleg: `PortabilityBlocksTest`.
+- Grenzen: Eigenständige Klassen, noch nicht ins Spiel oder Studio eingebaut. #2332 ist die Aushandlung ohne
+  HTTP/2-Transport. #2336 ist mit entzogenen Schreibrechten getestet, nicht mit einem echten Datenträger.
+
 ## [Kapitel 7] Fuzzing, Telemetrie, Belegketten und Speedrun-Splits
 
 - Abgehakt: #2269, #2318, #2328, #2333, #2340, #2345, #2347, #2354, #2358, #2364, #2394, #2399. Beleg:
