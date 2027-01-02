@@ -1,8 +1,351 @@
-# `de.swfdtf.ui`: SubtitleTrack.Move bis VirtualScrollView.RowAdapter
+# `de.swfdtf.ui`: StyledSubtitleRenderer bis UiThemeTokenSheet
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `StyledSubtitleRenderer`
+
+```text
+final class StyledSubtitleRenderer
+```
+
+Layout und Darstellung gestalteter ASS/SSA- und TTML-Untertitel (`#2046`). `layout(SubtitleTrack, long, int, int)` löst zu einem Zeitpunkt alle aktiven Ereignisse in ganzzahlige Pixelrechtecke auf: Skalierung von der Skriptauflösung auf die Zielauflösung (Schrift und Vertikales mit `H/PlayResY`, Horizontales mit `W/PlayResX`), Ausrichtung `\an1..9`, feste Positionen (`\pos`, `\move`), Ränder, Umbruch an Leerzeichen, Karaoke (`\k`, `\kf`, `\ko`), `\t`-Farbverläufe, Vier-Ecken-Verläufe (`\1vc`), Ein-/Ausblenden und Kollisionsvermeidung wie in libass: Ereignisse ohne feste Position weichen in derselben Ebene bereits platzierten Blöcken in Ausrichtungsrichtung aus (unten: nach oben, sonst nach unten), Ereignisse mit `\pos` bleiben exakt an ihrer Position und dürfen überlappen. Der Zeitpunkt ist rein funktional, es gibt keinen verborgenen Zustand. `rasterize(Frame)` zeichnet die Zellen deterministisch in einen `0xAARRGGBB`-Puffer (Schatten, Kontur, Füllung je Ereignis; Quelle-über-Ziel in Ganzzahlarithmetik) und ist die Grundlage der pixelgenauen Konformitätstests; `draw` zeichnet dasselbe Ergebnis mit Engine-Schrift. Nicht umgesetzt: Glyph-Konturen/Weichzeichnung (`\blur`), `\clip`, Rotationen, `BorderStyle=3` und das ausgleichende Umbruchverfahren von `WrapStyle=0` (es wird gierig umgebrochen).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StyledSubtitleRenderer()` | Erzeugt einen Renderer mit `MonospaceMetrics`. | – | – |
+| `StyledSubtitleRenderer(StyledSubtitleRenderer.TextMetrics metrics)` | Erzeugt einen Renderer mit eigener Metrik. | `metrics`: Textmessung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `StyledSubtitleRenderer.Frame layout(SubtitleTrack track, long timeMs, int width, int height)` | Löst alle zum Zeitpunkt aktiven Ereignisse in Pixelgeometrie auf. | `track`: Spur<br>`timeMs`: Zeitpunkt in Millisekunden<br>`width`: Zielbreite in Pixeln<br>`height`: Zielhöhe in Pixeln | Frame mit Zeilen in Zeichenreihenfolge | – |
+| `int[] rasterize(StyledSubtitleRenderer.Frame frame)` | Zeichnet einen Frame deterministisch in einen Puffer: je Ereignis Schatten, Kontur, Füllung (Zellrechtecke der Textstücke; Kontur = Rechteck um `outlinePx` erweitert, Schatten = Kontur um `shadowPx` versetzt). Quelle-über-Ziel in Ganzzahlarithmetik, Ebenen und Dateireihenfolge wie in `Frame`. | `frame`: Frame | `width * height` Pixel als `0xAARRGGBB` (nicht vormultipliziert, Start transparent) | – |
+| `void draw(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, StyledSubtitleRenderer.Frame frame)` | Zeichnet einen Frame mit der Engine-Schrift: Schatten, Kontur (acht Versätze) und Füllung je Textstück, Karaoke-Teilfüllung per Scissor. | `pipeline`: 2D-Pipeline<br>`fontManager`: Schriften (kopflos `null`)<br>`textureManager`: Texturen<br>`frame`: Frame aus `layout` | – | – |
+
+## `StyledSubtitleRenderer.EngineTextMetrics`
+
+```text
+static final class StyledSubtitleRenderer.EngineTextMetrics implements StyledSubtitleRenderer.TextMetrics
+```
+
+Metrik der Engine-Schrift (Kopfloser Rückfall inklusive).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EngineTextMetrics()` | Erzeugt die Engine-Metrik. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float advance(String text, float sizePx, boolean bold, boolean italic)` | – | `text`<br>`sizePx`<br>`bold`<br>`italic` | – | – |
+| `float lineHeight(float sizePx)` | – | `sizePx` | – | – |
+
+## `StyledSubtitleRenderer.Frame`
+
+```text
+static final record StyledSubtitleRenderer.Frame
+```
+
+Ergebnis eines Layoutlaufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `int` | Zielbreite in Pixeln |
+| `height` | `int` | Zielhöhe in Pixeln |
+| `lines` | `List<StyledSubtitleRenderer.LineItem>` | Zeilen in Zeichenreihenfolge (Ebene, dann Dateireihenfolge) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Frame(int width, int height, List<StyledSubtitleRenderer.LineItem> lines)` | Kopiert die Liste defensiv. | `width`: Zielbreite<br>`height`: Zielhöhe<br>`lines`: Zeilen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `List<StyledSubtitleRenderer.LineItem> lines()` | – | – | – | – |
+
+## `StyledSubtitleRenderer.LineItem`
+
+```text
+static final record StyledSubtitleRenderer.LineItem
+```
+
+Eine gesetzte Zeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `cueIndex` | `int` | Index des Ereignisses in `SubtitleTrack#cues()` |
+| `layer` | `int` | Ebene |
+| `x` | `int` | linke Kante |
+| `y` | `int` | obere Kante |
+| `width` | `int` | Breite |
+| `height` | `int` | Höhe |
+| `runs` | `List<StyledSubtitleRenderer.RunItem>` | Textstücke von links nach rechts |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LineItem(int cueIndex, int layer, int x, int y, int width, int height, List<StyledSubtitleRenderer.RunItem> runs)` | Kopiert die Liste defensiv. | `cueIndex`: Ereignisindex<br>`layer`: Ebene<br>`x`: linke Kante<br>`y`: obere Kante<br>`width`: Breite<br>`height`: Höhe<br>`runs`: Textstücke | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String text()` | Liefert den zusammengesetzten Zeilentext. | – | Text der Stücke | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int cueIndex()` | – | – | – | – |
+| `int layer()` | – | – | – | – |
+| `int x()` | – | – | – | – |
+| `int y()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `List<StyledSubtitleRenderer.RunItem> runs()` | – | – | – | – |
+
+## `StyledSubtitleRenderer.MonospaceMetrics`
+
+```text
+static final class StyledSubtitleRenderer.MonospaceMetrics implements StyledSubtitleRenderer.TextMetrics
+```
+
+Deterministische Metrik: Breite `0,5 em` je Zeichen, Zeilenhöhe `1 em`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MonospaceMetrics()` | Erzeugt die Standardmetrik. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float advance(String text, float sizePx, boolean bold, boolean italic)` | – | `text`<br>`sizePx`<br>`bold`<br>`italic` | – | – |
+| `float lineHeight(float sizePx)` | – | `sizePx` | – | – |
+
+## `StyledSubtitleRenderer.RunItem`
+
+```text
+static final record StyledSubtitleRenderer.RunItem
+```
+
+Ein Textstück mit Pixelgeometrie.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | Text |
+| `x` | `int` | linke Kante |
+| `y` | `int` | obere Kante |
+| `width` | `int` | Breite |
+| `height` | `int` | Höhe |
+| `fill` | `int` | Füllfarbe (ARGB) |
+| `secondary` | `int` | Farbe des noch nicht gefüllten Karaoke-Anteils |
+| `outlineColor` | `int` | Konturfarbe |
+| `shadowColor` | `int` | Schattenfarbe |
+| `outlinePx` | `int` | Konturbreite in Pixeln |
+| `shadowPx` | `int` | Schattenversatz in Pixeln |
+| `filledWidth` | `int` | Breite des mit `fill` gefüllten Anteils von links (`0..width`) |
+| `gradient` | `int[]` | Vier-Ecken-Verlauf der Füllung oder `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RunItem(String text, int x, int y, int width, int height, int fill, int secondary, int outlineColor, int shadowColor, int outlinePx, int shadowPx, int filledWidth, int[] gradient)` | Kopiert den Verlauf defensiv. | `text`: Text<br>`x`: linke Kante<br>`y`: obere Kante<br>`width`: Breite<br>`height`: Höhe<br>`fill`: Füllfarbe<br>`secondary`: Sekundärfarbe<br>`outlineColor`: Konturfarbe<br>`shadowColor`: Schattenfarbe<br>`outlinePx`: Konturbreite<br>`shadowPx`: Schattenversatz<br>`filledWidth`: gefüllte Breite<br>`gradient`: Verlauf oder `null` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `int x()` | – | – | – | – |
+| `int y()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `int fill()` | – | – | – | – |
+| `int secondary()` | – | – | – | – |
+| `int outlineColor()` | – | – | – | – |
+| `int shadowColor()` | – | – | – | – |
+| `int outlinePx()` | – | – | – | – |
+| `int shadowPx()` | – | – | – | – |
+| `int filledWidth()` | – | – | – | – |
+| `int[] gradient()` | – | – | – | – |
+
+## `StyledSubtitleRenderer.TextMetrics`
+
+```text
+static interface StyledSubtitleRenderer.TextMetrics
+```
+
+Textmessung; austauschbar, damit Tests und Engine dieselbe Geometrie ableiten können.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float advance(String text, float sizePx, boolean bold, boolean italic)` | Liefert die Breite eines Textes. | `text`: Text<br>`sizePx`: Schriftgröße in Pixeln<br>`bold`: fett<br>`italic`: kursiv | Breite in Pixeln | – |
+| `float lineHeight(float sizePx)` | Liefert die Zeilenhöhe. | `sizePx`: Schriftgröße in Pixeln | Höhe in Pixeln | – |
+
+## `SubtitleNudger`
+
+```text
+final class SubtitleNudger
+```
+
+Verschiebt Zeitmarken in `.srt`-, `.vtt`- und `.ass`-Text (`#2194`); alles andere bleibt Zeichen für Zeichen erhalten.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String shift(String text, long offsetMs, int first, int last)` | Verschiebt ausgewählte Einträge. | `text`: Untertiteldatei<br>`offsetMs`: Verschiebung, negativ früher<br>`first`: erster Eintrag, ab 0<br>`last`: letzter Eintrag, einschließlich | geänderter Text; Zeiten unter null bleiben bei null | – |
+
+## `SubtitleTrack`
+
+```text
+final record SubtitleTrack
+```
+
+Format-neutrales Datenmodell gestalteter Untertitel (`#2046`): Ergebnis von `AssSubtitleParser` (ASS/SSA) und `TtmlSubtitleParser` (TTML), Eingabe für `StyledSubtitleRenderer`. Alle Längen sind in den Koordinaten der Skriptauflösung (`playResX()` x `playResY()`); Farben sind `0xAARRGGBB` (Alpha `255` = deckend, also bereits in die übliche Richtung gewandelt; ASS speichert die Transparenz invertiert).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `playResX` | `int` | Breite der Skriptauflösung |
+| `playResY` | `int` | Höhe der Skriptauflösung |
+| `scaledBorderAndShadow` | `boolean` | `true`: Kontur und Schatten skalieren mit der Zielauflösung |
+| `wrapStyle` | `int` | ASS-`WrapStyle` (`0..3`; `2` = kein automatischer Umbruch) |
+| `styles` | `Map<String, SubtitleTrack.Style>` | benannte Stile |
+| `cues` | `List<SubtitleTrack.Cue>` | Ereignisse in Dateireihenfolge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SubtitleTrack(int playResX, int playResY, boolean scaledBorderAndShadow, int wrapStyle, Map<String, SubtitleTrack.Style> styles, List<SubtitleTrack.Cue> cues)` | Kopiert die Collections defensiv. | `playResX`: Breite der Skriptauflösung<br>`playResY`: Höhe der Skriptauflösung<br>`scaledBorderAndShadow`: Kontur-/Schatten-Skalierung<br>`wrapStyle`: Umbruchstil<br>`styles`: Stile<br>`cues`: Ereignisse | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int playResX()` | – | – | – | – |
+| `int playResY()` | – | – | – | – |
+| `boolean scaledBorderAndShadow()` | – | – | – | – |
+| `int wrapStyle()` | – | – | – | – |
+| `Map<String, SubtitleTrack.Style> styles()` | – | – | – | – |
+| `List<SubtitleTrack.Cue> cues()` | – | – | – | – |
+
+## `SubtitleTrack.Cue`
+
+```text
+static final record SubtitleTrack.Cue
+```
+
+Ein Untertitel-Ereignis.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `layer` | `int` | Ebene (höhere Ebenen liegen oben) |
+| `startMs` | `long` | Beginn in Millisekunden |
+| `endMs` | `long` | Ende in Millisekunden (ausschließlich) |
+| `styleName` | `String` | Stilname |
+| `alignment` | `int` | Ziffernblock-Ausrichtung `1..9` |
+| `marginL` | `int` | linker Rand in Skript-Pixeln |
+| `marginR` | `int` | rechter Rand in Skript-Pixeln |
+| `marginV` | `int` | vertikaler Rand in Skript-Pixeln |
+| `posX` | `Float` | feste X-Position (`\pos`) oder `null` |
+| `posY` | `Float` | feste Y-Position oder `null` |
+| `move` | `SubtitleTrack.Move` | Bewegung oder `null` |
+| `fadeInMs` | `long` | Einblenddauer |
+| `fadeOutMs` | `long` | Ausblenddauer |
+| `wrapWidth` | `float` | Umbruchbreite in Skript-Pixeln bei fester Position oder `0` (Ränder gelten) |
+| `lines` | `List<List<SubtitleTrack.Span>>` | Zeilen (`\N`) mit ihren Spans |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Cue(int layer, long startMs, long endMs, String styleName, int alignment, int marginL, int marginR, int marginV, Float posX, Float posY, SubtitleTrack.Move move, long fadeInMs, long fadeOutMs, float wrapWidth, List<List<SubtitleTrack.Span>> lines)` | Kopiert die Zeilenlisten defensiv. | `layer`: Ebene<br>`startMs`: Beginn<br>`endMs`: Ende<br>`styleName`: Stilname<br>`alignment`: Ausrichtung<br>`marginL`: linker Rand<br>`marginR`: rechter Rand<br>`marginV`: vertikaler Rand<br>`posX`: feste X-Position<br>`posY`: feste Y-Position<br>`move`: Bewegung<br>`fadeInMs`: Einblenddauer<br>`fadeOutMs`: Ausblenddauer<br>`wrapWidth`: Umbruchbreite<br>`lines`: Zeilen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isPositioned()` | Liefert, ob das Ereignis eine feste Position trägt (`\pos` oder `\move`) und deshalb keiner Kollisionsvermeidung unterliegt. | – | `true` bei fester Position | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int layer()` | – | – | – | – |
+| `long startMs()` | – | – | – | – |
+| `long endMs()` | – | – | – | – |
+| `String styleName()` | – | – | – | – |
+| `int alignment()` | – | – | – | – |
+| `int marginL()` | – | – | – | – |
+| `int marginR()` | – | – | – | – |
+| `int marginV()` | – | – | – | – |
+| `Float posX()` | – | – | – | – |
+| `Float posY()` | – | – | – | – |
+| `SubtitleTrack.Move move()` | – | – | – | – |
+| `long fadeInMs()` | – | – | – | – |
+| `long fadeOutMs()` | – | – | – | – |
+| `float wrapWidth()` | – | – | – | – |
+| `List<List<SubtitleTrack.Span>> lines()` | – | – | – | – |
+
+## `SubtitleTrack.KaraokeKind`
+
+```text
+static final enum SubtitleTrack.KaraokeKind
+```
+
+Karaoke-Art einer Silbe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Kein Karaoke. |
+| `K` | `\k`: Silbe springt zu Beginn auf die Füllfarbe. |
+| `KF` | `\kf`/`\K`: Füllfarbe läuft während der Silbe von links nach rechts durch. |
+| `KO` | `\ko`: wie `\k`, aber die Kontur erscheint erst zu Beginn der Silbe. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SubtitleTrack.KaraokeKind[] values()` | – | – | – | – |
+| `static SubtitleTrack.KaraokeKind valueOf(String name)` | – | `name` | – | – |
 
 ## `SubtitleTrack.Move`
 
@@ -495,6 +838,7 @@ Rich-text UI widget powered by `TextTagParser` and `StyledTextLayout`, supportin
 | `StyledTextLayout getLayout()` | Returns the computed `StyledTextLayout`, building it lazily with headless fallback if needed. | – | computed `StyledTextLayout` | – |
 | `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
 | `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `void shiftReveal(double seconds)` | Shifts the typewriter reveal of the current text against its audio (`#2109`). | `seconds`: positive holds the reveal back, negative starts it that much ahead | – | – |
 | `void update(double dt)` | – | `dt` | – | – |
 
 ## `ThemeContrastChecker`
@@ -2625,219 +2969,3 @@ Design-Token- und Theme-System mit kaskadierenden Variablen und Live-Wechsel (`#
 | `void attach(UiNode root)` | Meldet einen Widget-Baum an (schwach referenziert) und wendet das aktive Theme an. Später hinzugefügte Kinder werden beim nächsten Wechsel bzw. `refresh()` erfasst. | `root`: Wurzel | – | – |
 | `void refresh()` | Wendet das aktive Theme erneut auf alle angemeldeten Bäume an. | – | – | – |
 | `String resolve(String expression)` | Löst einen Ausdruck mit `var(...)`-Verweisen gegen das aktive Theme auf. | `expression`: Ausdruck | Wert oder `null` bei unbekanntem Token oder Zyklus | – |
-
-## `UiTranslations`
-
-```text
-final class UiTranslations
-```
-
-Built-in five-language (`deutsch`, `english`, `french`, `spanish`, `japanese`) UI localization catalog for KAGAYAKI system screens, with project-level `LocalizationManager` overrides and safe fallback to English for unknown locales.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String allTexts()` | Liefert alle eingebauten Oberflächentexte aller Sprachen, z. B. für das Font-Subsetting (`#1997`). | – | aneinandergehängte Texte | – |
-| `static String resolve(LocalizationManager localizationManager, String key, String fallback)` | Resolves a localized UI string via project `LocalizationManager` overrides first, then the built-in 5-language catalog, and finally English / `fallback`. | `localizationManager`: active localization manager (nullable)<br>`key`: canonical UI translation key (e.g. `"ui.start"`)<br>`fallback`: non-blank default fallback string | non-blank localized label string | – |
-
-## `VBar`
-
-```text
-class VBar extends UiNode
-```
-
-Vertical bottom-to-top progress/gauge bar widget styled with the Dark-Slate `ThemePalette`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_WIDTH` | `float` | `24.0` | Default preferred width in logical pixels. |
-| `DEFAULT_HEIGHT` | `float` | `200.0` | Default preferred height in logical pixels. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VBar(float value, float max)` | Creates a vertical `VBar` with initial `value` and upper bound `max`. | `value`: initial value<br>`max`: maximum value (`> 0`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `VBar setValue(float value)` | Sets the current bar value, clamped to `[0, max]`. | `value`: new value | `this` | – |
-| `float getValue()` | Returns current bar value. | – | current bar value | – |
-| `VBar setRange(float max)` | Updates the upper bound `max` and re-clamps the current value. | `max`: maximum value (`> 0`) | `this` | – |
-| `float getMax()` | Returns maximum range value. | – | maximum range value | – |
-| `float getNormalizedValue()` | Returns normalized fill fraction in `[0, 1]`. | – | normalized fill fraction in `[0, 1]` | – |
-| `VBar setFillColorHex(String fillColorHex)` | Sets the fill color hex string. | `fillColorHex`: hex color | `this` | – |
-| `String getFillColorHex()` | Returns fill color hex string. | – | fill color hex string | – |
-| `VBar setTrackColorHex(String trackColorHex)` | Sets the background track color hex string. | `trackColorHex`: hex color | `this` | – |
-| `String getTrackColorHex()` | Returns track color hex string. | – | track color hex string | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-
-## `VBox`
-
-```text
-class VBox extends UiNode
-```
-
-Vertical stacking layout container measuring children and assigning sequential vertical bounds.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VBox()` | Creates an empty `VBox`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `VBox setSpacing(float spacing)` | Sets vertical spacing in logical pixels between consecutive visible children. | `spacing`: spacing in pixels (`>= 0`) | `this` | – |
-| `float getSpacing()` | Returns vertical spacing between children. | – | vertical spacing between children | – |
-| `VBox setFillWidth(boolean fillWidth)` | Configures whether children are stretched horizontally to fill the container's content width. | `fillWidth`: `true` to stretch children to content width | `this` | – |
-| `boolean isFillWidth()` | Returns `true` if children stretch to content width. | – | `true` if children stretch to content width | – |
-| `VBox setAlignCenterX(boolean alignCenterX)` | Configures whether non-stretched children are horizontally centered within the content box. | `alignCenterX`: `true` to center children horizontally | `this` | – |
-| `boolean isAlignCenterX()` | Returns `true` if children are horizontally centered. | – | `true` if children are horizontally centered | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-
-## `VectorIcon`
-
-```text
-final enum VectorIcon
-```
-
-Strich-Icons als Vektorpfade auf einem 24er-Raster (`#1357`). Gerastert wird mit analytischer Kantenglättung aus dem Abstandsfeld direkt in der Zielauflösung, nie durch Hochskalieren einer Bitmap.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `HOME` | Startseite. |
-| `NEW` | Neu. |
-| `SAVE` | Speichern. |
-| `LINT` | Prüfen. |
-| `PLAY` | Abspielen. |
-| `PAUSE` | Pause. |
-| `RELOAD` | Neu laden. |
-| `ARROW` | Mauszeiger (Cursor-Theme). |
-| `HAND` | Zeigehand (Cursor-Theme). |
-| `IBEAM` | Texteinfügemarke (Cursor-Theme). |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `GRID` | `double` | `24.0` | Kantenlänge des Rasters. |
-| `STROKE` | `double` | `2.0` | Strichbreite in Rastereinheiten. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VectorIcon[] values()` | – | – | – | – |
-| `static VectorIcon valueOf(String name)` | – | `name` | – | – |
-| `List<double[]> polylines()` | Liefert die geglätteten Teilpfade als Streckenzüge `x0,y0,x1,y1,...` im 24er-Raster. | – | Streckenzüge | – |
-| `static double distance(List<double[]> lines, double x, double y)` | Abstand eines Rasterpunkts zur Strichmitte. | `lines`: Ergebnis von `polylines()`<br>`x`: x<br>`y`: y | Abstand in Rastereinheiten | – |
-| `byte[] rasterize(int pixels, int rgb)` | Rastert das Icon. | `pixels`: Kantenlänge in Gerätepixeln<br>`rgb`: Farbe `0xRRGGBB` | RGBA mit geradem Alpha, zeilenweise von oben | – |
-
-## `Viewport`
-
-```text
-class Viewport extends UiNode
-```
-
-Scrollable clipping container supporting vertical mouse-wheel scrolling and interactive scrollbar dragging.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_SCROLL_STEP` | `float` | `48.0` | Default scroll wheel step in logical pixels per wheel notch. |
-| `SCROLLBAR_WIDTH` | `float` | `8.0` | Scrollbar track width in logical pixels. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Viewport()` | Creates an empty `Viewport`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Viewport setScrollY(float scrollY)` | Sets the vertical scroll offset, clamped to `[0, getMaxScrollY()]`. | `scrollY`: desired scroll offset in logical pixels | `this` | – |
-| `Viewport setScrollX(float scrollX)` | Sets the horizontal scroll offset, clamped to `[0, getMaxScrollX()]`. | `scrollX`: desired horizontal scroll offset in logical pixels | `this` | – |
-| `float getScrollY()` | Returns current vertical scroll offset in logical pixels. | – | current vertical scroll offset in logical pixels | – |
-| `float getScrollX()` | Returns current horizontal scroll offset in logical pixels. | – | current horizontal scroll offset in logical pixels | – |
-| `float getMaxScrollY()` | Returns maximum scrollable vertical offset (`max(0, contentHeight - innerHeight)`). | – | maximum scrollable vertical offset (`max(0, contentHeight - innerHeight)`) | – |
-| `float getMaxScrollX()` | Returns maximum scrollable horizontal offset (`max(0, contentWidth - innerWidth)`). | – | maximum scrollable horizontal offset | – |
-| `float getContentHeight()` | Returns total measured vertical height of child content. | – | total measured vertical height of child content | – |
-| `float getContentWidth()` | Returns maximum measured horizontal width of child content. | – | measured horizontal content width | – |
-| `Viewport setScrollbarVisible(boolean scrollbarVisible)` | Sets whether the vertical scrollbar track and thumb are drawn when content overflows. | `scrollbarVisible`: `true` to show the scrollbar | `this` | – |
-| `boolean isScrollbarVisible()` | Returns `true` if the scrollbar is visible. | – | `true` if the scrollbar is visible | – |
-| `Viewport setScrollStep(float scrollStep)` | Configures the scroll step per mouse wheel notch. | `scrollStep`: scroll step in logical pixels (`> 0`) | `this` | – |
-| `float getScrollStep()` | Returns scroll step per mouse wheel notch. | – | scroll step per mouse wheel notch | – |
-| `boolean isDraggingScrollbar()` | Returns `true` while the user is dragging the scrollbar thumb. | – | `true` while the user is dragging the scrollbar thumb | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-| `void update(double dt)` | – | `dt` | – | – |
-| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
-
-## `VirtualScrollView`
-
-```text
-class VirtualScrollView extends UiNode
-```
-
-Virtualisierte Scroll-Liste bzw. Datentabelle für 100.000+ Zeilen unterschiedlicher Höhe (`#1825`). Zeilenhöhen liegen in einem `FenwickTree`; die erste sichtbare Zeile wird per Binary Lifting in `O(log n)` aus dem Scroll-Offset bestimmt, die Zeilen-Oberkante per Präfixsumme. Nur die Zeilen im sichtbaren Fenster werden gebunden, gelayoutet, gerendert und hit-getestet. Die Zeilen-Widgets stammen aus einem festen Pool, der nur wächst, bis er das größte sichtbare Fenster abdeckt; ein Fenstercache (Slot → Zeile) sorgt dafür, dass beim Scrollen nur neu sichtbar gewordene Zeilen über `RowAdapter#bindRow(UiNode, int)` neu gebunden werden. Höhenänderungen einzelner Zeilen kosten `O(log n)` (`setRowHeight(int, float)`). Für Tabellen liefert der Adapter z. B. eine `HBox` mit Zellen-Widgets je Zeile.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VirtualScrollView(VirtualScrollView.RowAdapter adapter)` | Erzeugt die Liste und liest alle Zeilenhöhen einmalig (`O(n)`). | `adapter`: Datenquelle | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void notifyDataChanged()` | Liest nach einer Datenänderung alle Zeilenhöhen neu ein und verwirft den Fenstercache. | – | – | – |
-| `void setRowHeight(int row, float height)` | Ändert die Höhe einer Zeile in `O(log n)`. | `row`: Zeile<br>`height`: neue Höhe | – | – |
-| `double getContentHeight()` | Liefert die Gesamthöhe aller Zeilen. | – | Inhaltshöhe | – |
-| `double rowTop(int row)` | Liefert die Oberkante einer Zeile im Inhalt. | `row`: Zeile | Offset | – |
-| `double getMaxScrollY()` | Liefert den maximalen Scroll-Offset. | – | maximaler Offset (≥ 0) | – |
-| `void setScrollY(double value)` | Setzt den Scroll-Offset (geklemmt). | `value`: Offset | – | – |
-| `void scrollBy(double delta)` | Verschiebt den Scroll-Offset. | `delta`: Verschiebung in Pixeln | – | – |
-| `void scrollToRow(int row)` | Scrollt, bis die Zeile oben sichtbar ist. | `row`: Zeile | – | – |
-| `double getScrollY()` | Liefert den Scroll-Offset. | – | Offset | – |
-| `void setScrollStep(float step)` | Setzt die Scroll-Schrittweite pro Mausrad-Raste. | `step`: Pixel pro Raste | – | – |
-| `int getFirstVisibleRow()` | Liefert die erste sichtbare Zeile des letzten Layouts. | – | Zeile oder `-1` | – |
-| `int getLastVisibleRow()` | Liefert die letzte sichtbare Zeile des letzten Layouts. | – | Zeile oder `-1` | – |
-| `int getPoolSize()` | Liefert die Größe des Widget-Pools. | – | Anzahl erzeugter Zeilen-Widgets | – |
-| `long getBindCount()` | Liefert die Anzahl der bisherigen `RowAdapter#bindRow`-Aufrufe. | – | Bind-Aufrufe | – |
-| `int getLastRowsVisited()` | Liefert, wie viele Zeilen das letzte Layout angefasst hat. | – | Zeilen im Fenster | – |
-| `UiNode widgetForRow(int row)` | Liefert das Widget, das gerade eine Zeile darstellt. | `row`: Zeile | Widget oder `null`, wenn die Zeile nicht im Fenster liegt | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
-
-## `VirtualScrollView.RowAdapter`
-
-```text
-static interface VirtualScrollView.RowAdapter
-```
-
-Datenquelle und Widget-Fabrik.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int rowCount()` | Liefert die Zeilenanzahl. | – | Anzahl | – |
-| `float rowHeight(int row)` | Liefert die Höhe einer Zeile. | `row`: Zeile | Höhe in logischen Pixeln (≥ 0) | – |
-| `UiNode createRowWidget()` | Erzeugt ein neues, wiederverwendbares Zeilen-Widget. | – | Widget | – |
-| `void bindRow(UiNode widget, int row)` | Bindet ein (recyceltes) Widget an eine Zeile. | `widget`: Widget aus dem Pool<br>`row`: Zeile | – | – |

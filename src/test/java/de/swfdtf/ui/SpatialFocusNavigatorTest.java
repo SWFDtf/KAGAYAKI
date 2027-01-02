@@ -130,4 +130,19 @@ class SpatialFocusNavigatorTest {
         assertSame(buttons.get(2), navigator.next(buttons.get(7), DOWN), "Abwärts-Umlauf in die nächste Spalte");
         assertTrue(navigator.singleDirectionReachesAll(buttons.get(0), DOWN));
     }
+
+    /** {@code #2481}: frei platzierte Knöpfe, rechts gewinnt der nächste im Kegel, nicht die Einfügereihenfolge. */
+    @Test
+    void rightPicksTheNearestFreelyPlacedButton() {
+        TextButton current = button("current");
+        TextButton far = button("far");
+        TextButton above = button("above");
+        TextButton near = button("near");
+        current.setBounds(new de.swfdtf.math.Rect2f(100, 300, 100, 40));
+        far.setBounds(new de.swfdtf.math.Rect2f(700, 300, 100, 40));
+        above.setBounds(new de.swfdtf.math.Rect2f(130, 20, 100, 40));
+        near.setBounds(new de.swfdtf.math.Rect2f(320, 360, 100, 40));
+        SpatialFocusNavigator navigator = SpatialFocusNavigator.of(List.of(current, far, above, near));
+        assertSame(near, navigator.next(current, RIGHT));
+    }
 }

@@ -201,12 +201,14 @@ Rohes Plattform-Ereignis.
 | `tiltY` | `float` | Neigung Y in Grad |
 | `buttons` | `int` | Tastenmaske (Maus/Stift) |
 | `timestampNanos` | `long` | Zeitstempel |
+| `majorAxis` | `float` | größte Ausdehnung der Kontaktfläche in `Units`, 0 = unbekannt |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `RawPointer(PointerFrameStream.PointerKind kind, int nativeId, PointerFrameStream.Phase phase, float x, float y, float pressure, float tiltX, float tiltY, int buttons, long timestampNanos)` | – | `kind`<br>`nativeId`<br>`phase`<br>`x`<br>`y`<br>`pressure`<br>`tiltX`<br>`tiltY`<br>`buttons`<br>`timestampNanos` | – |
+| `RawPointer(PointerFrameStream.PointerKind kind, int nativeId, PointerFrameStream.Phase phase, float x, float y, float pressure, float tiltX, float tiltY, int buttons, long timestampNanos)` | Ereignis ohne Kontaktfläche. | `kind`: Geräteart<br>`nativeId`: native ID<br>`phase`: Phase<br>`x`: X<br>`y`: Y<br>`pressure`: Druck<br>`tiltX`: Neigung X<br>`tiltY`: Neigung Y<br>`buttons`: Tastenmaske<br>`timestampNanos`: Zeitstempel | – |
+| `RawPointer(PointerFrameStream.PointerKind kind, int nativeId, PointerFrameStream.Phase phase, float x, float y, float pressure, float tiltX, float tiltY, int buttons, long timestampNanos, float majorAxis)` | – | `kind`<br>`nativeId`<br>`phase`<br>`x`<br>`y`<br>`pressure`<br>`tiltX`<br>`tiltY`<br>`buttons`<br>`timestampNanos`<br>`majorAxis` | – |
 
 **Methoden**
 
@@ -226,6 +228,7 @@ Rohes Plattform-Ereignis.
 | `float tiltY()` | – | – | – | – |
 | `int buttons()` | – | – | – | – |
 | `long timestampNanos()` | – | – | – | – |
+| `float majorAxis()` | – | – | – | – |
 
 ## `PointerFrameStream.Units`
 

@@ -1,8 +1,855 @@
-# `de.swfdtf.audio`: DspNodes.Lowpass bis VolumetricAudioEmitter.Projection
+# `de.swfdtf.audio`: CabinetSimulator bis ScalaTuning
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `CabinetSimulator`
+
+```text
+final class CabinetSimulator
+```
+
+Gitarrenbox (`#2166`): Sättigung und Faltung mit einer kurzen, minimalphasigen Impulsantwort; drei Boxen sind eingebaut, eigene lassen sich laden. Beim Umschalten wird über 20 ms überblendet.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CabinetSimulator(float sampleRate)` | Erzeugt die Kette mit der Combo. | `sampleRate`: Abtastrate in Hz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void select(CabinetSimulator.Cabinet cabinet)` | Wählt eine eingebaute Box. | `cabinet`: Box | – | – |
+| `void load(float[] ir)` | Lädt eine eigene Impulsantwort (etwa eine andere Mikrofonposition); höchstens 512 Werte. | `ir`: Impulsantwort | – | – |
+| `void setDrive(float value)` | Übersteuerung. | `value`: `1` fast sauber, größer verzerrter | – | – |
+| `void process(float[] samples, int frames)` | Verarbeitet einen Block an Ort und Stelle. | `samples`: Signal<br>`frames`: Anzahl Frames | – | – |
+
+## `CabinetSimulator.Cabinet`
+
+```text
+static final enum CabinetSimulator.Cabinet
+```
+
+Eingebaute Boxen mit unterschiedlicher Mittenresonanz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `COMBO` | Kleine Combo, Resonanz bei 1,8 kHz. |
+| `STACK` | 4x12-Stack, Resonanz bei 700 Hz. |
+| `RADIO` | Kofferradio, Resonanz bei 3 kHz. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static CabinetSimulator.Cabinet[] values()` | – | – | – | – |
+| `static CabinetSimulator.Cabinet valueOf(String name)` | – | `name` | – | – |
+
+## `CaptionTranslator`
+
+```text
+final class CaptionTranslator
+```
+
+Asynchrone Übersetzung eingehender Untertitel (`#2180`). Der Aufrufer kehrt sofort zurück; Ergebnisse laufen über den gewählten Executor, bei Fehlern bleibt der Originaltext.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CaptionTranslator(CaptionTranslator.Provider provider, Executor executor)` | Erzeugt den Hook. | `provider`: Dienst<br>`executor`: Hintergrund-Ausführung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `CompletableFuture<Void> submit(String text, String language, Consumer<String> sink)` | Übersetzt einen Untertitel. | `text`: Original<br>`language`: Zielsprache<br>`sink`: erhält Übersetzung oder Original, auf dem Executor | erledigt, wenn `sink` gelaufen ist | – |
+
+## `CaptionTranslator.Provider`
+
+```text
+static interface CaptionTranslator.Provider
+```
+
+Plugin-Schnittstelle eines Übersetzungsdienstes.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String translate(String text, String language)` | Übersetzt blockierend; wird nie auf dem Render-Thread aufgerufen. | `text`: Original<br>`language`: Zielsprache, z. B. `de` | Übersetzung | – |
+
+## `CapturePipeline`
+
+```text
+final class CapturePipeline
+```
+
+Mikrofon-Aufnahmepipeline (`#2048`): Resampling der Geräterate auf 48 kHz und anschließende Echounterdrückung mit `NlmsEchoCanceller` gegen das Spielaudio-Referenzsignal. Die Wiedergabeseite liefert ihr (mono gemischtes, 48-kHz-)Ausgabesignal über `feedReference(float[], int)`; die Pipeline verbraucht je Mikrofon-Sample (nach dem Resampling) ein Referenzsample. Fehlt Referenz, wird Stille angenommen und `referenceUnderruns()` erhöht. Konstante Geräte-Latenz muss kleiner als die Filterlänge sein. Nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `OUTPUT_RATE` | `int` | `48000` | Interne Verarbeitungsrate in Hz. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CapturePipeline(int deviceRate, int filterTaps, double mu)` | Erzeugt die Pipeline. | `deviceRate`: Aufnahmerate des Mikrofons in Hz<br>`filterTaps`: NLMS-Filterlänge in 48-kHz-Samples<br>`mu`: NLMS-Schrittweite | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void feedReference(float[] samples, int n)` | Legt Referenzsamples (Spielaudio bei 48 kHz, mono) ab. | `samples`: Samples<br>`n`: Anzahl | – | – |
+| `int process(float[] mic, int n, float[] out48k)` | Verarbeitet einen Mikrofonblock. | `mic`: Mikrofonsamples bei der Geräterate<br>`n`: Anzahl<br>`out48k`: Ausgabe bei 48 kHz, Kapazität mindestens `maxOutput(n)` des Resamplers | Zahl geschriebener Samples | – |
+| `CaptureResampler resampler()` | Der Resampler (für Kapazitätsberechnung der Ausgabe). | – | Resampler | – |
+| `NlmsEchoCanceller canceller()` | Der Echo-Canceller. | – | Canceller | – |
+| `long referenceUnderruns()` | Zahl der Samples, für die keine Referenz vorlag. | – | Anzahl | – |
+
+## `CaptureResampler`
+
+```text
+final class CaptureResampler
+```
+
+Streaming-Resampler (Blackman-Harris-gefenstertes Sinc, 16 Nulldurchgänge je Seite) für die Mikrofonaufnahme (`#2048`). Wandelt beliebige Geräteraten verlustarm auf die Pipeline-Rate; bei Abwärtswandlung wird die Grenzfrequenz auf die neue Nyquist-Frequenz abgesenkt (Anti-Aliasing). Die Interpolation ist nicht kausal verschoben: Ausgangssample `m` liegt exakt bei der Eingangszeit `m * in / out`; es entsteht nur ein Vorlauf von `lookaheadInputSamples()` Eingangssamples. Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CaptureResampler(int inRate, int outRate)` | Erzeugt einen Resampler. | `inRate`: Eingangsrate in Hz<br>`outRate`: Ausgangsrate in Hz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int lookaheadInputSamples()` | Vorlauf (Lookahead), bevor ein Ausgangssample berechnet werden kann. | – | Vorlauf in Eingangssamples | – |
+| `int maxOutput(int inLen)` | Obergrenze der Ausgabelänge für einen Eingangsblock. | `inLen`: Eingangssamples | maximale Zahl Ausgangssamples | – |
+| `int process(float[] in, int inLen, float[] out)` | Verarbeitet einen Block. | `in`: Eingang (mono, normiert)<br>`inLen`: Zahl der Eingangssamples<br>`out`: Ausgabe, Kapazität mindestens `maxOutput(int)` | Zahl geschriebener Ausgangssamples | – |
+
+## `CaptureSource`
+
+```text
+interface CaptureSource extends AutoCloseable
+```
+
+SPI einer Mikrofon-Aufnahmequelle (`#2048`); Referenzimplementierung ist `OpenAlCaptureSource`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int sampleRate()` | Aufnahmerate des Geräts. | – | Rate in Hz | – |
+| `void start()` | Startet die Aufnahme. | – | – | – |
+| `int read(float[] dst)` | Liest verfügbare Samples (nicht blockierend). | `dst`: Ziel (mono, normiert auf \[-1, 1\]) | Zahl gelesener Samples (0 = nichts verfügbar) | – |
+| `void close()` | Beendet die Aufnahme und gibt das Gerät frei. | – | – | – |
+
+## `CensorBuffer`
+
+```text
+final class CensorBuffer
+```
+
+Streamer-Zensur (`#2182`): verzögert die Stimme um 200 ms; bis dahin markierte Abschnitte werden durch einen gedämpften 1-kHz-Ton ersetzt. Positionen zählen in Frames des Eingangs.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CensorBuffer(int sampleRate)` | Erzeugt den Puffer. | `sampleRate`: Abtastrate in Hz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int latencyFrames()` | Verzögerung. | – | Frames | – |
+| `void censor(long from, long to)` | Markiert einen Abschnitt des Eingangs; er darf höchstens 200 ms zurückliegen, sonst ist der Anfang schon hörbar gewesen. | `from`: erster Frame<br>`to`: Frame nach dem letzten | – | – |
+| `void process(float[] voice, int frames)` | Verzögert und zensiert einen Block an Ort und Stelle. | `voice`: Stimme<br>`frames`: Anzahl Frames | – | – |
+
+## `ChiptuneSynth`
+
+```text
+final class ChiptuneSynth
+```
+
+Klangerzeuger nach den Registern des NES (2A03) und des GameBoy (DMG), ohne Bandbegrenzung wie die Hardware (`#2074`). Ausgabewerte sind die 4-Bit-Stufen 0–15.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `NES_CLOCK` | `double` | `1789773.0` | Taktfrequenz des 2A03 (NTSC). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int[] dutySequence(int duty)` | Schrittfolge eines Puls-Kanals. | `duty`: 0 = 12,5 %, 1 = 25 %, 2 = 50 %, 3 = 25 % invertiert | acht Werte 0 oder 1 | – |
+| `static double pulseHz(int period)` | Frequenz eines NES-Puls-Kanals. | `period`: 11-Bit-Timerwert | Hz | – |
+| `static int sweep(int period, int shift, boolean negate, boolean onesComplement)` | Ein Schritt der Hardware-Sweep-Einheit. | `period`: aktueller Timerwert<br>`shift`: Schiebewert 0–7<br>`negate`: abwärts zählen (Tonhöhe steigt)<br>`onesComplement`: Puls-Kanal 1 zieht einen mehr ab | neuer Timerwert oder -1, wenn der Kanal verstummt | – |
+| `static void pulse(float[] out, float sampleRate, double hz, int duty, int volume)` | Rendert einen Puls-Kanal. | `out`: Ziel<br>`sampleRate`: Abtastrate in Hz<br>`hz`: Frequenz<br>`duty`: Tastverhältnis wie bei `dutySequence(int)`<br>`volume`: Lautstärke 0–15 | – | – |
+| `static void triangle(float[] out, float sampleRate, double hz)` | Rendert den 32-stufigen NES-Dreieck-Kanal. | `out`: Ziel<br>`sampleRate`: Abtastrate in Hz<br>`hz`: Frequenz | – | – |
+| `static void wave(float[] out, float sampleRate, double hz, int[] waveRam, int volumeShift)` | Rendert den Wave-RAM-Kanal des GameBoy. | `out`: Ziel<br>`sampleRate`: Abtastrate in Hz<br>`hz`: Frequenz<br>`waveRam`: 32 Werte 0–15<br>`volumeShift`: 0 = voll, 1 = halb, 2 = Viertel | – | – |
+| `static int[] noiseBits(int length, boolean sevenBit)` | Bitfolge des GameBoy-Rauschkanals. | `length`: Anzahl Schritte<br>`sevenBit`: kurzes, metallisches Register | Ausgabebit je Schritt (0 oder 1) | – |
+
+## `ChordProgressionGenerator`
+
+```text
+final class ChordProgressionGenerator
+```
+
+Akkordfolgen aus einer Skala (`#2186`): Markov-Schritte zwischen den Stufen, Spannung schaltet dominantische Stufen frei. Stimmführung mit kleinsten Sprüngen, ohne parallele Quinten; der verminderte Akkord kommt nur bei hoher Spannung vor.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<int[]> generate(int root, int[] scale, double tension, int length, long seed)` | Erzeugt eine Folge dreistimmiger Akkorde. | `root`: MIDI-Taste des Grundtons<br>`scale`: sieben Halbtonschritte ab Grundton, z. B. `{0,2,4,5,7,9,11}`<br>`tension`: `0..1`<br>`length`: Zahl der Akkorde<br>`seed`: Startwert | je Akkord drei Tasten, aufsteigend | – |
+| `static boolean hasParallelFifths(int[] from, int[] to)` | Prüft, ob zwei Stimmen eine reine Quinte in derselben Richtung mitnehmen. | `from`: voriger Akkord<br>`to`: neuer Akkord | `true` bei Quintparallele | – |
+
+## `ClosedCaptionQueue`
+
+```text
+final class ClosedCaptionQueue
+```
+
+Bounded accessibility closed-caption and subtitle queue tracking active dialogue, SFX, and music captions with automatic time-based expiration.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_MAX_VISIBLE_ENTRIES` | `int` | `4` | Default maximum number of concurrently visible caption entries. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ClosedCaptionQueue()` | Creates a `ClosedCaptionQueue` with `DEFAULT_MAX_VISIBLE_ENTRIES`. | – | – |
+| `ClosedCaptionQueue(int maxVisibleEntries)` | Creates a `ClosedCaptionQueue` with a custom maximum visible entry limit. | `maxVisibleEntries`: maximum number of visible captions retained at once (`> 0`) | `IllegalArgumentException`: if `maxVisibleEntries <= 0` |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ClosedCaptionQueue.CaptionEntry push(ClosedCaptionQueue.CaptionCategory category, String source, String text, double durationSeconds)` | Appends a new caption entry to the queue, evicting the oldest entry if the queue has reached `getMaxVisibleEntries()`. | `category`: caption category (must not be `null`)<br>`source`: source or speaker label (must not be `null`)<br>`text`: caption text (must not be `null` or blank)<br>`durationSeconds`: display duration in seconds (`> 0`) | the newly created `CaptionEntry` | `IllegalArgumentException`: if `text` is blank or `durationSeconds <= 0` |
+| `ClosedCaptionQueue.CaptionEntry push(ClosedCaptionQueue.CaptionCategory category, String source, String text, double durationSeconds, ClosedCaptionQueue.Priority priority)` | Appends a caption with an explicit `Priority`, ordering higher-priority alerts at the front so ambient cues never displace critical warnings (`#0467`). | `category`: caption category (must not be `null`)<br>`source`: source or speaker label (must not be `null`)<br>`text`: caption text (must not be `null` or blank)<br>`durationSeconds`: display duration in seconds (`> 0`)<br>`priority`: caption priority tier | newly created `CaptionEntry` | – |
+| `void update(double deltaSeconds)` | Decrements remaining durations on all active captions by `deltaSeconds` and removes any captions whose remaining time has expired (`<= 0`). | `deltaSeconds`: elapsed time step in seconds (`>= 0`) | – | `IllegalArgumentException`: if `deltaSeconds` is non-finite or negative |
+| `List<ClosedCaptionQueue.CaptionEntry> getVisibleCaptions()` | Returns an unmodifiable snapshot list of currently visible captions in FIFO order. | – | unmodifiable list of active `CaptionEntry` items | – |
+| `List<ClosedCaptionQueue.CaptionEntry> filterByCategory(ClosedCaptionQueue.CaptionCategory category)` | Returns an unmodifiable list of currently visible captions matching `category`. | `category`: caption category filter (must not be `null`) | unmodifiable list of matching `CaptionEntry` items | – |
+| `void clear()` | Removes all captions from the queue. | – | – | – |
+| `int getMaxVisibleEntries()` | Returns the configured maximum number of concurrently visible captions. | – | maximum visible caption count (`> 0`) | – |
+| `void setMaxVisibleEntries(int maxVisibleEntries)` | Updates the maximum number of concurrently visible captions, evicting oldest entries immediately if necessary. | `maxVisibleEntries`: new maximum visible caption count (`> 0`) | – | `IllegalArgumentException`: if `maxVisibleEntries <= 0` |
+
+## `ClosedCaptionQueue.CaptionCategory`
+
+```text
+static final enum ClosedCaptionQueue.CaptionCategory
+```
+
+Accessibility caption category distinguishing spoken dialogue, sound effects, and music cues.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DIALOGUE` | Spoken dialogue line. |
+| `SFX` | Sound effect cue. |
+| `MUSIC` | Music cue. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ClosedCaptionQueue.CaptionCategory[] values()` | – | – | – | – |
+| `static ClosedCaptionQueue.CaptionCategory valueOf(String name)` | – | `name` | – | – |
+
+## `ClosedCaptionQueue.CaptionEntry`
+
+```text
+static final record ClosedCaptionQueue.CaptionEntry
+```
+
+Immutable closed-caption entry currently active in the display queue.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | unique generated caption identifier (non-blank) |
+| `category` | `ClosedCaptionQueue.CaptionCategory` | caption category (non-null) |
+| `source` | `String` | speaker or sound source label (non-null) |
+| `text` | `String` | displayed caption text (non-blank) |
+| `remainingSeconds` | `double` | remaining display duration in seconds (`>= 0`) |
+| `totalDurationSeconds` | `double` | original total display duration in seconds (`> 0`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CaptionEntry(String id, ClosedCaptionQueue.CaptionCategory category, String source, String text, double remainingSeconds, double totalDurationSeconds)` | Validates caption entry invariants. | `id`<br>`category`<br>`source`<br>`text`<br>`remainingSeconds`<br>`totalDurationSeconds` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `ClosedCaptionQueue.CaptionCategory category()` | – | – | – | – |
+| `String source()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+| `double remainingSeconds()` | – | – | – | – |
+| `double totalDurationSeconds()` | – | – | – | – |
+
+## `ClosedCaptionQueue.Priority`
+
+```text
+static final enum ClosedCaptionQueue.Priority
+```
+
+Accessibility caption priority tier preventing ambient descriptions from hiding story alerts (`#0467`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `AMBIENT` | Subtle background ambience cue. |
+| `STORY` | Standard story dialogue or SFX caption. |
+| `CRITICAL` | High-priority warning or critical alert kept at front of queue. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ClosedCaptionQueue.Priority[] values()` | – | – | – | – |
+| `static ClosedCaptionQueue.Priority valueOf(String name)` | – | `name` | – | – |
+| `int getWeight()` | Returns numeric sorting weight. | – | priority weight | – |
+
+## `CompiledAudioGraph`
+
+```text
+final class CompiledAudioGraph
+```
+
+Allokationsfreier Ausführungsplan eines DSP-Graphen (`#2022`). Alle Puffer (`float[knoten][blockFrames]`) werden beim Kompilieren angelegt; `renderBlock(float[])` und `applyParameter(int, int, float)` allokieren nicht.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SAFETY_CEILING` | `float` | `1.9952623` | Ab diesem Betrag (+6 dBFS) wird hart abgeschnitten. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void renderBlock(float[] destination)` | Rendert einen Block in topologischer Reihenfolge. | `destination`: Zielpuffer mit mindestens `blockFrames()` Elementen | – | – |
+| `void setLogger(EngineLogger target)` | Setzt das Ziel der Warnungen. | `target`: Logger | – | – |
+| `void applyParameter(int node, int paramId, float value)` | Setzt einen Knotenparameter (vom Render-Thread aus dem SPSC-Ring aufgerufen). | `node`: Knotenindex<br>`paramId`: Parameter-ID<br>`value`: neuer Wert | – | – |
+| `DspNode node(int index)` | Liefert den DSP-Knoten mit dem gegebenen Index. | `index`: Knotenindex | Knoten | – |
+| `List<String> executionOrder()` | Ausführungsreihenfolge als Knotennamen (Topologiesortierung). | – | unveränderliche Namensliste | – |
+| `int nodeCount()` | Anzahl der Knoten im Plan. | – | Knotenzahl | – |
+| `int blockFrames()` | Blockgröße in Frames. | – | Frames pro Block | – |
+
+## `ConvolutionReverb`
+
+```text
+final class ConvolutionReverb
+```
+
+Faltungshall auf Basis von `PartitionedConvolver` (`#2039`). Lädt Impulsantworten aus WAV-Daten: 1 Kanal = Mono-IR (auf beide Ausgänge), 2 Kanäle = getrennte Faltung je Seite, 4 Kanäle = True-Stereo in der Reihenfolge `LL, LR, RL, RR` (Eingang → Ausgang). Die IR-Abtastrate muss der Engine-Abtastrate entsprechen. Die Ausgabe ist um `latencyFrames()` verzögert.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ConvolutionReverb fromDecoded(AudioDecoder.DecodedAudio ir, int sampleRate, int blockSize)` | Erzeugt den Hall aus einer dekodierten Impulsantwort. | `ir`: Impulsantwort (1, 2 oder 4 Kanäle)<br>`sampleRate`: Engine-Abtastrate in Hz<br>`blockSize`: Partitionsgröße in Frames (Zweierpotenz) | Hall | `IllegalArgumentException`: bei abweichender Abtastrate oder Kanalzahl |
+| `static ConvolutionReverb fromWav(byte[] wavBytes, int sampleRate, int blockSize)` | Erzeugt den Hall aus WAV-Bytes. | `wavBytes`: RIFF-WAVE-Datei<br>`sampleRate`: Engine-Abtastrate in Hz<br>`blockSize`: Partitionsgröße in Frames | Hall | `IOException`: bei ungültigen WAV-Daten |
+| `void setWet(float wet)` | Setzt den Nass-Anteil. | `wet`: linearer Faktor des gefalteten Signals | – | – |
+| `int latencyFrames()` | Liefert die Latenz. | – | Latenz in Frames | – |
+| `void processStereo(float[] inL, float[] inR, float[] outL, float[] outR, int frames)` | Faltet einen Stereoblock (Ein- und Ausgangspuffer müssen verschieden sein). | `inL`: Eingang links<br>`inR`: Eingang rechts<br>`outL`: Ausgang links<br>`outR`: Ausgang rechts<br>`frames`: Anzahl Frames (höchstens die Größe der Arbeitspuffer, mind. 4096) | – | – |
+
+## `Crossfeed`
+
+```text
+final class Crossfeed
+```
+
+Übersprechen für hart gepannte Aufnahmen auf Kopfhörern (`#2152`): jedes Ohr hört den anderen Kanal 300 µs später, tiefpassgefiltert und 8 dB leiser.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Crossfeed(float sampleRate)` | Erzeugt den Prozessor. | `sampleRate`: Abtastrate in Hz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void process(float[] left, float[] right, int frames)` | Verarbeitet einen Stereo-Block an Ort und Stelle. | `left`: linker Kanal<br>`right`: rechter Kanal<br>`frames`: Anzahl Frames | – | – |
+
+## `CrowdMurmur`
+
+```text
+final class CrowdMurmur
+```
+
+Gemurmel aus zufälligen Silben-Körnern (`#2172`): formantartig gefiltert, gestimmt und im Panorama verteilt. Die Dichte steuert Stimmenzahl und Breite und wird geglättet.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CrowdMurmur(float sampleRate, long seed)` | Erzeugt den Synthesizer. | `sampleRate`: Abtastrate in Hz<br>`seed`: Startwert | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setDensity(float value)` | Setzt die Menge (`crowd_density`). | `value`: `0..1` | – | – |
+| `int activeVoices()` | Klingende Körner. | – | Anzahl | – |
+| `void render(float[] left, float[] right, int frames)` | Rendert einen Block, überschreibt die Puffer. | `left`: linker Ausgang<br>`right`: rechter Ausgang<br>`frames`: Anzahl Frames | – | – |
+
+## `CueContainer`
+
+```text
+final class CueContainer
+```
+
+Wählt je Abruf eine Variante eines Klangs (`#2104`): gemischt ohne Wiederholung, gewichtet, reihum oder nach einer Spielvariablen, mit zufälliger Tonhöhe und Lautstärke.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CueContainer(CueContainer.Mode mode, List<CueContainer.Variant> variants, long seed)` | Erzeugt den Container. | `mode`: Verfahren<br>`variants`: mindestens eine Variante<br>`seed`: Startwert | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setRanges(float lowPitch, float highPitch, float lowGain, float highGain)` | Setzt die Streuung von Tonhöhe und Lautstärke. | `lowPitch`: kleinste Geschwindigkeit<br>`highPitch`: größte Geschwindigkeit<br>`lowGain`: kleinste Lautstärke<br>`highGain`: größte Lautstärke | – | – |
+| `void setSwitchVariable(String name)` | Setzt die Variable für `Mode#SWITCH_BY_VARIABLE`. | `name`: Name | – | – |
+| `CueContainer.Pick next(Map<String, String> variables)` | Wählt die nächste Variante. | `variables`: Spielvariablen | Auswahl; bei unbekanntem Schalterwert die erste Variante | – |
+
+## `CueContainer.Mode`
+
+```text
+static final enum CueContainer.Mode
+```
+
+Auswahlverfahren.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SHUFFLE_NO_REPEAT` | Jede Variante einmal, bevor sich eine wiederholt. |
+| `WEIGHTED_RANDOM` | Zufall nach Gewichten. |
+| `STEP_SEQUENCE` | Der Reihe nach. |
+| `SWITCH_BY_VARIABLE` | Die Variante, deren Schlüssel dem Wert der Variablen entspricht. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static CueContainer.Mode[] values()` | – | – | – | – |
+| `static CueContainer.Mode valueOf(String name)` | – | `name` | – | – |
+
+## `CueContainer.Pick`
+
+```text
+static final record CueContainer.Pick
+```
+
+Ergebnis eines Abrufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `asset` | `String` | Klangdatei |
+| `pitch` | `float` | Wiedergabegeschwindigkeit |
+| `gain` | `float` | Lautstärke |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Pick(String asset, float pitch, float gain)` | – | `asset`<br>`pitch`<br>`gain` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String asset()` | – | – | – | – |
+| `float pitch()` | – | – | – | – |
+| `float gain()` | – | – | – | – |
+
+## `CueContainer.Variant`
+
+```text
+static final record CueContainer.Variant
+```
+
+Eine Variante.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `asset` | `String` | Klangdatei |
+| `weight` | `double` | Gewicht für `Mode#WEIGHTED_RANDOM` |
+| `key` | `String` | Wert für `Mode#SWITCH_BY_VARIABLE`, sonst `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Variant(String asset, double weight, String key)` | – | `asset`<br>`weight`<br>`key` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String asset()` | – | – | – | – |
+| `double weight()` | – | – | – | – |
+| `String key()` | – | – | – | – |
+
+## `CutsceneAudioTimeline`
+
+```text
+final class CutsceneAudioTimeline
+```
+
+Deterministischer Audio-Zustand einer Zwischensequenz (`#2147`): der Zustand zu einem Zeitpunkt hängt nur von den Ereignissen ab, nicht vom Weg dorthin, daher lässt sich vor- und zurückspulen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CutsceneAudioTimeline()` | Erzeugt eine leere Zeitleiste ohne Hall (`"none"`). | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void add(CutsceneAudioTimeline.Clip clip)` | Fügt einen Klang hinzu. | `clip`: Klang | – | – |
+| `void add(CutsceneAudioTimeline.ReverbChange change)` | Fügt einen Hallwechsel hinzu. | `change`: Wechsel | – | – |
+| `CutsceneAudioTimeline.State stateAt(double time)` | Zustand beim Springen an eine Stelle. | `time`: Sekunden | Zustand | – |
+
+## `CutsceneAudioTimeline.Clip`
+
+```text
+static final record CutsceneAudioTimeline.Clip
+```
+
+Ein Klang auf der Zeitleiste.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Name |
+| `start` | `double` | Beginn in Sekunden |
+| `duration` | `double` | Länge in Sekunden |
+| `gain` | `float` | Zielpegel |
+| `fadeIn` | `double` | Einblenden in Sekunden |
+| `fadeOut` | `double` | Ausblenden in Sekunden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Clip(String id, double start, double duration, float gain, double fadeIn, double fadeOut)` | – | `id`<br>`start`<br>`duration`<br>`gain`<br>`fadeIn`<br>`fadeOut` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `double start()` | – | – | – | – |
+| `double duration()` | – | – | – | – |
+| `float gain()` | – | – | – | – |
+| `double fadeIn()` | – | – | – | – |
+| `double fadeOut()` | – | – | – | – |
+
+## `CutsceneAudioTimeline.ReverbChange`
+
+```text
+static final record CutsceneAudioTimeline.ReverbChange
+```
+
+Wechsel des Halls.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `time` | `double` | Zeitpunkt |
+| `preset` | `String` | Name |
+| `fade` | `double` | Überblendzeit |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReverbChange(double time, String preset, double fade)` | – | `time`<br>`preset`<br>`fade` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double time()` | – | – | – | – |
+| `String preset()` | – | – | – | – |
+| `double fade()` | – | – | – | – |
+
+## `CutsceneAudioTimeline.State`
+
+```text
+static final record CutsceneAudioTimeline.State
+```
+
+Zustand zu einem Zeitpunkt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `voices` | `List<CutsceneAudioTimeline.Voice>` | hörbare Klänge |
+| `reverbFrom` | `String` | voriges Hall-Preset |
+| `reverbTo` | `String` | aktuelles Preset |
+| `reverbProgress` | `float` | Stand der Überblendung `0..1` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `State(List<CutsceneAudioTimeline.Voice> voices, String reverbFrom, String reverbTo, float reverbProgress)` | – | `voices`<br>`reverbFrom`<br>`reverbTo`<br>`reverbProgress` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<CutsceneAudioTimeline.Voice> voices()` | – | – | – | – |
+| `String reverbFrom()` | – | – | – | – |
+| `String reverbTo()` | – | – | – | – |
+| `float reverbProgress()` | – | – | – | – |
+
+## `CutsceneAudioTimeline.Voice`
+
+```text
+static final record CutsceneAudioTimeline.Voice
+```
+
+Ein hörbarer Klang.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Name |
+| `offset` | `double` | Position im Klang in Sekunden |
+| `gain` | `float` | Pegel mit Hüllkurve |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Voice(String id, double offset, float gain)` | – | `id`<br>`offset`<br>`gain` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `double offset()` | – | – | – | – |
+| `float gain()` | – | – | – | – |
+
+## `DcBlocker`
+
+```text
+final class DcBlocker implements DspNode
+```
+
+Entfernt Gleichanteil und Rumpeln unter 20 Hz (Butterworth-Hochpass zweiter Ordnung, `#2103`); gehört vor Dynamik- und Hallstufen. Allokationsfrei.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CUTOFF_HZ` | `float` | `20.0` | Grenzfrequenz in Hz. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DcBlocker(float sampleRate)` | Erzeugt den Filter. | `sampleRate`: Abtastrate in Hz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void reset()` | Setzt den Filterzustand zurück. | – | – | – |
+| `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
+
+## `DeEsser`
+
+```text
+final class DeEsser implements DspNode
+```
+
+De-Esser (`#2139`): trennt bei 4 kHz in zwei Bänder und senkt Zischlaute im oberen um rund 6 dB ab, solange sie das Signal beherrschen. Vokale bleiben unverändert.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DeEsser(float sampleRate)` | Erzeugt den Knoten. | `sampleRate`: Abtastrate in Hz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
+
+## `DistanceAttenuationCurve`
+
+```text
+final class DistanceAttenuationCurve
+```
+
+Konfigurierbare Distanz-Dämpfungskurve als vorberechnete Lookup-Tabelle (`#2034`). Ersetzt die starren OpenAL-Distanzmodelle durch eine monotone kubische Spline- oder kubische Bezier-Kurve (Distanz in m → lineare Verstärkung). Die Abfrage `gainAt(double)` ist allokationsfrei.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `LUT_SIZE` | `int` | `1024` | Anzahl Stützstellen der Lookup-Tabelle. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DistanceAttenuationCurve ofSpline(double[] distances, double[] gains)` | Baut die Kurve aus Stützpunkten mit monotoner kubischer Hermite-Interpolation (Fritsch-Carlson, kein Überschwingen). | `distances`: streng aufsteigende Distanzen in m, erste = 0<br>`gains`: lineare Verstärkung je Distanz (`>= 0`) | Kurve | `IllegalArgumentException`: bei ungültigen Stützpunkten |
+| `static DistanceAttenuationCurve ofBezier(double[] x, double[] y)` | Baut die Kurve aus einer kubischen Bezier-Kurve; die x-Koordinaten (Distanzen) der Kontrollpunkte müssen nicht-fallend sein, `p0` liegt bei Distanz 0. | `x`: Distanzen der vier Kontrollpunkte in m (`x[0] == 0`)<br>`y`: lineare Verstärkungen der vier Kontrollpunkte | Kurve | `IllegalArgumentException`: bei ungültigen Kontrollpunkten |
+| `float gainAt(double distance)` | Liefert die lineare Verstärkung bei einer Distanz (linear zwischen Tabellenwerten; jenseits der letzten Stützstelle konstant). | `distance`: Distanz in m | lineare Verstärkung `>= 0` | – |
+| `double maxDistance()` | Liefert die größte Stützdistanz. | – | Distanz in m | – |
+| `float[] table()` | Liefert eine Kopie der Lookup-Tabelle. | – | `LUT_SIZE` Verstärkungswerte | – |
+
+## `DopplerProcessor`
+
+```text
+final class DopplerProcessor
+```
+
+Doppler-Tonhöhenfaktor aus den Bewegungen von Quelle und Hörer (`#2054`). Geschwindigkeiten werden tiefpassgeglättet und unter Schallgeschwindigkeit begrenzt; unmögliche Sprünge (Teleport, Spawn) zählen nicht als Bewegung.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SPEED_OF_SOUND` | `double` | `343.0` | Schallgeschwindigkeit in Luft in m/s. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DopplerProcessor()` | Erzeugt eine neue Instanz. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float update(Vector3fc source, Vector3fc listener, double dt)` | Übernimmt neue Positionen. | `source`: Quellposition in m<br>`listener`: Hörerposition in m<br>`dt`: vergangene Zeit in s | Wiedergabegeschwindigkeit (1 = unverändert) | – |
+| `void reset()` | Vergisst den Bewegungszustand (z. B. bei Szenenwechsel). | – | – | – |
+
+## `DspNode`
+
+```text
+interface DspNode
+```
+
+Modularer DSP-Knoten eines `AudioGraphCompiler`-Graphen (`#2022`). Implementierungen müssen `process(float[], float[], int)` und `setParameter(int, float)` allokationsfrei halten, da beide auf dem High-Priority-Render-Thread (`AudioRenderThread`) laufen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void process(float[] input, float[] output, int frames)` | Verarbeitet einen Block: `input` enthält die Summe aller Vorgänger-Ausgaben (bei Quellknoten nur Nullen), `output` wird vollständig überschrieben. | `input`: summierter Eingangspuffer (nur lesen)<br>`output`: Ausgangspuffer des Knotens<br>`frames`: Anzahl gültiger Frames im Block | – | – |
+| `void setParameter(int paramId, float value)` | Setzt einen knotenspezifischen Parameter (z. B. Gain, Frequenz, Cutoff). | `paramId`: knotenspezifische Parameter-ID<br>`value`: neuer Wert | – | – |
+| `float getParameter(int paramId)` | Liefert den aktuellen Wert eines Parameters (für Tests und Inspektoren). | `paramId`: knotenspezifische Parameter-ID | aktueller Wert oder `NaN`, wenn der Parameter unbekannt ist | – |
+
+## `DspNodes`
+
+```text
+final class DspNodes
+```
+
+Allokationsfreie Standard-`DspNode`-Implementierungen für den Audio-Graphen (`#2022`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PARAM_GAIN` | `int` | `0` | Parameter-ID für lineare Verstärkung (`Gain`, `SoftClip`). |
+| `PARAM_FREQUENCY` | `int` | `1` | Parameter-ID für Frequenz in Hz (`SineOscillator`) bzw. Cutoff (`Lowpass`). |
+
+## `DspNodes.Gain`
+
+```text
+static final class DspNodes.Gain implements DspNode
+```
+
+Lineare Verstärkung bzw. Summierknoten (mehrere Eingänge werden vom Graphen summiert).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Gain(float gain)` | Erzeugt einen Gain-Knoten. | `gain`: lineare Startverstärkung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
 
 ## `DspNodes.Lowpass`
 
@@ -66,6 +913,85 @@ Weicher `tanh`-Sättiger mit Eingangsverstärkung (Master-Schutz).
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
+
+## `EarlyReflections`
+
+```text
+final class EarlyReflections
+```
+
+Erstreflexionen 1. und 2. Ordnung eines quaderförmigen Raums nach der Spiegelquellen-Methode (`#2056`). Die Abgriffe liegen vor dem diffusen Nachhall; Verzögerungen zählen ab dem Direktschall.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<EarlyReflections.Tap> compute(Vector3fc room, Vector3fc source, Vector3fc listener, double reflection)` | Berechnet die Abgriffe. Der Raum reicht vom Ursprung bis `room`; der Hörer blickt in Richtung -z. | `room`: Kantenlängen in m<br>`source`: Quelle im Raum<br>`listener`: Hörer im Raum<br>`reflection`: Reflexionsfaktor der Wände (0–1) | Abgriffe, nach Verzögerung sortiert | – |
+| `static void render(List<EarlyReflections.Tap> taps, float[] mono, float sampleRate, float[] left, float[] right)` | Addiert die Reflexionen eines Monosignals auf einen Stereoausgang. | `taps`: Abgriffe<br>`mono`: Eingang<br>`sampleRate`: Abtastrate in Hz<br>`left`: linker Ausgang, mindestens so lang wie der Eingang<br>`right`: rechter Ausgang | – | – |
+
+## `EarlyReflections.Tap`
+
+```text
+static final record EarlyReflections.Tap
+```
+
+Ein Abgriff.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `delaySeconds` | `double` | Verzögerung gegenüber dem Direktschall |
+| `gain` | `float` | Pegel relativ zum Direktschall |
+| `pan` | `float` | Richtung von -1 (links) bis 1 (rechts) |
+| `order` | `int` | Zahl der Wandberührungen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Tap(double delaySeconds, float gain, float pan, int order)` | – | `delaySeconds`<br>`gain`<br>`pan`<br>`order` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double delaySeconds()` | – | – | – | – |
+| `float gain()` | – | – | – | – |
+| `float pan()` | – | – | – | – |
+| `int order()` | – | – | – | – |
+
+## `EdgeDiffraction`
+
+```text
+final class EdgeDiffraction implements DspNode
+```
+
+Beugung um eine Kante (`#2120`) nach der Schneidenformel von Maekawa (nicht UTD): je tiefer die Quelle im Schallschatten liegt und je höher die Frequenz, desto stärker die Dämpfung. Parameter `{@value #SHADOW}`: Winkel in den Schatten hinein in Grad (`0` = freie Sicht). Drei Bänder mit Trennung bei 500 Hz und 4 kHz.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SHADOW` | `int` | `0` | Parameter: Beugungswinkel in Grad. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EdgeDiffraction(float sampleRate)` | Erzeugt den Knoten. | `sampleRate`: Abtastrate in Hz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double gain(double shadowDegrees, double hz)` | Pegel einer Frequenz im Schatten einer Kante. | `shadowDegrees`: Beugungswinkel<br>`hz`: Frequenz | linearer Faktor, 1 bei freier Sicht | – |
 | `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
 | `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
 | `float getParameter(int paramId)` | – | `paramId` | – | – |
@@ -144,6 +1070,227 @@ Berechneter Sendepegel eines Slots.
 | `int slot()` | – | – | – | – |
 | `String zoneId()` | – | – | – | – |
 | `float gain()` | – | – | – | – |
+
+## `EnvelopeFollower`
+
+```text
+final class EnvelopeFollower implements DspNode
+```
+
+Hüllkurvenfolger mit getrenntem Attack und Release (`#2067`); Ausgabe ist der geglättete Betrag des Eingangs. Allokationsfrei.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EnvelopeFollower(float sampleRate, double attackSeconds, double releaseSeconds)` | Erzeugt den Folger. | `sampleRate`: Abtastrate in Hz<br>`attackSeconds`: Zeitkonstante beim Anstieg<br>`releaseSeconds`: Zeitkonstante beim Abfall | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float next(float x)` | Verarbeitet ein Sample. | `x`: Eingang | aktuelle Hüllkurve | – |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
+
+## `ExpressionCoupler`
+
+```text
+final class ExpressionCoupler
+```
+
+Leitet aus Stimm-Energie und Tonhöhe Augenbrauen-Impulse für betonte Silben ab (`#2128`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Map<String, Float> live2d(List<ExpressionCoupler.Impulse> impulses, double seconds)` | Rig-Parameter der Augenbrauen zu einem Zeitpunkt: jeder Impuls hebt sie und klingt in 0,3 s ab. | `impulses`: Impulse aus `impulses(float[], int)`<br>`seconds`: Wiedergabezeit | `ParamBrowLY` und `ParamBrowRY`, je `0..1` | – |
+| `static List<ExpressionCoupler.Impulse> impulses(float[] voice, int sampleRate)` | Sucht Betonungen: lokale Energiespitzen, die deutlich über dem Mittel der stimmhaften Abschnitte liegen. | `voice`: Mono-Aufnahme<br>`sampleRate`: Abtastrate in Hz | Impulse in Zeitfolge | – |
+
+## `ExpressionCoupler.Impulse`
+
+```text
+static final record ExpressionCoupler.Impulse
+```
+
+Impuls für das Rig.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `seconds` | `double` | Zeitpunkt in der Aufnahme |
+| `strength` | `float` | `0..1` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Impulse(double seconds, float strength)` | – | `seconds`<br>`strength` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double seconds()` | – | – | – | – |
+| `float strength()` | – | – | – | – |
+
+## `FdnReverb`
+
+```text
+final class FdnReverb implements DspNode
+```
+
+Algorithmischer Hall aus acht rückgekoppelten Verzögerungen mit orthogonaler Matrix, der sich einfrieren lässt (`#2196`). Eingefroren ist die Rückkopplung genau `1`: der Hallteppich bleibt pegelstabil.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FdnReverb(float sampleRate)` | Erzeugt den Hall. | `sampleRate`: Abtastrate in Hz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setFrozen(boolean value)` | Friert den Hall ein oder taut ihn auf. | `value`: `true` hält den Teppich, neuer Eingang wird ignoriert | – | – |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void setParameter(int paramId, float value)` | Parameter 0: Rückkopplung `0..0.98`. | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
+
+## `FmSynth`
+
+```text
+final class FmSynth
+```
+
+Polyphoner FM-Synthesizer (Phasenmodulation) mit vier Operatoren, acht Verschaltungen, Verstimmung, Tastatur-Skalierung und Rückkopplung auf Operator 1 (`#2070`). Sinus aus einer Tabelle, Hüllkurven in Steuerblöcken, nach der Konstruktion allokationsfrei.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FmSynth(float sampleRate, FmSynth.Patch patch, int polyphony)` | Erzeugt den Synthesizer. | `sampleRate`: Abtastrate in Hz<br>`patch`: Klang<br>`polyphony`: Zahl der Stimmen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void noteOn(int note, float velocity)` | Schlägt eine Note an; bei voller Polyphonie ersetzt sie die älteste. | `note`: MIDI-Note<br>`velocity`: Anschlag 0–1 | – | – |
+| `void noteOff(int note)` | Lässt eine Note los. | `note`: MIDI-Note | – | – |
+| `int activeVoices()` | Zahl klingender Stimmen. | – | Anzahl | – |
+| `void render(float[] out, int frames)` | Rendert alle Stimmen. | `out`: Ausgang, wird überschrieben<br>`frames`: Anzahl Frames | – | – |
+
+## `FmSynth.Operator`
+
+```text
+static final record FmSynth.Operator
+```
+
+Ein Operator.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `ratio` | `float` | Frequenzverhältnis zur Note |
+| `detuneCents` | `float` | Verstimmung in Cent |
+| `level` | `float` | Ausgangspegel bzw. Modulationsindex in Perioden |
+| `attack` | `float` | Anstiegszeit in s |
+| `decay` | `float` | Abfallzeit in s |
+| `sustain` | `float` | Haltepegel (0–1) |
+| `release` | `float` | Ausklingzeit in s |
+| `keyScale` | `float` | Pegeländerung je Oktave über C4 (negativ = hohe Noten leiser) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Operator(float ratio, float detuneCents, float level, float attack, float decay, float sustain, float release, float keyScale)` | – | `ratio`<br>`detuneCents`<br>`level`<br>`attack`<br>`decay`<br>`sustain`<br>`release`<br>`keyScale` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float ratio()` | – | – | – | – |
+| `float detuneCents()` | – | – | – | – |
+| `float level()` | – | – | – | – |
+| `float attack()` | – | – | – | – |
+| `float decay()` | – | – | – | – |
+| `float sustain()` | – | – | – | – |
+| `float release()` | – | – | – | – |
+| `float keyScale()` | – | – | – | – |
+
+## `FmSynth.Patch`
+
+```text
+static final record FmSynth.Patch
+```
+
+Klang.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `algorithm` | `int` | Verschaltung 0–7 |
+| `feedback` | `float` | Rückkopplung von Operator 1 in Perioden |
+| `operators` | `FmSynth.Operator[]` | genau vier Operatoren |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Patch(int algorithm, float feedback, FmSynth.Operator[] operators)` | – | `algorithm`<br>`feedback`<br>`operators` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FmSynth.Patch electricPiano()` | Elektrisches Klavier. | – | Preset | – |
+| `static FmSynth.Patch bass()` | Bass. | – | Preset | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int algorithm()` | – | – | – | – |
+| `float feedback()` | – | – | – | – |
+| `FmSynth.Operator[] operators()` | – | – | – | – |
+
+## `FoleyRustle`
+
+```text
+final class FoleyRustle implements DspNode
+```
+
+Kleidungs- und Rüstungsgeräusch aus der Bewegungsgeschwindigkeit (`#2200`). Parameter `{@value #SPEED}`: m/s des Knochens. Bei Stillstand ist nach höchstens 120 ms völlige Ruhe. Quelle ohne Eingang.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SPEED` | `int` | `0` | Parameter: Geschwindigkeit. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FoleyRustle(float sampleRate, boolean armor)` | Erzeugt das Geräusch. | `sampleRate`: Abtastrate in Hz<br>`armor`: `true` für metallisch hell, sonst Stoff | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
 
 ## `ForcedAligner`
 
@@ -305,6 +1452,20 @@ Zeitspan eines Wortes.
 | `double startSec()` | – | – | – | – |
 | `double endSec()` | – | – | – | – |
 
+## `FormantShifter`
+
+```text
+final class FormantShifter
+```
+
+Verschiebt die Klangfarbe einer Stimme bei gleicher Grundfrequenz (`#2110`): Die spektrale Einhüllende wird über das Cepstrum abgetrennt und gestreckt oder gestaucht, die Obertöne bleiben an ihrem Platz.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static float[] shift(float[] in, int sampleRate, double factor)` | Verschiebt die Formanten. | `in`: Monosignal<br>`sampleRate`: Abtastrate in Hz<br>`factor`: Faktor der Formantfrequenzen, etwa 0,85 für -15 % | Signal gleicher Länge | – |
+
 ## `FormantVisemeClassifier`
 
 ```text
@@ -378,6 +1539,135 @@ Ein Wort mit Phonemen.
 | `String text()` | – | – | – | – |
 | `List<Phoneme> phonemes()` | – | – | – | – |
 
+## `GrainCloud`
+
+```text
+final class GrainCloud implements DspNode
+```
+
+Granularsynthese mit Einfrieren (`#2114`): spielt überlappende Hann-Körner aus den letzten Sekunden des Eingangs; eingefroren entsteht eine stehende Fläche. Parameter: `{@value #FREEZE}` (0/1), `{@value #GRAIN_MS}` (5–200 ms), `{@value #SCATTER}` (0–1), `{@value #PITCH_JITTER}` (Halbtöne).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FREEZE` | `int` | `0` | Parameter: Aufnahme anhalten. |
+| `GRAIN_MS` | `int` | `1` | Parameter: Kornlänge in Millisekunden. |
+| `SCATTER` | `int` | `2` | Parameter: Streuung der Startposition. |
+| `PITCH_JITTER` | `int` | `3` | Parameter: zufällige Verstimmung in Halbtönen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GrainCloud(float sampleRate)` | Erzeugt den Knoten mit einer Sekunde Vorrat. | `sampleRate`: Abtastrate in Hz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
+
+## `HoaDecoder`
+
+```text
+final class HoaDecoder
+```
+
+Ambisonics dritter Ordnung (`#2112`): 16 Kanäle in ACN-Reihenfolge mit SN3D-Normierung, dekodiert auf 32 virtuelle Lautsprecher (vier Gauß-Legendre-Ringe zu je acht) mit max-rE-Gewichtung. X zeigt nach vorn, Y nach links, Z nach oben; Azimut positiv nach links.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CHANNELS` | `int` | `16` | Kanäle dritter Ordnung. |
+| `SPEAKERS` | `int` | `32` | Virtuelle Lautsprecher. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HoaDecoder(int order)` | Erzeugt einen Decoder. | `order`: genutzte Ordnung `1..3` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double azimuth(int speaker)` | Richtung eines Lautsprechers. | `speaker`: `0..31` | Azimut in Grad | – |
+| `static double elevation(int speaker)` | Höhe eines Lautsprechers. | `speaker`: `0..31` | Elevation in Grad | – |
+| `static double[] harmonics(double azimuthDeg, double elevationDeg)` | Kugelfunktionen einer Richtung; zugleich die Kodier-Faktoren einer Punktquelle. | `azimuthDeg`: Grad<br>`elevationDeg`: Grad | 16 Werte | – |
+| `void decode(float[][] bformat, float[][] speakers, int frames)` | Dekodiert einen Block auf die Lautsprecher. | `bformat`: mindestens `(order+1)²` Kanäle<br>`speakers`: 32 Ausgänge, werden überschrieben<br>`frames`: Anzahl Frames | – | – |
+| `static void binaural(float[][] speakers, BinauralRenderer[] renderers, float[] left, float[] right, int frames)` | Binaurale Wiedergabe über die virtuellen Lautsprecher. | `speakers`: Ergebnis von `decode`<br>`renderers`: je Lautsprecher ein eigener Renderer<br>`left`: linker Ausgang, wird überschrieben<br>`right`: rechter Ausgang, wird überschrieben<br>`frames`: Anzahl Frames | – | – |
+
+## `ImpactSoundMapper`
+
+```text
+final class ImpactSoundMapper
+```
+
+Formt aus einem einzigen Aufprallklang je nach Stoßimpuls leichte und schwere Varianten (`#2099`): Ein schwerer Stoß ist lauter, tiefer, basslastiger und heller.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ImpactSoundMapper.Impact map(double impulseNs)` | Bildet den Impuls logarithmisch auf die Wiedergabewerte ab. | `impulseNs`: Stoßimpuls in Ns | Werte | – |
+| `static float[] render(float[] cue, float sampleRate, double impulseNs)` | Rendert eine Variante. | `cue`: Mono-Klang<br>`sampleRate`: Abtastrate in Hz<br>`impulseNs`: Stoßimpuls in Ns | neues Signal | – |
+
+## `ImpactSoundMapper.Impact`
+
+```text
+static final record ImpactSoundMapper.Impact
+```
+
+Wiedergabewerte.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `gain` | `float` | lineare Lautstärke |
+| `pitch` | `float` | Wiedergabegeschwindigkeit |
+| `cutoffHz` | `float` | Helligkeit (Tiefpass) |
+| `bassDb` | `float` | Anhebung unter 200 Hz |
+| `attackDb` | `float` | Anhebung der Attacke |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Impact(float gain, float pitch, float cutoffHz, float bassDb, float attackDb)` | – | `gain`<br>`pitch`<br>`cutoffHz`<br>`bassDb`<br>`attackDb` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float gain()` | – | – | – | – |
+| `float pitch()` | – | – | – | – |
+| `float cutoffHz()` | – | – | – | – |
+| `float bassDb()` | – | – | – | – |
+| `float attackDb()` | – | – | – | – |
+
+## `KarplusStrong`
+
+```text
+final class KarplusStrong
+```
+
+Physikalisches Modell für Klingen, Saiten und Holz nach Karplus-Strong (`#2116`): ein Rauschimpuls kreist in einer gedämpften Verzögerungsleitung. Die Grundfrequenz folgt der Länge des schwingenden Körpers.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double frequencyFor(double lengthMeters)` | Grundfrequenz eines Körpers. | `lengthMeters`: Länge | Hz, umgekehrt proportional zur Länge | – |
+| `static float[] strike(double lengthMeters, double decaySeconds, double brightness, int sampleRate, long seed)` | Erzeugt einen Anschlag. | `lengthMeters`: Länge des Körpers, z. B. der Klinge<br>`decaySeconds`: Zeit bis -60 dB<br>`brightness`: `0` dumpf (Holz) bis `1` hell (Metall)<br>`sampleRate`: Abtastrate in Hz<br>`seed`: Variiert den Anschlag reproduzierbar | Mono-Signal in `[-1, 1]` | – |
+
 ## `LagrangeResampler`
 
 ```text
@@ -392,6 +1682,56 @@ Kubische 4-Punkt-Lagrange-Interpolation für Sub-Sample-genaues Resampling (`#20
 | :--- | :--- | :--- | :--- | :--- |
 | `static float sample(float[] source, double position, boolean loop)` | Interpoliert `source` an einer fraktionalen Position. | `source`: Mono-Samples<br>`position`: Position in Samples (darf fraktional sein)<br>`loop`: `true`: zyklische Indizierung, sonst Nullen außerhalb des Puffers | interpolierter Wert | – |
 | `static double resampleBlock(float[] source, double startPosition, double step, float[] out, int frames, boolean loop)` | Resampelt einen Block mit konstanter Schrittweite. | `source`: Mono-Quellsamples<br>`startPosition`: Startposition in Quellsamples<br>`step`: Quellsamples pro Ausgabesample (1.0 = unverändert)<br>`out`: Ausgabepuffer<br>`frames`: Anzahl zu erzeugender Frames<br>`loop`: zyklische Indizierung | Position nach dem letzten erzeugten Frame | – |
+
+## `Lfo`
+
+```text
+final class Lfo implements DspNode
+```
+
+Niederfrequenz-Oszillator als Steuersignal-Quelle (`#2067`), Ausgabe in `[-1, 1]`. Ignoriert den Eingang, allokationsfrei.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PARAM_RATE` | `int` | `0` | Parameter-ID für die Frequenz in Hz. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Lfo(float sampleRate, Lfo.Shape shape, float rateHz, long seed)` | Erzeugt den Oszillator. | `sampleRate`: Abtastrate in Hz<br>`shape`: Wellenform<br>`rateHz`: Frequenz in Hz<br>`seed`: Startwert für Sample &amp; Hold | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
+
+## `Lfo.Shape`
+
+```text
+static final enum Lfo.Shape
+```
+
+Wellenform.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SINE` | Sinus. |
+| `SAMPLE_AND_HOLD` | Zufallswert je Periode (Sample &amp; Hold). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Lfo.Shape[] values()` | – | – | – | – |
+| `static Lfo.Shape valueOf(String name)` | – | `name` | – | – |
 
 ## `LipSyncAnalyzer`
 
@@ -425,6 +1765,7 @@ Envelope-following lip-sync analyzer converting real-time voice RMS amplitude in
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `LipSyncAnalyzer.MouthShape update(AudioEngine audioEngine, double dt)` | Samples the active voice RMS from `audioEngine` (or `0` if `null`) and advances lip-sync smoothing by `dt` seconds. | `audioEngine`: audio engine providing `AudioEngine#getActiveVoiceRms()` (nullable)<br>`dt`: delta time in seconds (`>= 0`) | updated `MouthShape` | – |
+| `void setAvOffsetSeconds(double seconds)` | Shifts `update` against the voice audio by the calibrated offset (`#2109`). | `seconds`: positive delays the mouth, negative lets it lead | – | – |
 | `LipSyncAnalyzer.MouthShape updateFromRms(float rms, double dt)` | Updates smoothed mouth openness and `MouthShape` directly from an RMS amplitude value. | `rms`: instantaneous voice RMS amplitude<br>`dt`: delta time in seconds (`>= 0`) | updated `MouthShape` | – |
 | `void reset()` | Resets smoothed openness to `0.0f` and mouth shape to `MouthShape#CLOSED`. | – | – | – |
 | `LipSyncAnalyzer.MouthShape getMouthShape()` | Returns the current discrete mouth shape. | – | current discrete `MouthShape` | – |
@@ -502,6 +1843,68 @@ Discrete mouth animation state driven by smoothed voice openness.
 | `static LipSyncAnalyzer.MouthShape[] values()` | – | – | – | – |
 | `static LipSyncAnalyzer.MouthShape valueOf(String name)` | – | `name` | – | – |
 
+## `LipSyncLanguagePack`
+
+```text
+final enum LipSyncLanguagePack
+```
+
+Sprachprofil fürs Lip-Sync (`#2183`): Silbentrennung und Visem-Gewichte je Sprache. Japanisch trennt Moren aus Kana oder Romaji; `FV` kommt dort nicht vor.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `GERMAN` | Deutsch. |
+| `ENGLISH` | Englisch. |
+| `JAPANESE` | Japanisch. |
+| `SPANISH` | Spanisch. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static LipSyncLanguagePack[] values()` | – | – | – | – |
+| `static LipSyncLanguagePack valueOf(String name)` | – | `name` | – | – |
+| `static LipSyncLanguagePack forLocale(Locale locale)` | Profil einer Locale. | `locale`: Sprache | Profil, Englisch als Ausweich | – |
+| `List<String> units(String text)` | Zerlegt einen Text in Sprecheinheiten (Silben, im Japanischen Moren). | `text`: Dialogtext | Einheiten in Reihenfolge | – |
+| `float weight(Viseme viseme)` | Gewicht eines Visems in dieser Sprache. | `viseme`: Visem | `0..1`; nicht vorkommende Formen haben `0` | – |
+
+## `LookaheadDucker`
+
+```text
+final class LookaheadDucker
+```
+
+Ducking mit Vorausschau (`#2140`): Stimme und Musik werden um 40 ms verzögert, die Absenkung beginnt beim Eintreffen der Stimme und ist fertig, wenn ihr erstes Sample hörbar wird.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LookaheadDucker(int sampleRate, float duckedGain)` | Erzeugt den Ducker. | `sampleRate`: Abtastrate in Hz<br>`duckedGain`: Musikpegel unter Sprache | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int latencyFrames()` | Verzögerung beider Ausgänge. | – | Frames | – |
+| `void process(float[] voice, float[] music, int frames)` | Verarbeitet einen Block an Ort und Stelle. | `voice`: Stimme<br>`music`: Musik<br>`frames`: Anzahl Frames | – | – |
+
+## `LoopSynthesizer`
+
+```text
+final class LoopSynthesizer
+```
+
+Macht aus einer Aufnahme ohne Loop-Marker eine nahtlose Schleife (`#2097`): Das Ende wird über den Anfang geblendet. Die Überblendung sucht zuerst die phasenrichtigste Stelle und hält die Leistung konstant, auch wenn beide Teile ähnlich sind.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static float[] makeSeamless(float[] mono, int overlap, int search)` | Erzeugt die Schleife. | `mono`: Quellsignal (ein Kanal)<br>`overlap`: Überblendlänge in Frames<br>`search`: zusätzliche Frames, die für die Phasensuche am Ende wegfallen dürfen | Schleife, um höchstens `overlap + search` Frames kürzer als die Quelle | – |
+
 ## `LoudnessMeter`
 
 ```text
@@ -531,6 +1934,28 @@ Echtzeit-Lautheitsmesser nach ITU-R BS.1770-4 / EBU R 128 (`#2027`). K-Weighting
 | `double integratedLufs()` | Gegatete integrierte Lautheit (BS.1770-4: absolutes Gate −70 LUFS, relatives Gate −10 LU). | – | LUFS (`-Infinity`, wenn kein Block das absolute Gate passiert) | – |
 | `double truePeakDbtp()` | Maximaler True-Peak aller Kanäle in dBTP (die letzten `TruePeakDetector#DELAY_SAMPLES` Samples werden erst nach weiteren Eingaben berücksichtigt). | – | dBTP | – |
 | `int channels()` | Kanalzahl. | – | Kanäle | – |
+
+## `LoudnessNormalizer`
+
+```text
+final class LoudnessNormalizer
+```
+
+Gleicht dekodierte Titel auf eine Ziel-Lautheit an (`#2089`): aus der Messung nach ITU-R BS.1770 oder aus einem ReplayGain-Wert. Spitzen werden auf -1 dBFS begrenzt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `REPLAY_GAIN_REFERENCE_LUFS` | `double` | `-18.0` | ReplayGain 2.0 bezieht sich auf diese Lautheit. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double measure(AudioDecoder.DecodedAudio audio)` | Misst die integrierte Lautheit. | `audio`: Titel mit einem oder mehr Kanälen | LUFS, bei Stille oder sehr kurzen Klängen ein nicht endlicher Wert | – |
+| `static float gainFromReplayGain(double replayGainDb, double targetLufs)` | Verstärkung aus einem ReplayGain-Metadatenwert. | `replayGainDb`: Wert des Tags `REPLAYGAIN_TRACK_GAIN`<br>`targetLufs`: Ziel | linearer Faktor | – |
+| `static AudioDecoder.DecodedAudio apply(AudioDecoder.DecodedAudio audio, double targetLufs)` | Liefert den Titel auf der Ziel-Lautheit. | `audio`: Titel<br>`targetLufs`: Ziel | neuer Puffer, oder der alte, wenn sich die Lautheit nicht messen lässt | – |
 
 ## `LpcFormantAnalyzer`
 
@@ -602,6 +2027,262 @@ Analyseergebnis eines Frames.
 | `double lowBandRatio()` | – | – | – | – |
 | `double f0()` | – | – | – | – |
 | `double[] candidates()` | – | – | – | – |
+
+## `MediumAcoustics`
+
+```text
+final class MediumAcoustics
+```
+
+Akustik des Mediums, in dem sich die Kamera befindet (`#2059`): Wasser, Nebel und Vakuum als Volumen oder Wasserlinie, mit 30 ms Überblendung zwischen den Profilen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MediumAcoustics(float sampleRate)` | Erzeugt die Akustik in Luft. | `sampleRate`: Abtastrate in Hz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setWaterLevel(float y)` | Setzt die Wasserlinie. | `y`: Höhe; darunter ist Wasser | – | – |
+| `void addVolume(Vector3fc min, Vector3fc max, MediumAcoustics.Medium medium)` | Ergänzt ein quaderförmiges Volumen. | `min`: kleinste Ecke<br>`max`: größte Ecke<br>`medium`: Medium darin | – | – |
+| `MediumAcoustics.Medium update(Vector3fc camera)` | Bestimmt das Medium an der Kameraposition und startet bei Wechsel die Überblendung. | `camera`: Kameraposition | aktives Medium | – |
+| `void process(float[] data, int frames)` | Filtert einen Block. | `data`: Monosignal, wird an Ort und Stelle verändert<br>`frames`: Anzahl Frames | – | – |
+
+## `MediumAcoustics.Medium`
+
+```text
+static final enum MediumAcoustics.Medium
+```
+
+Medium mit Grenzfrequenz, Resonanz, Schallgeschwindigkeit und Pegel.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `AIR` | Luft, unverändert. |
+| `WATER` | Unterwasser mit Resonanz. |
+| `FOG` | Nebel dämpft Höhen leicht. |
+| `VACUUM` | Vakuum trägt keinen Schall. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static MediumAcoustics.Medium[] values()` | – | – | – | – |
+| `static MediumAcoustics.Medium valueOf(String name)` | – | `name` | – | – |
+| `float cutoffHz()` | Grenzfrequenz des Profils. | – | Hz | – |
+| `double speedOfSound()` | Schallgeschwindigkeit. | – | m/s | – |
+
+## `MidiOrchestrator`
+
+```text
+final class MidiOrchestrator implements SmfSequencer.EventSink
+```
+
+Ändert die Instrumentierung eines laufenden MIDI-Stücks nach Spielvariablen (`#2076`). Ein Wechsel wird erst zum nächsten Takt wirksam: stumme Kanäle, neue Programme und Transponierung.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MidiOrchestrator(SmfSequencer.EventSink target, long barFrames)` | Erzeugt den Filter. | `target`: Empfänger, etwa ein Synthesizer<br>`barFrames`: Länge eines Takts in Frames | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void define(String value, MidiOrchestrator.Arrangement arrangement)` | Legt fest, welche Instrumentierung zu einem Variablenwert gehört. | `value`: Wert, etwa `mood=night`<br>`arrangement`: Instrumentierung | – | – |
+| `void select(String value)` | Wählt die Instrumentierung zum nächsten Takt. | `value`: Wert; unbekannte Werte stellen die der Datei wieder her | – | – |
+| `void render(SmfSequencer sequencer, int frames)` | Rendert einen Block des Sequencers durch den Filter. | `sequencer`: Quelle<br>`frames`: Blocklänge | – | – |
+| `void onEvent(SmfParser.Kind kind, int channel, int d1, int d2, int frameOffset)` | – | `kind`<br>`channel`<br>`d1`<br>`d2`<br>`frameOffset` | – | – |
+
+## `MidiOrchestrator.Arrangement`
+
+```text
+static final record MidiOrchestrator.Arrangement
+```
+
+Instrumentierung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `programs` | `Map<Integer, Integer>` | Programmnummer je Kanal, die die der Datei ersetzt |
+| `muted` | `Set<Integer>` | stumme Kanäle |
+| `transpose` | `Map<Integer, Integer>` | Halbtöne je Kanal |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Arrangement(Map<Integer, Integer> programs, Set<Integer> muted, Map<Integer, Integer> transpose)` | – | `programs`<br>`muted`<br>`transpose` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<Integer, Integer> programs()` | – | – | – | – |
+| `Set<Integer> muted()` | – | – | – | – |
+| `Map<Integer, Integer> transpose()` | – | – | – | – |
+
+## `ModulationEffect`
+
+```text
+final class ModulationEffect implements DspNode
+```
+
+Chorus, Flanger und 6-stufiger Phaser (`#2063`). Parameter werden über wenige Millisekunden geglättet, die LFO-Phase läuft bei Ratenwechseln stetig weiter. Allokationsfrei.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PARAM_RATE` | `int` | `0` | Parameter-ID für die LFO-Rate in Hz. |
+| `PARAM_DEPTH` | `int` | `1` | Parameter-ID für die Modulationstiefe (0–1). |
+| `PARAM_FEEDBACK` | `int` | `2` | Parameter-ID für die Rückkopplung (-0,95 bis 0,95; nur Flanger und Phaser). |
+| `PARAM_MIX` | `int` | `3` | Parameter-ID für den Effektanteil (0–1). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ModulationEffect(float sampleRate, ModulationEffect.Mode mode)` | Erzeugt den Effekt. | `sampleRate`: Abtastrate in Hz<br>`mode`: Effektart | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setVoicePhaseOffset(double cycles)` | Setzt den LFO-Phasenversatz zwischen den Chorus-Stimmen. | `cycles`: Versatz als Anteil einer Periode | – | – |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
+
+## `ModulationEffect.Mode`
+
+```text
+static final enum ModulationEffect.Mode
+```
+
+Effektart mit Grundverzögerung bzw. Grundfrequenz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CHORUS` | Drei modulierte Verzögerungen um 15 ms. |
+| `FLANGER` | Kurze modulierte Verzögerung um 1 ms mit Rückkopplung. |
+| `PHASER` | Sechs Allpässe erster Ordnung um 1 kHz. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ModulationEffect.Mode[] values()` | – | – | – | – |
+| `static ModulationEffect.Mode valueOf(String name)` | – | `name` | – | – |
+
+## `ModulationLink`
+
+```text
+final class ModulationLink implements DspNode
+```
+
+Koppelt ein Steuersignal an einen Parameter eines Audio-Knotens (`#2067`): Alle `{@value #CONTROL_FRAMES}` Frames wird der Ausgang der Quelle von `[0, 1]` auf `[min, max]` abgebildet und am Ziel gesetzt. Die Quelle erhält dasselbe Eingangssignal (Hüllkurve) oder ignoriert es (`Lfo`). Allokationsfrei.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CONTROL_FRAMES` | `int` | `32` | Länge eines Steuerblocks in Frames. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ModulationLink(DspNode source, DspNode target, int targetParam, float min, float max, float depth)` | Erzeugt die Kopplung. | `source`: Steuersignal-Quelle<br>`target`: Audio-Knoten<br>`targetParam`: Parameter-ID am Ziel<br>`min`: Wert bei Steuersignal 0<br>`max`: Wert bei Steuersignal 1<br>`depth`: Verstärkung des Steuersignals vor der Abbildung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
+
+## `MorseEncoder`
+
+```text
+final class MorseEncoder
+```
+
+Morsezeichen als Ton und Blink-Ereignisse (`#2167`): Punkt 1, Strich 3, Pausen 1, 3 und 7 Einheiten; eine Einheit sind `1,2 / WPM` Sekunden.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<MorseEncoder.Blink> schedule(String text, double wpm)` | Zeitplan eines Textes; unbekannte Zeichen werden ausgelassen. | `text`: Text<br>`wpm`: Wörter je Minute | Ton-Abschnitte in Zeitfolge | – |
+| `static float[] render(List<MorseEncoder.Blink> blinks, double hz, int sampleRate)` | Rendert den Mithörton mit 5 ms Rampen. | `blinks`: Zeitplan<br>`hz`: Tonhöhe<br>`sampleRate`: Abtastrate in Hz | Mono-Signal | – |
+
+## `MorseEncoder.Blink`
+
+```text
+static final record MorseEncoder.Blink
+```
+
+Ein Leuchten oder Tönen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `start` | `double` | Beginn in Sekunden |
+| `duration` | `double` | Dauer in Sekunden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Blink(double start, double duration)` | – | `start`<br>`duration` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double start()` | – | – | – | – |
+| `double duration()` | – | – | – | – |
+
+## `MouthSpriteSequencer`
+
+```text
+final class MouthSpriteSequencer
+```
+
+Ordnet Viseme nummerierten Mund-Sprites zu und hält jedes Bild eine Mindestzeit, damit schnelles Sprechen nicht flimmert (`#2078`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MouthSpriteSequencer(double minHoldMs)` | Erzeugt den Sequencer. Ohne eigene Zuordnung ist die Bildnummer die Stelle des Visems. | `minHoldMs`: Mindest-Haltedauer in ms | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void map(Viseme viseme, int sprite)` | Ändert die Zuordnung. | `viseme`: Visem<br>`sprite`: Bildnummer | – | – |
+| `int update(Viseme viseme, double dtMs)` | Schreitet in der Zeit fort. | `viseme`: aktuell gehörtes Visem<br>`dtMs`: vergangene Zeit in ms | anzuzeigende Bildnummer | – |
+| `List<Integer> sequence(List<Viseme> visemes, double stepMs)` | Erzeugt die Bildfolge einer vorab analysierten Zeile. | `visemes`: Visem je Analyseschritt<br>`stepMs`: Länge eines Schritts in ms | Bildnummer je Schritt | – |
 
 ## `MultibandLinkwitzRileyDynamics`
 
@@ -841,6 +2522,27 @@ Geplanter Segmentwechsel.
 | `long incomingStartFrame()` | – | – | – | – |
 | `long crossfadeFrames()` | – | – | – | – |
 
+## `NearFieldCompensator`
+
+```text
+final class NearFieldCompensator
+```
+
+Nahfeld-Ausgleich für Quellen näher als 1 m (`#2053`): Pegeldifferenz aus den Abständen zu beiden Ohren, zusätzliche Kopfabschattung in der Nähe und Tiefenanhebung am nahen Ohr. Die Pegelwerte sind eine vereinfachte Näherung, keine gemessene HRTF.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `NearFieldCompensator(float sampleRate)` | Erzeugt den Ausgleich. | `sampleRate`: Abtastrate in Hz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setSource(double right, double ahead)` | Setzt die Quellposition relativ zur Kopfmitte. | `right`: meter nach rechts<br>`ahead`: meter nach vorne | – | – |
+| `void process(float[] mono, float[] left, float[] right, int frames)` | Verteilt ein Monosignal auf beide Ohren. | `mono`: Eingang<br>`left`: linker Ausgang<br>`right`: rechter Ausgang<br>`frames`: Anzahl Frames | – | – |
+
 ## `NlmsEchoCanceller`
 
 ```text
@@ -913,6 +2615,29 @@ Mono-16-Bit-Aufnahme über `ALC_EXT_CAPTURE` (`#2048`). Setzt initialisiertes Op
 | `int read(float[] dst)` | – | `dst` | – | – |
 | `void close()` | – | – | – | – |
 
+## `OpenAlVoiceBackend`
+
+```text
+final class OpenAlVoiceBackend implements VirtualVoiceSystem.Backend, AutoCloseable
+```
+
+OpenAL-Ausgabe für `VirtualVoiceSystem` (`#2096`). Braucht einen aktiven AL-Kontext im aufrufenden Thread; die Klang-Kennung ist der AL-Buffer.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `OpenAlVoiceBackend()` | Erzeugt eine neue Instanz. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void start(int voice, int sound, long offsetFrames, float gain)` | – | `voice`<br>`sound`<br>`offsetFrames`<br>`gain` | – | – |
+| `void gain(int voice, float gain)` | – | `voice`<br>`gain` | – | – |
+| `void stop(int voice)` | – | `voice` | – | – |
+| `void close()` | – | – | – | – |
+
 ## `OpusVoicePacketDecoder`
 
 ```text
@@ -960,6 +2685,37 @@ Gleichförmig partitionierte FFT-Faltung mit Overlap-Save (`#2039`). Die Impulsa
 | `int partitionCount()` | Liefert die Anzahl der IR-Partitionen. | – | Partitionen | – |
 | `long blocksProcessed()` | Liefert die Zahl der bisher berechneten Blöcke. | – | Blockzähler | – |
 | `void process(float[] input, float[] output, int frames)` | Faltet beliebig lange Blöcke; die Ausgabe ist um `latencyFrames()` Frames verzögert. Eingang und Ausgang dürfen identisch sein. | `input`: Eingang<br>`output`: Ausgang<br>`frames`: Anzahl Frames | – | – |
+
+## `PeakingEq`
+
+```text
+final class PeakingEq implements DspNode
+```
+
+Parametrischer Glockenfilter (RBJ-Cookbook) mit live änderbarer Frequenz, Verstärkung und Güte; Grundlage der Knoten im Bode-Plot (`#2131`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FREQUENCY` | `int` | `0` | Parameter: Mittenfrequenz in Hz. |
+| `GAIN_DB` | `int` | `1` | Parameter: Verstärkung in dB. |
+| `Q` | `int` | `2` | Parameter: Güte. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PeakingEq(float sampleRate, float frequency, float gainDb, float q)` | Erzeugt den Filter. | `sampleRate`: Abtastrate in Hz<br>`frequency`: Mittenfrequenz<br>`gainDb`: Anhebung oder Absenkung<br>`q`: Güte | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double[] coefficients()` | Aktuelle Koeffizienten. | – | `b0, b1, b2, a1, a2` | – |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
 
 ## `Phoneme`
 
@@ -1054,6 +2810,20 @@ Lautklasse.
 | `static Phoneme.Kind[] values()` | – | – | – | – |
 | `static Phoneme.Kind valueOf(String name)` | – | `name` | – | – |
 
+## `PitchDetector`
+
+```text
+final class PitchDetector
+```
+
+Grundfrequenz-Schätzung nach dem YIN-Verfahren (`#2150`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double detect(float[] frame, int sampleRate, double minHz, double maxHz)` | Schätzt den Grundton eines Fensters. | `frame`: Mono-Fenster, mindestens zwei Perioden von `minHz`<br>`sampleRate`: Abtastrate in Hz<br>`minHz`: tiefste gesuchte Frequenz<br>`maxHz`: höchste gesuchte Frequenz | Hz oder `0`, wenn das Fenster nicht periodisch ist | – |
+
 ## `PitchLossConcealer`
 
 ```text
@@ -1075,6 +2845,94 @@ Pitch-basierte Paketverlust-Verschleierung (PLC) für Sprache (`#2047`). Bei ein
 | `int consecutiveLosses()` | Anzahl aufeinanderfolgend verschleierter Rahmen. | – | Länge der aktuellen Verlustserie | – |
 | `void observe(float[] frame)` | Meldet einen korrekt dekodierten Rahmen; nach einem Verlust wird er an der Naht überblendet (in place). | `frame`: dekodierter Rahmen (wird nach Verlusten im vorderen Bereich verändert) | – | – |
 | `void conceal(float[] out)` | Erzeugt einen Ersatzrahmen. | `out`: Ausgabe | – | – |
+
+## `PitchShifter`
+
+```text
+final class PitchShifter implements DspNode
+```
+
+Längenerhaltender Echtzeit-Tonhöhenverschieber um ±12 Halbtöne (`#2064`) nach dem WSOLA-Prinzip: Ein Lesezeiger läuft mit dem Tonhöhenverhältnis durch einen Ringpuffer und springt, sobald er seinen Arbeitsbereich verlässt, an die ähnlichste Stelle (Kreuzkorrelation mit Sub-Sample-Verfeinerung), mit kurzer Überblendung. Allokationsfrei.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PARAM_SEMITONES` | `int` | `0` | Parameter-ID für die Verschiebung in Halbtönen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PitchShifter(float semitones)` | Erzeugt den Verschieber. | `semitones`: Verschiebung in Halbtönen (-12 bis 12) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
+
+## `PlaybackProfile`
+
+```text
+final enum PlaybackProfile
+```
+
+Ausgabeprofile für typische Wiedergabegeräte (`#2127`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HEADPHONES` | Kopfhörer: Übersprechen zwischen den Ohren. |
+| `TV` | Fernseher: Hochpass bei 60 Hz und sanfte Verdichtung lauter Spitzen. |
+| `HANDHELD_SPEAKER` | Handheld-Lautsprecher: virtueller Bass und Hochpass bei 110 Hz. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PlaybackProfile[] values()` | – | – | – | – |
+| `static PlaybackProfile valueOf(String name)` | – | `name` | – | – |
+| `PlaybackProfile.Stereo create(float sampleRate)` | Erzeugt die Verarbeitung des Profils. | `sampleRate`: Abtastrate in Hz | Stereo-Prozessor mit eigenem Zustand | – |
+
+## `PlaybackProfile.Stereo`
+
+```text
+static interface PlaybackProfile.Stereo
+```
+
+Stereo-Verarbeitung eines Profils.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void process(float[] left, float[] right, int frames)` | Verarbeitet einen Block an Ort und Stelle. | `left`: linker Kanal<br>`right`: rechter Kanal<br>`frames`: Anzahl Frames | – | – |
+
+## `PlosiveGuard`
+
+```text
+final class PlosiveGuard implements DspNode
+```
+
+Pop-Schutz (`#2195`): teilt bei 90 Hz (Linkwitz-Riley 4. Ordnung) und regelt das Tiefband nur ab, solange unter 70 Hz ein Stoß liegt. Tiefe Grundstimmen darüber bleiben unberührt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlosiveGuard(float sampleRate)` | Erzeugt den Filter. | `sampleRate`: Abtastrate in Hz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void setParameter(int paramId, float value)` | Parameter 0: Schwelle des Stoßes (linear). | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
 
 ## `PolyBlepSynth`
 
@@ -1237,1054 +3095,123 @@ Oszillator-Wellenformen.
 | `static PolyBlepSynth.Waveform[] values()` | – | – | – | – |
 | `static PolyBlepSynth.Waveform valueOf(String name)` | – | `name` | – | – |
 
-## `SidechainRoutingMatrix`
+## `PortalFilter`
 
 ```text
-final class SidechainRoutingMatrix
+final class PortalFilter implements DspNode
 ```
 
-Dynamische Sidechain-Routing-Matrix zwischen Bussen (`#2038`). Jede Route koppelt einen RMS- oder Peak-Detektor auf einem Quellbus mit einer Gain-Reduction im Zielbus: entweder als Breitband-Kompressor oder als dynamisches EQ-Band (nur der Frequenzbereich `eqLowHz … eqHighHz` wird abgesenkt). Ratio, Attack und Release gelten für die Gain-Reduction in dB. Die Matrix wirkt als Vorstufe auf die Bus-Eingangspuffer vor `AudioBusMatrix#process`; Routen werden in Einfügereihenfolge abgearbeitet und lesen ihre Quelle im aktuellen Zustand der Puffer.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SidechainRoutingMatrix(float sampleRate)` | Erzeugt eine leere Matrix. | `sampleRate`: Abtastrate in Hz | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void addRoute(SidechainRoutingMatrix.Route route)` | Fügt eine Route hinzu. | `route`: Route (Kennung muss neu sein) | – | – |
-| `double gainReductionDb(String routeId)` | Liefert die zuletzt berechnete Gain-Reduction einer Route. | `routeId`: Kennung | Gain-Reduction in dB (`>= 0`) | – |
-| `void process(Map<String, float[]> busBuffers, int frames)` | Wendet alle Routen auf einen Block an. Fehlende Quell- oder Zielbusse werden übersprungen (Stille). | `busBuffers`: Busname → Mono-Puffer; Zielpuffer werden in place verändert<br>`frames`: Anzahl Frames | – | – |
-
-## `SidechainRoutingMatrix.Detector`
-
-```text
-static final enum SidechainRoutingMatrix.Detector
-```
-
-Pegeldetektor der Quelle.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `RMS` | Gleitender Effektivwert (10 ms). |
-| `PEAK` | Spitzenwert mit 20 ms Abklingen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SidechainRoutingMatrix.Detector[] values()` | – | – | – | – |
-| `static SidechainRoutingMatrix.Detector valueOf(String name)` | – | `name` | – | – |
-
-## `SidechainRoutingMatrix.Route`
-
-```text
-static final record SidechainRoutingMatrix.Route
-```
-
-Eine Sidechain-Route.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | eindeutige Kennung |
-| `sourceBus` | `String` | Bus, dessen Pegel erfasst wird |
-| `targetBus` | `String` | Bus, der abgesenkt wird |
-| `detector` | `SidechainRoutingMatrix.Detector` | Detektor |
-| `thresholdDb` | `double` | Schwelle in dBFS |
-| `ratio` | `double` | Ratio (`>= 1`) |
-| `attackMs` | `double` | Attack der Gain-Reduction in ms (`> 0`) |
-| `releaseMs` | `double` | Release der Gain-Reduction in ms (`> 0`) |
-| `eqLowHz` | `double` | untere Bandgrenze in Hz oder `0` für Breitband |
-| `eqHighHz` | `double` | obere Bandgrenze in Hz oder `0` für Breitband |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Route(String id, String sourceBus, String targetBus, SidechainRoutingMatrix.Detector detector, double thresholdDb, double ratio, double attackMs, double releaseMs, double eqLowHz, double eqHighHz)` | Prüft die Parameter. | `id`<br>`sourceBus`<br>`targetBus`<br>`detector`<br>`thresholdDb`<br>`ratio`<br>`attackMs`<br>`releaseMs`<br>`eqLowHz`<br>`eqHighHz` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SidechainRoutingMatrix.Route compressor(String id, String sourceBus, String targetBus, SidechainRoutingMatrix.Detector detector, double thresholdDb, double ratio, double attackMs, double releaseMs)` | Breitband-Kompressor-Route. | `id`: Kennung<br>`sourceBus`: Quellbus<br>`targetBus`: Zielbus<br>`detector`: Detektor<br>`thresholdDb`: Schwelle in dBFS<br>`ratio`: Ratio<br>`attackMs`: Attack in ms<br>`releaseMs`: Release in ms | Route | – |
-| `static SidechainRoutingMatrix.Route dynamicEq(String id, String sourceBus, String targetBus, SidechainRoutingMatrix.Detector detector, double thresholdDb, double ratio, double attackMs, double releaseMs, double lowHz, double highHz)` | Dynamische-EQ-Route für ein Frequenzband. | `id`: Kennung<br>`sourceBus`: Quellbus<br>`targetBus`: Zielbus<br>`detector`: Detektor<br>`thresholdDb`: Schwelle in dBFS<br>`ratio`: Ratio<br>`attackMs`: Attack in ms<br>`releaseMs`: Release in ms<br>`lowHz`: untere Bandgrenze in Hz<br>`highHz`: obere Bandgrenze in Hz | Route | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String sourceBus()` | – | – | – | – |
-| `String targetBus()` | – | – | – | – |
-| `SidechainRoutingMatrix.Detector detector()` | – | – | – | – |
-| `double thresholdDb()` | – | – | – | – |
-| `double ratio()` | – | – | – | – |
-| `double attackMs()` | – | – | – | – |
-| `double releaseMs()` | – | – | – | – |
-| `double eqLowHz()` | – | – | – | – |
-| `double eqHighHz()` | – | – | – | – |
-
-## `SimulatedStemSource`
-
-```text
-final class SimulatedStemSource implements StemPlaybackSource
-```
-
-Headless Referenz-`StemPlaybackSource`: simuliert eine Stem-Quelle mit eigener, leicht abweichender Taktquelle (Skew in ppm), 32.32-Festkomma-Positionsmeldung wie `AL_SAMPLE_OFFSET_LATENCY_SOFT` und optionalem Messjitter (`#2023`). Mit hinterlegten Samples rendert `render(float[], int)` per `LagrangeResampler` an der korrigierten Position; `advance(int)` bewegt nur die Position (Langzeit-Simulation).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimulatedStemSource(float[] samples, int nativeRate, int masterRate, double skewPpm, double jitterSamples, long seed)` | Erzeugt eine simulierte Quelle. | `samples`: Mono-Samples (darf `null` sein, wenn nur simuliert wird)<br>`nativeRate`: native Abtastrate des Stems<br>`masterRate`: Abtastrate der Master-Uhr<br>`skewPpm`: Taktabweichung der Quelle in ppm<br>`jitterSamples`: maximaler Messjitter der Positionsmeldung in Samples<br>`seed`: Seed für deterministischen Jitter | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double step()` | Schrittweite in nativen Samples pro Master-Frame inklusive Skew und Korrektur. | – | Schrittweite | – |
-| `void advance(int masterFrames)` | Bewegt die Wiedergabeposition um `masterFrames` Master-Frames weiter. | `masterFrames`: Anzahl Master-Frames | – | – |
-| `void render(float[] out, int frames)` | Rendert `frames` Master-Frames per Lagrange-Resampling und bewegt die Position weiter. | `out`: Ausgabepuffer<br>`frames`: Anzahl Frames | – | – |
-| `double truePosition()` | Exakte (ungemessene) interne Position in nativen Samples. | – | wahre Position | – |
-| `double playbackPositionSamples()` | – | – | – | – |
-| `void setRateCorrection(double newRatio)` | – | `newRatio` | – | – |
-| `double rateCorrection()` | Aktuell gesetzter Korrekturfaktor. | – | Ratenfaktor | – |
-| `int nativeSampleRate()` | – | – | – | – |
-
-## `SmfParser`
-
-```text
-final class SmfParser
-```
-
-Standard-MIDI-File-Parser für Typ 0 und Typ 1 (`#2041`). Dekodiert `MThd`/`MTrk`-Chunks inklusive Running Status, variabler Längen, Tempo-Meta-Events, Pitch-Bend, Control-Change-Automationen, RPN (CC 101/100 mit Data Entry CC 6/38 werden zu einem synthetischen `Kind#RPN`-Event verdichtet) und Loop-Regionen (Marker-Texte `loopStart`/`loopEnd` sowie CC 111 als Loop-Beginn). Alle Spuren werden in eine nach Tick sortierte Ereignisliste zusammengeführt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SmfParser.SmfData parse(byte[] bytes)` | Parst eine SMF-Datei. | `bytes`: Dateiinhalt | dekodierte Daten | `IOException`: bei ungültigem oder nicht unterstütztem (Typ 2) Format |
-
-## `SmfParser.Kind`
-
-```text
-static final enum SmfParser.Kind
-```
-
-Ereignisart.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `NOTE_ON` | Note an (`d1 = Note`, `d2 = Velocity`). |
-| `NOTE_OFF` | Note aus (`d1 = Note`, `d2 = Velocity`). |
-| `CONTROL_CHANGE` | Control Change (`d1 = Controller`, `d2 = Wert`). |
-| `PROGRAM_CHANGE` | Programmwechsel (`d1 = Programm`). |
-| `PITCH_BEND` | Pitch Bend (`d1 = 14-Bit-Wert 0..16383`). |
-| `RPN` | Registered Parameter (`d1 = Parameternummer 14 Bit`, `d2 = Wert 14 Bit`). |
-| `TEMPO` | Tempo-Meta (`d1 = Mikrosekunden je Viertelnote`). |
-| `LOOP_START` | Loop-Beginn. |
-| `LOOP_END` | Loop-Ende. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SmfParser.Kind[] values()` | – | – | – | – |
-| `static SmfParser.Kind valueOf(String name)` | – | `name` | – | – |
-
-## `SmfParser.MidiEvent`
-
-```text
-static final record SmfParser.MidiEvent
-```
-
-Ein dekodiertes Ereignis.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `tick` | `long` | absoluter Tick |
-| `kind` | `SmfParser.Kind` | Ereignisart |
-| `channel` | `int` | MIDI-Kanal `0..15` (bei Meta-Events 0) |
-| `d1` | `int` | erster Datenwert |
-| `d2` | `int` | zweiter Datenwert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MidiEvent(long tick, SmfParser.Kind kind, int channel, int d1, int d2)` | – | `tick`<br>`kind`<br>`channel`<br>`d1`<br>`d2` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long tick()` | – | – | – | – |
-| `SmfParser.Kind kind()` | – | – | – | – |
-| `int channel()` | – | – | – | – |
-| `int d1()` | – | – | – | – |
-| `int d2()` | – | – | – | – |
-
-## `SmfParser.SmfData`
-
-```text
-static final record SmfParser.SmfData
-```
-
-Dekodierte Datei.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `format` | `int` | SMF-Format (0 oder 1) |
-| `trackCount` | `int` | Zahl der Spuren |
-| `ticksPerQuarter` | `int` | Ticks je Viertelnote (`> 0`) oder `0` bei SMPTE-Division |
-| `ticksPerSecond` | `int` | Ticks je Sekunde bei SMPTE-Division, sonst `0` |
-| `events` | `List<SmfParser.MidiEvent>` | nach Tick sortierte Ereignisse aller Spuren |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SmfData(int format, int trackCount, int ticksPerQuarter, int ticksPerSecond, List<SmfParser.MidiEvent> events)` | – | `format`<br>`trackCount`<br>`ticksPerQuarter`<br>`ticksPerSecond`<br>`events` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int format()` | – | – | – | – |
-| `int trackCount()` | – | – | – | – |
-| `int ticksPerQuarter()` | – | – | – | – |
-| `int ticksPerSecond()` | – | – | – | – |
-| `List<SmfParser.MidiEvent> events()` | – | – | – | – |
-
-## `SmfSequencer`
-
-```text
-final class SmfSequencer
-```
-
-Sample-genauer SMF-Event-Sequencer auf lock-freier Event-Timeline (`#2041`). Beim Aufbau werden alle Tick-Zeitstempel einmalig über die Tempo-Map in absolute Sample-Frames umgerechnet. Die Umrechnung ist exakt ganzzahlig : Je Tempo-Segment wird der Zähler `Σ ticks · tempo · sampleRate` über dem festen Nenner `ticksPerQuarter · 10^6` akkumuliert und erst am Ende einmal gerundet. Dadurch gibt es keinen kumulierenden Gleitkommafehler, und die Position bleibt über beliebig viele Takte an die Audio-Sample-Uhr gekoppelt: der Sequencer zählt ausschließlich die gerenderten Frames. Die Timeline besteht aus unveränderlichen Struct-of-Arrays und wird nach dem Bau nie mehr verändert. Der Render-Thread ruft `render` allokationsfrei auf; der Steuer-Thread setzt `seek`/`setPlaying` über `AtomicLong`/`volatile`, ohne Sperren.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SmfSequencer(SmfParser.SmfData smf, int sampleRate)` | Baut die Timeline. | `smf`: dekodierte Datei<br>`sampleRate`: Abtastrate in Hz | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int eventCount()` | Anzahl der Ereignisse der Timeline. | – | Ereigniszahl | – |
-| `long totalFrames()` | Frame des letzten Ereignisses. | – | Gesamtlänge in Frames | – |
-| `long frameOf(int index)` | Frame des `i`-ten Ereignisses. | `index`: Ereignisindex | Frame | – |
-| `long positionFrames()` | Aktuelle Wiedergabeposition (gerenderte Frames innerhalb der Timeline). | – | Position in Frames | – |
-| `long loopCount()` | Wie oft die Loop-Region bisher durchlaufen wurde. | – | Loop-Durchläufe | – |
-| `void setPlaying(boolean value)` | Setzt Wiedergabe/Pause (thread-sicher). | `value`: `true` zum Abspielen | – | – |
-| `void seek(long frame)` | Fordert einen Sprung an, der beim nächsten `render` wirksam wird (thread-sicher). | `frame`: Zielposition in Frames | – | – |
-| `void render(int blockFrames, SmfSequencer.EventSink sink)` | Rendert einen Block und liefert alle fälligen Ereignisse sample-genau; behandelt Loop-Sprünge innerhalb des Blocks. Pausiert der Sequencer, wird die Position nicht verändert. | `blockFrames`: Blocklänge in Frames<br>`sink`: Ereignisempfänger | – | – |
-
-## `SmfSequencer.EventSink`
-
-```text
-static interface SmfSequencer.EventSink
-```
-
-Empfänger der Sequencer-Ereignisse (muss allokationsfrei arbeiten).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onEvent(SmfParser.Kind kind, int channel, int d1, int d2, int frameOffset)` | Wird je fälligem Ereignis aufgerufen. | `kind`: Ereignisart<br>`channel`: MIDI-Kanal<br>`d1`: erster Datenwert<br>`d2`: zweiter Datenwert<br>`frameOffset`: Frame-Offset innerhalb des gerade gerenderten Blocks | – | – |
-
-## `SofaHrirProfile`
-
-```text
-final class SofaHrirProfile
-```
-
-Binaurales HRTF-Profil aus einer SOFA-Datei (`#2050`), Konvention `SimpleFreeFieldHRIR`. Gelesen werden der NetCDF-Classic-Container (CDF-1/CDF-2, siehe `NetcdfClassicReader`) und – wie die gängigen Veröffentlichungen (MIT KEMAR, SADIE II) – NetCDF-4/HDF5-Container über jHDF (`Hdf5SofaReader`). Gelesen werden `SourcePosition` (sphärisch in Grad oder kartesisch in Metern), `Data.IR` `[M, 2, N]`, `Data.SamplingRate` und optional `Data.Delay`. Interpolation: Je Ohr wird die Laufzeit als tieffrequente Gruppenlaufzeit (200 bis 1600 Hz) bestimmt. Aus den acht nächstgelegenen Messpunkten wird das kleinste umschließende sphärische Dreieck gewählt (baryzentrische Gewichte; Rückfall: inverser quadratischer Abstand über vier Punkte). Die Impulsantworten werden gewichtet gemittelt, nachdem jede per gefenstertem Sinc auf die gemeinsame, gewichtete Laufzeit verschoben wurde. So bleibt die interaurale Laufzeitdifferenz (ITD) beim Überblenden erhalten und Kammfilter an den Pinna-Kerben werden vermieden. Azimut folgt SOFA (0° vorn, gegen den Uhrzeigersinn, 90° links), Elevation positiv nach oben.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SofaHrirProfile load(Path file)` | Lädt eine SOFA-Datei (NetCDF Classic oder NetCDF-4/HDF5). | `file`: Pfad | Profil | `IOException`: bei Lese-, Format- oder Konventionsfehlern |
-| `static SofaHrirProfile parse(byte[] bytes)` | Parst eine SOFA-Datei (NetCDF Classic oder NetCDF-4/HDF5). | `bytes`: Dateiinhalt | Profil | `IOException`: bei Format- oder Konventionsfehlern |
-| `int sampleRate()` | Abtastrate der Impulsantworten. | – | Rate in Hz | – |
-| `int length()` | Länge einer Impulsantwort. | – | Samples | – |
-| `int measurementCount()` | Anzahl der Messpunkte. | – | Anzahl | – |
-| `double azimuthDegrees(int index)` | Azimut eines Messpunkts. | `index`: Index | Grad in \[0, 360) | – |
-| `double elevationDegrees(int index)` | Elevation eines Messpunkts. | `index`: Index | Grad | – |
-| `float[][] hrir(double azimuthDeg, double elevationDeg)` | Interpolierte Impulsantworten für eine Richtung. | `azimuthDeg`: Azimut in Grad (0 vorn, 90 links)<br>`elevationDeg`: Elevation in Grad (positiv oben) | `[2][length]` (links, rechts); an Messpunkten exakt die gespeicherten Daten | – |
-| `double itdSeconds(double azimuthDeg, double elevationDeg)` | Interaurale Laufzeitdifferenz einer Richtung (`Laufzeit rechts − Laufzeit links`); positiv, wenn die Quelle links liegt. | `azimuthDeg`: Azimut in Grad<br>`elevationDeg`: Elevation in Grad | ITD in Sekunden | – |
-
-## `SpscParameterRing`
-
-```text
-final class SpscParameterRing
-```
-
-Lock-freier Single-Producer-/Single-Consumer-Ringpuffer für Parameter-Updates vom Steuer-Thread zum Audio-Render-Thread (`#2022`). Einträge liegen in parallelen primitiven Arrays; weder `offer(int, int, float)` noch `drainTo(CompiledAudioGraph)` allokieren. Sichtbarkeit wird über Release-/Acquire-Semantik der beiden Indizes (`AtomicLong#lazySet(long)` / `AtomicLong#get()`) hergestellt.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpscParameterRing(int capacity)` | Erzeugt einen Ring. | `capacity`: Kapazität (wird auf die nächste Zweierpotenz aufgerundet) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean offer(int node, int paramId, float value)` | Legt ein Update ab (nur vom Producer-Thread aufrufen). | `node`: Knotenindex<br>`paramId`: Parameter-ID<br>`value`: Wert | `false`, wenn der Ring voll ist | – |
-| `int drainTo(CompiledAudioGraph graph)` | Wendet alle anstehenden Updates auf den Plan an (nur vom Consumer-/Render-Thread aufrufen). | `graph`: Zielplan | Anzahl angewendeter Updates | – |
-| `int size()` | Anzahl derzeit anstehender Einträge. | – | Füllstand | – |
-| `int capacity()` | Kapazität des Rings. | – | Kapazität (Zweierpotenz) | – |
-
-## `StateVariableFilter`
-
-```text
-final class StateVariableFilter implements DspNode
-```
-
-Topology-Preserving-Transform-State-Variable-Filter (Zavalishin/Simper) als kaskadierbarer `DspNode` (`#2036`). Unterstützt Lowpass, Highpass, Bandpass, Notch, Bell und Low-/High-Shelf mit 12, 24 oder 48 dB/Oktave. Cutoff und Gain werden pro Sample (Cutoff logarithmisch) geglättet, damit Modulation keine Zipper-Geräusche erzeugt; die TPT-Struktur bleibt auch bei sprunghaften Cutoff-Änderungen stabil. Nicht thread-sicher; Parameteränderungen gehören in den Audio-Thread (oder über einen `SpscParameterRing`).
+Stufenlose Tür- bzw. Fensteröffnung (`#2055`): Der Öffnungsfaktor blendet den Tiefpass logarithmisch von `{@value #CLOSED_HZ}` auf `{@value #OPEN_HZ}` Hz und den Pegel von der Wandtransmission auf 1.
 
 **Felder und Konstanten**
 
 | Name | Typ | Wert | Beschreibung |
 | :--- | :--- | :--- | :--- |
-| `PARAM_FREQUENCY` | `int` | `1` | Parameter-ID für die Cutoff-/Mittenfrequenz in Hz (identisch zu `DspNodes#PARAM_FREQUENCY`). |
-| `PARAM_Q` | `int` | `2` | Parameter-ID für die Güte Q (Bandpass, Notch, Bell, Shelf; bei Lowpass/Highpass ab 12 dB ohne Wirkung). |
-| `PARAM_GAIN_DB` | `int` | `3` | Parameter-ID für den Gewinn in dB (Bell, Shelf). |
+| `PARAM_OPEN` | `int` | `0` | Parameter-ID für das Öffnungsziel (0–1). |
+| `CLOSED_HZ` | `float` | `450.0` | Grenzfrequenz bei geschlossener Tür in Hz. |
+| `OPEN_HZ` | `float` | `20000.0` | Grenzfrequenz bei offener Tür in Hz. |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `StateVariableFilter(float sampleRate, StateVariableFilter.Mode mode, StateVariableFilter.Slope slope, float frequencyHz, float q, float gainDb)` | Erzeugt einen Filter. | `sampleRate`: Abtastrate in Hz (`> 0`)<br>`mode`: Charakteristik<br>`slope`: Flankensteilheit<br>`frequencyHz`: Start-Cutoff bzw. Mittenfrequenz in Hz<br>`q`: Güte (`> 0`); bei Lowpass/Highpass wird Butterworth verwendet<br>`gainDb`: Gewinn in dB (nur Bell und Shelf) | – |
+| `PortalFilter(float sampleRate, float closedGain)` | Erzeugt den Filter mit geschlossenem Portal. | `sampleRate`: Abtastrate in Hz<br>`closedGain`: lineare Transmission der geschlossenen Tür | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `void setFrequency(float frequencyHz)` | Setzt das Ziel der Frequenz; der Filter gleitet innerhalb weniger Millisekunden dorthin. | `frequencyHz`: Ziel-Cutoff in Hz (wird auf 5 Hz … 0,49·fs begrenzt) | – | – |
-| `void jumpToFrequency(float frequencyHz)` | Setzt die Frequenz ohne Glättung (z. B. beim Initialisieren). | `frequencyHz`: Cutoff in Hz | – | – |
-| `void setGainDb(float gainDb)` | Setzt das Ziel des Gewinns (Bell/Shelf). | `gainDb`: Gewinn in dB | – | – |
-| `double currentFrequencyHz()` | Liefert die aktuell (geglättet) wirksame Frequenz. | – | Frequenz in Hz | – |
-| `void reset()` | Setzt die Filterzustände zurück. | – | – | – |
+| `void moveTo(double openFactor, double seconds)` | Fährt den Öffnungsfaktor gleichmäßig auf ein Ziel. | `openFactor`: 0 (zu) bis 1 (offen)<br>`seconds`: Dauer | – | – |
+| `double cutoffHz()` | Aktuelle Grenzfrequenz. | – | Hz | – |
 | `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
 | `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
 | `float getParameter(int paramId)` | – | `paramId` | – | – |
 
-## `StateVariableFilter.Mode`
+## `ProximityVoiceRouter`
 
 ```text
-static final enum StateVariableFilter.Mode
+final class ProximityVoiceRouter
 ```
 
-Filtercharakteristik.
+Ein entfernter Sprecher (`#2086`): in Hörweite räumlich mit Abstandspegel, darüber hinaus auf einem Funk-Bus mit Bandpass und Squelch-Klick. Der Wechsel wird 20 ms überblendet.
 
-**Werte**
+**Konstruktoren**
 
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LOWPASS` | Tiefpass. |
-| `HIGHPASS` | Hochpass. |
-| `BANDPASS` | Bandpass mit Spitzenverstärkung 1. |
-| `NOTCH` | Bandsperre. |
-| `BELL` | Glockenfilter mit Gain in dB. |
-| `LOW_SHELF` | Tiefen-Shelf mit Gain in dB. |
-| `HIGH_SHELF` | Höhen-Shelf mit Gain in dB. |
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProximityVoiceRouter(float sampleRate, float range)` | Erzeugt den Router. | `sampleRate`: Abtastrate in Hz<br>`range`: Hörweite in m | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `static StateVariableFilter.Mode[] values()` | – | – | – | – |
-| `static StateVariableFilter.Mode valueOf(String name)` | – | `name` | – | – |
+| `void setDistance(float distance)` | Übernimmt den Abstand; 5 % Hysterese verhindern Flattern an der Grenze. | `distance`: Abstand in m | – | – |
+| `boolean isRadio()` | Ist der Funk aktiv? | – | `true` außerhalb der Hörweite | – |
+| `void process(float[] voice, float[] proximity, float[] radioBus, int frames)` | Verteilt die Stimme auf beide Busse. | `voice`: Eingang<br>`proximity`: Ausgang für die 3D-Raumakustik<br>`radioBus`: Ausgang für den Funk-Bus<br>`frames`: Anzahl Frames | – | – |
 
-## `StateVariableFilter.Slope`
+## `RadioTuner`
 
 ```text
-static final enum StateVariableFilter.Slope
+final class RadioTuner
 ```
 
-Flankensteilheit; entspricht der Anzahl kaskadierter Zweipol-Stufen.
+Analoges Sendersuchen (`#2187`): zwischen Sendern Rauschen, knapp daneben ein Überlagerungspfeifen, auf dem Sender klar.
 
-**Werte**
+**Konstruktoren**
 
-| Wert | Bedeutung |
-| :--- | :--- |
-| `DB_12` | 12 dB/Oktave (eine Stufe). |
-| `DB_24` | 24 dB/Oktave (zwei Stufen). |
-| `DB_48` | 48 dB/Oktave (vier Stufen). |
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RadioTuner(float sampleRate)` | Erzeugt den Empfänger. | `sampleRate`: Abtastrate in Hz | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `static StateVariableFilter.Slope[] values()` | – | – | – | – |
-| `static StateVariableFilter.Slope valueOf(String name)` | – | `name` | – | – |
-| `int stages()` | Liefert die Anzahl kaskadierter Stufen. | – | Stufenzahl (1, 2 oder 4) | – |
+| `static double reception(double tunedMhz, double stationMhz)` | Empfangsstärke eines Senders. | `tunedMhz`: eingestellt<br>`stationMhz`: Sender | `0..1` | – |
+| `void render(double tunedMhz, double[] stationMhz, float[][] programmes, float[] out, int frames)` | Mischt Sender, Rauschen und Pfeifen. | `tunedMhz`: eingestellt<br>`stationMhz`: Frequenzen der Sender<br>`programmes`: Programm je Sender<br>`out`: Ausgang<br>`frames`: Anzahl Frames | – | – |
 
-## `StemClock`
+## `ResonatorBank`
 
 ```text
-final class StemClock
+final class ResonatorBank implements DspNode
 ```
 
-Sample-akkurate Master-Uhr für mehrspurige Musik-Stems mit Sub-Sample-PLL-Driftkorrektur (`#2023`). Die Master-Uhr zählt gerenderte Master-Frames. Nach jedem Block misst `update()` die Position jeder `StemPlaybackSource` (Sub-Sample-genau, z. B. `AL_SAMPLE_OFFSET_LATENCY_SOFT`), berechnet den Phasenfehler gegenüber der Soll-Position `start + master * nativeRate / masterRate` und regelt per PI-Regler (Phase-Locked-Loop) die Wiedergaberate um Micro-Adjustments von höchstens `maxCorrectionPpm()` nach. Die Ratenänderung wird von der Quelle per `LagrangeResampler` umgesetzt (bei ±1000 ppm entspricht das ≤ 1,7 Cent und ist damit unhörbar). `update()` allokiert nicht.
+32 abstimmbare Resonator-Kämme (`#2115`); Eingang und Ausgang dürfen derselbe Puffer sein. Parameter `{@value #FEEDBACK}`: Rückkopplung `0..0.99`.
 
 **Felder und Konstanten**
 
 | Name | Typ | Wert | Beschreibung |
 | :--- | :--- | :--- | :--- |
-| `DEFAULT_KP` | `double` | `0.5` | Standard-Proportionalanteil des PI-Reglers (pro Block). |
-| `DEFAULT_KI` | `double` | `0.05` | Standard-Integralanteil des PI-Reglers (pro Block). |
-| `DEFAULT_MAX_CORRECTION_PPM` | `double` | `1000.0` | Standard-Obergrenze der Ratenkorrektur in ppm. |
+| `FEEDBACK` | `int` | `0` | Parameter: Rückkopplung. |
+| `BANDS` | `int` | `32` | Zahl der Bänder. |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `StemClock(int masterRate, int blockFrames)` | Erzeugt eine Uhr mit Standard-Reglerparametern. | `masterRate`: Master-Abtastrate in Hz<br>`blockFrames`: Frames pro Render-Block | – |
-| `StemClock(int masterRate, int blockFrames, double kp, double ki, double maxCorrectionPpm)` | Erzeugt eine Uhr mit eigenen Reglerparametern. | `masterRate`: Master-Abtastrate in Hz<br>`blockFrames`: Frames pro Render-Block<br>`kp`: Proportionalanteil (pro Block)<br>`ki`: Integralanteil (pro Block)<br>`maxCorrectionPpm`: maximale Ratenkorrektur in ppm | – |
+| `ResonatorBank(float sampleRate)` | Erzeugt die Bank, gestimmt auf Halbtöne ab 110 Hz. | `sampleRate`: Abtastrate in Hz | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `static double fixed32ToSamples(long fixed32)` | Wandelt eine 32.32-Festkomma-Position (OpenAL `AL_SAMPLE_OFFSET_LATENCY_SOFT`) in Samples. | `fixed32`: Festkommawert (obere 32 Bit ganzzahlig, untere 32 Bit Bruchteil) | Position in Samples | – |
-| `int addStem(String name, StemPlaybackSource source)` | Registriert einen Stem; seine aktuelle Position gilt als Phasenreferenz zum aktuellen Master-Stand. | `name`: Stem-Name<br>`source`: Wiedergabequelle | Stem-Index | – |
-| `void update()` | Rückt die Master-Uhr um einen Block vor und regelt alle Stems nach. | – | – | – |
-| `double phaseErrorSamples(int stem)` | Zuletzt gemessener Phasenfehler eines Stems in Master-Samples. | `stem`: Stem-Index | Phasenfehler (positiv = Stem läuft vor) | – |
-| `double maxAbsPhaseError()` | Größter bisher gemessener Phasenfehlerbetrag aller Stems in Master-Samples. | – | maximaler Fehlerbetrag | – |
-| `long masterFrames()` | Aktueller Master-Stand in Frames. | – | Master-Frames | – |
-| `int masterRate()` | Master-Abtastrate. | – | Abtastrate in Hz | – |
-| `double maxCorrectionPpm()` | Konfigurierte Korrekturobergrenze. | – | Obergrenze in ppm | – |
-| `List<String> stemNames()` | Registrierte Stem-Namen. | – | unveränderliche Namensliste | – |
+| `void tune(int band, float hz)` | Stimmt ein Band. | `band`: `0..31`<br>`hz`: Grundfrequenz | – | – |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
 
-## `StemPlaybackSource`
+## `ScalaTuning`
 
 ```text
-interface StemPlaybackSource
+final class ScalaTuning
 ```
 
-SPI einer abspielenden Musik-Stem-Quelle für die `StemClock` (`#2023`). Ein OpenAL-Backend liest die Position über `AL_SAMPLE_OFFSET_LATENCY_SOFT` (32.32-Festkomma, siehe `StemClock#fixed32ToSamples(long)`) bzw. `AL_SAMPLE_OFFSET` und setzt die Ratenkorrektur über `AL_PITCH` oder den eigenen `LagrangeResampler`. `SimulatedStemSource` ist die headless Referenz.
+Mikrotonale Stimmung aus Scala-Dateien (`#2170`): `.scl` liefert die Stufen, eine optionale `.kbm` die Referenztaste und -frequenz (lineare Belegung). Synthesizer fragen `frequency(int)`.
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `double playbackPositionSamples()` | Aktuelle Wiedergabeposition in nativen Stem-Samples (mit Sub-Sample-Anteil). | – | Position in Samples | – |
-| `void setRateCorrection(double ratio)` | Setzt das Ratenverhältnis für die Micro-Adjustments (1.0 = nominal). | `ratio`: Wiedergaberaten-Faktor | – | – |
-| `int nativeSampleRate()` | Native Abtastrate des Stems. | – | Abtastrate in Hz | – |
-
-## `StingerTailMixer`
-
-```text
-final class StingerTailMixer
-```
-
-Stinger-Overlay- und Phrase-Tail-Overlap-Mixer (`#2030`). Der Mixer summiert Ebenen (Layer) sample-genau auf einer globalen Frame-Achse. Bei einem Takt-gebundenen Übergang (`MusicTransitionScheduler.ScheduledTransition`) wird die Vorgänger-Ebene nicht am Umschaltpunkt abgeschnitten: sie spielt unverändert (ohne Fade, ohne Gain-Änderung) weiter bis `switchFrame + tailFrames`, sodass ihr Hall-/Ausklang-Tail über den Attack des Nachfolgers und den Stinger hinweg klingt. Der Nachfolger beginnt bei `incomingStartFrame` (Auftakt), der Stinger exakt auf dem Umschaltpunkt. Nur `IMMEDIATE_CROSSFADE`-Übergänge blenden den Vorgänger gleichleistungs-basiert aus.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StingerTailMixer(int sampleRate)` | Erzeugt einen Mixer. | `sampleRate`: Abtastrate in Hz (&gt; 0) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int sampleRate()` | Abtastrate des Mixers. | – | Hz | – |
-| `int addLayer(String name, float[] samples, long startFrame, float gain)` | Fügt eine Ebene hinzu, die ab `startFrame` bis zum Ende ihrer Samples spielt. | `name`: Ebenenname<br>`samples`: Mono-Samples<br>`startFrame`: globaler Start-Frame<br>`gain`: linearer Gain | Ebenen-Handle | – |
-| `int addStinger(String name, float[] samples, long frame, float gain)` | Fügt einen Stinger hinzu, dessen erster Sample auf `frame` liegt (z. B. eine Raster-Linie). | `name`: Stinger-Name<br>`samples`: Mono-Samples<br>`frame`: globaler Start-Frame<br>`gain`: linearer Gain | Ebenen-Handle | – |
-| `void endWithTail(int layer, long switchFrame, long tailFrames)` | Begrenzt eine Ebene auf `switchFrame + tailFrames`. Innerhalb dieses Bereichs wird nichts verändert, der Tail klingt also vollständig aus. | `layer`: Ebenen-Handle<br>`switchFrame`: Umschaltpunkt<br>`tailFrames`: Tail-Länge in Frames | – | – |
-| `long layerEndFrame(int layer)` | Letzter (exklusiver) Frame einer Ebene. | `layer`: Ebenen-Handle | Ende-Frame | – |
-| `int applyTransition(int outgoing, long tailFrames, MusicTransitionScheduler.ScheduledTransition t, float[] incoming, float[] stinger)` | Wendet einen geplanten Übergang an: Vorgänger läuft mit Tail weiter (oder blendet bei `IMMEDIATE_CROSSFADE` aus), Nachfolger und optionaler Stinger werden eingefügt. | `outgoing`: Handle der Vorgänger-Ebene<br>`tailFrames`: Tail-Länge des Vorgängers in Frames (ignoriert bei `IMMEDIATE_CROSSFADE`)<br>`t`: geplanter Übergang<br>`incoming`: Samples des Nachfolgers (ab `incomingStartFrame`)<br>`stinger`: optionale Stinger-Samples (Start auf dem Umschaltpunkt), `null` für keinen | Handle der Nachfolger-Ebene | – |
-| `void render(long fromFrame, float[] out, int frames)` | Rendert `frames` Frames ab `fromFrame` und addiert sie in `out`. | `fromFrame`: globaler Frame von `out[0]`<br>`out`: Zielpuffer (Summation, vom Aufrufer vorab genullt)<br>`frames`: Anzahl Frames (&lt;= `out.length`) | – | – |
-| `String layerName(int layer)` | Name einer Ebene. | `layer`: Ebenen-Handle | Name | – |
-
-## `TempoMap`
-
-```text
-final class TempoMap
-```
-
-Variable Tempo-Map mit Taktart-Wechseln pro Musiksegment (`#2029`). Die Map besteht aus aufeinanderfolgenden Segmenten mit fester Taktart und einer linearen Tempo-Kurve (BPM-Anfang → BPM-Ende über die Segmentlänge; gleiche Werte ergeben ein konstantes Tempo, ungleiche ein Accelerando bzw. Ritardando). Tempo-Angaben sind Viertelnoten pro Minute (MIDI-Konvention). Ein Schlag (`beat`) ist die Notenwert-Einheit des Nenners der Taktart, ein 7/8-Takt hat also sieben Achtelschläge. Nach dem letzten Segment läuft die Map mit dessen End-Tempo und -Taktart unbegrenzt weiter. Die Zeit-Beat-Abbildung ist geschlossen analytisch (Integral von `60 / bpm(q)`), es gibt keine aufsummierten Rundungsfehler. Sample-Positionen werden auf das nächste ganze Sample gerundet.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TempoMap.Builder builder()` | Startet einen Builder. | – | neuer Builder | – |
-| `static TempoMap constant(TempoMap.TimeSignature signature, double bpm)` | Konstantes Tempo in einer Taktart, unbegrenzt fortlaufend. | `signature`: Taktart<br>`bpm`: Tempo in Viertelnoten pro Minute | Tempo-Map | – |
-| `double secondsAtQuarter(double quarter)` | Zeit in Sekunden an einer Viertelnoten-Position. | `quarter`: Position in Viertelnoten (&gt;= 0) | Sekunden seit Raster-Ursprung | – |
-| `double quarterAtSeconds(double seconds)` | Viertelnoten-Position zu einer Zeit. | `seconds`: Sekunden seit Raster-Ursprung (&gt;= 0) | Position in Viertelnoten | – |
-| `double bpmAtSeconds(double seconds)` | Momentanes Tempo. | `seconds`: Sekunden seit Raster-Ursprung | Tempo in Viertelnoten pro Minute | – |
-| `TempoMap.TimeSignature signatureAtBar(long bar)` | Taktart eines Takts. | `bar`: Taktindex (0-basiert) | Taktart | – |
-| `double barSeconds(long bar)` | Zeit eines Taktanfangs. | `bar`: Taktindex (0-basiert) | Sekunden seit Raster-Ursprung | – |
-| `double beatSeconds(long beat)` | Zeit eines Schlags. | `beat`: globaler Schlagindex (0-basiert) | Sekunden seit Raster-Ursprung | – |
-| `long barFrame(long bar, int sampleRate)` | Sample-Position eines Taktanfangs. | `bar`: Taktindex (0-basiert)<br>`sampleRate`: Abtastrate in Hz | auf ganze Samples gerundete Position | – |
-| `long beatFrame(long beat, int sampleRate)` | Sample-Position eines Schlags. | `beat`: globaler Schlagindex (0-basiert)<br>`sampleRate`: Abtastrate in Hz | auf ganze Samples gerundete Position | – |
-| `long firstBarAtOrAfter(long frame, int sampleRate)` | Erster Takt, dessen Anfang bei oder nach `frame` liegt. | `frame`: Sample-Position relativ zum Raster-Ursprung<br>`sampleRate`: Abtastrate in Hz | Taktindex | – |
-| `long firstBeatAtOrAfter(long frame, int sampleRate)` | Erster Schlag, dessen Position bei oder nach `frame` liegt. | `frame`: Sample-Position relativ zum Raster-Ursprung<br>`sampleRate`: Abtastrate in Hz | globaler Schlagindex | – |
-| `List<TempoMap.GridEvent> barEvents(long fromFrame, long toFrame, int sampleRate)` | Alle `on_bar`-Ereignisse im Bereich `[fromFrame, toFrame)`. | `fromFrame`: erster Frame (inklusive)<br>`toFrame`: letzter Frame (exklusive)<br>`sampleRate`: Abtastrate in Hz | Takt-Ereignisse in aufsteigender Reihenfolge | – |
-| `List<TempoMap.GridEvent> beatEvents(long fromFrame, long toFrame, int sampleRate)` | Alle `on_beat`-Ereignisse im Bereich `[fromFrame, toFrame)`. | `fromFrame`: erster Frame (inklusive)<br>`toFrame`: letzter Frame (exklusive)<br>`sampleRate`: Abtastrate in Hz | Schlag-Ereignisse in aufsteigender Reihenfolge | – |
-| `double definedDurationSeconds()` | Gesamtdauer der definierten Segmente (ohne unbegrenzten Auslauf). | – | Sekunden | – |
-| `long definedBars()` | Anzahl der definierten Takte (ohne unbegrenzten Auslauf). | – | Taktanzahl | – |
-
-## `TempoMap.Builder`
-
-```text
-static final class TempoMap.Builder
-```
-
-Baut eine `TempoMap`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TempoMap.Builder segment(int bars, TempoMap.TimeSignature signature, double bpm)` | Hängt ein Segment mit konstantem Tempo an. | `bars`: Anzahl Takte (&gt;= 1)<br>`signature`: Taktart<br>`bpm`: Tempo in Viertelnoten pro Minute | dieser Builder | – |
-| `TempoMap.Builder segment(int bars, TempoMap.TimeSignature signature, double bpmStart, double bpmEnd)` | Hängt ein Segment mit linearer Tempo-Kurve (Accelerando/Ritardando) an. | `bars`: Anzahl Takte (&gt;= 1)<br>`signature`: Taktart<br>`bpmStart`: Tempo am Segmentanfang in Viertelnoten pro Minute<br>`bpmEnd`: Tempo am Segmentende in Viertelnoten pro Minute | dieser Builder | – |
-| `TempoMap build()` | Baut die Map. | – | unveränderliche Tempo-Map | `IllegalStateException`: wenn kein Segment vorhanden ist |
-
-## `TempoMap.GridEvent`
-
-```text
-static final record TempoMap.GridEvent
-```
-
-Raster-Ereignis (Takt oder Schlag) an einer exakten Sample-Position.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `TempoMap.GridKind` | Takt oder Schlag |
-| `index` | `long` | Takt- bzw. Schlagindex (0-basiert, global) |
-| `frame` | `long` | Sample-Position relativ zum Raster-Ursprung |
-| `signature` | `TempoMap.TimeSignature` | Taktart an dieser Stelle |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GridEvent(TempoMap.GridKind kind, long index, long frame, TempoMap.TimeSignature signature)` | – | `kind`<br>`index`<br>`frame`<br>`signature` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `TempoMap.GridKind kind()` | – | – | – | – |
-| `long index()` | – | – | – | – |
-| `long frame()` | – | – | – | – |
-| `TempoMap.TimeSignature signature()` | – | – | – | – |
-
-## `TempoMap.GridKind`
-
-```text
-static final enum TempoMap.GridKind
-```
-
-Art eines Raster-Ereignisses.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `BAR` | Taktanfang (`on_bar`). |
-| `BEAT` | Schlag (`on_beat`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TempoMap.GridKind[] values()` | – | – | – | – |
-| `static TempoMap.GridKind valueOf(String name)` | – | `name` | – | – |
-
-## `TempoMap.TimeSignature`
-
-```text
-static final record TempoMap.TimeSignature
-```
-
-Taktart.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `numerator` | `int` | Anzahl der Schläge pro Takt (Zähler) |
-| `denominator` | `int` | Notenwert eines Schlags (Nenner, Zweierpotenz) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TimeSignature(int numerator, int denominator)` | Validiert die Taktart. | `numerator`<br>`denominator` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double beatQuarters()` | Länge eines Schlags in Viertelnoten. | – | Viertelnoten pro Schlag | – |
-| `double barQuarters()` | Länge eines Takts in Viertelnoten. | – | Viertelnoten pro Takt | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int numerator()` | – | – | – | – |
-| `int denominator()` | – | – | – | – |
-
-## `TextToSpeechService`
-
-```text
-final class TextToSpeechService implements AutoCloseable
-```
-
-Non-blocking Self-Voicing accessibility service (toggled via `V` key / preferences) backed by a single virtual-thread speech queue. Strips KAGAYAKI rich-text markup and flow cues via `TextTagParser#parse(String)` before dispatching utterances to listeners and optional OS native speech synthesis (`say` on macOS, `spd-say`/`espeak` on Linux, PowerShell `SpeechSynthesizer` on Windows).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_MAX_HISTORY` | `int` | `500` | Maximum number of spoken utterances retained in `getSpokenHistory()`. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TextToSpeechService()` | Creates a `TextToSpeechService` with OS speech command execution enabled (though initially disabled until `setEnabled(boolean)` is called). | – | – |
-| `TextToSpeechService(EngineLogger logger, boolean osCommandExecutionEnabled)` | Creates a `TextToSpeechService` with explicit logger and OS command execution setting. | `logger`: structured logger (must not be `null`)<br>`osCommandExecutionEnabled`: `false` for headless tests or dry-run inspection | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String stripRichTextTags(String rawText)` | Strips KAGAYAKI rich-text formatting tags, cues, inline image placeholders, and excess whitespace from `rawText` for clean speech synthesis. | `rawText`: raw VN dialogue string (nullable) | clean plain text suitable for TTS | – |
-| `static List<String> buildSpeechCommand(String osName, String utterance)` | Builds the OS-native command line for speaking `utterance` on `osName`. | `osName`: operating system name (e.g., `System.getProperty("os.name")`)<br>`utterance`: plain utterance string (must not be `null`) | immutable argument list ready for `ProcessBuilder` | – |
-| `void setEnabled(boolean enabled)` | Enables or disables self-voicing speech output. Disabling immediately stops active/queued speech. | `enabled`: `true` to enable speech output | – | – |
-| `boolean isEnabled()` | Returns whether self-voicing speech output is enabled. | – | `true` if self-voicing speech output is enabled | – |
-| `void setOsCommandExecutionEnabled(boolean osCommandExecutionEnabled)` | Controls whether external OS TTS processes are launched when utterances are processed. | `osCommandExecutionEnabled`: `false` in headless tests to skip spawning OS processes | – | – |
-| `boolean isOsCommandExecutionEnabled()` | Returns whether OS speech commands are executed. | – | `true` if OS speech commands are executed for spoken utterances | – |
-| `void speak(String text)` | Enqueues a VN dialogue line for non-blocking speech after stripping inline tags such as `{b}`, `{w=0.4}`, `{color=...}`, and `{image=...}`. Does nothing when disabled, disposed, or when the stripped text is blank. | `text`: raw or plain dialogue text (nullable) | – | – |
-| `void stop()` | Clears all pending utterances and terminates any currently running OS speech process. | – | – | – |
-| `List<String> getSpokenHistory()` | Returns an immutable snapshot of spoken utterances processed by this service in order. | – | list of stripped spoken utterances | – |
-| `void clearSpokenHistory()` | Clears the recorded spoken utterance history. | – | – | – |
-| `void setOnSpeakListener(Consumer<String> listener)` | Registers a listener notified whenever an utterance begins speaking (after tag stripping). | `listener`: callback receiving the cleaned spoken text (nullable to unregister) | – | – |
-| `int getPendingCount()` | Returns the number of utterances currently waiting in the speech queue. | – | queued utterance count | – |
-| `boolean awaitIdle(long timeoutMillis)` | Blocks until the speech queue is empty and no utterance is actively being processed, or until `timeoutMillis` expires. | `timeoutMillis`: maximum wait time in milliseconds (`>= 0`) | `true` if idle was reached before timeout, `false` otherwise | – |
-| `boolean isDisposed()` | Returns whether this service has been disposed. | – | `true` if `dispose()` has been called | – |
-| `void dispose()` | Stops any active/queued speech and shuts down the background TTS worker thread cleanly. | – | – | – |
-| `void close()` | Disposes the TTS service; alias for `dispose()`. | – | – | – |
-
-## `TruePeakDetector`
-
-```text
-final class TruePeakDetector
-```
-
-Streaming-True-Peak-Detektor nach ITU-R BS.1770-4 Annex 2 mit 4-fach-Oversampling über ein polyphases 97-Tap-Interpolationsfilter (Blackman-gefenstertes Sinc) (`#2027`). `process(int, float)` liefert den Betragsmaximalwert der vier interpolierten Werte im Intervall `[m, m + 1)` für das um `DELAY_SAMPLES` Samples verzögerte Eingangssample `m`. Die Phase 0 reproduziert das Originalsample exakt. Allokationsfrei nach der Konstruktion.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `OVERSAMPLING` | `int` | `4` | Oversampling-Faktor. |
-| `DELAY_SAMPLES` | `int` | `12` | Gruppenlaufzeit in Eingangssamples. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TruePeakDetector(int channels)` | Erzeugt einen Detektor. | `channels`: Kanalzahl | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float process(int channel, float sample)` | Schiebt ein Sample eines Kanals in den Detektor. | `channel`: Kanalindex<br>`sample`: Eingangssample | True-Peak-Betrag im Intervall des um `DELAY_SAMPLES` verzögerten Samples | – |
-| `void flush()` | Schiebt `DELAY_SAMPLES` Nullen in alle Kanäle, um das Signalende vollständig zu erfassen. | – | – | – |
-| `double maxTruePeak()` | Bisheriger maximaler True-Peak (linear). | – | linearer Spitzenwert | – |
-| `double maxTruePeakDbtp()` | Bisheriger maximaler True-Peak in dBTP. | – | dBTP (`-Infinity` bei Stille) | – |
-| `void reset()` | Setzt Historie und Maximum zurück. | – | – | – |
-| `int channels()` | Kanalzahl. | – | Kanäle | – |
-| `static double measureDbtp(float[][] channelData)` | Misst den True-Peak planarer Kanaldaten in dBTP. | `channelData`: Kanal → Samples (gleiche Länge) | maximaler True-Peak in dBTP | – |
-
-## `TruePeakLimiter`
-
-```text
-final class TruePeakLimiter
-```
-
-Lookahead-True-Peak-Limiter für den Master-Bus mit 4-fach-Oversampling-Detektion (`#2027`). Ablauf pro Frame: `TruePeakDetector` (kanalgekoppelt) liefert den interpolierten Spitzenwert je Sampleintervall; daraus folgt die benötigte Verstärkung `req = min(1, ceiling / peak)`, die über beide angrenzenden Intervalle minimiert wird. Ein vorausschauendes Minimum über `L` Samples gefolgt von einem gleitenden Mittel über `L` Samples ergibt eine glatte Gain-Kurve, die an jeder Spitze garantiert `<= req` ist (kein Überschwingen, keine Sprünge). Die Freigabe erfolgt exponentiell. Das Audiosignal wird um `latencyFrames()` verzögert. Nach der Konstruktion allokationsfrei.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_CEILING_DBTP` | `double` | `-1.0` | Standard-Ceiling in dBTP. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TruePeakLimiter(int sampleRate, int channels, double ceilingDbtp, double lookaheadMs, double releaseMs)` | Erzeugt einen Limiter. | `sampleRate`: Abtastrate in Hz<br>`channels`: Kanalzahl (gekoppelt geregelt)<br>`ceilingDbtp`: Ziel-Obergrenze in dBTP (z. B. `-1.0`)<br>`lookaheadMs`: Lookahead in Millisekunden<br>`releaseMs`: Freigabezeit in Millisekunden | – |
-| `TruePeakLimiter(int sampleRate, int channels)` | Erzeugt einen Limiter mit `{@value #DEFAULT_CEILING_DBTP}` dBTP, 2 ms Lookahead und 80 ms Release. | `sampleRate`: Abtastrate in Hz<br>`channels`: Kanalzahl | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void processPlanar(float[][] data, int offset, int frames)` | Verarbeitet planare Kanaldaten in place (Ausgabe um `latencyFrames()` verzögert). | `data`: Kanal → Samples<br>`offset`: Startindex<br>`frames`: Anzahl Frames | – | – |
-| `void processMono(float[] data, int offset, int frames)` | Verarbeitet einen Mono-Puffer in place (nur für `channels == 1`). | `data`: Samples<br>`offset`: Startindex<br>`frames`: Anzahl Frames | – | – |
-| `int latencyFrames()` | Gesamtlatenz des Limiters in Frames. | – | Latenz | – |
-| `int channels()` | Kanalzahl. | – | Kanäle | – |
-| `double minimumGain()` | Kleinste bisher angewendete Verstärkung (lineare Gain-Reduktion). | – | minimale Verstärkung in `(0, 1]` | – |
-
-## `VirtualAudioSink`
-
-```text
-final class VirtualAudioSink implements AudioOutputSink
-```
-
-Headless Referenz-`AudioOutputSink`: konsumiert Blöcke ohne Audiogerät und führt allokationsfrei Statistik (Blockzahl, Spitzenwert, Energie, letzter Block) (`#2022`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VirtualAudioSink(int maxBlockFrames)` | Erzeugt eine virtuelle Senke. | `maxBlockFrames`: maximale Blockgröße | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void write(float[] block, int frameCount)` | – | `block`<br>`frameCount` | – | – |
-| `long blocks()` | Anzahl empfangener Blöcke. | – | Blockzahl | – |
-| `long frames()` | Anzahl empfangener Frames. | – | Framezahl | – |
-| `double rms()` | RMS über alle empfangenen Frames. | – | RMS-Pegel | – |
-| `float peak()` | Betragsmaximum aller empfangenen Samples. | – | Spitzenwert | – |
-| `boolean sawNonFinite()` | Ob jemals `NaN`/`Infinity` empfangen wurde. | – | `true` bei nicht-endlichen Samples | – |
-| `float[] lastBlockCopy()` | Kopie des zuletzt empfangenen Blocks. | – | Blockkopie | – |
-
-## `Viseme`
-
-```text
-final enum Viseme
-```
-
-Mundformen nach Preston Blair (`#2043`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `AI` | Weit offener Mund (a, ai). |
-| `E` | Breiter, halb offener Mund (e, i). |
-| `O` | Gerundeter offener Mund (o). |
-| `U` | Kleine, gespitzte Lippen (u). |
-| `FV` | Obere Zähne auf der Unterlippe (f, v). |
-| `L` | Zungenspitze am Gaumen (l, th). |
-| `MBP` | Geschlossene Lippen (m, b, p). |
-| `WQ` | Gespitzte Lippen, enger Spalt (w, q). |
-| `ETC` | Sonstige Konsonanten (s, t, d, k, g, n, r, sch). |
-| `REST` | Ruhestellung. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Viseme[] values()` | – | – | – | – |
-| `static Viseme valueOf(String name)` | – | `name` | – | – |
-
-## `VisemeCoarticulator`
-
-```text
-final class VisemeCoarticulator
-```
-
-Koartikulations-Glättung mit Antizipations-Lookahead (`#2045`). Eine Viseme-Zeitleiste (`Key`) wird in vier Muskelkanäle überführt: Kieferöffnung (`jaw`), Lippenrundung (`lipRound`), Lippenschluss (`lipClosure`) und Zahn-Lippen-Kontakt (`lipTeeth`). Jeder Kanal folgt seinem Zielwert über zwei hintereinandergeschaltete Ein-Pol-Stufen (kritisch gedämpftes System zweiter Ordnung ohne Überschwinger) mit eigener, asymmetrischer Trägheit: der Kiefer reagiert schnell, die Lippenrundung deutlich träger, und das Öffnen (Attack) ist rascher als das Zurückfallen (Release). Der Lippenschluss für Plosive (`Viseme#MBP`) wird `{@value #LOOKAHEAD_SEC}` s vor dem Einsatz des Lautes angesteuert (Antizipation), damit die Lippen beim Verschlusslaut tatsächlich geschlossen sind. Die zwei Stufen dämpfen Wechselfolgen mit 30 Hz (schnelle Konsonantenfolgen bei 60 fps) um mehr als 30 dB, ohne langsame Silbenbewegungen zu verwischen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `LOOKAHEAD_SEC` | `double` | `0.05` | Vorlauf der Plosiv-Antizipation in Sekunden. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VisemeCoarticulator()` | Erzeugt einen Glätter mit Standard-Zeitkonstanten (Kiefer 22/32 ms, Rundung 45/70 ms je Stufe). | – | – |
-| `VisemeCoarticulator(double jawAttack, double jawRelease, double roundAttack, double roundRelease)` | Erzeugt einen Glätter mit eigenen Trägheiten. | `jawAttack`: Kiefer Öffnen (Sekunden je Stufe)<br>`jawRelease`: Kiefer Schließen<br>`roundAttack`: Lippenrundung Aufbau<br>`roundRelease`: Lippenrundung Abbau | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<VisemeCoarticulator.Pose> bake(List<VisemeCoarticulator.Key> keys, double rateHz, double durationSec)` | Erzeugt die geglättete Pose-Folge einer Zeitleiste (Zustand beginnt in Ruhe). | `keys`: nach Zeit sortierte Einträge<br>`rateHz`: Abtastrate der Ausgabe (z. B. 240 Hz)<br>`durationSec`: Länge der Ausgabe in Sekunden | Posen im Abstand `1 / rateHz` | – |
-| `static List<VisemeCoarticulator.Pose> bakeRaw(List<VisemeCoarticulator.Key> keys, double rateHz, double durationSec)` | Ungeglättete Referenz (Zielwerte ohne Trägheit und ohne Antizipation) für Vergleiche. | `keys`: Zeitleiste<br>`rateHz`: Abtastrate<br>`durationSec`: Länge | Posen | – |
-
-## `VisemeCoarticulator.Key`
-
-```text
-static final record VisemeCoarticulator.Key
-```
-
-Zeitleisten-Eintrag: ab `timeSec` gilt die Mundform.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `timeSec` | `double` | Beginn in Sekunden |
-| `viseme` | `Viseme` | Mundform |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Key(double timeSec, Viseme viseme)` | – | `timeSec`<br>`viseme` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double timeSec()` | – | – | – | – |
-| `Viseme viseme()` | – | – | – | – |
-
-## `VisemeCoarticulator.Pose`
-
-```text
-static final record VisemeCoarticulator.Pose
-```
-
-Muskelkanäle eines Zeitpunkts, jeweils `0..1`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `jaw` | `double` | Kieferöffnung |
-| `lipRound` | `double` | Lippenrundung |
-| `lipClosure` | `double` | Lippenschluss |
-| `lipTeeth` | `double` | Zahn-Lippen-Kontakt |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Pose(double jaw, double lipRound, double lipClosure, double lipTeeth)` | – | `jaw`<br>`lipRound`<br>`lipClosure`<br>`lipTeeth` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double jaw()` | – | – | – | – |
-| `double lipRound()` | – | – | – | – |
-| `double lipClosure()` | – | – | – | – |
-| `double lipTeeth()` | – | – | – | – |
-
-## `VoiceJitterBuffer`
-
-```text
-final class VoiceJitterBuffer
-```
-
-Jitter-Buffer für Voice-Chat-Streams mit FEC-Rückgewinnung und PLC (`#2047`). Pakete tragen eine 16-Bit-Sequenznummer (mit Überlauf) und werden in einem Ring von 64 Plätzen umsortiert. Der Abspielzeiger `pull(float[])` liefert je Aufruf genau einen Rahmen: das reguläre Paket, bei Verlust den aus dem Folgepaket per In-Band-FEC rekonstruierten Rahmen, sonst verschleierten Ersatz (PLC). Erst wenn mehr als `maxConcealRun` Rahmen in Folge fehlen, wird neu synchronisiert (`resyncs()`); bis das Polster wieder gefüllt ist, wird Stille ausgegeben. Nicht thread-sicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VoiceJitterBuffer(VoicePacketDecoder decoder, int targetDepth, int maxConcealRun)` | Erzeugt den Buffer. | `decoder`: Decoder (wird nur von `pull(float[])` aufgerufen)<br>`targetDepth`: Polster in Rahmen vor dem Start der Wiedergabe (`>= 1`)<br>`maxConcealRun`: maximale Zahl aufeinanderfolgender PLC-Rahmen vor einer Neu-Synchronisation | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void push(int sequence, byte[] packet, int length)` | Legt ein empfangenes Paket ab; zu späte und doppelte Pakete werden verworfen. | `sequence`: Sequenznummer (16 Bit, Überlauf erlaubt)<br>`packet`: Paketdaten (werden kopiert)<br>`length`: Länge in Bytes | – | – |
-| `void pull(float[] out)` | Liefert den nächsten Wiedergaberahmen. | `out`: Ausgaberahmen der Länge `VoicePacketDecoder#frameSamples()` | – | – |
-| `long decodedFrames()` | Regulär dekodierte Rahmen. | – | Anzahl | – |
-| `long fecRecoveredFrames()` | Per FEC rückgewonnene Rahmen. | – | Anzahl | – |
-| `long concealedFrames()` | Per PLC verschleierte Rahmen. | – | Anzahl | – |
-| `long lateDroppedPackets()` | Zu spät eingetroffene (verworfene) Pakete. | – | Anzahl | – |
-| `long duplicatePackets()` | Doppelt eingetroffene Pakete. | – | Anzahl | – |
-| `long resyncs()` | Neu-Synchronisationen (Buffer-Abbrüche). | – | Anzahl | – |
-| `long silentFrames()` | Stille-Rahmen während des Vorlaufs. | – | Anzahl | – |
-
-## `VoicePacketDecoder`
-
-```text
-interface VoicePacketDecoder
-```
-
-SPI eines paketweisen Sprach-Decoders für verlustbehaftete Voice-Chat-Streams (`#2047`). Die Semantik entspricht `opus_decode`: ein regulärer Aufruf dekodiert ein Paket, ein Aufruf ohne Paket (`conceal(float[])`) erzeugt Paketverlust-Verschleierung (PLC) und `decodeFec(byte[], int, float[])` rekonstruiert den vorherigen , verlorenen Rahmen aus den Redundanzdaten (In-Band-FEC) des Folgepakets. Der Opus-Bitstrom-Decoder `OpusVoicePacketDecoder` (Concentus) implementiert diese Schnittstelle; der `VoiceJitterBuffer` kennt nur dieses Interface.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int sampleRate()` | Abtastrate der Ausgabe. | – | Abtastrate in Hz | – |
-| `int frameSamples()` | Rahmengröße (Samples je Paket, mono). | – | Samples je Rahmen | – |
-| `boolean supportsFec()` | Gibt an, ob `decodeFec(byte[], int, float[])` unterstützt wird. | – | `true` bei vorhandener In-Band-FEC | – |
-| `void decode(byte[] packet, int length, float[] out)` | Dekodiert ein reguläres Paket. | `packet`: Paketdaten<br>`length`: Länge in Bytes<br>`out`: Ausgaberahmen der Länge `frameSamples()` | – | – |
-| `void decodeFec(byte[] nextPacket, int length, float[] out)` | Rekonstruiert den dem Paket vorausgehenden, verlorenen Rahmen aus dessen FEC-Daten. | `nextPacket`: das auf den verlorenen Rahmen folgende Paket<br>`length`: Länge in Bytes<br>`out`: Ausgaberahmen der Länge `frameSamples()` | – | – |
-| `void conceal(float[] out)` | Erzeugt einen verschleierten Ersatzrahmen (PLC) ohne Paket. | `out`: Ausgaberahmen der Länge `frameSamples()` | – | – |
-
-## `VoicePlaybackBookmark`
-
-```text
-final class VoicePlaybackBookmark
-```
-
-Bounded chronological history of recently played character voice lines for voice replay, dialogue backlog integration, and debugging.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_MAX_HISTORY` | `int` | `50` | Default maximum number of voice clip records retained in history. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VoicePlaybackBookmark()` | Creates a `VoicePlaybackBookmark` with `DEFAULT_MAX_HISTORY`. | – | – |
-| `VoicePlaybackBookmark(int maxHistory)` | Creates a `VoicePlaybackBookmark` with a custom maximum history capacity. | `maxHistory`: maximum number of retained voice records (`> 0`) | `IllegalArgumentException`: if `maxHistory <= 0` |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `VoicePlaybackBookmark.VoiceClipRecord record(String lineId, String speakerId, String assetPath)` | Records a played voice line, evicting the oldest record if the history has reached `getMaxHistory()`. | `lineId`: dialogue line identifier (must not be `null` or blank)<br>`speakerId`: speaker identifier (must not be `null` or blank)<br>`assetPath`: voice audio asset path (must not be `null` or blank) | the newly recorded `VoiceClipRecord` | `IllegalArgumentException`: if any string argument is blank |
-| `Optional<VoicePlaybackBookmark.VoiceClipRecord> findLatest()` | Returns the most recently recorded voice clip, if any. | – | `Optional` containing the latest `VoiceClipRecord`, or `Optional#empty()` | – |
-| `Optional<VoicePlaybackBookmark.VoiceClipRecord> findByLineId(String lineId)` | Finds the most recent voice clip record matching `lineId`. | `lineId`: dialogue line identifier (must not be `null` or blank) | `Optional` containing the matching `VoiceClipRecord`, or `Optional#empty()` | `IllegalArgumentException`: if `lineId` is blank |
-| `List<VoicePlaybackBookmark.VoiceClipRecord> listBySpeaker(String speakerId)` | Returns all recorded voice clips spoken by `speakerId` in chronological order. | `speakerId`: speaker identifier (must not be `null` or blank) | unmodifiable list of matching `VoiceClipRecord` entries | `IllegalArgumentException`: if `speakerId` is blank |
-| `List<VoicePlaybackBookmark.VoiceClipRecord> listAll()` | Returns an unmodifiable snapshot list of all recorded voice clips in chronological order. | – | unmodifiable list of `VoiceClipRecord` entries | – |
-| `void clear()` | Clears all recorded voice clip history and resets active playback tracking. | – | – | – |
-| `void updateActivePlayback(String assetPath, double offsetSeconds)` | Updates the currently playing voice asset path and position offset for save-slot bookmarking. | `assetPath`: voice audio asset path (nullable clears active tracking)<br>`offsetSeconds`: active playback cursor position in seconds (`>= 0`) | – | – |
-| `void clearActivePlayback()` | Clears the active voice playback bookmark offset when voice playback finishes or stops. | – | – | – |
-| `Optional<String> getActiveAssetPath()` | Returns the currently active voice asset path tracked for bookmarking, if any. | – | optional active voice asset path | – |
-| `double getActiveOffsetSeconds()` | Returns the latest tracked active voice playback offset in seconds. | – | active voice playback offset in seconds (`>= 0`) | – |
-| `int getMaxHistory()` | Returns the maximum number of records retained by this bookmark history. | – | maximum history capacity | – |
-
-## `VoicePlaybackBookmark.VoiceClipRecord`
-
-```text
-static final record VoicePlaybackBookmark.VoiceClipRecord
-```
-
-Immutable record of a played voice clip.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `lineId` | `String` | dialogue line identifier (non-blank) |
-| `speakerId` | `String` | speaker identifier (non-blank) |
-| `assetPath` | `String` | audio asset path of the voice clip (non-blank) |
-| `playedAt` | `Instant` | UTC timestamp when playback was recorded (defaults to `Instant#now()` if `null`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VoiceClipRecord(String lineId, String speakerId, String assetPath, Instant playedAt)` | Validates and normalizes voice clip record fields. | `lineId`<br>`speakerId`<br>`assetPath`<br>`playedAt` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String lineId()` | – | – | – | – |
-| `String speakerId()` | – | – | – | – |
-| `String assetPath()` | – | – | – | – |
-| `Instant playedAt()` | – | – | – | – |
-
-## `VolumetricAudioEmitter`
-
-```text
-final class VolumetricAudioEmitter
-```
-
-Volumetrische Schallquelle (`#2035`) als Linie (Fluss, Straße), Box oder Polygon (Feuerfläche). Pro Aufruf wird der dem Hörer nächste Punkt der Quelle bestimmt und daraus Position, Distanz, Stereo-Panning und Breite abgeleitet. Das Panning wird durch eine Weichzeichnung `softness` (halbe Quellbreite in m) stetig: direkt auf der Quelle laufen Panning und Richtung kontinuierlich gegen die Mitte, statt zu springen.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VolumetricAudioEmitter line(List<? extends Vector3fc> vertices, float softness)` | Linienquelle über einen Polygonzug (z. B. abgetasteter Fluss-Spline). | `vertices`: mindestens zwei Stützpunkte<br>`softness`: halbe Quellbreite in m (`> 0`) | Emitter | – |
-| `static VolumetricAudioEmitter box(Vector3fc min, Vector3fc max, float softness)` | Quader (achsenparallel); liegt der Hörer darin, ist die Distanz 0. | `min`: Minimum-Ecke<br>`max`: Maximum-Ecke<br>`softness`: halbe Quellbreite in m (`> 0`) | Emitter | – |
-| `static VolumetricAudioEmitter polygon(List<? extends Vector3fc> vertices, float softness)` | Gefülltes, horizontales Polygon (Grundriss in der XZ-Ebene auf der Höhe des ersten Punkts). | `vertices`: mindestens drei Eckpunkte (Y wird auf den ersten Punkt projiziert)<br>`softness`: halbe Quellbreite in m (`> 0`) | Emitter | – |
-| `Vector3f closestPoint(Vector3fc listener)` | Bestimmt den nächsten Quellpunkt zum Hörer. | `listener`: Hörerposition | nächster Punkt | – |
-| `VolumetricAudioEmitter.Projection project(Vector3fc listener, Vector3fc forward, Vector3fc up)` | Projiziert den Hörer auf die Quelle und berechnet Panning und Breite. | `listener`: Hörerposition<br>`forward`: Blickrichtung des Hörers<br>`up`: Aufwärtsvektor des Hörers | Projektion | – |
-
-## `VolumetricAudioEmitter.Projection`
-
-```text
-static final record VolumetricAudioEmitter.Projection
-```
-
-Ergebnis einer Projektion.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `point` | `Vector3fc` | nächster Quellpunkt |
-| `distance` | `double` | Distanz Hörer → nächster Punkt in m |
-| `pan` | `float` | Stereo-Panning in `[-1, 1]` (negativ = links) |
-| `spread` | `float` | Breite in `[0, 1]` (0 = Punktquelle, gegen 1 = Hörer inmitten der Quelle) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Projection(Vector3fc point, double distance, float pan, float spread)` | – | `point`<br>`distance`<br>`pan`<br>`spread` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Vector3fc point()` | – | – | – | – |
-| `double distance()` | – | – | – | – |
-| `float pan()` | – | – | – | – |
-| `float spread()` | – | – | – | – |
+| `static ScalaTuning parse(String scl)` | Liest eine `.scl`-Datei. | `scl`: Inhalt | Stimmung mit A4 = 440 Hz auf Taste 69 | `IllegalArgumentException`: bei fehlerhaftem Inhalt |
+| `ScalaTuning keyboardMapping(String kbm)` | Übernimmt Referenztaste und -frequenz einer `.kbm`-Datei. | `kbm`: Inhalt | `this` | – |
+| `double frequency(int note)` | Frequenz einer MIDI-Taste. | `note`: Taste | Hz | – |

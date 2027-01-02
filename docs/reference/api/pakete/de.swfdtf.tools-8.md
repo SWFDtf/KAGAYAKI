@@ -1,8 +1,276 @@
-# `de.swfdtf.tools`: TbxGlossary bis VJavaLinter.LintIssue
+# `de.swfdtf.tools`: TabularLocalizationBridge.LocRow bis VJavaDiagnostic
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `TabularLocalizationBridge.LocRow`
+
+```text
+static final record TabularLocalizationBridge.LocRow
+```
+
+Eine Übersetzungszeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Zeilen-ID |
+| `context` | `String` | Kontext (schreibgeschützt) |
+| `original` | `String` | Originaltext (schreibgeschützt) |
+| `comment` | `String` | Kommentar des Übersetzers |
+| `translations` | `Map<String, String>` | Übersetzungen je Sprachkürzel |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LocRow(String id, String context, String original, String comment, Map<String, String> translations)` | Prüft Pflichtfelder und kopiert die Übersetzungen. | `id`: ID<br>`context`: Kontext<br>`original`: Originaltext<br>`comment`: Kommentar<br>`translations`: Übersetzungen | `NullPointerException`: wenn ein Feld `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String context()` | – | – | – | – |
+| `String original()` | – | – | – | – |
+| `String comment()` | – | – | – | – |
+| `Map<String, String> translations()` | – | – | – | – |
+
+## `TargetBuildPlanner`
+
+```text
+final class TargetBuildPlanner
+```
+
+Erstellt den Build-Plan eines `TargetTriple` (`#5426`); Einstiegspunkt des Gradle-Tasks `buildTarget -Ptarget=<triple>`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PLAN_FILE` | `String` | `"build-plan.properties"` | Dateiname des geschriebenen Plans. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TargetBuildPlanner.Plan plan(TargetTriple target)` | Leitet den Plan für ein Ziel ab. | `target`: Ziel | Plan | – |
+| `static Path writePlan(TargetTriple target, Path outputRoot)` | Schreibt den Plan nach `<outputRoot>/<triple>/build-plan.properties`. | `target`: Ziel<br>`outputRoot`: Ausgabewurzel | Pfad der Plandatei | `IOException`: bei Schreibfehlern |
+| `static void main(String[] args)` | CLI: `TargetBuildPlanner <triple> <outputRoot>`. | `args`: Ziel-Tripel und Ausgabewurzel | – | `IOException`: bei Schreibfehlern |
+
+## `TargetBuildPlanner.Plan`
+
+```text
+static final record TargetBuildPlanner.Plan
+```
+
+Build-Plan eines Ziels.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `target` | `TargetTriple` | Ziel |
+| `modules` | `List<BuildModule>` | ausgewählte Module |
+| `natives` | `Optional<String>` | Native-Classifier bzw. ABI-Verzeichnis |
+| `renderBackend` | `String` | einfacher Klassenname des Render-Backends |
+| `shaderDialect` | `ShaderDialect` | Shader-Dialekt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Plan(TargetTriple target, List<BuildModule> modules, Optional<String> natives, String renderBackend, ShaderDialect shaderDialect)` | Kopiert die Modulliste. | `target`: Ziel<br>`modules`: ausgewählte Module<br>`natives`: Native-Classifier<br>`renderBackend`: Render-Backend<br>`shaderDialect`: Shader-Dialekt | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String toProperties()` | Deterministische Properties-Darstellung. | – | Text mit `target`, `modules`, `natives`, `renderBackend`, `shaderDialect` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `TargetTriple target()` | – | – | – | – |
+| `List<BuildModule> modules()` | – | – | – | – |
+| `Optional<String> natives()` | – | – | – | – |
+| `String renderBackend()` | – | – | – | – |
+| `ShaderDialect shaderDialect()` | – | – | – | – |
+
+## `TargetProfile`
+
+```text
+final record TargetProfile
+```
+
+Zielgerät der Geräteprofil-Bibliothek (`#5486`), Maße im Querformat in physischen Pixeln. Die Werte sind gerundete Herstellerangaben bzw. Näherungen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Profil-ID |
+| `name` | `String` | Anzeigename |
+| `category` | `String` | `web`, `desktop`, `phone`, `tablet` oder `handheld` |
+| `platform` | `String` | Plattformfamilie |
+| `width` | `int` | Breite |
+| `height` | `int` | Höhe |
+| `dpi` | `int` | Pixeldichte |
+| `safeArea` | `TargetProfile.SafeInsets` | Abstände des sicheren Bereichs vom Rand |
+| `gpuClass` | `String` | `low`, `mid` oder `high` |
+| `textureLimit` | `int` | größte Texturkante in Pixeln |
+| `singleThread` | `boolean` | ob das Ziel nur einen Thread bietet |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TargetProfile(String id, String name, String category, String platform, int width, int height, int dpi, TargetProfile.SafeInsets safeArea, String gpuClass, int textureLimit, boolean singleThread)` | – | `id`<br>`name`<br>`category`<br>`platform`<br>`width`<br>`height`<br>`dpi`<br>`safeArea`<br>`gpuClass`<br>`textureLimit`<br>`singleThread` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `String category()` | – | – | – | – |
+| `String platform()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `int dpi()` | – | – | – | – |
+| `TargetProfile.SafeInsets safeArea()` | – | – | – | – |
+| `String gpuClass()` | – | – | – | – |
+| `int textureLimit()` | – | – | – | – |
+| `boolean singleThread()` | – | – | – | – |
+
+## `TargetProfile.SafeInsets`
+
+```text
+static final record TargetProfile.SafeInsets
+```
+
+Abstände vom Bildschirmrand in Pixeln.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `left` | `int` | links |
+| `top` | `int` | oben |
+| `right` | `int` | rechts |
+| `bottom` | `int` | unten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SafeInsets(int left, int top, int right, int bottom)` | – | `left`<br>`top`<br>`right`<br>`bottom` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int left()` | – | – | – | – |
+| `int top()` | – | – | – | – |
+| `int right()` | – | – | – | – |
+| `int bottom()` | – | – | – | – |
+
+## `TargetTriple`
+
+```text
+final record TargetTriple
+```
+
+Ziel-Deskriptor `<os>-<arch>` für Cross-Builds (`#5426`), z. B. `macos-aarch64`, `linux-x86_64`, `windows-x86_64`, `web-wasm32`, `android-arm64`. Aus dem Tripel leitet die Build-Pipeline LWJGL-Natives, Render-Backend, Shader-Dialekt und die Menge der lauffähigen `BuildModule`s ab.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `os` | `TargetTriple.Os` | Betriebssystem |
+| `arch` | `TargetTriple.Arch` | Architektur |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TargetTriple(TargetTriple.Os os, TargetTriple.Arch arch)` | Validiert die Kombination. | `os`: Betriebssystem<br>`arch`: Architektur | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TargetTriple parse(String text)` | Parst `<os>-<arch>` (Groß-/Kleinschreibung egal). | `text`: Tripel, z. B. `web-wasm32` | Ziel | `IllegalArgumentException`: bei unbekanntem Format, Betriebssystem, Architektur oder Kombination |
+| `String id()` | Kanonische ID, z. B. `macos-aarch64`. | – | ID | – |
+| `String toString()` | – | – | – | – |
+| `boolean isWeb()` | Gibt an, ob das Ziel ein Browser ist. | – | `true` für `web-*` | – |
+| `Optional<String> nativesClassifier()` | Native Bibliotheken des Ziels: LWJGL-Classifier auf Desktop, JNI-ABI-Verzeichnis auf Android, leer im Web. | – | Classifier bzw. ABI-Verzeichnis | – |
+| `Class<? extends RenderDevice> renderBackend()` | Render-Backend des Ziels. | – | Backend-Klasse | – |
+| `ShaderDialect shaderDialect()` | Shader-Dialekt des Ziels. | – | Dialekt | – |
+| `Set<BuildModule> modules()` | Alle auf dem Ziel lauffähigen Module. | – | Module in Deklarationsreihenfolge | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `TargetTriple.Os os()` | – | – | – | – |
+| `TargetTriple.Arch arch()` | – | – | – | – |
+
+## `TargetTriple.Arch`
+
+```text
+static final enum TargetTriple.Arch
+```
+
+Zielarchitektur.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `AARCH64` | 64-Bit-ARM (Desktop-Bezeichnung). |
+| `X86_64` | 64-Bit-x86. |
+| `WASM32` | 32-Bit-WebAssembly. |
+| `ARM64` | 64-Bit-ARM (Android-Bezeichnung). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TargetTriple.Arch[] values()` | – | – | – | – |
+| `static TargetTriple.Arch valueOf(String name)` | – | `name` | – | – |
+
+## `TargetTriple.Os`
+
+```text
+static final enum TargetTriple.Os
+```
+
+Zielbetriebssystem.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MACOS` | macOS. |
+| `LINUX` | Linux. |
+| `WINDOWS` | Windows. |
+| `WEB` | Browser (WebAssembly). |
+| `ANDROID` | Android. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TargetTriple.Os[] values()` | – | – | – | – |
+| `static TargetTriple.Os valueOf(String name)` | – | `name` | – | – |
 
 ## `TbxGlossary`
 
@@ -1829,7 +2097,7 @@ Ersetzung eines Bereichs.
 final class TurnTacticsStarter
 ```
 
-Spielkern des Starter-Templates `TURN_TACTICS` (`#3030`): rundenbasiertes Taktikgefecht auf einem 12×12-Schlachtfeld mit drei Heldenklassen, Höhenstufen (Aufstieg höchstens eine Stufe), Aktionspunkten und gegnerischer KI-Runde. Helden handeln in fester Reihenfolge, danach die Gegner; eine Runde ohne verbrauchte Aktionspunkte gilt als Verklemmung.
+Spielkern und Vorlagen-Generator für das Starter-Template `TURN_TACTICS` (`#3030`): rundenbasiertes Taktikgefecht auf einem 12×12-Schlachtfeld mit drei Heldenklassen, Höhenstufen (Aufstieg höchstens eine Stufe), Aktionspunkten und gegnerischer KI-Runde. Helden handeln in fester Reihenfolge, danach die Gegner; eine Runde ohne verbrauchte Aktionspunkte gilt als Verklemmung.
 
 **Felder und Konstanten**
 
@@ -1852,6 +2120,7 @@ Spielkern des Starter-Templates `TURN_TACTICS` (`#3030`): rundenbasiertes Taktik
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static int height(int x)` | Liefert die Höhenstufe eines Feldes. Drei Bänder aus je vier Spalten, Stufen 0 bis 2. | `x`: Spalte (`0..SIZE-1`) | Höhenstufe | – |
+| `static TacticalGridSolver createGridSolver()` | Erzeugt einen `TacticalGridSolver` für das 12×12-Schlachtfeld mit Geländekosten nach Höhenstufe. | – | konfigurierter Solver | – |
 | `TurnTacticsStarter.Battle playTutorial()` | Spielt das Tutorial-Gefecht mit dem Bot-Taktikmodell bis zum Sieg, zur Verklemmung oder zur Rundenobergrenze. | – | Ergebnis des Gefechts | – |
 
 ## `TurnTacticsStarter.Battle`
@@ -1917,6 +2186,34 @@ Heldenklasse mit Basiswerten.
 | `int attack()` | Liefert den Angriffswert. | – | Schaden je Angriff | – |
 | `int range()` | Liefert die Angriffsreichweite in Feldern. | – | Reichweite | – |
 | `int move()` | Liefert die Schritte je Runde (Bewegung). | – | Bewegungsweite | – |
+
+## `TurnTacticsStarter.Session`
+
+```text
+static final class TurnTacticsStarter.Session
+```
+
+Schrittweise spielbare Sitzung des 12×12-Taktikgefechts für `@->{ ... }<<`-Skriptblöcke und interaktive Züge (`#3030`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Session()` | Erzeugt eine neue Tutorial-Schlacht auf dem 12×12-Feld. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TurnTacticsStarter.Session fromState(StateStore state)` | Stellt eine Sitzung aus dem im `StateStore` gespeicherten Zustand wieder her oder startet eine neue Tutorial-Schlacht, falls noch kein Zustand vorhanden ist. | `state`: Spielzustand | wiederhergestellte oder neue Sitzung | – |
+| `TurnTacticsStarter.Battle playRound(String focus)` | Führt eine vollständige Runde (Heldenzug nach Zugreihenfolge, anschließend Gegner-KI) aus. | `focus`: Reihenfolge-Fokus (`"BALANCED"`, `"KNIGHT_FOCUS"` oder `"RANGED_FOCUS"`) | aktueller Gefechtsstand | – |
+| `void syncToStage(StateStore state, SceneController scene)` | Überträgt den aktuellen Gefechtsstand in den `StateStore` und positioniert die Bühnen-Sprites. | `state`: Spielzustand<br>`scene`: Bühnencontroller (optional `null`) | – | – |
+| `boolean isFinished()` | Prüft, ob das Gefecht entschieden, verklemmt oder an der Rundenobergrenze angekommen ist. | – | `true`, wenn kein weiterer Zug möglich ist | – |
+| `TurnTacticsStarter.Battle battle()` | Liefert den aktuellen Gefechtsstand. | – | Gefechtsstand | – |
+| `int lastRoundApSpent()` | Liefert die zuletzt verbrauchten Aktionspunkte der abgeschlossenen Runde. | – | verbrauchte Aktionspunkte | – |
+| `int unitX(String id)` | Liefert die Spalte einer Einheit auf dem 12×12-Raster oder `-1`, falls sie besiegt ist. | `id`: Einheiten-ID (z. B. `"KNIGHT"` oder `"ENEMY_1"`) | Spalte `0..11` oder `-1` | – |
+| `int unitY(String id)` | Liefert die Zeile einer Einheit auf dem 12×12-Raster oder `-1`, falls sie besiegt ist. | `id`: Einheiten-ID | Zeile `0..11` oder `-1` | – |
+| `TacticalGridSolver solver()` | Liefert den zugrunde liegenden `TacticalGridSolver` des 12×12-Schlachtfelds. | – | Pfadfindungs- und Reichweitensolver | – |
 
 ## `TurnTacticsStarter.Side`
 
@@ -3011,225 +3308,3 @@ Positionsgenaue Diagnose des VJava-Werkzeugs (Lint, Compiler, Export). Gemeinsam
 | `VJavaDiagnostic.Span span()` | – | – | – | – |
 | `List<String> notes()` | – | – | – | – |
 | `List<String> helps()` | – | – | – | – |
-
-## `VJavaDiagnostic.Span`
-
-```text
-static final record VJavaDiagnostic.Span
-```
-
-Position im Quelltext. Zeilen und Spalten sind 1-basiert, das Ende ist inklusiv.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `startLine` | `int` | erste betroffene Zeile |
-| `startColumn` | `int` | erste betroffene Spalte |
-| `endLine` | `int` | letzte betroffene Zeile |
-| `endColumn` | `int` | letzte betroffene Spalte (inklusiv) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Span(int startLine, int startColumn, int endLine, int endColumn)` | Prüft, dass die Spanne innerhalb der Datei beginnt und nicht rückwärts verläuft. | `startLine`<br>`startColumn`<br>`endLine`<br>`endColumn` | `IllegalArgumentException`: bei ungültigen Positionen |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaDiagnostic.Span line(int line)` | Liefert eine Ein-Zeichen-Spanne am Zeilenanfang. | `line`: 1-basierte Zeile | Spanne auf Spalte 1 | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int startLine()` | – | – | – | – |
-| `int startColumn()` | – | – | – | – |
-| `int endLine()` | – | – | – | – |
-| `int endColumn()` | – | – | – | – |
-
-## `VJavaDocGenerator`
-
-```text
-final class VJavaDocGenerator
-```
-
-Erzeugt durchsuchbare HTML-Dokumentation aus `///`-Kommentaren in `.vjava`-Dateien (`#5363`). Ein Dokumentationsblock steht unmittelbar über seiner Deklaration. Jede Deklaration erhält einen Anker `d<Zeile>` auf ihrer Seite. Querverweise `[[name]]` werden zu Links auf die Deklaration, deren Name im Projekt eindeutig ist; unbekannte Namen bleiben als Text stehen, damit keine toten Links entstehen. Eine Startseite `index.html` listet alle benannten Deklarationen alphabetisch auf. Code in Zäunen (`` ``` ``) wird als Beispiel ausgegeben.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `INDEX_FILE` | `String` | `"index.html"` | Name der Startseite im Ausgabeverzeichnis. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int generate(Path sourceRoot, Path outDir)` | Erzeugt die Dokumentation aller `.vjava`-Dateien unterhalb von `sourceRoot`. | `sourceRoot`: Quellverzeichnis mit `.vjava`-Dateien<br>`outDir`: Ausgabeverzeichnis (wird angelegt; vorhandene Seiten werden überschrieben) | Anzahl der dokumentierten Deklarationen | `IOException`: bei Lese- oder Schreibfehlern |
-
-## `VJavaFormatter`
-
-```text
-final class VJavaFormatter
-```
-
-Deterministischer Formatter für `.vjava`-Quelltext (`#5239`). Ablauf je Zeile: Zeilenenden auf `\n` normalisieren, Leerraum am Zeilenende entfernen, führende Tabs in Leerzeichen der konfigurierten Einrückung umwandeln, Leerzeilenfolgen begrenzen, Klammerstil anwenden und zu lange Zeilen an Kommata (bzw. Leerzeichen bei Dialogzeilen) umbrechen. Kommentarzeilen sowie Inhalte in `@->{ … }<<`-Java-Blöcken bleiben unverändert erhalten; Umbrüche liegen nie innerhalb von Zeichenketten und nie vor einer öffnenden geschweiften Klammer. Die Ausgabe ist idempotent: `format(format(x)) == format(x)`. Der Umbruch arbeitet auf Zeilenebene (Greedy, begrenzt auf die Zeilenbreite) und nutzt keinen vollständigen Wadler-Printer auf dem CST.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String format(String source, FormatterConfig cfg)` | Formatiert Quelltext nach der Konfiguration. | `source`: Quelltext<br>`cfg`: Formatter-Einstellungen | formatierter Quelltext mit genau einem abschließenden Zeilenumbruch (leer bei leerem Eingabetext) | – |
-
-## `VJavaGithubAnnotations`
-
-```text
-final class VJavaGithubAnnotations
-```
-
-Wandelt `VJavaDiagnostic`-Einträge in GitHub-Actions-Workflow-Befehle um (`#5349`). Jede Diagnose wird als Zeile `::error|warning|notice file=…,line=…,col=…,title=…::Nachricht` ausgegeben. GitHub zeigt sie als Inline-Annotation an der angegebenen Zeile eines Pull-Requests an. Die Escape-Regeln folgen der Dokumentation der Workflow-Befehle (Nachricht: `%`, CR, LF; Eigenschaften zusätzlich `:` und `,`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String annotation(VJavaDiagnostic diagnostic)` | Formatiert eine Diagnose als Workflow-Befehl. | `diagnostic`: Diagnose mit Datei und Startposition | eine Zeile ohne Zeilenumbruch | `NullPointerException`: wenn `diagnostic` `null` ist |
-| `static String annotations(List<VJavaDiagnostic> diagnostics)` | Formatiert mehrere Diagnosen zeilenweise. | `diagnostics`: Diagnosen in Ausgabereihenfolge | Befehle, durch `\n` getrennt, ohne abschließenden Zeilenumbruch | `NullPointerException`: wenn die Liste oder ein Eintrag `null` ist |
-
-## `VJavaLintEngine`
-
-```text
-final class VJavaLintEngine
-```
-
-Lint-Lauf mit Regelkonfiguration, Schweregraden und Unterdrückung per Kommentar. Regeln liefern `VJavaDiagnostic`s; die Standardregel `defaultRules()` wandelt die Befunde des `VJavaLinter` um. Eigene Regeln lassen sich als `LintRule` übergeben. Konfiguration in `{@value #CONFIG_FILE}` im Projektwurzelverzeichnis: \[rules\] unused = "off" missing-jump-target = "error" Erlaubte Werte sind `error`, `warning`, `info` und `off`. Schlüssel sind Regelkennungen oder Lint-Codes aus dem `DiagnosticCatalog`. Unterdrückung: Ein Kommentar `vjlint:allow(regel)` auf derselben Zeile oder in einer reinen Kommentarzeile direkt darüber unterdrückt genau die Diagnosen dieser Zeile, die zur Regel oder zum Code passen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CONFIG_FILE` | `String` | `".vjavalint.toml"` | Name der Konfigurationsdatei im Projektwurzelverzeichnis. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<VJavaLintEngine.LintRule> defaultRules()` | Liefert die Standardregel: alle Befunde des `VJavaLinter`. | – | unveränderliche Regelliste | – |
-| `static List<VJavaDiagnostic> run(Path projectRoot)` | Lintet ein Projekt mit der Konfiguration aus `{@value #CONFIG_FILE}` und den Standardregeln. | `projectRoot`: Projektwurzel | sortierte, gefilterte Diagnosen | `IOException`: bei Lesefehlern der Konfiguration |
-| `static List<VJavaDiagnostic> run(Path projectRoot, VJavaLintEngine.Config config, List<VJavaLintEngine.LintRule> rules)` | Lintet ein Projekt mit expliziter Konfiguration und Regeln. | `projectRoot`: Projektwurzel<br>`config`: Regelkonfiguration<br>`rules`: auszuführende Regeln | sortierte, gefilterte Diagnosen | – |
-
-## `VJavaLintEngine.Config`
-
-```text
-static final record VJavaLintEngine.Config
-```
-
-Regelkonfiguration.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `severities` | `Map<String, VJavaLinter.Severity>` | überschriebene Schweregrade je Regelkennung |
-| `disabledRules` | `Set<String>` | deaktivierte Regelkennungen |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT` | `VJavaLintEngine.Config` | – | Konfiguration ohne Überschreibungen. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Config(Map<String, VJavaLinter.Severity> severities, Set<String> disabledRules)` | Kopiert die Sammlungen unveränderlich. | `severities`: Schweregrade je Regel<br>`disabledRules`: deaktivierte Regeln | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaLintEngine.Config parse(String toml)` | Liest den Abschnitt `[rules]` aus dem Text einer `{@value #CONFIG_FILE}`-Datei. | `toml`: Dateiinhalt | Konfiguration | `IllegalArgumentException`: bei unbekannten Abschnitten, Schlüsseln oder Werten; die Meldung nennt die Zeile |
-| `static VJavaLintEngine.Config load(Path projectRoot)` | Liest die Konfiguration aus dem Projektwurzelverzeichnis; fehlt die Datei, gilt `DEFAULT`. | `projectRoot`: Projektwurzel | Konfiguration | `IOException`: bei Lesefehlern |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, VJavaLinter.Severity> severities()` | – | – | – | – |
-| `Set<String> disabledRules()` | – | – | – | – |
-
-## `VJavaLintEngine.LintRule`
-
-```text
-static interface VJavaLintEngine.LintRule
-```
-
-Erweiterungspunkt: eine Lint-Regel liefert Diagnosen für ein Projekt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<VJavaDiagnostic> check(Path projectRoot)` | Prüft das Projekt. | `projectRoot`: absolutes, normalisiertes Projektwurzelverzeichnis | gefundene Diagnosen; Dateipfade relativ zur Wurzel | – |
-
-## `VJavaLinter`
-
-```text
-final class VJavaLinter
-```
-
-Static analyzer and compiler validator for KAGAYAKI `.vjava` projects. Validates entry label presence, static `jump`/`call`/`menu` targets, label reachability, asset existence under `assets/`, speaker definitions, and in-memory Java 21 compilation of all `@->{ ... }<<` blocks via `JavaBlockCompiler`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `LINT_CONFIG_FILE` | `String` | `".vjavalint.json"` | File name of optional per-project lint rule configuration (`#0153`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaLinter.LintReport lint(Path projectDir)` | Scans and lints the KAGAYAKI project directory at `projectDir`. | `projectDir`: root directory of the project | aggregated `LintReport` | – |
-| `static VJavaLinter.LintReport lint(Path projectDir, boolean strictI18n)` | Scans and lints the KAGAYAKI project directory at `projectDir`, optionally enforcing 100% translation coverage across every declared target language. | `projectDir`: root directory of the project<br>`strictI18n`: `true` to emit an `Severity#ERROR` whenever any language has incomplete translation coverage | aggregated `LintReport` | – |
-| `static VJavaLinter.LintReport lint(VJavaAst.ProjectAst project)` | Lints an already scanned `VJavaAst.ProjectAst`. | `project`: unified project AST | aggregated `LintReport` | – |
-| `static VJavaLinter.LintReport lint(VJavaAst.ProjectAst project, boolean strictI18n)` | Lints an already scanned `VJavaAst.ProjectAst`, optionally enforcing 100% translation coverage across every declared target language. | `project`: unified project AST<br>`strictI18n`: `true` to emit an `Severity#ERROR` for incomplete translations | aggregated `LintReport` | – |
-| `static List<VJavaLinter.LintIssue> caseCollisionIssues(Collection<String> projectRelativePaths)` | Wandelt Groß-/Kleinschreibungskollisionen (`#5433`, `PathCanon`) in `Severity#WARNING`-Diagnosen mit Code `{@value PathCanon#CASE_COLLISION}` um. | `projectRelativePaths`: projektrelative Dateipfade (Datei-Listing oder Archivinhalt) | eine Warnung je Kollisionsgruppe | – |
-| `static VJavaLinter.LintReport withCaseCollisionChecks(VJavaLinter.LintReport base, Path projectRoot)` | Ergänzt einen Bericht um `{@value PathCanon#CASE_COLLISION}`-Warnungen für alle Dateien unter `projectRoot` (`#5433`). | `base`: bisheriger Bericht<br>`projectRoot`: Projektwurzel | erweiterter Bericht (unverändert, wenn keine Kollision oder die Wurzel nicht lesbar ist) | – |
-
-## `VJavaLinter.LintIssue`
-
-```text
-static final record VJavaLinter.LintIssue
-```
-
-Single lint diagnostic associated with a source file and 1-based line number.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `severity` | `VJavaLinter.Severity` | diagnostic severity |
-| `code` | `String` | stable machine-readable diagnostic code |
-| `message` | `String` | human-readable diagnostic explanation |
-| `sourceFile` | `String` | project-relative source file path (empty if project-wide) |
-| `lineNumber` | `int` | 1-based line number (`<= 0` if unknown) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LintIssue(VJavaLinter.Severity severity, String code, String message, String sourceFile, int lineNumber)` | Validates severity and normalizes null strings. | `severity`<br>`code`<br>`message`<br>`sourceFile`<br>`lineNumber` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `VJavaLinter.Severity severity()` | – | – | – | – |
-| `String code()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |

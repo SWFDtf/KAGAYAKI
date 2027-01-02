@@ -1,8 +1,119 @@
-# `de.swfdtf.parser`: VJavaAst.JumpStatement bis VJavaCapabilityChecker.Violation
+# `de.swfdtf.parser`: VJavaAst.InputStatement bis VJavaBudgetScheduler
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VJavaAst.InputStatement`
+
+```text
+static final record VJavaAst.InputStatement implements VJavaAst.Statement
+```
+
+Prompts the player for text input stored into a state variable.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `targetVar` | `String` | target state variable name |
+| `prompt` | `String` | prompt text |
+| `defaultValue` | `String` | default input text |
+| `allowChars` | `String` | optional allowed-character filter |
+| `maxLength` | `int` | maximum input length |
+| `sourceFile` | `String` | source script path |
+| `lineNumber` | `int` | 1-based line number |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `InputStatement(String targetVar, String prompt, String defaultValue, String allowChars, int maxLength, String sourceFile, int lineNumber)` | – | `targetVar`<br>`prompt`<br>`defaultValue`<br>`allowChars`<br>`maxLength`<br>`sourceFile`<br>`lineNumber` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String targetVar()` | – | – | – | – |
+| `String prompt()` | – | – | – | – |
+| `String defaultValue()` | – | – | – | – |
+| `String allowChars()` | – | – | – | – |
+| `int maxLength()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
+
+## `VJavaAst.JavaBlockNode`
+
+```text
+static final record VJavaAst.JavaBlockNode
+```
+
+Embedded native Java block (`@->{ ... }<<`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | generated or explicit block identifier |
+| `description` | `String` | optional block description text |
+| `code` | `String` | raw Java source inside the block |
+| `sourceFile` | `String` | source script path |
+| `lineNumber` | `int` | 1-based starting line number |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `JavaBlockNode(String id, String description, String code, String sourceFile, int lineNumber)` | Validates ID and normalizes optional strings. | `id`<br>`description`<br>`code`<br>`sourceFile`<br>`lineNumber` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String description()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
+
+## `VJavaAst.JavaBlockStatement`
+
+```text
+static final record VJavaAst.JavaBlockStatement implements VJavaAst.Statement
+```
+
+Statement executing an embedded native Java block.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `block` | `VJavaAst.JavaBlockNode` | compiled Java block AST node |
+| `sourceFile` | `String` | source script path |
+| `lineNumber` | `int` | 1-based line number |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `JavaBlockStatement(VJavaAst.JavaBlockNode block, String sourceFile, int lineNumber)` | – | `block`<br>`sourceFile`<br>`lineNumber` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `VJavaAst.JavaBlockNode block()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
 
 ## `VJavaAst.JumpStatement`
 
@@ -1022,13 +1133,17 @@ Plays an audio track or sound effect on a named channel.
 | `loopStartSeconds` | `double` | loop restart position in seconds when wrapping (`>= 0`) |
 | `sourceFile` | `String` | source script path |
 | `lineNumber` | `int` | 1-based line number |
+| `pitchMin` | `double` | lowest random pitch factor (`#2197`), `1` without modifier |
+| `pitchMax` | `double` | highest random pitch factor |
+| `lowPassHz` | `double` | low-pass cutoff, `0` for none |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
+| `PlayStatement(String channel, String assetPath, boolean loop, double fadeInSeconds, double volume, double loopStartSeconds, String sourceFile, int lineNumber)` | Statement without sound modifiers. | `channel`: audio channel name<br>`assetPath`: audio asset path<br>`loop`: whether playback loops<br>`fadeInSeconds`: fade-in duration in seconds<br>`volume`: target volume multiplier<br>`loopStartSeconds`: loop restart position in seconds<br>`sourceFile`: source script path<br>`lineNumber`: 1-based line number | – |
 | `PlayStatement(String channel, String assetPath, boolean loop, double fadeInSeconds, double volume, String sourceFile, int lineNumber)` | Backwards-compatible constructor defaulting `loopStartSeconds` to `0.0`. | `channel`: audio channel name<br>`assetPath`: audio asset path<br>`loop`: whether playback loops<br>`fadeInSeconds`: fade-in duration in seconds<br>`volume`: target volume multiplier<br>`sourceFile`: source script path<br>`lineNumber`: 1-based line number | – |
-| `PlayStatement(String channel, String assetPath, boolean loop, double fadeInSeconds, double volume, double loopStartSeconds, String sourceFile, int lineNumber)` | – | `channel`<br>`assetPath`<br>`loop`<br>`fadeInSeconds`<br>`volume`<br>`loopStartSeconds`<br>`sourceFile`<br>`lineNumber` | – |
+| `PlayStatement(String channel, String assetPath, boolean loop, double fadeInSeconds, double volume, double loopStartSeconds, String sourceFile, int lineNumber, double pitchMin, double pitchMax, double lowPassHz)` | – | `channel`<br>`assetPath`<br>`loop`<br>`fadeInSeconds`<br>`volume`<br>`loopStartSeconds`<br>`sourceFile`<br>`lineNumber`<br>`pitchMin`<br>`pitchMax`<br>`lowPassHz` | – |
 
 **Methoden**
 
@@ -1045,6 +1160,9 @@ Plays an audio track or sound effect on a named channel.
 | `double loopStartSeconds()` | – | – | – | – |
 | `String sourceFile()` | – | – | – | – |
 | `int lineNumber()` | – | – | – | – |
+| `double pitchMin()` | – | – | – | – |
+| `double pitchMax()` | – | – | – | – |
+| `double lowPassHz()` | – | – | – | – |
 
 ## `VJavaAst.PointClickInitStatement`
 
@@ -1155,16 +1273,18 @@ Unified global AST produced by `ProjectScanner` from all `**\/*.vjava` files acr
 | `inputDeclarations` | `List<VJavaInputAst.InputDeclaration>` | declarative input-action, combo, and trigger-profile blocks (`#2445`) |
 | `declarations3d` | `List<VJavaAst.Declaration3D>` | 3D templates and rooms |
 | `javaImports` | `List<String>` | names listed by `@Java import {...}` |
+| `audioSnapshots` | `List<VJavaAudioAst.SnapshotDecl>` | `audio_snapshot` declarations of all scripts |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
+| `ProjectAst(Path projectRoot, ProjectDescriptor descriptor, List<Path> scriptFiles, Map<String, VJavaAst.CharacterDef> characters, Map<String, VJavaAst.ImageDef> images, Map<String, VJavaAst.LayeredImageDef> layeredImages, Map<String, VJavaAst.TransformDef> transforms, Map<String, VJavaAst.LabelNode> labels, Map<String, VJavaAst.ScreenDef> screens, List<VJavaAst.TranslateBlock> translations, List<VJavaAst.JavaBlockNode> topLevelJavaBlocks, List<VJavaAst.SetVarStatement> defaultVariables, List<String> discoveredAssets, List<String> warnings, Map<String, String> configValues, List<String> includes, List<VJavaInputAst.InputDeclaration> inputDeclarations, List<VJavaAst.Declaration3D> declarations3d, List<String> javaImports)` | Constructor without `audio_snapshot` declarations. | `projectRoot`: see record component<br>`descriptor`: see record component<br>`scriptFiles`: see record component<br>`characters`: see record component<br>`images`: see record component<br>`layeredImages`: see record component<br>`transforms`: see record component<br>`labels`: see record component<br>`screens`: see record component<br>`translations`: see record component<br>`topLevelJavaBlocks`: see record component<br>`defaultVariables`: see record component<br>`discoveredAssets`: see record component<br>`warnings`: see record component<br>`configValues`: see record component<br>`includes`: see record component<br>`inputDeclarations`: see record component<br>`declarations3d`: see record component<br>`javaImports`: see record component | – |
 | `ProjectAst(Path projectRoot, ProjectDescriptor descriptor, List<Path> scriptFiles, Map<String, VJavaAst.CharacterDef> characters, Map<String, VJavaAst.ImageDef> images, Map<String, VJavaAst.LayeredImageDef> layeredImages, Map<String, VJavaAst.TransformDef> transforms, Map<String, VJavaAst.LabelNode> labels, Map<String, VJavaAst.ScreenDef> screens, List<VJavaAst.TranslateBlock> translations, List<VJavaAst.JavaBlockNode> topLevelJavaBlocks, List<VJavaAst.SetVarStatement> defaultVariables, List<String> discoveredAssets, List<String> warnings, Map<String, String> configValues, List<String> includes, List<VJavaInputAst.InputDeclaration> inputDeclarations, List<VJavaAst.Declaration3D> declarations3d)` | Constructor without `@Java import` names. | `projectRoot`: see record component<br>`descriptor`: see record component<br>`scriptFiles`: see record component<br>`characters`: see record component<br>`images`: see record component<br>`layeredImages`: see record component<br>`transforms`: see record component<br>`labels`: see record component<br>`screens`: see record component<br>`translations`: see record component<br>`topLevelJavaBlocks`: see record component<br>`defaultVariables`: see record component<br>`discoveredAssets`: see record component<br>`warnings`: see record component<br>`configValues`: see record component<br>`includes`: see record component<br>`inputDeclarations`: see record component<br>`declarations3d`: see record component | – |
 | `ProjectAst(Path projectRoot, ProjectDescriptor descriptor, List<Path> scriptFiles, Map<String, VJavaAst.CharacterDef> characters, Map<String, VJavaAst.ImageDef> images, Map<String, VJavaAst.LayeredImageDef> layeredImages, Map<String, VJavaAst.TransformDef> transforms, Map<String, VJavaAst.LabelNode> labels, Map<String, VJavaAst.ScreenDef> screens, List<VJavaAst.TranslateBlock> translations, List<VJavaAst.JavaBlockNode> topLevelJavaBlocks, List<VJavaAst.SetVarStatement> defaultVariables, List<String> discoveredAssets, List<String> warnings, Map<String, String> configValues, List<String> includes, List<VJavaInputAst.InputDeclaration> inputDeclarations)` | Backwards-compatible constructor without 3D declarations. | `projectRoot`: see record component<br>`descriptor`: see record component<br>`scriptFiles`: see record component<br>`characters`: see record component<br>`images`: see record component<br>`layeredImages`: see record component<br>`transforms`: see record component<br>`labels`: see record component<br>`screens`: see record component<br>`translations`: see record component<br>`topLevelJavaBlocks`: see record component<br>`defaultVariables`: see record component<br>`discoveredAssets`: see record component<br>`warnings`: see record component<br>`configValues`: see record component<br>`includes`: see record component<br>`inputDeclarations`: see record component | – |
 | `ProjectAst(Path projectRoot, ProjectDescriptor descriptor, List<Path> scriptFiles, Map<String, VJavaAst.CharacterDef> characters, Map<String, VJavaAst.ImageDef> images, Map<String, VJavaAst.LayeredImageDef> layeredImages, Map<String, VJavaAst.TransformDef> transforms, Map<String, VJavaAst.LabelNode> labels, Map<String, VJavaAst.ScreenDef> screens, List<VJavaAst.TranslateBlock> translations, List<VJavaAst.JavaBlockNode> topLevelJavaBlocks, List<VJavaAst.SetVarStatement> defaultVariables, List<String> discoveredAssets, List<String> warnings, Map<String, String> configValues, List<String> includes)` | Backwards-compatible 16-argument constructor without input DSL declarations. | `projectRoot`: normalized project root directory<br>`descriptor`: loaded project descriptor<br>`scriptFiles`: scanned script file paths<br>`characters`: merged character definitions keyed by ID<br>`images`: merged image definitions keyed by full key<br>`layeredImages`: merged layered image definitions keyed by name<br>`transforms`: merged transform definitions keyed by name<br>`labels`: merged label definitions keyed by name<br>`screens`: merged screen definitions keyed by name<br>`translations`: all translation blocks<br>`topLevelJavaBlocks`: all top-level embedded Java blocks<br>`defaultVariables`: all default variable declarations<br>`discoveredAssets`: project-relative paths of discovered asset files<br>`warnings`: non-fatal scanner warnings<br>`configValues`: merged declarative `config:` entries<br>`includes`: ordered resolved include paths | – |
 | `ProjectAst(Path projectRoot, ProjectDescriptor descriptor, List<Path> scriptFiles, Map<String, VJavaAst.CharacterDef> characters, Map<String, VJavaAst.ImageDef> images, Map<String, VJavaAst.LayeredImageDef> layeredImages, Map<String, VJavaAst.TransformDef> transforms, Map<String, VJavaAst.LabelNode> labels, Map<String, VJavaAst.ScreenDef> screens, List<VJavaAst.TranslateBlock> translations, List<VJavaAst.JavaBlockNode> topLevelJavaBlocks, List<VJavaAst.SetVarStatement> defaultVariables, List<String> discoveredAssets, List<String> warnings)` | Backwards-compatible 14-argument constructor without `config:` or `include` metadata. | `projectRoot`: normalized project root directory<br>`descriptor`: loaded project descriptor<br>`scriptFiles`: scanned script file paths<br>`characters`: merged character definitions keyed by ID<br>`images`: merged image definitions keyed by full key<br>`layeredImages`: merged layered image definitions keyed by name<br>`transforms`: merged transform definitions keyed by name<br>`labels`: merged label definitions keyed by name<br>`screens`: merged screen definitions keyed by name<br>`translations`: all translation blocks<br>`topLevelJavaBlocks`: all top-level embedded Java blocks<br>`defaultVariables`: all default variable declarations<br>`discoveredAssets`: project-relative paths of discovered asset files<br>`warnings`: non-fatal scanner warnings | – |
-| `ProjectAst(Path projectRoot, ProjectDescriptor descriptor, List<Path> scriptFiles, Map<String, VJavaAst.CharacterDef> characters, Map<String, VJavaAst.ImageDef> images, Map<String, VJavaAst.LayeredImageDef> layeredImages, Map<String, VJavaAst.TransformDef> transforms, Map<String, VJavaAst.LabelNode> labels, Map<String, VJavaAst.ScreenDef> screens, List<VJavaAst.TranslateBlock> translations, List<VJavaAst.JavaBlockNode> topLevelJavaBlocks, List<VJavaAst.SetVarStatement> defaultVariables, List<String> discoveredAssets, List<String> warnings, Map<String, String> configValues, List<String> includes, List<VJavaInputAst.InputDeclaration> inputDeclarations, List<VJavaAst.Declaration3D> declarations3d, List<String> javaImports)` | Defensively copies all AST collections and maps. | `projectRoot`<br>`descriptor`<br>`scriptFiles`<br>`characters`<br>`images`<br>`layeredImages`<br>`transforms`<br>`labels`<br>`screens`<br>`translations`<br>`topLevelJavaBlocks`<br>`defaultVariables`<br>`discoveredAssets`<br>`warnings`<br>`configValues`<br>`includes`<br>`inputDeclarations`<br>`declarations3d`<br>`javaImports` | – |
+| `ProjectAst(Path projectRoot, ProjectDescriptor descriptor, List<Path> scriptFiles, Map<String, VJavaAst.CharacterDef> characters, Map<String, VJavaAst.ImageDef> images, Map<String, VJavaAst.LayeredImageDef> layeredImages, Map<String, VJavaAst.TransformDef> transforms, Map<String, VJavaAst.LabelNode> labels, Map<String, VJavaAst.ScreenDef> screens, List<VJavaAst.TranslateBlock> translations, List<VJavaAst.JavaBlockNode> topLevelJavaBlocks, List<VJavaAst.SetVarStatement> defaultVariables, List<String> discoveredAssets, List<String> warnings, Map<String, String> configValues, List<String> includes, List<VJavaInputAst.InputDeclaration> inputDeclarations, List<VJavaAst.Declaration3D> declarations3d, List<String> javaImports, List<VJavaAudioAst.SnapshotDecl> audioSnapshots)` | Defensively copies all AST collections and maps. | `projectRoot`<br>`descriptor`<br>`scriptFiles`<br>`characters`<br>`images`<br>`layeredImages`<br>`transforms`<br>`labels`<br>`screens`<br>`translations`<br>`topLevelJavaBlocks`<br>`defaultVariables`<br>`discoveredAssets`<br>`warnings`<br>`configValues`<br>`includes`<br>`inputDeclarations`<br>`declarations3d`<br>`javaImports`<br>`audioSnapshots` | – |
 
 **Methoden**
 
@@ -1193,6 +1313,7 @@ Unified global AST produced by `ProjectScanner` from all `**\/*.vjava` files acr
 | `List<VJavaInputAst.InputDeclaration> inputDeclarations()` | – | – | – | – |
 | `List<VJavaAst.Declaration3D> declarations3d()` | – | – | – | – |
 | `List<String> javaImports()` | – | – | – | – |
+| `List<VJavaAudioAst.SnapshotDecl> audioSnapshots()` | – | – | – | – |
 
 ## `VJavaAst.QueueStatement`
 
@@ -2811,6 +2932,75 @@ Gemeinsame Schnittstelle aller Top-Level-Audio-Deklarationen.
 | `String name()` | Name der Deklaration. | – | Name | – |
 | `VJavaAudioAst.SourceSpan span()` | Quelltextbereich inklusive Block. | – | Span | – |
 
+## `VJavaAudioAst.AudioMaterialDecl`
+
+```text
+static final record VJavaAudioAst.AudioMaterialDecl implements VJavaAudioAst.AudioDeclaration
+```
+
+Akustik-Material einer Fläche, `@audio_material FLAECHE MATERIAL` (`#2141`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Flächen- oder Raumname |
+| `material` | `String` | Materialname |
+| `span` | `VJavaAudioAst.SourceSpan` | Fundstelle |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AudioMaterialDecl(String name, String material, VJavaAudioAst.SourceSpan span)` | – | `name`<br>`material`<br>`span` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `String material()` | – | – | – | – |
+| `VJavaAudioAst.SourceSpan span()` | – | – | – | – |
+
+## `VJavaAudioAst.AudioPortalDecl`
+
+```text
+static final record VJavaAudioAst.AudioPortalDecl implements VJavaAudioAst.AudioDeclaration
+```
+
+Akustisches Portal zwischen zwei Räumen, `@audio_portal VON NACH [BREITE]` (`#2141`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `from` | `String` | erster Raum |
+| `to` | `String` | zweiter Raum |
+| `width` | `double` | Öffnungsbreite in Metern |
+| `span` | `VJavaAudioAst.SourceSpan` | Fundstelle |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AudioPortalDecl(String from, String to, double width, VJavaAudioAst.SourceSpan span)` | – | `from`<br>`to`<br>`width`<br>`span` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String name()` | – | – | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String from()` | – | – | – | – |
+| `String to()` | – | – | – | – |
+| `double width()` | – | – | – | – |
+| `VJavaAudioAst.SourceSpan span()` | – | – | – | – |
+
 ## `VJavaAudioAst.AudioZoneDecl`
 
 ```text
@@ -2988,6 +3178,41 @@ Musikzustand (`state`) mit Stems und Eigenschaften.
 | `List<VJavaAudioAst.Property> properties()` | – | – | – | – |
 | `VJavaAudioAst.SourceSpan span()` | – | – | – | – |
 
+## `VJavaAudioAst.PolyphonyGroupDecl`
+
+```text
+static final record VJavaAudioAst.PolyphonyGroupDecl implements VJavaAudioAst.AudioDeclaration
+```
+
+Stimmgrenze `polyphony_group name` (`#2155`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Gruppenname |
+| `maxVoices` | `int` | höchstens gleichzeitige Stimmen |
+| `stealingPolicy` | `String` | `oldest`, `quietest` oder `furthest` |
+| `span` | `VJavaAudioAst.SourceSpan` | Quelltextbereich |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PolyphonyGroupDecl(String name, int maxVoices, String stealingPolicy, VJavaAudioAst.SourceSpan span)` | – | `name`<br>`maxVoices`<br>`stealingPolicy`<br>`span` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int maxVoices()` | – | – | – | – |
+| `String stealingPolicy()` | – | – | – | – |
+| `VJavaAudioAst.SourceSpan span()` | – | – | – | – |
+
 ## `VJavaAudioAst.Property`
 
 ```text
@@ -3021,6 +3246,40 @@ Eigenschaftszeile `key value…` innerhalb einer Deklaration.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `String key()` | – | – | – | – |
 | `List<String> values()` | – | – | – | – |
+| `VJavaAudioAst.SourceSpan span()` | – | – | – | – |
+
+## `VJavaAudioAst.SnapshotDecl`
+
+```text
+static final record VJavaAudioAst.SnapshotDecl implements VJavaAudioAst.AudioDeclaration
+```
+
+Mix-Zustand `audio_snapshot name` mit Zeilen `bus_parameter BUS gain DB` (`#2105`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Snapshot-Name |
+| `parameters` | `List<VJavaAudioAst.Property>` | Zeilen mit Schlüssel `bus_parameter` und Werten Bus, Parameter, Zahl |
+| `span` | `VJavaAudioAst.SourceSpan` | Quelltextbereich |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SnapshotDecl(String name, List<VJavaAudioAst.Property> parameters, VJavaAudioAst.SourceSpan span)` | Kopiert die Liste. | `name`<br>`parameters`<br>`span` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Map<String, Double> gainsDb()` | Lautstärken je Bus. | – | Bus → Pegel in dB, höchstens 0 | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `List<VJavaAudioAst.Property> parameters()` | – | – | – | – |
 | `VJavaAudioAst.SourceSpan span()` | – | – | – | – |
 
 ## `VJavaAudioAst.SourceSpan`
@@ -3138,7 +3397,7 @@ Zustandsübergang `transition from -> to [on trigger]`.
 final class VJavaAudioDslParser
 ```
 
-Parser der Adaptive-Music- und DSP-Graph-DSL (`#2025`). Arbeitet auf den einrückungsbewussten Tokens von `VJavaLexer` und zerlegt jede Zeile mit `VJavaLexer#splitDslWords(String)`. Grammatik (Blöcke per Einrückung, `:` am Kopf genau dann, wenn ein Block folgt): music\_graph NAME\[:\] \{ property | state NAME\[:\] \{property\} | transition (NAME|\*) -&gt; NAME \[on TRIGGER\]\[:\] \{property\} | stinger NAME \[ASSET\]\[:\] \{property\} \} dsp\_bus NAME \[-&gt; PARENT\]\[:\] \{ property | dsp\_node KIND NAME\[:\] \{property\} \} dsp\_node KIND NAME\[:\] \{ property \} audio\_zone NAME\[:\] \{ property \} property := KEY \{VALUE\} Semantische Prüfungen: eindeutige Zustands-/Stinger-Namen je Graph, Übergänge referenzieren deklarierte Zustände, `stinger`-Eigenschaften in Übergängen referenzieren deklarierte Stinger, eindeutige Knotennamen je Bus.
+Parser der Adaptive-Music- und DSP-Graph-DSL (`#2025`). Arbeitet auf den einrückungsbewussten Tokens von `VJavaLexer` und zerlegt jede Zeile mit `VJavaLexer#splitDslWords(String)`. Grammatik (Blöcke per Einrückung, `:` am Kopf genau dann, wenn ein Block folgt): music\_graph NAME\[:\] \{ property | state NAME\[:\] \{property\} | transition (NAME|\*) -&gt; NAME \[on TRIGGER\]\[:\] \{property\} | stinger NAME \[ASSET\]\[:\] \{property\} \} dsp\_bus NAME \[-&gt; PARENT\]\[:\] \{ property | dsp\_node KIND NAME\[:\] \{property\} \} dsp\_node KIND NAME\[:\] \{ property \} audio\_zone NAME\[:\] \{ property \} polyphony\_group NAME\[:\] \{ max\_voices N | stealing\_policy oldest|quietest|furthest \} property := KEY \{VALUE\} Semantische Prüfungen: eindeutige Zustands-/Stinger-Namen je Graph, Übergänge referenzieren deklarierte Zustände, `stinger`-Eigenschaften in Übergängen referenzieren deklarierte Stinger, eindeutige Knotennamen je Bus.
 
 **Methoden**
 
@@ -3297,168 +3556,3 @@ Kooperativer Scheduler mit Zeitbudget je Frame für Hintergrund-Coroutines (`#11
 | `CoroutineScheduler.Coroutine spawn(VJavaCoreInterpreter interpreter, String module, String function, Object... args)` | Startet eine `async def`-Funktion als Hintergrund-Task. | `interpreter`: Interpreter<br>`module`: Modul<br>`function`: Funktion<br>`args`: Argumente | Coroutine | – |
 | `long tick(double dt)` | Führt Tasks reihum aus, bis das Budget erschöpft ist oder jeder einmal an der Reihe war. | `dt`: Frame-Dauer in Sekunden | verbrauchte Nanosekunden | – |
 | `int activeCount()` | Anzahl noch laufender Tasks. | – | Anzahl | – |
-
-## `VJavaBytecodeEmitter`
-
-```text
-final class VJavaBytecodeEmitter
-```
-
-Direkter JVM-21-Bytecode-Compiler für die skalare Teilsprache der vJava-Kernsprache (`#1026`). Pipeline: typgeprüfter AST → `VJavaSsaIr` (SSA, Braun et al.) → JVM-Bytecode über den eigenen `VJavaClassWriter`, ohne `javac`. SSA-Werte teilen sich per `VJavaSlotCoalescer` lokale Slots (`#1121`); Phis werden an den Kanten über den Operandenstapel als parallele Kopie aufgelöst (alle Quellen laden, dann in umgekehrter Reihenfolge speichern), wodurch das Swap-Problem entfällt. Alle Slots werden im Prolog mit 0 vorbelegt, daher genügt an jeder Sprungmarke ein einheitlicher `full_frame` der `StackMapTable`. Verifikation: Unter Java 21 existiert `ClassFile.of().verify(...)` nicht. `verify(String, byte[])` lädt die Klasse daher in einem eigenen `ClassLoader` und linkt sie, wodurch der typprüfende HotSpot-Verifier (Split-Verifier mit StackMapTable, für Klassen außerhalb des Bootstrap-Loaders Standard) jede Methode prüft; `VerifyError` und `ClassFormatError` werden als Fehler gemeldet.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Optional<String> verify(String className, byte[] bytes)` | Verifiziert Class-File-Bytes mit dem HotSpot-Verifier (Laden + Linken in einem frischen Loader). | `className`: binärer Klassenname<br>`bytes`: Class-File-Bytes | Fehlermeldung oder leer, wenn die Klasse verifiziert wurde | – |
-| `static VJavaBytecodeEmitter.Emitted emit(VJavaTypeChecker.Result checked, String module)` | Übersetzt alle Funktionen eines Moduls, deren Signatur monomorph und skalar ist (`Int`, `Float`, `Bool`, Rückgabe auch `Unit`) und deren Rumpf in der skalaren Teilsprache liegt. Alle anderen werden mit `Code#UNSUPPORTED_BYTECODE` übersprungen und bleiben dem Interpreter vorbehalten. | `checked`: fehlerfreies Typprüfergebnis<br>`module`: Modulname | erzeugte Klasse | `IllegalArgumentException`: bei Typfehlern oder unbekanntem Modul |
-| `static VJavaBytecodeEmitter.Emitted emit(VJavaTypeChecker.Result checked, String module, boolean optimize)` | Wie `emit(VJavaTypeChecker.Result, String)`, optimiert die SSA-IR jeder Funktion jedoch vor der Code-Erzeugung mit `VJavaSsaOptimizer` (`#1034`). | `checked`: fehlerfreies Typprüfergebnis<br>`module`: Modulname<br>`optimize`: `true`, um Constant Folding, Copy Propagation und Dead-Code-Elimination anzuwenden | erzeugte Klasse | `IllegalArgumentException`: bei Typfehlern oder unbekanntem Modul |
-| `static VJavaBytecodeEmitter.Emitted emit(VJavaTypeChecker.Result checked, String module, boolean optimize, boolean traceEnabled)` | Übersetzt ein Modul; `@trace`-Funktionen erhalten nur bei `traceEnabled` einen Eintrittsaufruf von `VJavaTraceHooks#enter(String)` (`#1170`). Ohne Trace-Flag entfällt er vollständig. | `checked`: geprüftes Modul<br>`module`: Modulname<br>`optimize`: SSA-Optimierung an/aus<br>`traceEnabled`: Tracing beim Übersetzen einschalten | erzeugte Klasse | – |
-
-## `VJavaBytecodeEmitter.Emitted`
-
-```text
-static final record VJavaBytecodeEmitter.Emitted
-```
-
-Ergebnis der Bytecode-Erzeugung für ein Modul.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `className` | `String` | binärer Klassenname (z. B. `vjava.gen.Module_bench`) |
-| `bytes` | `byte[]` | Class-File-Bytes |
-| `functions` | `Map<String, VJavaSsaIr.Function>` | übersetzte Funktionen mit SSA-IR |
-| `diagnostics` | `List<VJavaDiagnostic>` | `Code#UNSUPPORTED_BYTECODE`-Hinweise zu übersprungenen Funktionen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Emitted(String className, byte[] bytes, Map<String, VJavaSsaIr.Function> functions, List<VJavaDiagnostic> diagnostics)` | Kopiert die Sammlungen. | `className`: Klassenname<br>`bytes`: Bytes<br>`functions`: Funktionen<br>`diagnostics`: Diagnosen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `byte[] bytes()` | Liefert eine Kopie der Class-File-Bytes. | – | Bytes | – |
-| `Class<?> define()` | Definiert die Klasse in einem neuen Class-Loader (dabei wird sie verifiziert und initialisiert). | – | geladene Klasse | `LinkageError`: wenn die Verifikation fehlschlägt |
-| `MethodHandle handle(Class<?> type, String function)` | Liefert ein Methoden-Handle auf eine übersetzte Funktion einer zuvor definierten Klasse. | `type`: definierte Klasse<br>`function`: Funktionsname | statisches Methoden-Handle | `IllegalArgumentException`: wenn die Funktion nicht übersetzt wurde |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String className()` | – | – | – | – |
-| `Map<String, VJavaSsaIr.Function> functions()` | – | – | – | – |
-| `List<VJavaDiagnostic> diagnostics()` | – | – | – | – |
-
-## `VJavaCallSites`
-
-```text
-final class VJavaCallSites
-```
-
-`invokedynamic`-Bootstraps (`#1067`): Extension- und Methodenaufrufe werden je Empfängerklasse einmal aufgelöst und danach als `guardWithTest`-Kette in der `CallSite` gehalten; Lambdas entstehen über `LambdaMetafactory`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_DEPTH` | `int` | `4` | Höchstzahl inline gecachter Empfängerklassen; darüber hinaus wird nicht mehr neu verlinkt. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static CallSite virtualCall(MethodHandles.Lookup lookup, String name, MethodType type)` | Bootstrap für virtuelle Aufrufe `(Empfänger, Argumente…)`. | `lookup`: Lookup des Aufrufers<br>`name`: Methodenname<br>`type`: Typ der Aufrufstelle | Aufrufstelle mit Inline-Cache | – |
-| `static CallSite extensionCall(MethodHandles.Lookup lookup, String name, MethodType type, Class<?> extensions)` | Bootstrap für Extension-Calls: statische Methoden in `extensions`, erster Parameter = Empfängertyp. | `lookup`: Lookup des Aufrufers<br>`name`: Methodenname<br>`type`: Typ der Aufrufstelle<br>`extensions`: Klasse mit den Extension-Methoden | Aufrufstelle mit Inline-Cache | – |
-| `static <T> T lambda(MethodHandles.Lookup lookup, Class<T> type, String method, MethodType methodType, MethodHandle implementation)` | Erzeugt ein Lambda ohne erfasste Werte über `LambdaMetafactory`. | `lookup`: Lookup mit Zugriff auf die Implementierung<br>`type`: Klasse der Schnittstelle<br>`method`: Name ihrer abstrakten Methode<br>`methodType`: Signatur dieser Methode<br>`implementation`: direktes Methoden-Handle | Instanz | `LambdaConversionException`: wenn die Signaturen nicht passen |
-
-## `VJavaCallSites.InlineCacheSite`
-
-```text
-static final class VJavaCallSites.InlineCacheSite extends MutableCallSite
-```
-
-Aufrufstelle mit Inline-Cache; der erste Parameter ist der Empfänger.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int linkCount()` | Zahl der Auflösungen über `MethodHandles.Lookup` (bei monomorpher Nutzung genau 1). | – | Anzahl | – |
-
-## `VJavaCapabilityChecker`
-
-```text
-final class VJavaCapabilityChecker
-```
-
-Statische, konservative Capability-Prüfung für Mod-Skripte (`#1129`), die vor jeder Bytecode-Erzeugung läuft. Geprüft werden Skriptanweisungen und eingebettete Java-Blöcke: Jede Nennung einer Fassade verlangt ihre `Capability` (auch bei Zuweisung an einen Alias, weil die Quelle selbst genannt werden muss). Wege an den Fassaden vorbei (Reflexion, qualifizierte Namen, unbekannte Typen, Unicode-Escapes) werden abgelehnt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<VJavaCapabilityChecker.Violation> check(VJavaAst.ScriptFileAst script, Set<VJavaCapabilityChecker.Capability> granted)` | Prüft ein geparstes Skript gegen die deklarierten Berechtigungen. | `script`: Skript<br>`granted`: deklarierte Berechtigungen | alle Verstöße (leer, wenn zulässig) | – |
-| `static JavaBlockCompiler.CompiledProjectBlocks compile(VJavaAst.ScriptFileAst script, Set<VJavaCapabilityChecker.Capability> granted, JavaBlockCompiler compiler)` | Kompiliert die Java-Blöcke eines Skripts nur, wenn die Prüfung ohne Verstoß ist. | `script`: Skript<br>`granted`: deklarierte Berechtigungen<br>`compiler`: Compiler | übersetzte Blöcke | `SecurityException`: bei Verstößen; es wird kein Bytecode erzeugt |
-
-## `VJavaCapabilityChecker.Capability`
-
-```text
-static final enum VJavaCapabilityChecker.Capability
-```
-
-Deklarierbare Berechtigungen.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `StateAccess` | Lesen und Schreiben von `state`. |
-| `PersistentAccess` | Persistente Daten. |
-| `EngineAccess` | Engine-Fassade. |
-| `SceneAccess` | Bühne: `scene`-Fassade sowie `scene`/`show`/`hide`. |
-| `AudioAccess` | Wiedergabe: `play`/`queue`/`stop`/`voice`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaCapabilityChecker.Capability[] values()` | – | – | – | – |
-| `static VJavaCapabilityChecker.Capability valueOf(String name)` | – | `name` | – | – |
-
-## `VJavaCapabilityChecker.Violation`
-
-```text
-static final record VJavaCapabilityChecker.Violation
-```
-
-Verstoß gegen die Sandbox.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `sourceFile` | `String` | Datei |
-| `line` | `int` | 1-basierte Zeile |
-| `required` | `VJavaCapabilityChecker.Capability` | fehlende Berechtigung oder `null` bei grundsätzlich verbotenem Zugriff |
-| `symbol` | `String` | beanstandetes Symbol |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Violation(String sourceFile, int line, VJavaCapabilityChecker.Capability required, String symbol)` | – | `sourceFile`<br>`line`<br>`required`<br>`symbol` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `VJavaCapabilityChecker.Capability required()` | – | – | – | – |
-| `String symbol()` | – | – | – | – |

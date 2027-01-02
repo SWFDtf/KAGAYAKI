@@ -1,8 +1,248 @@
-# `de.swfdtf.tools`: RenderParityReport.Result bis StoryFlagDependencyAnalyzer
+# `de.swfdtf.tools`: QualityAssuranceAndReleaseServices.RepositoryLinkChecker bis StartupScreen.StartupFrame
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `QualityAssuranceAndReleaseServices.RepositoryLinkChecker`
+
+```text
+static final class QualityAssuranceAndReleaseServices.RepositoryLinkChecker
+```
+
+Validates local relative hyperlinks inside Markdown and HTML documentation files (`#0986`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RepositoryLinkChecker()` | Creates a `RepositoryLinkChecker`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink> checkRelativeLinks(Path repoRoot, List<Path> docFiles)` | Verifies all local relative links across `docFiles` exist on disk (`#0986`). | `repoRoot`: repository root path (must not be `null`)<br>`docFiles`: list of Markdown/HTML files to audit | immutable list of unresolved local relative links (empty when healthy) | `IOException`: if reading a doc file fails |
+
+## `QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink`
+
+```text
+static final record QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink
+```
+
+Broken link entry reported by `RepositoryLinkChecker` (`#0986`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sourceFile` | `String` | document containing the link |
+| `target` | `String` | unresolved relative link target |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BrokenLink(String sourceFile, String target)` | – | `sourceFile`<br>`target` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `String target()` | – | – | – | – |
+
+## `QualityAssuranceAndReleaseServices.RoadmapProgressReporter`
+
+```text
+static final class QualityAssuranceAndReleaseServices.RoadmapProgressReporter
+```
+
+Parses `ZIELE.md` checklist counts by priority and formats Markdown progress tables for `CHANGELOG_DEV.md` (`#0982`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RoadmapProgressReporter()` | Creates a `RoadmapProgressReporter`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary summarizeZieleMarkdown(Path zielePath)` | Summarizes completed vs. open checklist goals in `zielePath` (`#0982`). | `zielePath`: path to `ZIELE.md` | immutable `RoadmapSummary` | `IOException`: if file reading fails |
+
+## `QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary`
+
+```text
+static final record QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary
+```
+
+Aggregated priority progress statistics (`#0982`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `completedByPriority` | `Map<String, Integer>` | completed count keyed by priority (`P0..P5`) |
+| `openByPriority` | `Map<String, Integer>` | open count keyed by priority (`P0..P5`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RoadmapSummary(Map<String, Integer> completedByPriority, Map<String, Integer> openByPriority)` | Defensively copies summary maps into immutable maps. | `completedByPriority`<br>`openByPriority` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String formatMarkdownTable()` | Formats summary counts as a Markdown table (`#0982`). | – | Markdown progress table | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, Integer> completedByPriority()` | – | – | – | – |
+| `Map<String, Integer> openByPriority()` | – | – | – | – |
+
+## `QualityAssuranceAndReleaseServices.ScreenshotFormatExporter`
+
+```text
+static final class QualityAssuranceAndReleaseServices.ScreenshotFormatExporter
+```
+
+Exports Window B framebuffers cleanly as either lossless PNG or compact JPEG web preview without `java.awt` (`#1011`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScreenshotFormatExporter()` | Creates a `ScreenshotFormatExporter`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] exportLosslessPng(int width, int height, byte[] rgba)` | Encodes RGBA8 pixels losslessly as PNG via STB (`#1011`). | `width`: image width (`> 0`)<br>`height`: image height (`> 0`)<br>`rgba`: RGBA8 pixel array | PNG bytes | – |
+| `static byte[] exportCompactJpegPreview(int width, int height, byte[] rgba, int quality)` | Encodes RGBA8 pixels compactly as JPEG via LWJGL `STBImageWrite` (`#1011`). | `width`: image width (`> 0`)<br>`height`: image height (`> 0`)<br>`rgba`: RGBA8 pixel array<br>`quality`: JPEG quality in `1..100` | compact JPEG bytes | – |
+
+## `QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState`
+
+```text
+static final class QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState
+```
+
+Captures ready Studio layout state automatically saved right after creating a new project (`#1010`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioNewProjectAutoLayoutState()` | Creates a `StudioNewProjectAutoLayoutState`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState.ReadyLayout prepareNewProjectLayout(Path projectDir)` | Scans and validates `projectDir` immediately after project creation so Studio stays immediately playable in Window B without manual restart (`#1010`). | `projectDir`: newly generated project root | `ReadyLayout` status | – |
+
+## `QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState.ReadyLayout`
+
+```text
+static final record QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState.ReadyLayout
+```
+
+Post-creation Studio readiness summary (`#1010`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `projectDir` | `Path` | created project root |
+| `lintClean` | `boolean` | `true` when initial scan/lint has 0 errors |
+| `explorerExpanded` | `boolean` | whether left explorer panel opened on project files |
+| `activeTab` | `String` | selected Studio tab identifier |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReadyLayout(Path projectDir, boolean lintClean, boolean explorerExpanded, String activeTab)` | – | `projectDir`<br>`lintClean`<br>`explorerExpanded`<br>`activeTab` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path projectDir()` | – | – | – | – |
+| `boolean lintClean()` | – | – | – | – |
+| `boolean explorerExpanded()` | – | – | – | – |
+| `String activeTab()` | – | – | – | – |
+
+## `ReachableReleasePacker`
+
+```text
+final class ReachableReleasePacker
+```
+
+Release-Packer mit erreichbarkeitsbasiertem Asset-Ausschluss (`#5651`). Ermittelt mit `AssetReachability` ausgehend von den Skripten, die das Einstiegslabel des Projekts (`entryLabel` in `project.vjava.json`, Standard `start`) definieren, alle erreichbaren Assets und packt per `VpakArchiver#packExcluding` alle übrigen Assets nicht in das `.vpak`. Der Bericht listet jede ausgeschlossene Datei.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ReachableReleasePacker.Result pack(Path projectDir, Path outputVpak, String encryptionKey)` | Packt ein Projekt ohne unreferenzierte Assets; Einstiegsskripte folgen dem Einstiegslabel. | `projectDir`: Projektordner<br>`outputVpak`: Zielarchiv<br>`encryptionKey`: optionale Passphrase (leer/`null` = unverschlüsselt) | Archiveinträge und Bericht | `IOException`: bei Lese-/Schreibfehlern oder wenn kein Skript das Einstiegslabel definiert |
+| `static ReachableReleasePacker.Result pack(Path projectDir, Path outputVpak, String encryptionKey, Collection<String> entryScripts)` | Packt ein Projekt ohne unreferenzierte Assets, ausgehend von expliziten Einstiegsskripten. | `projectDir`: Projektordner<br>`outputVpak`: Zielarchiv<br>`encryptionKey`: optionale Passphrase (leer/`null` = unverschlüsselt)<br>`entryScripts`: projektrelative Einstiegsskripte | Archiveinträge und Bericht | `IOException`: bei Lese-/Schreibfehlern |
+
+## `ReachableReleasePacker.Result`
+
+```text
+static final record ReachableReleasePacker.Result
+```
+
+Ergebnis eines Release-Packlaufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `entries` | `List<VpakArchiver.VpakEntryInfo>` | gepackte Einträge des Archivs |
+| `report` | `AssetReachability.Report` | Erreichbarkeitsbericht mit den ausgeschlossenen Assets |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(List<VpakArchiver.VpakEntryInfo> entries, AssetReachability.Report report)` | – | `entries`<br>`report` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<VpakArchiver.VpakEntryInfo> entries()` | – | – | – | – |
+| `AssetReachability.Report report()` | – | – | – | – |
+
+## `RenderParityReport`
+
+```text
+final class RenderParityReport
+```
+
+Render-Paritätsbericht (`#5510`): vergleicht Pixelpuffer eines Backends mit einem Referenzbild und erzeugt einen HTML-Bericht, in dem abweichende Backends rot markiert sind. Pixel werden als ARGB-`int`-Arrays verglichen, also ohne `javax.imageio`. Eine Abweichung liegt vor, wenn ein Pixel in einem Kanal um mehr als die Toleranz vom Referenzwert abweicht. Die Klasse liefert nur den Vergleich und den Bericht. Die Screenshots aller Backends in CI und ein echter GLES-Lauf sind hier nicht enthalten; das Akzeptanzkriterium braucht diese Eingaben.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static RenderParityReport.Result compare(String backend, int[] reference, int[] actual, int tolerance)` | Vergleicht den Pixelpuffer eines Backends mit der Referenz. | `backend`: Name des Backends<br>`reference`: Referenz-Pixel im ARGB-Format<br>`actual`: Pixel des Backends, gleiche Länge wie die Referenz<br>`tolerance`: größte erlaubte Kanalabweichung je Pixel (0 bis 255) | Vergleichsergebnis | `IllegalArgumentException`: wenn die Längen nicht übereinstimmen oder die Toleranz außerhalb liegt |
+| `static String toHtml(List<RenderParityReport.Result> results)` | Erzeugt den HTML-Bericht. | `results`: Vergleichsergebnisse aller Backends | vollständiges HTML-Dokument; abweichende Zeilen tragen die Klasse `fail` (rot) | – |
 
 ## `RenderParityReport.Result`
 
@@ -2783,247 +3023,3 @@ Zustand eines Frames ohne Zeichenaufrufe, getrennt von der GL-Ausgabe prüfbar.
 | `float subtitleLineHeight()` | – | – | – | – |
 | `boolean showProgress()` | – | – | – | – |
 | `float progress()` | – | – | – | – |
-
-## `StateSnapshotDiffService`
-
-```text
-final class StateSnapshotDiffService
-```
-
-Computes structured, deterministic diffs between two VN state variable maps or `SaveSlotData` snapshots.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StateSnapshotDiffService()` | Creates a new `StateSnapshotDiffService`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `StateSnapshotDiffService.StateDiff diff(Map<String, Object> before, Map<String, Object> after)` | Computes a structural diff between two variable maps using deep equality semantics for collections, maps, and arrays. | `before`: baseline variable map (must not be `null`)<br>`after`: updated variable map (must not be `null`) | immutable `StateDiff` | – |
-| `StateSnapshotDiffService.StateDiff diff(SaveSlotData before, SaveSlotData after)` | Computes the variable diff between two `SaveSlotData` snapshots. | `before`: baseline save slot snapshot (must not be `null`)<br>`after`: updated save slot snapshot (must not be `null`) | immutable `StateDiff` comparing `before.variables()` and `after.variables()` | – |
-
-## `StateSnapshotDiffService.StateDiff`
-
-```text
-static final record StateSnapshotDiffService.StateDiff
-```
-
-Immutable diff between two state snapshots partitioned into added, removed, and modified keys.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `added` | `Map<String, Object>` | unmodifiable sorted map of keys introduced in `after` |
-| `removed` | `Map<String, Object>` | unmodifiable sorted map of keys removed from `before` |
-| `modified` | `Map<String, StateSnapshotDiffService.ValueChange>` | unmodifiable sorted map of keys whose values changed |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StateDiff(Map<String, Object> added, Map<String, Object> removed, Map<String, StateSnapshotDiffService.ValueChange> modified)` | Defensively copies and enforces unmodifiable sorted maps. | `added`<br>`removed`<br>`modified` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isEmpty()` | Returns `true` if no keys were added, removed, or modified. | – | `true` when there are zero differences | – |
-| `int totalChanges()` | Returns the total number of changed keys across added, removed, and modified maps. | – | sum of added, removed, and modified key counts | – |
-| `String formatSummary()` | Formats a deterministic, human-readable summary of all state differences. | – | formatted diff report string | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, Object> added()` | – | – | – | – |
-| `Map<String, Object> removed()` | – | – | – | – |
-| `Map<String, StateSnapshotDiffService.ValueChange> modified()` | – | – | – | – |
-
-## `StateSnapshotDiffService.ValueChange`
-
-```text
-static final record StateSnapshotDiffService.ValueChange
-```
-
-Represents a value change for a key present in both compared snapshots.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `key` | `String` | variable key (must not be `null`) |
-| `beforeValue` | `Object` | value in the baseline snapshot (may be `null`) |
-| `afterValue` | `Object` | value in the updated snapshot (may be `null`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ValueChange(String key, Object beforeValue, Object afterValue)` | Validates that `key` is non-null. | `key`<br>`beforeValue`<br>`afterValue` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String key()` | – | – | – | – |
-| `Object beforeValue()` | – | – | – | – |
-| `Object afterValue()` | – | – | – | – |
-
-## `StateWatchHistory`
-
-```text
-final class StateWatchHistory
-```
-
-Historie der Zustandsänderungen zwischen Debugger-Schritten als aufklappbarer Delta-Baum (`#1296`). Jeder Schritt speichert nur die gegenüber dem vorherigen Schritt geänderten Schlüssel; verschachtelte Maps und Schlüssel mit Punkten werden zu Teilbäumen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StateWatchHistory()` | Erzeugt eine leere Historie. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void record(int step, Map<String, Object> snapshot)` | Speichert den Zustand nach einem Debugger-Schritt. | `step`: Schrittnummer<br>`snapshot`: vollständiger Zustand | – | – |
-| `StateWatchHistory.Node delta(int step)` | Delta-Baum eines Schritts. | `step`: Schrittnummer | Wurzel | `IllegalArgumentException`: bei unbekanntem Schritt |
-| `String toJson(int step)` | JSON-Diff eines Schritts. | `step`: Schrittnummer | JSON-Objekt mit `added`, `modified`, `removed` | – |
-| `String render(int step)` | Textdarstellung des Baums unter Beachtung zugeklappter Knoten. | `step`: Schrittnummer | eingerückte Zeilen mit Farbmarke | – |
-
-## `StateWatchHistory.Change`
-
-```text
-static final enum StateWatchHistory.Change
-```
-
-Änderungsart mit Anzeigefarbe.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ADDED` | Neu (grün). |
-| `MODIFIED` | Geändert (gelb). |
-| `REMOVED` | Entfernt (rot). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StateWatchHistory.Change[] values()` | – | – | – | – |
-| `static StateWatchHistory.Change valueOf(String name)` | – | `name` | – | – |
-| `String color()` | Anzeigefarbe. | – | Farbname | – |
-
-## `StateWatchHistory.Node`
-
-```text
-static final class StateWatchHistory.Node
-```
-
-Knoten des Delta-Baums.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Map<String, StateWatchHistory.Node> children()` | Unterknoten. | – | Name auf Knoten | – |
-| `StateWatchHistory.Change change()` | Änderungsart eines Blatts. | – | Art oder `null` bei reinen Gruppenknoten | – |
-| `void setExpanded(boolean open)` | Klappt den Knoten auf oder zu. | `open`: `true` = aufgeklappt | – | – |
-
-## `StoreCapsuleComposer`
-
-```text
-final class StoreCapsuleComposer
-```
-
-Setzt Szenen-Ebenen zu Store-Kapselgrafiken in festen Zielmaßen zusammen (`#1390`, Bildanteil). Jede Ebene wird mit einem einheitlichen Faktor für beide Achsen vergrößert, bis sie das Ziel füllt, und mittig beschnitten. So entsteht keine Verzerrung. Die Ausgabe hat exakt das angeforderte Format, etwa 616x353 oder 460x215. Die ersten Ebenen liegen unten, spätere darüber; Alpha wird per Src-over verrechnet. Projekttitel als Text sind nicht enthalten, weil hier keine Schrift-Rasterung verfügbar ist.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double coverScale(int srcWidth, int srcHeight, int dstWidth, int dstHeight)` | Gleichmäßiger Füllfaktor, mit dem eine Quelle das Ziel bedeckt (kleinster Faktor, der beide Achsen abdeckt). | `srcWidth`: Breite der Quelle<br>`srcHeight`: Höhe der Quelle<br>`dstWidth`: Zielbreite<br>`dstHeight`: Zielhöhe | Skalierungsfaktor | – |
-| `static PngImageCodec.Image render(List<PngImageCodec.Image> layers, int width, int height)` | Komponiert die Ebenen in das Zielformat. | `layers`: unterste Ebene zuerst; mindestens eine<br>`width`: Zielbreite in Pixeln<br>`height`: Zielhöhe in Pixeln | fertiges RGBA-Bild mit exakt `width` x `height` | – |
-
-## `StoryDecision`
-
-```text
-final record StoryDecision
-```
-
-Eine Spielerentscheidung an einem Haltepunkt der Story (`#5408`, `#5409`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `StoryDecision.Kind` | Art der Entscheidung |
-| `option` | `int` | Optionsindex bei `Kind#CHOICE`, sonst `-1` |
-| `text` | `String` | Eingabetext bei `Kind#INPUT`, sonst `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StoryDecision(StoryDecision.Kind kind, int option, String text)` | – | `kind`<br>`option`<br>`text` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `StoryDecision.Kind kind()` | – | – | – | – |
-| `int option()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-
-## `StoryDecision.Kind`
-
-```text
-static final enum StoryDecision.Kind
-```
-
-Art der Entscheidung.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CHOICE` | Menüauswahl. |
-| `INPUT` | Texteingabe. |
-| `TIMEOUT` | Ablauf eines Menü-Zeitlimits. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StoryDecision.Kind[] values()` | – | – | – | – |
-| `static StoryDecision.Kind valueOf(String name)` | – | `name` | – | – |
-
-## `StoryFlagDependencyAnalyzer`
-
-```text
-final class StoryFlagDependencyAnalyzer
-```
-
-Statische Flag-Abhängigkeitsanalyse über alle Szenen eines Projekts (`#4244`). Schreibstellen sind die Zuweisungen aus `VJavaAst.SetVarStatement` (auch innerhalb von `set:`-Blöcken), ohne reine `default`-Deklarationen. Lesend gilt jeder Bezeichner, der in einer Quellzeile irgendeines Skripts außerhalb der Zuweisungsseite vorkommt: Bedingungen, Zuweisungs-Rechte-Seiten, Dialogtext mit Interpolation, `match`-Subjekte und eingebettete Java-Blöcke. Diese Auswertung ist bewusst überapproximierend, damit keine echte Lesestelle übersehen und kein Fehlalarm erzeugt wird. Ein Flag, das ausschließlich in Kommentarzeilen vorkommt, gilt als ungelesen. Jede Schreibstelle eines Flags, das im gesamten Projekt nie gelesen wird, löst eine Warnung `{@value #CODE_ORPHAN_FLAG}` mit Datei und Zeile der Schreibstelle aus.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CODE_ORPHAN_FLAG` | `String` | `"NAR002_ORPHAN_FLAG"` | Diagnosecode für eine Schreibstelle ohne jede Lesestelle im Projekt. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<NarrativeLinter.Diagnostic> analyze(List<VJavaAst.ScriptFileAst> scripts)` | Analysiert die Skripte eines Projekts und meldet jede Schreibstelle ohne Lesestelle. | `scripts`: geparste Skripte | eine Diagnose je verwaister Schreibstelle, in Skriptreihenfolge | `UncheckedIOException`: wenn eine Skriptdatei nicht gelesen werden kann |

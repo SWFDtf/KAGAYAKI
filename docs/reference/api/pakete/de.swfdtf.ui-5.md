@@ -1,8 +1,243 @@
-# `de.swfdtf.ui`: ScreenManager bis SubtitleTrack.KaraokeKind
+# `de.swfdtf.ui`: SceneTimeline.Track bis StudioThemePipetteTool.Result
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SceneTimeline.Track`
+
+```text
+static final class SceneTimeline.Track
+```
+
+Eine Spur. Spuren ohne Eigenschaft (Audio, Say) werden nicht interpoliert.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SceneTimeline.TrackKind kind()` | Liefert die Art. | – | Art | – |
+| `String target()` | Liefert das Zielobjekt. | – | Name | – |
+| `String property()` | Liefert die animierte Eigenschaft. | – | `xpos`, `ypos`, `zoom`, `alpha`, `rotate` oder `null` | – |
+| `List<SceneTimeline.Keyframe> keys()` | Liefert die Keyframes in Zeitreihenfolge. | – | unveränderliche Sicht | – |
+| `SceneTimeline.Keyframe add(double time, float value)` | Fügt einen Keyframe mit linearer Kurve ein. | `time`: Sekunden (`>= 0`)<br>`value`: Wert | Keyframe | – |
+| `boolean isMuted()` | Prüft, ob die Spur stummgeschaltet ist (`#1269`). | – | `true`, wenn stumm | – |
+| `void setMuted(boolean value)` | Schaltet die Spur stumm. | `value`: neuer Zustand | – | – |
+| `boolean isSolo()` | Prüft, ob die Spur isoliert ist. | – | `true` bei Solo | – |
+| `void setSolo(boolean value)` | Isoliert die Spur. | `value`: neuer Zustand | – | – |
+| `boolean isLocked()` | Prüft, ob die Spur schreibgeschützt ist. | – | `true`, wenn gesperrt | – |
+| `void setLocked(boolean value)` | Sperrt die Spur gegen Zeitänderungen. | `value`: neuer Zustand | – | – |
+
+## `SceneTimeline.TrackKind`
+
+```text
+static final enum SceneTimeline.TrackKind
+```
+
+Art einer Spur.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CHARACTER` | Charakter. |
+| `CAMERA` | Kamera. |
+| `AUDIO` | Audio-Cue. |
+| `LIGHT` | Licht. |
+| `SAY` | Say-Segment. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SceneTimeline.TrackKind[] values()` | – | – | – | – |
+| `static SceneTimeline.TrackKind valueOf(String name)` | – | `name` | – | – |
+
+## `SceneTimelineEvaluator`
+
+```text
+final class SceneTimelineEvaluator
+```
+
+Wertet eine `SceneTimeline` zu einem Zeitpunkt aus und exportiert sie als ATL-Transform (`#1234`). Der Auswerter hält keinen Cache: Änderungen an Keyframes oder Tangenten wirken beim nächsten Aufruf. Er rechnet wie die ATL-Laufzeit (`Easing.cubicBezier` auf `float`-Fortschritt), und der Export schreibt dieselben `float`-Kontrollpunkte als `warp cubic_bezier(...)`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PROPERTIES` | `List<String>` | – | Animierbare Eigenschaften. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SceneTimelineEvaluator(SceneTimeline timeline)` | Erzeugt einen Auswerter. | `timeline`: Zeitleiste | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float sample(SceneTimeline.Track track, double time)` | Liefert den Wert einer Spur. | `track`: Spur mit mindestens einem Keyframe<br>`time`: Sekunden | interpolierter Wert; vor dem ersten bzw. nach dem letzten Keyframe dessen Wert | – |
+| `void apply(String target, double time, Transform2D out)` | Überträgt alle animierten Eigenschaften eines Ziels auf eine Transformation. | `target`: Zielobjekt<br>`time`: Sekunden<br>`out`: Transformation | – | – |
+| `String exportAtl(String transformName, String target)` | Exportiert die Spuren eines Ziels als vJava-ATL. | `transformName`: Name des Transforms<br>`target`: Zielobjekt | `transform`-Definition mit je einem parallelen Block pro Eigenschaft | – |
+
+## `Screen`
+
+```text
+class Screen
+```
+
+Declarative UI screen container holding a root `UiNode` tree, Z-order, modal flag, screen-scoped keyboard shortcuts, and periodic timers.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Screen(String name)` | Creates a non-modal screen with default Z-order. | `name`: canonical screen name | – |
+| `Screen(String name, int zOrder, boolean modal)` | Creates a screen with explicit Z-order and modality. | `name`: canonical screen name<br>`zOrder`: render layer Z-order<br>`modal`: whether the screen blocks lower input | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | Refreshes screen contents from backing state before layout/display. | – | – | – |
+| `void onHide()` | Invoked when the screen is hidden or dismissed. | – | – | – |
+| `Screen keepUnscaled()` | Nimmt den Screen von UI-Skalierung und Rändern aus, etwa weil er in Bühnenkoordinaten zeichnet. | – | `this` | – |
+| `float uiScale()` | Wirksamer UI-Skalierungsfaktor dieses Screens (`#1960`). | – | Faktor | – |
+| `float localX(float x)` | Rechnet eine Canvas-Koordinate in die Layoutkoordinaten dieses Screens um. | `x`: Canvas-X | Layout-X | – |
+| `float localY(float y)` | Wie `localX(float)` für die Senkrechte. | `y`: Canvas-Y | Layout-Y | – |
+| `void layout(float logicalWidth, float logicalHeight)` | Resolves layout of the root `UiNode` tree within the logical viewport. | `logicalWidth`: logical viewport width<br>`logicalHeight`: logical viewport height | – | – |
+| `UiLayoutDirection getLayoutDirection()` | Liefert die Layoutrichtung dieses Screens (`#2634`). | – | `UiLayoutDirection#LTR` (Standard) oder `UiLayoutDirection#RTL` | – |
+| `Screen setLayoutDirection(UiLayoutDirection layoutDirection)` | Setzt die Layoutrichtung; wirksam ab dem nächsten `layout(float, float)` (`#2634`). | `layoutDirection`: neue Richtung (`null` wird als `UiLayoutDirection#LTR` behandelt) | `this` | – |
+| `void update(double dt)` | Advances timers and root UI animations. | `dt`: delta time in seconds | – | – |
+| `FieldValidatorChain getValidator(String inputId)` | Regelkette eines validierten Eingabefelds (`#1858`), etwa für Eindeutigkeits- oder asynchrone Regeln. | `inputId`: `id` des Eingabefelds | Kette oder `null` | – |
+| `boolean trySubmit()` | Liefert ausstehende Bindungen aus, prüft alle Formularfelder und sagt, ob abgeschickt werden darf. | – | `true`, wenn jedes Feld gültig und keine Prüfung offen ist | – |
+| `AnimationTrack.Player getKeyframePlayer(String id)` | Abspieler einer `keyframes`-Timeline: Pause, Richtung, Tempo und die nicht automatisch angewandten Werte (`scale`, `translate`, `rotate`, `color`). | `id`: Name | Abspieler oder `null` | – |
+| `void addAnimator(DoubleConsumer animator)` | Registriert eine Animation, die nach dem Widget-Update mit `dt` fortgeschrieben wird. | `animator`: Fortschreibung in Spielzeit | – | – |
+| `SpringTransitionEngine getSpringTransitions()` | Liefert die Federphysik-Transitions dieses Screens (`#1826`) und legt sie bei Bedarf an; sie werden in `update(double)` fortgeschrieben. | – | Transition-Engine des Screens | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | Renders this screen if visible. | `pipeline`: 2D render pipeline<br>`fontManager`: font manager<br>`textureManager`: texture manager<br>`elapsedSeconds`: total elapsed clock seconds | – | – |
+| `Screen addKeyBinding(int glfwKey, Runnable action)` | Registers a key binding with no required modifier mask. | `glfwKey`: GLFW key code<br>`action`: action callback | `this` | – |
+| `Screen addKeyBinding(int glfwKey, int requiredModsMask, Runnable action)` | Registers a key binding with an explicit modifier bitmask. | `glfwKey`: GLFW key code<br>`requiredModsMask`: required modifier bitmask<br>`action`: action callback | `this` | – |
+| `Screen addTimer(double intervalSeconds, boolean repeat, Runnable action)` | Registers a periodic or one-shot timer on this screen. | `intervalSeconds`: trigger interval in seconds<br>`repeat`: whether to repeat<br>`action`: callback action | `this` | – |
+| `boolean triggerKeyBindings(int key, int mods)` | Dispatches matching key bindings for the given GLFW key event. | `key`: GLFW key code<br>`mods`: active GLFW modifier flags | `true` if a binding matched and ran | – |
+| `List<Screen.KeyBinding> getKeyBindings()` | Returns an unmodifiable view of registered key bindings. | – | list of key bindings | – |
+| `String getName()` | Returns the canonical screen name. | – | screen name | – |
+| `int getZOrder()` | Returns the screen Z-order. | – | Z-order | – |
+| `Screen setZOrder(int zOrder)` | Sets the screen Z-order. | `zOrder`: Z-order layer value | `this` | – |
+| `boolean isModal()` | Returns whether this screen is modal. | – | `true` if modal | – |
+| `Screen setModal(boolean modal)` | Sets whether this screen is modal. | `modal`: modal flag | `this` | – |
+| `boolean isVisible()` | Returns whether this screen is visible. | – | `true` if visible | – |
+| `Screen setVisible(boolean visible)` | Sets screen visibility. | `visible`: visibility flag | `this` | – |
+| `UiNode getRoot()` | Returns the root UI node. | – | root node (nullable) | – |
+| `Screen setRoot(UiNode root)` | Sets the root UI node. | `root`: root node | `this` | – |
+| `double getTransitionDurationSeconds()` | Returns the configured fade show/hide duration in seconds (`0.0` means instant). | – | transition duration in seconds | – |
+| `Screen setTransitionDurationSeconds(double seconds)` | Sets the fade show/hide duration in seconds (`<= 0` disables animation). | `seconds`: transition duration in seconds | `this` | – |
+| `boolean isTransitioning()` | Returns whether this screen is currently animating a show or hide transition. | – | `true` if transitioning | – |
+| `boolean isHidingTransition()` | Returns whether this screen is currently fading out before hiding. | – | `true` when fading out | – |
+
+## `Screen.KeyBinding`
+
+```text
+static final record Screen.KeyBinding
+```
+
+Screen-scoped keyboard shortcut binding.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `glfwKey` | `int` | GLFW key code |
+| `requiredModsMask` | `int` | required modifier bitmask |
+| `action` | `Runnable` | callback to run when triggered |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `KeyBinding(int glfwKey, int requiredModsMask, Runnable action)` | – | `glfwKey`<br>`requiredModsMask`<br>`action` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int glfwKey()` | – | – | – | – |
+| `int requiredModsMask()` | – | – | – | – |
+| `Runnable action()` | – | – | – | – |
+
+## `Screen.ScreenTimer`
+
+```text
+static final class Screen.ScreenTimer
+```
+
+Screen-scoped timer entry.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScreenTimer(double intervalSeconds, boolean repeat, Runnable action)` | Creates a screen timer. | `intervalSeconds`: timer interval in seconds<br>`repeat`: whether the timer repeats after firing<br>`action`: callback invoked on trigger | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void update(double dt)` | Advances elapsed timer time and triggers actions when the interval completes. | `dt`: delta seconds | – | – |
+| `boolean isFinished()` | Returns whether this one-shot timer has completed. | – | `true` if finished | – |
+
+## `ScreenAstBuilder`
+
+```text
+final class ScreenAstBuilder
+```
+
+Instantiates a live `Screen` and its full `UiNode` container/widget tree directly from a parsed `VJavaAst.ScreenDef` AST node.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Screen build(VJavaAst.ScreenDef def, ScriptRuntime runtimeOrNull, Consumer<String> actionDispatcher)` | Builds a runnable `Screen` from `def`, wiring text interpolation, conditional branches, `StateStore` variable bindings for sliders/inputs/bars, and UI actions. | `def`: parsed screen AST definition<br>`runtimeOrNull`: optional active `ScriptRuntime` for variable lookup/mutation<br>`actionDispatcher`: callback receiving action expressions (e.g. `"Return()"`, `"Jump(\"town\")"`) | constructed `Screen` | – |
+| `static Screen build(VJavaAst.ScreenDef def, ScriptRuntime runtimeOrNull, Consumer<String> actionDispatcher, UiThemeTokenSheet themes)` | Wie `build(VJavaAst.ScreenDef, ScriptRuntime, Consumer)`, meldet den Widget-Baum aber am Theme-Sheet an, sodass `var(--token)`-Bindungen einem Theme-Wechsel ohne Neubau folgen (`#1842`). | `def`: parsed screen AST definition<br>`runtimeOrNull`: optional active `ScriptRuntime`<br>`actionDispatcher`: callback receiving action expressions<br>`themes`: Token-Sheet | constructed `Screen` | – |
+
+## `ScreenMagnifierOverlay`
+
+```text
+class ScreenMagnifierOverlay extends Screen
+```
+
+Bildschirmlupe (`#1880`), umschaltbar mit `Strg+M`, mit der Maus verschiebbar, Zoom 2x bis 4x per Mausrad. Als oberster Screen kopiert sie das fertige Bild (Spielfeld und UI) in ein eigenes Ziel und zeichnet erst danach vergrößert zurück; die Linse ist so nie Teil ihrer eigenen Quelle.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"screen_magnifier"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScreenMagnifierOverlay()` | Erzeugt die ausgeschaltete Lupe. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void toggle()` | Schaltet die Linse um. | – | – | – |
+| `boolean isActive()` | Ob die Linse sichtbar ist. | – | Zustand | – |
+| `Rect2f lensBounds()` | Linsenrechteck in logischen Koordinaten. | – | Rechteck | – |
+| `void moveTo(float x, float y)` | Verschiebt die Linse. | `x`: linke Kante<br>`y`: obere Kante | – | – |
+| `float zoom()` | Vergrößerung. | – | 2 bis 4 | – |
+| `void setZoom(float zoom)` | Setzt die Vergrößerung. | `zoom`: wird auf 2 bis 4 begrenzt | – | – |
+| `void layout(float logicalWidth, float logicalHeight)` | – | `logicalWidth`<br>`logicalHeight` | – | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+| `void magnify(int logicalW, int logicalH)` | Vergrößert im aktuell gebundenen Framebuffer (nach allen anderen Zeichenaufrufen). | `logicalW`: logische Breite des Ziels<br>`logicalH`: logische Höhe des Ziels | – | – |
+| `void dispose()` | Gibt das Kopierziel frei (GL-Thread). | – | – | – |
 
 ## `ScreenManager`
 
@@ -2706,332 +2941,3 @@ Messung.
 | `String background()` | – | – | – | – |
 | `String text()` | – | – | – | – |
 | `double ratio()` | – | – | – | – |
-
-## `StyledSubtitleRenderer`
-
-```text
-final class StyledSubtitleRenderer
-```
-
-Layout und Darstellung gestalteter ASS/SSA- und TTML-Untertitel (`#2046`). `layout(SubtitleTrack, long, int, int)` löst zu einem Zeitpunkt alle aktiven Ereignisse in ganzzahlige Pixelrechtecke auf: Skalierung von der Skriptauflösung auf die Zielauflösung (Schrift und Vertikales mit `H/PlayResY`, Horizontales mit `W/PlayResX`), Ausrichtung `\an1..9`, feste Positionen (`\pos`, `\move`), Ränder, Umbruch an Leerzeichen, Karaoke (`\k`, `\kf`, `\ko`), `\t`-Farbverläufe, Vier-Ecken-Verläufe (`\1vc`), Ein-/Ausblenden und Kollisionsvermeidung wie in libass: Ereignisse ohne feste Position weichen in derselben Ebene bereits platzierten Blöcken in Ausrichtungsrichtung aus (unten: nach oben, sonst nach unten), Ereignisse mit `\pos` bleiben exakt an ihrer Position und dürfen überlappen. Der Zeitpunkt ist rein funktional, es gibt keinen verborgenen Zustand. `rasterize(Frame)` zeichnet die Zellen deterministisch in einen `0xAARRGGBB`-Puffer (Schatten, Kontur, Füllung je Ereignis; Quelle-über-Ziel in Ganzzahlarithmetik) und ist die Grundlage der pixelgenauen Konformitätstests; `draw` zeichnet dasselbe Ergebnis mit Engine-Schrift. Nicht umgesetzt: Glyph-Konturen/Weichzeichnung (`\blur`), `\clip`, Rotationen, `BorderStyle=3` und das ausgleichende Umbruchverfahren von `WrapStyle=0` (es wird gierig umgebrochen).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StyledSubtitleRenderer()` | Erzeugt einen Renderer mit `MonospaceMetrics`. | – | – |
-| `StyledSubtitleRenderer(StyledSubtitleRenderer.TextMetrics metrics)` | Erzeugt einen Renderer mit eigener Metrik. | `metrics`: Textmessung | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `StyledSubtitleRenderer.Frame layout(SubtitleTrack track, long timeMs, int width, int height)` | Löst alle zum Zeitpunkt aktiven Ereignisse in Pixelgeometrie auf. | `track`: Spur<br>`timeMs`: Zeitpunkt in Millisekunden<br>`width`: Zielbreite in Pixeln<br>`height`: Zielhöhe in Pixeln | Frame mit Zeilen in Zeichenreihenfolge | – |
-| `int[] rasterize(StyledSubtitleRenderer.Frame frame)` | Zeichnet einen Frame deterministisch in einen Puffer: je Ereignis Schatten, Kontur, Füllung (Zellrechtecke der Textstücke; Kontur = Rechteck um `outlinePx` erweitert, Schatten = Kontur um `shadowPx` versetzt). Quelle-über-Ziel in Ganzzahlarithmetik, Ebenen und Dateireihenfolge wie in `Frame`. | `frame`: Frame | `width * height` Pixel als `0xAARRGGBB` (nicht vormultipliziert, Start transparent) | – |
-| `void draw(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, StyledSubtitleRenderer.Frame frame)` | Zeichnet einen Frame mit der Engine-Schrift: Schatten, Kontur (acht Versätze) und Füllung je Textstück, Karaoke-Teilfüllung per Scissor. | `pipeline`: 2D-Pipeline<br>`fontManager`: Schriften (kopflos `null`)<br>`textureManager`: Texturen<br>`frame`: Frame aus `layout` | – | – |
-
-## `StyledSubtitleRenderer.EngineTextMetrics`
-
-```text
-static final class StyledSubtitleRenderer.EngineTextMetrics implements StyledSubtitleRenderer.TextMetrics
-```
-
-Metrik der Engine-Schrift (Kopfloser Rückfall inklusive).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `EngineTextMetrics()` | Erzeugt die Engine-Metrik. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float advance(String text, float sizePx, boolean bold, boolean italic)` | – | `text`<br>`sizePx`<br>`bold`<br>`italic` | – | – |
-| `float lineHeight(float sizePx)` | – | `sizePx` | – | – |
-
-## `StyledSubtitleRenderer.Frame`
-
-```text
-static final record StyledSubtitleRenderer.Frame
-```
-
-Ergebnis eines Layoutlaufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `width` | `int` | Zielbreite in Pixeln |
-| `height` | `int` | Zielhöhe in Pixeln |
-| `lines` | `List<StyledSubtitleRenderer.LineItem>` | Zeilen in Zeichenreihenfolge (Ebene, dann Dateireihenfolge) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Frame(int width, int height, List<StyledSubtitleRenderer.LineItem> lines)` | Kopiert die Liste defensiv. | `width`: Zielbreite<br>`height`: Zielhöhe<br>`lines`: Zeilen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `List<StyledSubtitleRenderer.LineItem> lines()` | – | – | – | – |
-
-## `StyledSubtitleRenderer.LineItem`
-
-```text
-static final record StyledSubtitleRenderer.LineItem
-```
-
-Eine gesetzte Zeile.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `cueIndex` | `int` | Index des Ereignisses in `SubtitleTrack#cues()` |
-| `layer` | `int` | Ebene |
-| `x` | `int` | linke Kante |
-| `y` | `int` | obere Kante |
-| `width` | `int` | Breite |
-| `height` | `int` | Höhe |
-| `runs` | `List<StyledSubtitleRenderer.RunItem>` | Textstücke von links nach rechts |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LineItem(int cueIndex, int layer, int x, int y, int width, int height, List<StyledSubtitleRenderer.RunItem> runs)` | Kopiert die Liste defensiv. | `cueIndex`: Ereignisindex<br>`layer`: Ebene<br>`x`: linke Kante<br>`y`: obere Kante<br>`width`: Breite<br>`height`: Höhe<br>`runs`: Textstücke | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String text()` | Liefert den zusammengesetzten Zeilentext. | – | Text der Stücke | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int cueIndex()` | – | – | – | – |
-| `int layer()` | – | – | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `List<StyledSubtitleRenderer.RunItem> runs()` | – | – | – | – |
-
-## `StyledSubtitleRenderer.MonospaceMetrics`
-
-```text
-static final class StyledSubtitleRenderer.MonospaceMetrics implements StyledSubtitleRenderer.TextMetrics
-```
-
-Deterministische Metrik: Breite `0,5 em` je Zeichen, Zeilenhöhe `1 em`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MonospaceMetrics()` | Erzeugt die Standardmetrik. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float advance(String text, float sizePx, boolean bold, boolean italic)` | – | `text`<br>`sizePx`<br>`bold`<br>`italic` | – | – |
-| `float lineHeight(float sizePx)` | – | `sizePx` | – | – |
-
-## `StyledSubtitleRenderer.RunItem`
-
-```text
-static final record StyledSubtitleRenderer.RunItem
-```
-
-Ein Textstück mit Pixelgeometrie.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `text` | `String` | Text |
-| `x` | `int` | linke Kante |
-| `y` | `int` | obere Kante |
-| `width` | `int` | Breite |
-| `height` | `int` | Höhe |
-| `fill` | `int` | Füllfarbe (ARGB) |
-| `secondary` | `int` | Farbe des noch nicht gefüllten Karaoke-Anteils |
-| `outlineColor` | `int` | Konturfarbe |
-| `shadowColor` | `int` | Schattenfarbe |
-| `outlinePx` | `int` | Konturbreite in Pixeln |
-| `shadowPx` | `int` | Schattenversatz in Pixeln |
-| `filledWidth` | `int` | Breite des mit `fill` gefüllten Anteils von links (`0..width`) |
-| `gradient` | `int[]` | Vier-Ecken-Verlauf der Füllung oder `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RunItem(String text, int x, int y, int width, int height, int fill, int secondary, int outlineColor, int shadowColor, int outlinePx, int shadowPx, int filledWidth, int[] gradient)` | Kopiert den Verlauf defensiv. | `text`: Text<br>`x`: linke Kante<br>`y`: obere Kante<br>`width`: Breite<br>`height`: Höhe<br>`fill`: Füllfarbe<br>`secondary`: Sekundärfarbe<br>`outlineColor`: Konturfarbe<br>`shadowColor`: Schattenfarbe<br>`outlinePx`: Konturbreite<br>`shadowPx`: Schattenversatz<br>`filledWidth`: gefüllte Breite<br>`gradient`: Verlauf oder `null` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String text()` | – | – | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `int fill()` | – | – | – | – |
-| `int secondary()` | – | – | – | – |
-| `int outlineColor()` | – | – | – | – |
-| `int shadowColor()` | – | – | – | – |
-| `int outlinePx()` | – | – | – | – |
-| `int shadowPx()` | – | – | – | – |
-| `int filledWidth()` | – | – | – | – |
-| `int[] gradient()` | – | – | – | – |
-
-## `StyledSubtitleRenderer.TextMetrics`
-
-```text
-static interface StyledSubtitleRenderer.TextMetrics
-```
-
-Textmessung; austauschbar, damit Tests und Engine dieselbe Geometrie ableiten können.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float advance(String text, float sizePx, boolean bold, boolean italic)` | Liefert die Breite eines Textes. | `text`: Text<br>`sizePx`: Schriftgröße in Pixeln<br>`bold`: fett<br>`italic`: kursiv | Breite in Pixeln | – |
-| `float lineHeight(float sizePx)` | Liefert die Zeilenhöhe. | `sizePx`: Schriftgröße in Pixeln | Höhe in Pixeln | – |
-
-## `SubtitleTrack`
-
-```text
-final record SubtitleTrack
-```
-
-Format-neutrales Datenmodell gestalteter Untertitel (`#2046`): Ergebnis von `AssSubtitleParser` (ASS/SSA) und `TtmlSubtitleParser` (TTML), Eingabe für `StyledSubtitleRenderer`. Alle Längen sind in den Koordinaten der Skriptauflösung (`playResX()` x `playResY()`); Farben sind `0xAARRGGBB` (Alpha `255` = deckend, also bereits in die übliche Richtung gewandelt; ASS speichert die Transparenz invertiert).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `playResX` | `int` | Breite der Skriptauflösung |
-| `playResY` | `int` | Höhe der Skriptauflösung |
-| `scaledBorderAndShadow` | `boolean` | `true`: Kontur und Schatten skalieren mit der Zielauflösung |
-| `wrapStyle` | `int` | ASS-`WrapStyle` (`0..3`; `2` = kein automatischer Umbruch) |
-| `styles` | `Map<String, SubtitleTrack.Style>` | benannte Stile |
-| `cues` | `List<SubtitleTrack.Cue>` | Ereignisse in Dateireihenfolge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SubtitleTrack(int playResX, int playResY, boolean scaledBorderAndShadow, int wrapStyle, Map<String, SubtitleTrack.Style> styles, List<SubtitleTrack.Cue> cues)` | Kopiert die Collections defensiv. | `playResX`: Breite der Skriptauflösung<br>`playResY`: Höhe der Skriptauflösung<br>`scaledBorderAndShadow`: Kontur-/Schatten-Skalierung<br>`wrapStyle`: Umbruchstil<br>`styles`: Stile<br>`cues`: Ereignisse | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int playResX()` | – | – | – | – |
-| `int playResY()` | – | – | – | – |
-| `boolean scaledBorderAndShadow()` | – | – | – | – |
-| `int wrapStyle()` | – | – | – | – |
-| `Map<String, SubtitleTrack.Style> styles()` | – | – | – | – |
-| `List<SubtitleTrack.Cue> cues()` | – | – | – | – |
-
-## `SubtitleTrack.Cue`
-
-```text
-static final record SubtitleTrack.Cue
-```
-
-Ein Untertitel-Ereignis.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `layer` | `int` | Ebene (höhere Ebenen liegen oben) |
-| `startMs` | `long` | Beginn in Millisekunden |
-| `endMs` | `long` | Ende in Millisekunden (ausschließlich) |
-| `styleName` | `String` | Stilname |
-| `alignment` | `int` | Ziffernblock-Ausrichtung `1..9` |
-| `marginL` | `int` | linker Rand in Skript-Pixeln |
-| `marginR` | `int` | rechter Rand in Skript-Pixeln |
-| `marginV` | `int` | vertikaler Rand in Skript-Pixeln |
-| `posX` | `Float` | feste X-Position (`\pos`) oder `null` |
-| `posY` | `Float` | feste Y-Position oder `null` |
-| `move` | `SubtitleTrack.Move` | Bewegung oder `null` |
-| `fadeInMs` | `long` | Einblenddauer |
-| `fadeOutMs` | `long` | Ausblenddauer |
-| `wrapWidth` | `float` | Umbruchbreite in Skript-Pixeln bei fester Position oder `0` (Ränder gelten) |
-| `lines` | `List<List<SubtitleTrack.Span>>` | Zeilen (`\N`) mit ihren Spans |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Cue(int layer, long startMs, long endMs, String styleName, int alignment, int marginL, int marginR, int marginV, Float posX, Float posY, SubtitleTrack.Move move, long fadeInMs, long fadeOutMs, float wrapWidth, List<List<SubtitleTrack.Span>> lines)` | Kopiert die Zeilenlisten defensiv. | `layer`: Ebene<br>`startMs`: Beginn<br>`endMs`: Ende<br>`styleName`: Stilname<br>`alignment`: Ausrichtung<br>`marginL`: linker Rand<br>`marginR`: rechter Rand<br>`marginV`: vertikaler Rand<br>`posX`: feste X-Position<br>`posY`: feste Y-Position<br>`move`: Bewegung<br>`fadeInMs`: Einblenddauer<br>`fadeOutMs`: Ausblenddauer<br>`wrapWidth`: Umbruchbreite<br>`lines`: Zeilen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isPositioned()` | Liefert, ob das Ereignis eine feste Position trägt (`\pos` oder `\move`) und deshalb keiner Kollisionsvermeidung unterliegt. | – | `true` bei fester Position | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int layer()` | – | – | – | – |
-| `long startMs()` | – | – | – | – |
-| `long endMs()` | – | – | – | – |
-| `String styleName()` | – | – | – | – |
-| `int alignment()` | – | – | – | – |
-| `int marginL()` | – | – | – | – |
-| `int marginR()` | – | – | – | – |
-| `int marginV()` | – | – | – | – |
-| `Float posX()` | – | – | – | – |
-| `Float posY()` | – | – | – | – |
-| `SubtitleTrack.Move move()` | – | – | – | – |
-| `long fadeInMs()` | – | – | – | – |
-| `long fadeOutMs()` | – | – | – | – |
-| `float wrapWidth()` | – | – | – | – |
-| `List<List<SubtitleTrack.Span>> lines()` | – | – | – | – |
-
-## `SubtitleTrack.KaraokeKind`
-
-```text
-static final enum SubtitleTrack.KaraokeKind
-```
-
-Karaoke-Art einer Silbe.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `NONE` | Kein Karaoke. |
-| `K` | `\k`: Silbe springt zu Beginn auf die Füllfarbe. |
-| `KF` | `\kf`/`\K`: Füllfarbe läuft während der Silbe von links nach rechts durch. |
-| `KO` | `\ko`: wie `\k`, aber die Kontur erscheint erst zu Beginn der Silbe. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SubtitleTrack.KaraokeKind[] values()` | – | – | – | – |
-| `static SubtitleTrack.KaraokeKind valueOf(String name)` | – | `name` | – | – |

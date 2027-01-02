@@ -1,8 +1,252 @@
-# `de.swfdtf.tools`: StoryGraphStructuralDiff bis TargetTriple.Os
+# `de.swfdtf.tools`: StateSnapshotDiffService bis TabularLocalizationBridge.Issue
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `StateSnapshotDiffService`
+
+```text
+final class StateSnapshotDiffService
+```
+
+Computes structured, deterministic diffs between two VN state variable maps or `SaveSlotData` snapshots.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StateSnapshotDiffService()` | Creates a new `StateSnapshotDiffService`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `StateSnapshotDiffService.StateDiff diff(Map<String, Object> before, Map<String, Object> after)` | Computes a structural diff between two variable maps using deep equality semantics for collections, maps, and arrays. | `before`: baseline variable map (must not be `null`)<br>`after`: updated variable map (must not be `null`) | immutable `StateDiff` | – |
+| `StateSnapshotDiffService.StateDiff diff(SaveSlotData before, SaveSlotData after)` | Computes the variable diff between two `SaveSlotData` snapshots. | `before`: baseline save slot snapshot (must not be `null`)<br>`after`: updated save slot snapshot (must not be `null`) | immutable `StateDiff` comparing `before.variables()` and `after.variables()` | – |
+
+## `StateSnapshotDiffService.StateDiff`
+
+```text
+static final record StateSnapshotDiffService.StateDiff
+```
+
+Immutable diff between two state snapshots partitioned into added, removed, and modified keys.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `added` | `Map<String, Object>` | unmodifiable sorted map of keys introduced in `after` |
+| `removed` | `Map<String, Object>` | unmodifiable sorted map of keys removed from `before` |
+| `modified` | `Map<String, StateSnapshotDiffService.ValueChange>` | unmodifiable sorted map of keys whose values changed |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StateDiff(Map<String, Object> added, Map<String, Object> removed, Map<String, StateSnapshotDiffService.ValueChange> modified)` | Defensively copies and enforces unmodifiable sorted maps. | `added`<br>`removed`<br>`modified` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isEmpty()` | Returns `true` if no keys were added, removed, or modified. | – | `true` when there are zero differences | – |
+| `int totalChanges()` | Returns the total number of changed keys across added, removed, and modified maps. | – | sum of added, removed, and modified key counts | – |
+| `String formatSummary()` | Formats a deterministic, human-readable summary of all state differences. | – | formatted diff report string | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, Object> added()` | – | – | – | – |
+| `Map<String, Object> removed()` | – | – | – | – |
+| `Map<String, StateSnapshotDiffService.ValueChange> modified()` | – | – | – | – |
+
+## `StateSnapshotDiffService.ValueChange`
+
+```text
+static final record StateSnapshotDiffService.ValueChange
+```
+
+Represents a value change for a key present in both compared snapshots.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `key` | `String` | variable key (must not be `null`) |
+| `beforeValue` | `Object` | value in the baseline snapshot (may be `null`) |
+| `afterValue` | `Object` | value in the updated snapshot (may be `null`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ValueChange(String key, Object beforeValue, Object afterValue)` | Validates that `key` is non-null. | `key`<br>`beforeValue`<br>`afterValue` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String key()` | – | – | – | – |
+| `Object beforeValue()` | – | – | – | – |
+| `Object afterValue()` | – | – | – | – |
+
+## `StateWatchHistory`
+
+```text
+final class StateWatchHistory
+```
+
+Historie der Zustandsänderungen zwischen Debugger-Schritten als aufklappbarer Delta-Baum (`#1296`). Jeder Schritt speichert nur die gegenüber dem vorherigen Schritt geänderten Schlüssel; verschachtelte Maps und Schlüssel mit Punkten werden zu Teilbäumen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StateWatchHistory()` | Erzeugt eine leere Historie. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void record(int step, Map<String, Object> snapshot)` | Speichert den Zustand nach einem Debugger-Schritt. | `step`: Schrittnummer<br>`snapshot`: vollständiger Zustand | – | – |
+| `StateWatchHistory.Node delta(int step)` | Delta-Baum eines Schritts. | `step`: Schrittnummer | Wurzel | `IllegalArgumentException`: bei unbekanntem Schritt |
+| `String toJson(int step)` | JSON-Diff eines Schritts. | `step`: Schrittnummer | JSON-Objekt mit `added`, `modified`, `removed` | – |
+| `String render(int step)` | Textdarstellung des Baums unter Beachtung zugeklappter Knoten. | `step`: Schrittnummer | eingerückte Zeilen mit Farbmarke | – |
+
+## `StateWatchHistory.Change`
+
+```text
+static final enum StateWatchHistory.Change
+```
+
+Änderungsart mit Anzeigefarbe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ADDED` | Neu (grün). |
+| `MODIFIED` | Geändert (gelb). |
+| `REMOVED` | Entfernt (rot). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StateWatchHistory.Change[] values()` | – | – | – | – |
+| `static StateWatchHistory.Change valueOf(String name)` | – | `name` | – | – |
+| `String color()` | Anzeigefarbe. | – | Farbname | – |
+
+## `StateWatchHistory.Node`
+
+```text
+static final class StateWatchHistory.Node
+```
+
+Knoten des Delta-Baums.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Map<String, StateWatchHistory.Node> children()` | Unterknoten. | – | Name auf Knoten | – |
+| `StateWatchHistory.Change change()` | Änderungsart eines Blatts. | – | Art oder `null` bei reinen Gruppenknoten | – |
+| `void setExpanded(boolean open)` | Klappt den Knoten auf oder zu. | `open`: `true` = aufgeklappt | – | – |
+
+## `StoreCapsuleComposer`
+
+```text
+final class StoreCapsuleComposer
+```
+
+Setzt Szenen-Ebenen zu Store-Kapselgrafiken in festen Zielmaßen zusammen (`#1390`, Bildanteil). Jede Ebene wird mit einem einheitlichen Faktor für beide Achsen vergrößert, bis sie das Ziel füllt, und mittig beschnitten. So entsteht keine Verzerrung. Die Ausgabe hat exakt das angeforderte Format, etwa 616x353 oder 460x215. Die ersten Ebenen liegen unten, spätere darüber; Alpha wird per Src-over verrechnet. Projekttitel als Text sind nicht enthalten, weil hier keine Schrift-Rasterung verfügbar ist.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double coverScale(int srcWidth, int srcHeight, int dstWidth, int dstHeight)` | Gleichmäßiger Füllfaktor, mit dem eine Quelle das Ziel bedeckt (kleinster Faktor, der beide Achsen abdeckt). | `srcWidth`: Breite der Quelle<br>`srcHeight`: Höhe der Quelle<br>`dstWidth`: Zielbreite<br>`dstHeight`: Zielhöhe | Skalierungsfaktor | – |
+| `static PngImageCodec.Image render(List<PngImageCodec.Image> layers, int width, int height)` | Komponiert die Ebenen in das Zielformat. | `layers`: unterste Ebene zuerst; mindestens eine<br>`width`: Zielbreite in Pixeln<br>`height`: Zielhöhe in Pixeln | fertiges RGBA-Bild mit exakt `width` x `height` | – |
+
+## `StoryDecision`
+
+```text
+final record StoryDecision
+```
+
+Eine Spielerentscheidung an einem Haltepunkt der Story (`#5408`, `#5409`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `StoryDecision.Kind` | Art der Entscheidung |
+| `option` | `int` | Optionsindex bei `Kind#CHOICE`, sonst `-1` |
+| `text` | `String` | Eingabetext bei `Kind#INPUT`, sonst `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StoryDecision(StoryDecision.Kind kind, int option, String text)` | – | `kind`<br>`option`<br>`text` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `StoryDecision.Kind kind()` | – | – | – | – |
+| `int option()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+
+## `StoryDecision.Kind`
+
+```text
+static final enum StoryDecision.Kind
+```
+
+Art der Entscheidung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CHOICE` | Menüauswahl. |
+| `INPUT` | Texteingabe. |
+| `TIMEOUT` | Ablauf eines Menü-Zeitlimits. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StoryDecision.Kind[] values()` | – | – | – | – |
+| `static StoryDecision.Kind valueOf(String name)` | – | `name` | – | – |
+
+## `StoryFlagDependencyAnalyzer`
+
+```text
+final class StoryFlagDependencyAnalyzer
+```
+
+Statische Flag-Abhängigkeitsanalyse über alle Szenen eines Projekts (`#4244`). Schreibstellen sind die Zuweisungen aus `VJavaAst.SetVarStatement` (auch innerhalb von `set:`-Blöcken), ohne reine `default`-Deklarationen. Lesend gilt jeder Bezeichner, der in einer Quellzeile irgendeines Skripts außerhalb der Zuweisungsseite vorkommt: Bedingungen, Zuweisungs-Rechte-Seiten, Dialogtext mit Interpolation, `match`-Subjekte und eingebettete Java-Blöcke. Diese Auswertung ist bewusst überapproximierend, damit keine echte Lesestelle übersehen und kein Fehlalarm erzeugt wird. Ein Flag, das ausschließlich in Kommentarzeilen vorkommt, gilt als ungelesen. Jede Schreibstelle eines Flags, das im gesamten Projekt nie gelesen wird, löst eine Warnung `{@value #CODE_ORPHAN_FLAG}` mit Datei und Zeile der Schreibstelle aus.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CODE_ORPHAN_FLAG` | `String` | `"NAR002_ORPHAN_FLAG"` | Diagnosecode für eine Schreibstelle ohne jede Lesestelle im Projekt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<NarrativeLinter.Diagnostic> analyze(List<VJavaAst.ScriptFileAst> scripts)` | Analysiert die Skripte eines Projekts und meldet jede Schreibstelle ohne Lesestelle. | `scripts`: geparste Skripte | eine Diagnose je verwaister Schreibstelle, in Skriptreihenfolge | `UncheckedIOException`: wenn eine Skriptdatei nicht gelesen werden kann |
 
 ## `StoryGraphStructuralDiff`
 
@@ -2319,271 +2563,3 @@ Ein Befund beim Import.
 | `int rowNumber()` | – | – | – | – |
 | `String code()` | – | – | – | – |
 | `String message()` | – | – | – | – |
-
-## `TabularLocalizationBridge.LocRow`
-
-```text
-static final record TabularLocalizationBridge.LocRow
-```
-
-Eine Übersetzungszeile.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | eindeutige Zeilen-ID |
-| `context` | `String` | Kontext (schreibgeschützt) |
-| `original` | `String` | Originaltext (schreibgeschützt) |
-| `comment` | `String` | Kommentar des Übersetzers |
-| `translations` | `Map<String, String>` | Übersetzungen je Sprachkürzel |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LocRow(String id, String context, String original, String comment, Map<String, String> translations)` | Prüft Pflichtfelder und kopiert die Übersetzungen. | `id`: ID<br>`context`: Kontext<br>`original`: Originaltext<br>`comment`: Kommentar<br>`translations`: Übersetzungen | `NullPointerException`: wenn ein Feld `null` ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String context()` | – | – | – | – |
-| `String original()` | – | – | – | – |
-| `String comment()` | – | – | – | – |
-| `Map<String, String> translations()` | – | – | – | – |
-
-## `TargetBuildPlanner`
-
-```text
-final class TargetBuildPlanner
-```
-
-Erstellt den Build-Plan eines `TargetTriple` (`#5426`); Einstiegspunkt des Gradle-Tasks `buildTarget -Ptarget=<triple>`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `PLAN_FILE` | `String` | `"build-plan.properties"` | Dateiname des geschriebenen Plans. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TargetBuildPlanner.Plan plan(TargetTriple target)` | Leitet den Plan für ein Ziel ab. | `target`: Ziel | Plan | – |
-| `static Path writePlan(TargetTriple target, Path outputRoot)` | Schreibt den Plan nach `<outputRoot>/<triple>/build-plan.properties`. | `target`: Ziel<br>`outputRoot`: Ausgabewurzel | Pfad der Plandatei | `IOException`: bei Schreibfehlern |
-| `static void main(String[] args)` | CLI: `TargetBuildPlanner <triple> <outputRoot>`. | `args`: Ziel-Tripel und Ausgabewurzel | – | `IOException`: bei Schreibfehlern |
-
-## `TargetBuildPlanner.Plan`
-
-```text
-static final record TargetBuildPlanner.Plan
-```
-
-Build-Plan eines Ziels.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `target` | `TargetTriple` | Ziel |
-| `modules` | `List<BuildModule>` | ausgewählte Module |
-| `natives` | `Optional<String>` | Native-Classifier bzw. ABI-Verzeichnis |
-| `renderBackend` | `String` | einfacher Klassenname des Render-Backends |
-| `shaderDialect` | `ShaderDialect` | Shader-Dialekt |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Plan(TargetTriple target, List<BuildModule> modules, Optional<String> natives, String renderBackend, ShaderDialect shaderDialect)` | Kopiert die Modulliste. | `target`: Ziel<br>`modules`: ausgewählte Module<br>`natives`: Native-Classifier<br>`renderBackend`: Render-Backend<br>`shaderDialect`: Shader-Dialekt | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String toProperties()` | Deterministische Properties-Darstellung. | – | Text mit `target`, `modules`, `natives`, `renderBackend`, `shaderDialect` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `TargetTriple target()` | – | – | – | – |
-| `List<BuildModule> modules()` | – | – | – | – |
-| `Optional<String> natives()` | – | – | – | – |
-| `String renderBackend()` | – | – | – | – |
-| `ShaderDialect shaderDialect()` | – | – | – | – |
-
-## `TargetProfile`
-
-```text
-final record TargetProfile
-```
-
-Zielgerät der Geräteprofil-Bibliothek (`#5486`), Maße im Querformat in physischen Pixeln. Die Werte sind gerundete Herstellerangaben bzw. Näherungen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | Profil-ID |
-| `name` | `String` | Anzeigename |
-| `category` | `String` | `web`, `desktop`, `phone`, `tablet` oder `handheld` |
-| `platform` | `String` | Plattformfamilie |
-| `width` | `int` | Breite |
-| `height` | `int` | Höhe |
-| `dpi` | `int` | Pixeldichte |
-| `safeArea` | `TargetProfile.SafeInsets` | Abstände des sicheren Bereichs vom Rand |
-| `gpuClass` | `String` | `low`, `mid` oder `high` |
-| `textureLimit` | `int` | größte Texturkante in Pixeln |
-| `singleThread` | `boolean` | ob das Ziel nur einen Thread bietet |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TargetProfile(String id, String name, String category, String platform, int width, int height, int dpi, TargetProfile.SafeInsets safeArea, String gpuClass, int textureLimit, boolean singleThread)` | – | `id`<br>`name`<br>`category`<br>`platform`<br>`width`<br>`height`<br>`dpi`<br>`safeArea`<br>`gpuClass`<br>`textureLimit`<br>`singleThread` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String name()` | – | – | – | – |
-| `String category()` | – | – | – | – |
-| `String platform()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `int dpi()` | – | – | – | – |
-| `TargetProfile.SafeInsets safeArea()` | – | – | – | – |
-| `String gpuClass()` | – | – | – | – |
-| `int textureLimit()` | – | – | – | – |
-| `boolean singleThread()` | – | – | – | – |
-
-## `TargetProfile.SafeInsets`
-
-```text
-static final record TargetProfile.SafeInsets
-```
-
-Abstände vom Bildschirmrand in Pixeln.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `left` | `int` | links |
-| `top` | `int` | oben |
-| `right` | `int` | rechts |
-| `bottom` | `int` | unten |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SafeInsets(int left, int top, int right, int bottom)` | – | `left`<br>`top`<br>`right`<br>`bottom` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int left()` | – | – | – | – |
-| `int top()` | – | – | – | – |
-| `int right()` | – | – | – | – |
-| `int bottom()` | – | – | – | – |
-
-## `TargetTriple`
-
-```text
-final record TargetTriple
-```
-
-Ziel-Deskriptor `<os>-<arch>` für Cross-Builds (`#5426`), z. B. `macos-aarch64`, `linux-x86_64`, `windows-x86_64`, `web-wasm32`, `android-arm64`. Aus dem Tripel leitet die Build-Pipeline LWJGL-Natives, Render-Backend, Shader-Dialekt und die Menge der lauffähigen `BuildModule`s ab.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `os` | `TargetTriple.Os` | Betriebssystem |
-| `arch` | `TargetTriple.Arch` | Architektur |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TargetTriple(TargetTriple.Os os, TargetTriple.Arch arch)` | Validiert die Kombination. | `os`: Betriebssystem<br>`arch`: Architektur | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TargetTriple parse(String text)` | Parst `<os>-<arch>` (Groß-/Kleinschreibung egal). | `text`: Tripel, z. B. `web-wasm32` | Ziel | `IllegalArgumentException`: bei unbekanntem Format, Betriebssystem, Architektur oder Kombination |
-| `String id()` | Kanonische ID, z. B. `macos-aarch64`. | – | ID | – |
-| `String toString()` | – | – | – | – |
-| `boolean isWeb()` | Gibt an, ob das Ziel ein Browser ist. | – | `true` für `web-*` | – |
-| `Optional<String> nativesClassifier()` | Native Bibliotheken des Ziels: LWJGL-Classifier auf Desktop, JNI-ABI-Verzeichnis auf Android, leer im Web. | – | Classifier bzw. ABI-Verzeichnis | – |
-| `Class<? extends RenderDevice> renderBackend()` | Render-Backend des Ziels. | – | Backend-Klasse | – |
-| `ShaderDialect shaderDialect()` | Shader-Dialekt des Ziels. | – | Dialekt | – |
-| `Set<BuildModule> modules()` | Alle auf dem Ziel lauffähigen Module. | – | Module in Deklarationsreihenfolge | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `TargetTriple.Os os()` | – | – | – | – |
-| `TargetTriple.Arch arch()` | – | – | – | – |
-
-## `TargetTriple.Arch`
-
-```text
-static final enum TargetTriple.Arch
-```
-
-Zielarchitektur.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `AARCH64` | 64-Bit-ARM (Desktop-Bezeichnung). |
-| `X86_64` | 64-Bit-x86. |
-| `WASM32` | 32-Bit-WebAssembly. |
-| `ARM64` | 64-Bit-ARM (Android-Bezeichnung). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TargetTriple.Arch[] values()` | – | – | – | – |
-| `static TargetTriple.Arch valueOf(String name)` | – | `name` | – | – |
-
-## `TargetTriple.Os`
-
-```text
-static final enum TargetTriple.Os
-```
-
-Zielbetriebssystem.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `MACOS` | macOS. |
-| `LINUX` | Linux. |
-| `WINDOWS` | Windows. |
-| `WEB` | Browser (WebAssembly). |
-| `ANDROID` | Android. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TargetTriple.Os[] values()` | – | – | – | – |
-| `static TargetTriple.Os valueOf(String name)` | – | `name` | – | – |
