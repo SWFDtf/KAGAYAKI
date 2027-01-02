@@ -104,6 +104,10 @@ Paket `de.swfdtf.parser`. Verletzter Vertrag (`requires`, `ensures`, `invariant`
 
 Paket `de.swfdtf.parser`. Eine Ausnahme aus einer eigenen Java-Klasse; `getCause()` ist die urspruengliche.
 
+## `MmlParser.MmlException`
+
+Paket `de.swfdtf.parser`. Fehler mit Spaltenangabe.
+
 ## `ReactiveSignals.SignalException`
 
 Paket `de.swfdtf.parser`. Fehler im Signalgraphen mit stabilem Code.

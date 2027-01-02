@@ -1,13 +1,23 @@
 package de.swfdtf.tools;
 
+import de.swfdtf.audio.AudioDecoder;
+import de.swfdtf.gameplay.TacticalGridSolver;
+import de.swfdtf.graphics.SceneController;
+import de.swfdtf.graphics.TextureManager;
+import de.swfdtf.state.StateStore;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Spielkern des Starter-Templates {@code TURN_TACTICS} ({@code #3030}): rundenbasiertes Taktikgefecht auf einem
- * 12×12-Schlachtfeld mit drei Heldenklassen, Höhenstufen (Aufstieg höchstens eine Stufe), Aktionspunkten und
- * gegnerischer KI-Runde. Helden handeln in fester Reihenfolge, danach die Gegner; eine Runde ohne verbrauchte
- * Aktionspunkte gilt als Verklemmung.
+ * Spielkern und Vorlagen-Generator für das Starter-Template {@code TURN_TACTICS} ({@code #3030}): rundenbasiertes
+ * Taktikgefecht auf einem 12×12-Schlachtfeld mit drei Heldenklassen, Höhenstufen (Aufstieg höchstens eine Stufe),
+ * Aktionspunkten und gegnerischer KI-Runde. Helden handeln in fester Reihenfolge, danach die Gegner; eine Runde ohne
+ * verbrauchte Aktionspunkte gilt als Verklemmung.
  */
 public final class TurnTacticsStarter {
 
@@ -21,6 +31,11 @@ public final class TurnTacticsStarter {
     public static final int ATTACK_COST = 2;
     /** Obergrenze der Runden; ein Sieg muss davor liegen. */
     public static final int MAX_ROUNDS = 11;
+
+    private static final int BG_WIDTH = 640;
+    private static final int BG_HEIGHT = 360;
+    private static final int SPRITE_SIZE = 64;
+    private static final int AUDIO_RATE = 22_050;
 
     /** Seite einer Einheit. */
     public enum Side {
@@ -102,6 +117,255 @@ public final class TurnTacticsStarter {
     public record Battle(int rounds, Side winner, int heroesAlive, int enemiesAlive, boolean deadlock) {
     }
 
+    /**
+     * Schrittweise spielbare Sitzung des 12×12-Taktikgefechts für {@code @->{ ... }<<}-Skriptblöcke und
+     * interaktive Züge ({@code #3030}).
+     */
+    public static final class Session {
+
+        private final List<Unit> units = new ArrayList<>();
+        private final TacticalGridSolver solver = createGridSolver();
+        private int round;
+        private boolean deadlock;
+        private int lastRoundApSpent;
+
+        /**
+         * Stellt eine Sitzung aus dem im {@link StateStore} gespeicherten Zustand wieder her oder startet eine neue
+         * Tutorial-Schlacht, falls noch kein Zustand vorhanden ist.
+         *
+         * @param state Spielzustand
+         * @return wiederhergestellte oder neue Sitzung
+         */
+        public static Session fromState(StateStore state) {
+            String encoded = state.getString("tactics_state", "");
+            if (encoded == null || encoded.isBlank()) {
+                return new Session();
+            }
+            String[] parts = encoded.split(";", -1);
+            if (parts.length < 4) {
+                return new Session();
+            }
+            Session session = new Session(true);
+            session.round = Integer.parseInt(parts[0]);
+            session.deadlock = "1".equals(parts[1]);
+            session.lastRoundApSpent = Integer.parseInt(parts[2]);
+            if (!parts[3].isBlank()) {
+                for (String token : parts[3].split(",")) {
+                    String[] fields = token.split(":");
+                    if (fields.length == 4) {
+                        session.units.add(unitFromFields(
+                                fields[0],
+                                Integer.parseInt(fields[1]),
+                                Integer.parseInt(fields[2]),
+                                Integer.parseInt(fields[3])));
+                    }
+                }
+            }
+            return session;
+        }
+
+        private Session(boolean empty) {
+            if (!empty) {
+                initDefaultUnits();
+            }
+        }
+
+        /** Erzeugt eine neue Tutorial-Schlacht auf dem 12×12-Feld. */
+        public Session() {
+            initDefaultUnits();
+        }
+
+        private void initDefaultUnits() {
+            int row = 2;
+            for (HeroClass heroClass : HeroClass.values()) {
+                units.add(new Unit(heroClass.name(), Side.HERO, heroClass.hp(), heroClass.attack(),
+                        heroClass.range(), heroClass.move(), 0, row));
+                row += 3;
+            }
+            int enemyIndex = 1;
+            for (int y : new int[] {2, 5, 8}) {
+                units.add(new Unit("ENEMY_" + enemyIndex++, Side.ENEMY, 6, 3, 1, 3, SIZE - 1, y));
+            }
+        }
+
+        private static Unit unitFromFields(String id, int hp, int x, int y) {
+            for (HeroClass hc : HeroClass.values()) {
+                if (hc.name().equals(id)) {
+                    return new Unit(id, Side.HERO, hp, hc.attack(), hc.range(), hc.move(), x, y);
+                }
+            }
+            return new Unit(id, Side.ENEMY, hp, 3, 1, 3, x, y);
+        }
+
+        /**
+         * Führt eine vollständige Runde (Heldenzug nach Zugreihenfolge, anschließend Gegner-KI) aus.
+         *
+         * @param focus Reihenfolge-Fokus ({@code "BALANCED"}, {@code "KNIGHT_FOCUS"} oder {@code "RANGED_FOCUS"})
+         * @return aktueller Gefechtsstand
+         */
+        public Battle playRound(String focus) {
+            if (isFinished()) {
+                return battle();
+            }
+            round++;
+            int spent = 0;
+            for (Unit hero : orderedHeroes(focus)) {
+                if (units.contains(hero)) {
+                    spent += takeTurn(hero, units);
+                }
+            }
+            for (Unit enemy : List.copyOf(units)) {
+                if (enemy.side == Side.ENEMY && units.contains(enemy)) {
+                    spent += takeTurn(enemy, units);
+                }
+            }
+            lastRoundApSpent = spent;
+            if (spent == 0 && !decided(units)) {
+                deadlock = true;
+            }
+            return battle();
+        }
+
+        /**
+         * Überträgt den aktuellen Gefechtsstand in den {@link StateStore} und positioniert die Bühnen-Sprites.
+         *
+         * @param state Spielzustand
+         * @param scene Bühnencontroller (optional {@code null})
+         */
+        public void syncToStage(StateStore state, SceneController scene) {
+            Battle b = battle();
+            state.set("grid_size", SIZE);
+            state.set("tactics_round", b.rounds());
+            state.set("active_phase", b.winner() == null && !b.deadlock() ? "HERO" : "END");
+            state.set("active_ap", AP_PER_TURN);
+            state.set("heroes_alive", b.heroesAlive());
+            state.set("enemies_alive", b.enemiesAlive());
+            state.set("battle_winner", b.winner() == null ? "NONE" : b.winner().name());
+            state.set("battle_deadlock", b.deadlock());
+            state.set("battle_status", b.rounds() == 0
+                    ? "Aufstellung 12x12"
+                    : "Runde " + b.rounds() + " (AP: " + lastRoundApSpent + ")");
+            saveTo(state);
+            if (scene == null) {
+                return;
+            }
+            moveUnitSprite(scene, "hero_knight", "KNIGHT");
+            moveUnitSprite(scene, "hero_archer", "ARCHER");
+            moveUnitSprite(scene, "hero_mage", "MAGE");
+            moveUnitSprite(scene, "enemy_1", "ENEMY_1");
+            moveUnitSprite(scene, "enemy_2", "ENEMY_2");
+            moveUnitSprite(scene, "enemy_3", "ENEMY_3");
+        }
+
+        /**
+         * Prüft, ob das Gefecht entschieden, verklemmt oder an der Rundenobergrenze angekommen ist.
+         *
+         * @return {@code true}, wenn kein weiterer Zug möglich ist
+         */
+        public boolean isFinished() {
+            return deadlock || decided(units) || round >= MAX_ROUNDS;
+        }
+
+        /**
+         * Liefert den aktuellen Gefechtsstand.
+         *
+         * @return Gefechtsstand
+         */
+        public Battle battle() {
+            int heroes = count(units, Side.HERO);
+            int enemies = count(units, Side.ENEMY);
+            Side winner = enemies == 0 && heroes > 0 ? Side.HERO : heroes == 0 && enemies > 0 ? Side.ENEMY : null;
+            return new Battle(round, winner, heroes, enemies, deadlock);
+        }
+
+        /**
+         * Liefert die zuletzt verbrauchten Aktionspunkte der abgeschlossenen Runde.
+         *
+         * @return verbrauchte Aktionspunkte
+         */
+        public int lastRoundApSpent() {
+            return lastRoundApSpent;
+        }
+
+        /**
+         * Liefert die Spalte einer Einheit auf dem 12×12-Raster oder {@code -1}, falls sie besiegt ist.
+         *
+         * @param id Einheiten-ID (z. B. {@code "KNIGHT"} oder {@code "ENEMY_1"})
+         * @return Spalte {@code 0..11} oder {@code -1}
+         */
+        public int unitX(String id) {
+            for (Unit u : units) {
+                if (u.id.equals(id)) {
+                    return u.x;
+                }
+            }
+            return -1;
+        }
+
+        /**
+         * Liefert die Zeile einer Einheit auf dem 12×12-Raster oder {@code -1}, falls sie besiegt ist.
+         *
+         * @param id Einheiten-ID
+         * @return Zeile {@code 0..11} oder {@code -1}
+         */
+        public int unitY(String id) {
+            for (Unit u : units) {
+                if (u.id.equals(id)) {
+                    return u.y;
+                }
+            }
+            return -1;
+        }
+
+        /**
+         * Liefert den zugrunde liegenden {@link TacticalGridSolver} des 12×12-Schlachtfelds.
+         *
+         * @return Pfadfindungs- und Reichweitensolver
+         */
+        public TacticalGridSolver solver() {
+            return solver;
+        }
+
+        private void saveTo(StateStore state) {
+            StringBuilder sb = new StringBuilder();
+            sb.append(round).append(';').append(deadlock ? '1' : '0').append(';')
+                    .append(lastRoundApSpent).append(';');
+            for (int i = 0; i < units.size(); i++) {
+                Unit u = units.get(i);
+                if (i > 0) {
+                    sb.append(',');
+                }
+                sb.append(u.id).append(':').append(u.hp).append(':').append(u.x).append(':').append(u.y);
+            }
+            state.set("tactics_state", sb.toString());
+        }
+
+        private void moveUnitSprite(SceneController scene, String tag, String unitId) {
+            int x = unitX(unitId);
+            int y = unitY(unitId);
+            if (x >= 0 && y >= 0) {
+                scene.moveSprite(tag, 220.0f + x * 128.0f, 150.0f + y * 68.0f);
+            } else {
+                scene.hideSprite(tag, null);
+            }
+        }
+
+        private List<Unit> orderedHeroes(String focus) {
+            List<Unit> heroes = new ArrayList<>();
+            for (Unit unit : units) {
+                if (unit.side == Side.HERO) {
+                    heroes.add(unit);
+                }
+            }
+            if ("RANGED_FOCUS".equals(focus)) {
+                heroes.sort((a, b) -> Integer.compare(b.range, a.range));
+            } else if ("KNIGHT_FOCUS".equals(focus)) {
+                heroes.sort((a, b) -> Integer.compare(a.range, b.range));
+            }
+            return heroes;
+        }
+    }
+
     /** Erzeugt den Spielkern. */
     public TurnTacticsStarter() {
     }
@@ -117,47 +381,294 @@ public final class TurnTacticsStarter {
     }
 
     /**
+     * Erzeugt einen {@link TacticalGridSolver} für das 12×12-Schlachtfeld mit Geländekosten nach Höhenstufe.
+     *
+     * @return konfigurierter Solver
+     */
+    public static TacticalGridSolver createGridSolver() {
+        TacticalGridSolver solver = new TacticalGridSolver(SIZE, SIZE);
+        for (int y = 0; y < SIZE; y++) {
+            for (int x = 0; x < SIZE; x++) {
+                solver.setTerrain(x, y, 1 + height(x));
+            }
+        }
+        return solver;
+    }
+
+    /**
      * Spielt das Tutorial-Gefecht mit dem Bot-Taktikmodell bis zum Sieg, zur Verklemmung oder zur Rundenobergrenze.
      *
      * @return Ergebnis des Gefechts
      */
     public Battle playTutorial() {
-        List<Unit> units = new ArrayList<>();
-        int row = 2;
-        for (HeroClass heroClass : HeroClass.values()) {
-            units.add(new Unit(Side.HERO, heroClass.hp(), heroClass.attack(), heroClass.range(), heroClass.move(),
-                    0, row));
-            row += 3;
+        Session session = new Session();
+        while (!session.isFinished()) {
+            session.playRound("BALANCED");
         }
-        for (int y : new int[] {2, 5, 8}) {
-            units.add(new Unit(Side.ENEMY, 6, 3, 1, 3, SIZE - 1, y));
-        }
+        return session.battle();
+    }
 
-        int round = 0;
-        boolean deadlock = false;
-        while (round < MAX_ROUNDS && !decided(units)) {
-            round++;
-            int spent = 0;
-            for (Side side : new Side[] {Side.HERO, Side.ENEMY}) {
-                for (Unit unit : List.copyOf(units)) {
-                    if (unit.side == side && units.contains(unit)) {
-                        spent += takeTurn(unit, units);
-                    }
+    /**
+     * Schreibt Skripte, UI-Screens, englische Übersetzung und prozedurale Assets für {@code TURN_TACTICS}.
+     *
+     * @param root  Projektwurzel
+     * @param title Projekttitel
+     * @throws IOException bei Schreibfehlern
+     */
+    static void write(Path root, String title) throws IOException {
+        writeUtf8(root.resolve("main.vjava"), mainScript());
+        writeUtf8(root.resolve("ui/screens.vjava"), screensScript(title.replace("\"", "'")));
+        writeUtf8(root.resolve("tl/english/translations.vjava"), englishScript());
+        TextureManager.writePng(root.resolve("assets/images/bg/bg_battlefield.png"),
+                BG_WIDTH, BG_HEIGHT, renderBattlefieldBg());
+        TextureManager.writePng(root.resolve("assets/images/ui/dialog_frame.png"),
+                256, 96, renderDialogFrame(256, 96));
+        writeUnitSprite(root.resolve("assets/images/sprites/hero_knight.png"), 0x58a6ff, 0xe6edf3);
+        writeUnitSprite(root.resolve("assets/images/sprites/hero_archer.png"), 0x3fb950, 0xf2cc60);
+        writeUnitSprite(root.resolve("assets/images/sprites/hero_mage.png"), 0xa371f7, 0x79c0ff);
+        writeUnitSprite(root.resolve("assets/images/sprites/enemy_raider.png"), 0xf85149, 0x30363d);
+        writeTone(root.resolve("assets/audio/tactics_theme.wav"), new double[] {196.0, 246.94, 293.66}, 1.2);
+        writeTone(root.resolve("assets/audio/hit.wav"), new double[] {330.0}, 0.18);
+        writeTone(root.resolve("assets/audio/victory.wav"), new double[] {523.25, 659.25, 783.99}, 0.45);
+    }
+
+    private static String mainScript() {
+        return """
+                // Datei: main.vjava (TURN_TACTICS Starter-Template)
+                :: Taktik-Imports @->{
+                    import de.swfdtf.tools.TurnTacticsStarter;
+                }<<
+
+                define commander = Character("Taktik-Leitung", color="#58a6ff")
+                define knight = Character("Ritterin Alva", color="#79c0ff")
+                define archer = Character("Schütze Corin", color="#7ee787")
+                define mage = Character("Magierin Lyra", color="#d2a8ff")
+
+                default grid_size = 12
+                default tactics_round = 0
+                default active_phase = "HERO"
+                default active_ap = 3
+                default heroes_alive = 3
+                default enemies_alive = 3
+                default battle_winner = "NONE"
+                default battle_deadlock = false
+                default battle_status = "Bereit"
+                default tactics_state = ""
+                default battles_won = 0
+                default last_victory_rounds = 0
+
+                image bg_battlefield = "assets/images/bg/bg_battlefield.png"
+                image hero_knight = "assets/images/sprites/hero_knight.png"
+                image hero_archer = "assets/images/sprites/hero_archer.png"
+                image hero_mage = "assets/images/sprites/hero_mage.png"
+                image enemy_1 = "assets/images/sprites/enemy_raider.png"
+                image enemy_2 = "assets/images/sprites/enemy_raider.png"
+                image enemy_3 = "assets/images/sprites/enemy_raider.png"
+
+                label start:
+                    scene bg_battlefield with dissolve(0.3)
+                    play music "assets/audio/tactics_theme.wav" loop
+                    show hero_knight
+                    scale hero_knight 0.1
+                    show hero_archer
+                    scale hero_archer 0.1
+                    show hero_mage
+                    scale hero_mage 0.1
+                    show enemy_1
+                    scale enemy_1 0.1
+                    show enemy_2
+                    scale enemy_2 0.1
+                    show enemy_3
+                    scale enemy_3 0.1
+                    :: 12x12-Schlachtfeld mit 3 Heldenklassen und Höhenstufen initialisieren @->{
+                        TurnTacticsStarter.Session session = new TurnTacticsStarter.Session();
+                        session.syncToStage(state, scene);
+                    }<<
+                    commander "12x12-Schlachtfeld bereit: 3 Heldenklassen, Höhenstufen 0 bis 2, je 3 AP."
+                    jump battle_turn
+
+                label battle_turn:
+                    if battle_winner == "HERO":
+                        jump battle_victory
+                    elif battle_winner == "ENEMY" || battle_deadlock:
+                        jump battle_defeat
+                    menu:
+                        "Taktikrunde ausführen (Ausgewogen + Gegner-KI)" -> jump round_balanced
+                        "Ritterin Alva priorisieren (Nahkampf-Fokus)" -> jump round_knight
+                        "Schütze und Magierin priorisieren (Fernkampf)" -> jump round_ranged
+
+                label round_balanced:
+                    :: Ausgewogene Taktikrunde mit Aktionspunkten und Gegner-KI @->{
+                        TurnTacticsStarter.Session session = TurnTacticsStarter.Session.fromState(state);
+                        session.playRound("BALANCED");
+                        session.syncToStage(state, scene);
+                    }<<
+                    play sound "assets/audio/hit.wav"
+                    knight "Runde [tactics_round]: Helden [heroes_alive], Gegner [enemies_alive]."
+                    jump battle_turn
+
+                label round_knight:
+                    :: Nahkampf-Fokus-Runde mit Aktionspunkten und Gegner-KI @->{
+                        TurnTacticsStarter.Session session = TurnTacticsStarter.Session.fromState(state);
+                        session.playRound("KNIGHT_FOCUS");
+                        session.syncToStage(state, scene);
+                    }<<
+                    play sound "assets/audio/hit.wav"
+                    archer "Alva hält die Höhenlinie in Runde [tactics_round]. Gegner: [enemies_alive]."
+                    jump battle_turn
+
+                label round_ranged:
+                    :: Fernkampf-Fokus-Runde mit Aktionspunkten und Gegner-KI @->{
+                        TurnTacticsStarter.Session session = TurnTacticsStarter.Session.fromState(state);
+                        session.playRound("RANGED_FOCUS");
+                        session.syncToStage(state, scene);
+                    }<<
+                    play sound "assets/audio/hit.wav"
+                    mage "Fernkampf und Magie in Runde [tactics_round]. Gegner: [enemies_alive]."
+                    jump battle_turn
+
+                label battle_victory:
+                    $ battles_won = battles_won + 1
+                    $ last_victory_rounds = tactics_round
+                    play sound "assets/audio/victory.wav"
+                    commander "Sieg auf dem [grid_size]x[grid_size]-Feld in Runde [tactics_round]!"
+                    stop music fadeout 0.8
+                    return
+
+                label battle_defeat:
+                    commander "Das Taktikgefecht endete ohne Sieg in Runde [tactics_round]."
+                    stop music fadeout 0.8
+                    return
+                """;
+    }
+
+    private static String screensScript(String title) {
+        return """
+                // Datei: ui/screens.vjava (TURN_TACTICS)
+                screen tactics_hud():
+                    zorder 50
+                    frame:
+                        xalign 0.02
+                        yalign 0.02
+                        background "assets/images/ui/dialog_frame.png"
+                        vbox:
+                            spacing 6
+                            text "%s" size 20
+                            text "Runde: [tactics_round] | Phase: [active_phase] | AP: [active_ap]" size 16
+                            text "Helden: [heroes_alive] | Gegner: [enemies_alive] | [battle_status]" size 15
+                """.formatted(title);
+    }
+
+    private static String englishScript() {
+        return """
+                // Datei: tl/english/translations.vjava (TURN_TACTICS)
+                translate english strings:
+                    old "12x12-Schlachtfeld bereit: 3 Heldenklassen, Höhenstufen 0 bis 2, je 3 AP."
+                    new "12x12 battlefield ready: 3 hero classes, elevation tiers 0 to 2, 3 AP each."
+                    old "Runde [tactics_round]: Helden [heroes_alive], Gegner [enemies_alive]."
+                    new "Round [tactics_round]: Heroes [heroes_alive], Enemies [enemies_alive]."
+                    old "Alva hält die Höhenlinie in Runde [tactics_round]. Gegner: [enemies_alive]."
+                    new "Alva holds the ridge in round [tactics_round]. Enemies: [enemies_alive]."
+                    old "Fernkampf und Magie in Runde [tactics_round]. Gegner: [enemies_alive]."
+                    new "Ranged and arcane fire in round [tactics_round]. Enemies: [enemies_alive]."
+                    old "Sieg auf dem [grid_size]x[grid_size]-Feld in Runde [tactics_round]!"
+                    new "Victory on the [grid_size]x[grid_size] grid in round [tactics_round]!"
+                    old "Das Taktikgefecht endete ohne Sieg in Runde [tactics_round]."
+                    new "The tactical battle ended without victory in round [tactics_round]."
+                """;
+    }
+
+    private static byte[] renderBattlefieldBg() {
+        byte[] rgba = new byte[BG_WIDTH * BG_HEIGHT * 4];
+        int[] bandColors = {0x3d6b43, 0x8f7a49, 0x5c677d};
+        int boardLeft = 40;
+        int boardTop = 24;
+        int cellW = 46;
+        int cellH = 26;
+        for (int y = 0; y < BG_HEIGHT; y++) {
+            for (int x = 0; x < BG_WIDTH; x++) {
+                int gx = (x - boardLeft) / cellW;
+                int gy = (y - boardTop) / cellH;
+                int rgb;
+                if (x >= boardLeft && y >= boardTop && gx >= 0 && gx < SIZE && gy >= 0 && gy < SIZE) {
+                    int lx = (x - boardLeft) % cellW;
+                    int ly = (y - boardTop) % cellH;
+                    int base = bandColors[height(gx)];
+                    boolean border = lx == 0 || ly == 0;
+                    boolean checker = ((gx + gy) & 1) == 0;
+                    rgb = scaleRgb(base, border ? 0.65f : checker ? 1.0f : 0.90f);
+                } else {
+                    float t = y / (float) BG_HEIGHT;
+                    int r = (int) (14 + 12 * t);
+                    int g = (int) (20 + 18 * t);
+                    int b = (int) (34 + 26 * t);
+                    rgb = (r << 16) | (g << 8) | b;
+                }
+                putPixel(rgba, BG_WIDTH, x, y, rgb, 255);
+            }
+        }
+        return rgba;
+    }
+
+    private static void writeUnitSprite(Path file, int fillRgb, int accentRgb) {
+        byte[] rgba = new byte[SPRITE_SIZE * SPRITE_SIZE * 4];
+        int cx = SPRITE_SIZE / 2;
+        int cy = SPRITE_SIZE / 2;
+        int r = SPRITE_SIZE / 2 - 4;
+        for (int y = 0; y < SPRITE_SIZE; y++) {
+            for (int x = 0; x < SPRITE_SIZE; x++) {
+                int dx = x - cx;
+                int dy = y - cy;
+                int d2 = dx * dx + dy * dy;
+                if (d2 <= r * r) {
+                    int rgb = d2 <= (r / 2) * (r / 2) ? accentRgb : fillRgb;
+                    putPixel(rgba, SPRITE_SIZE, x, y, rgb, 255);
                 }
             }
-            if (spent == 0 && !decided(units)) {
-                deadlock = true;
-                break;
+        }
+        TextureManager.writePng(file, SPRITE_SIZE, SPRITE_SIZE, rgba);
+    }
+
+    private static byte[] renderDialogFrame(int w, int h) {
+        byte[] rgba = new byte[w * h * 4];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                boolean border = x < 2 || y < 2 || x >= w - 2 || y >= h - 2;
+                putPixel(rgba, w, x, y, border ? 0x58a6ff : 0x101828, border ? 245 : 220);
             }
         }
-        int heroes = count(units, Side.HERO);
-        int enemies = count(units, Side.ENEMY);
-        Side winner = enemies == 0 && heroes > 0 ? Side.HERO : heroes == 0 && enemies > 0 ? Side.ENEMY : null;
-        return new Battle(round, winner, heroes, enemies, deadlock);
+        return rgba;
+    }
+
+    private static int scaleRgb(int rgb, float factor) {
+        int r = Math.clamp(Math.round(((rgb >> 16) & 0xFF) * factor), 0, 255);
+        int g = Math.clamp(Math.round(((rgb >> 8) & 0xFF) * factor), 0, 255);
+        int b = Math.clamp(Math.round((rgb & 0xFF) * factor), 0, 255);
+        return (r << 16) | (g << 8) | b;
+    }
+
+    private static void putPixel(byte[] rgba, int width, int x, int y, int rgb, int a) {
+        int idx = (y * width + x) * 4;
+        rgba[idx] = (byte) ((rgb >> 16) & 0xFF);
+        rgba[idx + 1] = (byte) ((rgb >> 8) & 0xFF);
+        rgba[idx + 2] = (byte) (rgb & 0xFF);
+        rgba[idx + 3] = (byte) a;
+    }
+
+    private static void writeTone(Path file, double[] freqs, double seconds) throws IOException {
+        AudioDecoder.DecodedAudio audio = AudioDecoder.synthesizeChord(freqs, seconds, AUDIO_RATE, 0.24f);
+        Files.createDirectories(file.getParent());
+        Files.write(file, AudioDecoder.encodeWav(audio.pcm16(), audio.channels(), audio.sampleRate()));
+    }
+
+    private static void writeUtf8(Path file, String content) throws IOException {
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, content, StandardCharsets.UTF_8);
     }
 
     /** Eine Einheit auf dem Schlachtfeld. */
     private static final class Unit {
+        private final String id;
         private final Side side;
         private final int attack;
         private final int range;
@@ -166,7 +677,8 @@ public final class TurnTacticsStarter {
         private int x;
         private int y;
 
-        Unit(Side side, int hp, int attack, int range, int move, int x, int y) {
+        Unit(String id, Side side, int hp, int attack, int range, int move, int x, int y) {
+            this.id = id;
             this.side = side;
             this.hp = hp;
             this.attack = attack;

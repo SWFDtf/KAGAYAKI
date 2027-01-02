@@ -1,4 +1,4 @@
-# `de.swfdtf.state`: InputTape.ReplayResult bis QuestGraph.NodeKind
+# `de.swfdtf.state`: InputTape.ReplayResult bis QuestGraph.Builder
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -764,6 +764,7 @@ Manages live runtime language switching, AST-free `TranslationBlock` / `Translat
 | `void registerTranslation(String language, String keyOrOriginal, String translatedText)` | Registers or overrides a single translation entry for the specified language. | `language`: target language identifier<br>`keyOrOriginal`: dialogue line ID, UI key, or original source text<br>`translatedText`: translated text (passing `null` or empty string removes the override) | – | `NullPointerException`: if `language` or `keyOrOriginal` is `null`<br>`IllegalArgumentException`: if `language` is blank |
 | `void registerTranslation(String language, TranslationEntry entry)` | Registers or removes a manual translation override from an AST-free `TranslationEntry`. Registers under `TranslationEntry#id()` (when non-blank and not `"strings"`) and `TranslationEntry#sourceText()` (when non-null). Passing a `null` or empty `TranslationEntry#translatedText()` removes matching overrides without polluting `getAvailableLanguages()`. | `language`: target language identifier (must not be null or blank)<br>`entry`: translation entry describing key/source and target text (must not be null) | – | `NullPointerException`: if `language` or `entry` is `null`<br>`IllegalArgumentException`: if `language` is blank |
 | `String translateDialogue(String lineId, String originalText)` | Translates a dialogue line for the active language. Performs a fast O(1) fallback to `originalText` when the default language is active and no override translations have been registered for it. Otherwise checks registered and project-indexed translations by trimmed `lineId` first, then by `originalText`. | `lineId`: canonical dialogue line identifier (nullable)<br>`originalText`: original script dialogue text | translated text for the active language, or `originalText` if unavailable | – |
+| `String translateDialogueTo(String language, String lineId, String originalText)` | Translates a dialogue line for any language, independent of the active one (`#2080`). | `language`: target language<br>`lineId`: canonical dialogue line identifier (nullable)<br>`originalText`: original script dialogue text | translated text, or `originalText` if unavailable | – |
 | `String translateUi(String key, String fallbackText)` | Translates a UI string or menu label for the active language. Checks registered and project-indexed translations by `key` first, then by `fallbackText`, before falling back to `fallbackText`. | `key`: UI translation key or source string (nullable)<br>`fallbackText`: default text returned when no translation is registered | translated UI text, or `fallbackText` | – |
 | `String resolveLocalizedAsset(Path projectRoot, String assetPath)` | Resolves a localized asset path under `tl/<lang>/` if a matching file exists on disk, otherwise returning the original `assetPath`. For example, given `"assets/images/title.png"` and active language `"en"`, checks `tl/en/assets/images/title.png` and `tl/en/images/title.png` in order before falling back to `"assets/images/title.png"`. | `projectRoot`: project root directory containing `assets/` and optional `tl/`<br>`assetPath`: relative original asset path | resolved localized relative path if present, otherwise original `assetPath` | – |
 | `Set<String> getAvailableLanguages()` | Returns an immutable ordered set of all available languages (default language plus any languages discovered in indexed `TranslationBlock`s or manual registrations). | – | immutable set of language identifiers | – |
@@ -1874,14 +1875,36 @@ Tier 4 cross-save user preferences persisted as human-readable JSON in `saves/pr
 | `void setMotionSpringOvershoot(boolean motionSpringOvershoot)` | Schaltet: Feder-Überschwingen (#1911). | `motionSpringOvershoot`: aktiv | – | – |
 | `String getCaptionPreset()` | Untertitel-Vorgabe (`#1987`). | – | Name aus `CaptionStylePresetsBar.Preset`; leer ohne Wahl | – |
 | `void setCaptionPreset(String value)` | Setzt die Untertitel-Vorgabe. | `value`: Name oder leer | – | – |
+| `float getCaptionScale()` | Untertitelgröße (`#2753`). | – | Faktor | – |
+| `void setCaptionScale(float value)` | Setzt die Untertitelgröße. | `value`: Faktor von 0,75 bis 2 | – | – |
+| `float getCaptionOpacity()` | Deckkraft der Untertitel-Box (`#2753`). | – | 0 bis 1; negativ folgt der Vorgabe | – |
+| `void setCaptionOpacity(float value)` | Setzt die Deckkraft der Untertitel-Box. | `value`: 0 bis 1; negativ folgt der Vorgabe | – | – |
+| `boolean isCaptionSpeakerPrefix()` | Sprechername vor dem Untertitel (`#2753`). | – | an oder aus | – |
+| `void setCaptionSpeakerPrefix(boolean value)` | Schaltet den Sprechernamen vor Untertiteln. | `value`: an oder aus | – | – |
 | `boolean isClickRipples()` | Ringe um Mausklicks (`#1979`). | – | an oder aus | – |
 | `void setClickRipples(boolean value)` | Schaltet die Klick-Ringe. | `value`: an oder aus | – | – |
+| `boolean isBionicReading()` | Lesehilfe: Wortanfänge fett (`#2773`). | – | `true`, wenn eingeschaltet | – |
+| `void setBionicReading(boolean value)` | Schaltet die Lesehilfe. | `value`: `true` für fette Wortanfänge | – | – |
 | `boolean isStreamerMode()` | Maskiert Pfade und Namen für Aufnahmen (`#1966`). | – | ob der Streamer-Modus läuft | – |
 | `void setStreamerMode(boolean value)` | Schaltet den Streamer-Modus. | `value`: an oder aus | – | – |
 | `boolean isUiRumble()` | Barrierefreiheit: Rumble-Impulse der Oberfläche (`#1975`). | – | ob sie erlaubt sind | – |
 | `void setUiRumble(boolean value)` | Erlaubt oder sperrt Rumble-Impulse der Oberfläche. | `value`: an oder aus | – | – |
 | `Map<String, String> getHudLayout()` | Vom Spieler angeordnete HUD-Elemente (`#1967`): Kennung auf `"ankerX,ankerY,größe,sichtbar"`. | – | Kopie | – |
 | `void setHudLayout(Map<String, String> value)` | Ersetzt die HUD-Anordnung. | `value`: Einträge | – | – |
+| `String getSecondSubtitleLanguage()` | Language of the second subtitle line (`#2080`). | – | language name, `original` for the script text, or empty when off | – |
+| `void setSecondSubtitleLanguage(String value)` | Sets the language of the second subtitle line. | `value`: language name, `original`, or empty to switch it off | – | – |
+| `float getSecondSubtitleSize()` | Font size of the second line. | – | size in logical pixels, `14..48` | – |
+| `void setSecondSubtitleSize(float value)` | Sets the font size of the second line. | `value`: size in logical pixels | – | – |
+| `String getSecondSubtitleColor()` | Color of the second line. | – | `#rrggbb` | – |
+| `void setSecondSubtitleColor(String value)` | Sets the color of the second line. | `value`: `#rrggbb` | – | – |
+| `boolean isSecondSubtitleAbove()` | Position of the second line. | – | `true` above the primary line, otherwise below | – |
+| `void setSecondSubtitleAbove(boolean value)` | Sets the position of the second line. | `value`: `true` above the primary line | – | – |
+| `int getAvOffsetMillis()` | Audio/video offset from the calibration assistant (`#2109`). | – | milliseconds in `[-300, 300]`; positive means the audio is heard late | – |
+| `void setAvOffsetMillis(int millis)` | Stores the audio/video offset. | `millis`: milliseconds, clamped to `[-300, 300]` | – | – |
+| `boolean isAudioDescription()` | Whether the audio description track plays (`#2199`). | – | `true` when switched on | – |
+| `void setAudioDescription(boolean value)` | Switches the audio description track. | `value`: `true` to play it | – | – |
+| `boolean isAccessibilitySdhCaptions()` | Returns whether sound and music cues are captioned for deaf and hard-of-hearing players (`#2692`). | – | `true` when switched on | – |
+| `void setAccessibilitySdhCaptions(boolean value)` | Switches the SDH cues. | `value`: `true` to caption them as `[cue]` | – | – |
 
 ## `QuestCondition`
 
@@ -2621,92 +2644,3 @@ Builder mit Validierung beim `build()`.
 | `QuestGraph.Builder node(String nodeId, QuestGraph.NodeKind kind, String title)` | Fügt einen Knoten hinzu. | `nodeId`: Knoten-ID<br>`kind`: Art<br>`title`: Titel | dieser Builder | – |
 | `QuestGraph.Builder edge(String from, String to, QuestPrecondition gate)` | Fügt eine Kante hinzu. | `from`: Quelle<br>`to`: Ziel<br>`gate`: Bedingung (`null` = immer) | dieser Builder | – |
 | `QuestGraph build()` | Validiert und baut den Graphen: bekannte Kantenenden, genau ein Start, mindestens ein Ende, Enden ohne ausgehende Kanten, keine Kanten in den Start, alle Knoten vom Start erreichbar, zyklenfrei. | – | Graph | `IllegalArgumentException`: bei Strukturfehlern<br>`IllegalStateException`: bei Zyklen (Meldung enthält den Zykluspfad) |
-
-## `QuestGraph.Edge`
-
-```text
-static final record QuestGraph.Edge
-```
-
-Gerichtete Kante.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `from` | `String` | Quellknoten |
-| `to` | `String` | Zielknoten |
-| `gate` | `QuestPrecondition` | Bedingung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Edge(String from, String to, QuestPrecondition gate)` | Prüft die Komponenten. | `from`<br>`to`<br>`gate` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String from()` | – | – | – | – |
-| `String to()` | – | – | – | – |
-| `QuestPrecondition gate()` | – | – | – | – |
-
-## `QuestGraph.Node`
-
-```text
-static final record QuestGraph.Node
-```
-
-Knoten.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | ID |
-| `kind` | `QuestGraph.NodeKind` | Art |
-| `title` | `String` | Anzeigetitel |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Node(String id, QuestGraph.NodeKind kind, String title)` | Prüft die Komponenten. | `id`<br>`kind`<br>`title` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `QuestGraph.NodeKind kind()` | – | – | – | – |
-| `String title()` | – | – | – | – |
-
-## `QuestGraph.NodeKind`
-
-```text
-static final enum QuestGraph.NodeKind
-```
-
-Knotenart.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `START` | Einstiegsphase (genau einer). |
-| `OBJECTIVE` | Ziel, das abgeschlossen werden muss, bevor Kanten weiterführen. |
-| `ENDING` | Quest-Ende (keine ausgehenden Kanten). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static QuestGraph.NodeKind[] values()` | – | – | – | – |
-| `static QuestGraph.NodeKind valueOf(String name)` | – | `name` | – | – |

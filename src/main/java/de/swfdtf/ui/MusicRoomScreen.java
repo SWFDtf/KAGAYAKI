@@ -87,6 +87,7 @@ public class MusicRoomScreen extends Screen {
         header.addChild(UiMediaSupport.createActionButton("Back", 120.0f, 38.0f, this::closeScreen));
 
         this.nowPlayingLabel = UiMediaSupport.createMutedText("Stopped", 22.0f);
+        nowPlayingLabel.setMarquee(true);
 
         this.spectrumContainer = new Frame();
         this.spectrumContainer.setPreferredSize(1500.0f, 220.0f);
@@ -209,7 +210,9 @@ public class MusicRoomScreen extends Screen {
             audio.play(AudioEngine.CHANNEL_MUSIC, trackId, true, 0.25, 1.0);
         }
         String title = trackDisplayNames.getOrDefault(trackId, trackId);
-        nowPlayingLabel.setText("Now Playing: " + title);
+        // Ein hebräischer oder arabischer Titel steht ohne englischen Vorspann, damit er rechtsbündig beginnt.
+        nowPlayingLabel.setText((TextWidget.isRightToLeft(title) ? "♪ " : "Now Playing: ") + title);
+        nowPlayingLabel.setMarquee(true);
         refreshTracks();
     }
 

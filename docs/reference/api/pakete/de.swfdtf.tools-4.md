@@ -1,8 +1,379 @@
-# `de.swfdtf.tools`: KagayakiIr.Anchor bis PackagingAndDistributionServices
+# `de.swfdtf.tools`: IrPassManager.Step bis MtDraftAdapter
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `IrPassManager.Step`
+
+```text
+static final record IrPassManager.Step
+```
+
+Anwendung eines Passes auf eine Funktion.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `index` | `int` | Position in der Pipeline (ab 0) |
+| `pass` | `String` | Pass-Name |
+| `before` | `KagayakiIr.Function` | Funktion vor dem Pass |
+| `after` | `KagayakiIr.Function` | Funktion nach dem Pass |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Step(int index, String pass, KagayakiIr.Function before, KagayakiIr.Function after)` | – | `index`<br>`pass`<br>`before`<br>`after` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int index()` | – | – | – | – |
+| `String pass()` | – | – | – | – |
+| `KagayakiIr.Function before()` | – | – | – | – |
+| `KagayakiIr.Function after()` | – | – | – | – |
+
+## `IrStandardPasses`
+
+```text
+final class IrStandardPasses
+```
+
+Standard-Passes und -Analysen für den `IrPassManager` (`#5304`): Konstantenfaltung (`constfold`), Entfernen toter Kanten und Blöcke (`simplifycfg`) und Entfernen toter Instruktionen (`dce`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `REACHABLE_BLOCKS` | `IrAnalysis<Set<Integer>>` | – | Vom Eintrittsblock erreichbare Block-IDs. |
+| `USE_COUNTS` | `IrAnalysis<Map<Integer, Integer>>` | – | Anzahl der Verwendungen je SSA-Wert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<IrPass> all()` | Liefert die Standard-Passes in sinnvoller Reihenfolge. | – | `constfold`, `simplifycfg`, `dce` | – |
+
+## `IrSuperoptimizer`
+
+```text
+final class IrSuperoptimizer
+```
+
+Superoptimierer für kleine KIR-Funktionen (`#5407`): sucht für geradlinige Ganzzahlfunktionen (`add`, `sub`, `mul`, `neg`) die kürzeste äquivalente Instruktionsfolge. Die Suche zählt Programme mit wachsender Länge auf (iterative Vertiefung), filtert Kandidaten über feste Testvektoren und beweist jeden Treffer durch Vergleich der Polynom-Normalform im Ring `Z/2^64`. Gleiche Normalform bedeutet für alle Eingaben gleiche Ergebnisse (auch bei Überlauf). Es wird kein SMT-Solver eingesetzt; Funktionen mit Verzweigungen, Aufrufen, Division oder anderen Typen bleiben unverändert.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_LENGTH` | `int` | `4` | Größte gesuchte Programmlänge. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `IrSuperoptimizer()` | Erzeugt den Superoptimierer mit einem Budget von zwei Millionen Suchknoten je Funktion. | – | – |
+| `IrSuperoptimizer(long nodeBudget)` | Erzeugt den Superoptimierer. | `nodeBudget`: maximale Zahl untersuchter Suchknoten je Funktion | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `KagayakiIr.Module optimize(KagayakiIr.Module module)` | Optimiert alle Funktionen eines Moduls. | `module`: KIR-Modul | neues Modul | – |
+| `IrSuperoptimizer.Result optimize(KagayakiIr.Function fn)` | Optimiert eine Funktion. | `fn`: Funktion | Ergebnis; bei nicht unterstützten Funktionen die Eingabe selbst | – |
+
+## `IrSuperoptimizer.Result`
+
+```text
+static final record IrSuperoptimizer.Result
+```
+
+Ergebnis für eine Funktion.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `function` | `KagayakiIr.Function` | optimierte (oder unveränderte) Funktion |
+| `before` | `int` | Instruktionen vorher |
+| `after` | `int` | Instruktionen nachher |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(KagayakiIr.Function function, int before, int after)` | – | `function`<br>`before`<br>`after` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double reduction()` | Liefert die relative Verkürzung. | – | Anteil eingesparter Instruktionen (0 bis 1) | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `KagayakiIr.Function function()` | – | – | – | – |
+| `int before()` | – | – | – | – |
+| `int after()` | – | – | – | – |
+
+## `IrToJsEmitter`
+
+```text
+final class IrToJsEmitter
+```
+
+KIR-Backend für JavaScript (`#5340`). Erzeugt eine Fabrik `function createModule(host)`, die ein Objekt mit allen Modulfunktionen und dem Array `trace` liefert. Semantik wie `IrInterpreter`: `int` ist ein `BigInt` mit 64-Bit-Überlauf, `float` eine `number`, `bool` ein `boolean`; Ganzzahldivision durch null wirft. Unbekannte Builtins rufen `host.name(..)` auf. Die Coroutinen-Builtins `frame` und `sleep` werden nicht unterstützt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String emit(KagayakiIr.Module module)` | Übersetzt ein Modul. | `module`: verifiziertes KIR-Modul | JavaScript-Quelltext mit der Fabrik `createModule` | `UnsupportedOperationException`: bei `frame`/`sleep` |
+
+## `IrToWasmEmitter`
+
+```text
+final class IrToWasmEmitter
+```
+
+KIR-Backend für WebAssembly (`#5341`); schreibt das Binärformat direkt, ohne externe Werkzeuge. Abbildung: `int` → `i64`, `float` → `f64`, `bool` → `i32`. Der beliebige KIR-Sprunggraph wird zu einer Schleife mit `br_table`. Das Protokoll von `trace` liegt in einem wachsenden WasmGC-Array; KIR selbst kennt nur Skalare, weitere GC-Typen entstehen deshalb nicht. Semantik wie `IrInterpreter`; Ganzzahldivision durch null ist ein Trap. Exporte: jede Modulfunktion unter ihrem Namen sowie `__traceLength()` und `__traceGet(i)`. Importe: `env.frem` (Gleitkommarest, in JavaScript `(a, b) => a % b`), falls benötigt, und je Host-Builtin `host.<name>$<Signatur>` (Signatur aus `I`, `F`, `B`, `V`). `frame` und `sleep` werden nicht unterstützt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] emit(KagayakiIr.Module module)` | Übersetzt ein Modul. | `module`: verifiziertes KIR-Modul | WebAssembly-Binärmodul | `UnsupportedOperationException`: bei `frame`/`sleep` |
+
+## `IrVerifier`
+
+```text
+final class IrVerifier
+```
+
+KIR-Verifier (`#5250`): prüft Typkonsistenz, Dominanzbeziehungen, Terminatoren und Positionsanker in KIR-Funktionen und meldet jeden Verstoß als `Diagnostic` mit Funktion, Block-ID und (falls zutreffend) Wertnummer. Geprüfte Regeln: • `Code#STRUCTURE`: Eintrittsblock ohne Vorgänger, eindeutige Block-IDs, Vorgängerlisten passen zu den Kanten, keine unerreichbaren Blöcke, Phis stehen am Blockanfang und haben genau einen Eingang je Vorgänger; • `Code#DEFINITION`: jeder Wert wird genau einmal definiert, jeder Operand ist definiert; • `Code#TYPE`: Operanden-, Ergebnis-, Aufruf-, Phi-, Bedingungs- und Rückgabetypen stimmen; • `Code#DOMINANCE`: jede Definition dominiert alle ihre Verwendungen (bei Phis: das Ende des jeweiligen Vorgängerblocks; im selben Block muss die Definition vor der Verwendung stehen); • `Code#TERMINATOR`: jeder Block endet in genau einem Terminator mit gültigen Zielen; • `Code#ANCHOR`: jede Instruktion (außer Phi), jeder Terminator und jede Funktion trägt einen Anker mit Zeile und Spalte `>= 1` (abschaltbar über `Options#requireAnchors()`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<IrVerifier.Diagnostic> verify(KagayakiIr.Module module)` | Prüft ein Modul mit den Standardoptionen. | `module`: KIR-Modul | gefundene Verstöße (leer = gültig) | – |
+| `static List<IrVerifier.Diagnostic> verify(KagayakiIr.Module module, IrVerifier.Options options)` | Prüft ein Modul. | `module`: KIR-Modul<br>`options`: Optionen | gefundene Verstöße (leer = gültig) | – |
+| `static void verifyOrThrow(KagayakiIr.Module module)` | Prüft ein Modul und wirft bei Verstößen. | `module`: KIR-Modul | – | `IrVerificationException`: bei mindestens einem Verstoß |
+
+## `IrVerifier.Code`
+
+```text
+static final enum IrVerifier.Code
+```
+
+Regelgruppe eines Verstoßes.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `STRUCTURE` | Graphstruktur (Blöcke, Kanten, Vorgänger, Erreichbarkeit, Phi-Platzierung). |
+| `DEFINITION` | Fehlende oder mehrfache Definition. |
+| `TYPE` | Typverstoß. |
+| `DOMINANCE` | Verstoß gegen die Dominanzbeziehung. |
+| `TERMINATOR` | Fehlender oder ungültiger Terminator. |
+| `ANCHOR` | Fehlender oder ungültiger Positionsanker. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static IrVerifier.Code[] values()` | – | – | – | – |
+| `static IrVerifier.Code valueOf(String name)` | – | `name` | – | – |
+
+## `IrVerifier.Diagnostic`
+
+```text
+static final record IrVerifier.Diagnostic
+```
+
+Ein Verstoß.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `IrVerifier.Code` | Regelgruppe |
+| `function` | `String` | Funktionsname |
+| `block` | `int` | Block-ID oder `-1` bei Verstößen auf Funktionsebene |
+| `value` | `int` | Wertnummer oder `-1` |
+| `message` | `String` | Beschreibung (enthält bei Blockbezug die Block-ID als `bN`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Diagnostic(IrVerifier.Code code, String function, int block, int value, String message)` | – | `code`<br>`function`<br>`block`<br>`value`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String toString()` | Formatiert den Verstoß als `[CODE] fn bN %v: Text`. | – | Meldungstext | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `IrVerifier.Code code()` | – | – | – | – |
+| `String function()` | – | – | – | – |
+| `int block()` | – | – | – | – |
+| `int value()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `IrVerifier.IrVerificationException`
+
+```text
+static final class IrVerifier.IrVerificationException extends RuntimeException
+```
+
+Wird von `verifyOrThrow(KagayakiIr.Module)` bei Verstößen geworfen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `IrVerificationException(List<IrVerifier.Diagnostic> diagnostics)` | Erzeugt die Ausnahme. | `diagnostics`: Verstöße (nicht leer) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<IrVerifier.Diagnostic> diagnostics()` | Liefert alle Verstöße. | – | Verstöße | – |
+
+## `IrVerifier.Options`
+
+```text
+static final record IrVerifier.Options
+```
+
+Prüfoptionen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `requireAnchors` | `boolean` | verlangt Positionsanker an Funktionen, Instruktionen (außer Phi) und Terminatoren |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT` | `IrVerifier.Options` | – | Standard: Anker sind Pflicht. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Options(boolean requireAnchors)` | – | `requireAnchors` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean requireAnchors()` | – | – | – | – |
+
+## `JavaBlockImportAssistant`
+
+```text
+final class JavaBlockImportAssistant
+```
+
+Vervollständigung für Engine-APIs und JOML-Typen innerhalb von `@->{ ... }<<` samt automatischem Header-Import (`#1302`). Der Import steht in einem Java-Block am Skriptkopf; der Java-Block-Compiler hebt Importe in alle Blöcke.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `JavaBlockImportAssistant()` | Erzeugt den Assistenten. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isInJavaBlock(String source, int caret)` | Prüft, ob die Position in einem Java-Block liegt. | `source`: Quelltext<br>`caret`: Zeichenposition | `true` innerhalb von `@->{ ... }<<` | – |
+| `List<JavaBlockImportAssistant.Completion> suggest(String source, int caret)` | Vorschläge zum Bezeichner links vom Cursor. | `source`: Quelltext<br>`caret`: Cursorposition | passende Typen, außerhalb von Java-Blöcken leer | – |
+| `String apply(String source, int caret, JavaBlockImportAssistant.Completion completion)` | Übernimmt einen Vorschlag und ergänzt bei Bedarf den Import im Skriptkopf. | `source`: Quelltext<br>`caret`: Cursorposition<br>`completion`: gewählter Eintrag | neuer Quelltext | – |
+
+## `JavaBlockImportAssistant.Completion`
+
+```text
+static final record JavaBlockImportAssistant.Completion
+```
+
+Ein Popup-Eintrag.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `simpleName` | `String` | einfacher Typname |
+| `qualifiedName` | `String` | vollqualifizierter Typname |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Completion(String simpleName, String qualifiedName)` | – | `simpleName`<br>`qualifiedName` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String simpleName()` | – | – | – | – |
+| `String qualifiedName()` | – | – | – | – |
+
+## `JsonSchemaValidator`
+
+```text
+final class JsonSchemaValidator
+```
+
+Prüft JSON gegen eine Teilmenge von JSON Schema (`#5486`): `type`, `required`, `properties`, `additionalProperties: false`, `items`, `minItems`, `minLength`, `enum`, `pattern`, `minimum` und `maximum`. Andere Schlüsselwörter werden abgelehnt, damit keine Regel unbemerkt wirkungslos bleibt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> validate(JsonElement value, JsonObject schema)` | Prüft ein Dokument. | `value`: Dokument<br>`schema`: Schema | Fehlermeldungen mit JSON-Pfad; leer, wenn das Dokument gültig ist | `IllegalArgumentException`: bei nicht unterstützten Schlüsselwörtern |
+
+## `KagayakiIr`
+
+```text
+final class KagayakiIr
+```
+
+KIR — die Kompilier-Zwischendarstellung von KAGAYAKI zwischen getyptem AST und JVM-Bytecode (`#5227`). KIR ist die stabile, dokumentierte Werkzeug-Schnittstelle über der internen `VJavaSsaIr`: SSA-Form mit getypten Werten, Basisblöcken, expliziten Kontrollflusskanten (Vorgängerlisten plus Sprungziele im Terminator) und Quellpositionsankern an jeder Instruktion und jedem Terminator. `lower(VJavaTypeChecker.Result, String)` erzeugt KIR aus einem typgeprüften Modul (dieselbe SSA-Konstruktion wie der Bytecode-Compiler), `print(Module)` und `parse(String)` bilden das textuelle Format verlustfrei aufeinander ab: `parse(print(m)).equals(m)` und `print(parse(t)).equals(t)` für jeden gedruckten Text `t`. Textformat (Version `{@value #FORMAT_VERSION}`) module = "kir " VERSION NL "module " MODNAME " " STRING NL \{ NL function \} function = "fn " IDENT "(" \[ param \{ ", " param \} \] ") -&gt; " type \[ anchor \] " \{" NL \{ block \} "\}" NL param = VALUE ": " type block = LABEL ":" \[ " preds(" LABEL \{ ", " LABEL \} ")" \] NL \{ " " instr NL \} " " term NL instr = VALUE ": " type " = " op \[ anchor \] op = binop " " operand ", " operand binop = add|sub|mul|div|rem|cmp.eq|cmp.ne|cmp.lt|cmp.le | unop " " operand |cmp.gt|cmp.ge; unop = neg|not | "call " IDENT "(" \[ operands \] ")" | "builtin " IDENT "(" \[ operands \] ")" | "phi " "\[" LABEL ": " operand "\]" \{ ", \[" LABEL ": " operand "\]" \} term = ( "jump " LABEL | "br " operand ", " LABEL ", " LABEL | "ret" \[ " " operand \] ) \[ anchor \] operand = VALUE | "int " LONG | "float " DOUBLE | "bool " ( "true" | "false" ) anchor = " @" \[ STRING ":" \] LINE ":" COLUMN (ohne Datei = Quelldatei des Moduls) type = "int" | "float" | "bool" | "void" VALUE = "%" ZAHL; LABEL = "b" ZAHL; STRING = Java-artig mit \" und \\ maskiert; DOUBLE = Double.toString Semantik: `int` = 64-Bit-Ganzzahl, `float` = IEEE-754-double, `bool` = Wahrheitswert, `void` nur als Rückgabetyp. Jeder Wert wird genau einmal definiert (Parameter oder Instruktion); Phi-Eingänge stehen in der Reihenfolge der Vorgängerliste. Die Blöcke stehen in Reverse-Postorder, der erste ist der Eintritt. Konstanten sind Inline-Operanden. `verify(Module)` prüft diese Invarianten.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FORMAT_VERSION` | `String` | `"1"` | Version des Textformats. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static KagayakiIr.Module lower(VJavaTypeChecker.Result checked, String module)` | Übersetzt alle bytecodefähigen (skalaren) Funktionen eines typgeprüften Moduls nach KIR. | `checked`: typgeprüftes Programm ohne Fehler<br>`module`: Modulname | KIR-Modul | `IllegalArgumentException`: bei Typfehlern oder unbekanntem Modul |
+| `static KagayakiIr.Function lower(VJavaSsaIr.Function fn, String sourceFile, VJavaCoreAst.Pos declPos)` | Übersetzt eine SSA-Funktion nach KIR. | `fn`: SSA-Funktion<br>`sourceFile`: Standarddatei für Anker ohne Dateiangabe<br>`declPos`: Position der Deklaration oder `null` | KIR-Funktion | – |
+| `static String print(KagayakiIr.Module module)` | Druckt ein Modul im Textformat. | `module`: Modul | KIR-Text | – |
+| `static KagayakiIr.Module parse(String text)` | Parst KIR-Text. | `text`: KIR-Text | Modul | `KirParseException`: bei Syntaxfehlern |
+| `static List<String> verify(KagayakiIr.Module module)` | Prüft die strukturellen KIR-Invarianten (eindeutige Definitionen, definierte Operanden, Kanten konsistent zu Vorgängerlisten, Phi-Eingänge = Vorgänger, Typen der Konstanten und Bedingungen). | `module`: Modul | gefundene Verstöße (leer = gültig) | – |
 
 ## `KagayakiIr.Anchor`
 
@@ -1459,6 +1830,75 @@ In-engine Live Director overlay (`Z = 1000`, toggleable via `D`) for inspecting 
 | `TextWidget getStatusLabel()` | Returns the status feedback text widget. | – | status feedback text widget | – |
 | `List<TextButton> getSpriteButtons()` | Returns an immutable view of active sprite selection buttons. | – | immutable view of active sprite selection buttons | – |
 
+## `LocaleCollation`
+
+```text
+final class LocaleCollation
+```
+
+Sortierung alphabetischer Listen nach den Regeln der Sprache statt nach Codepoints (`#2796`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> sort(List<String> values, Locale locale)` | Sortiert mit dem `Collator` der Sprache. | `values`: Werte<br>`locale`: Sprache | neue sortierte Liste | – |
+
+## `LocaleSmokeRunner`
+
+```text
+final class LocaleSmokeRunner
+```
+
+Sprach-Smoke-Test ohne Fenster (`#2693`): öffnet je Sprache alle eingebauten Screens und meldet fehlende Glyphen und nicht aufgelöste Schlüssel, in den Screens und in den Übersetzungen des Projekts. Die Sprache `pseudo` verlängert alle Texte. Ausnahmen aus Screens brechen den Lauf ab.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<LocaleSmokeRunner.Finding> run(Path projectDir, List<OpenTypeFontFile> fonts, List<String> locales)` | Läuft über alle Sprachen. | `projectDir`: Projekt<br>`fonts`: Schriften des Spiels in Fallback-Reihenfolge<br>`locales`: Namen der `translate`-Blöcke, dazu optional `pseudo` | Befunde ohne Doppelte; leer heißt bestanden | `IOException`: wenn das Projekt nicht lesbar ist |
+
+## `LocaleSmokeRunner.Finding`
+
+```text
+static final record LocaleSmokeRunner.Finding
+```
+
+Ein Befund.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `locale` | `String` | Sprache |
+| `where` | `String` | Screen oder Übersetzung |
+| `problem` | `String` | `MissingGlyph U+....` oder `MissingKey ...` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(String locale, String where, String problem)` | – | `locale`<br>`where`<br>`problem` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String locale()` | – | – | – | – |
+| `String where()` | – | – | – | – |
+| `String problem()` | – | – | – | – |
+
+## `LocalizationTextChecks`
+
+```text
+final class LocalizationTextChecks
+```
+
+Textprüfungen des Linters für Lokalisierung: geschützte Token (`#2678`), Zeilenumbrüche und Randleerzeichen (`#2677`), BiDi-Isolate (`#2676`), gemischte Schriftsysteme (`#2711`) und zusammengesetzte Sätze (`#2675`).
+
 ## `LocalizationToolingServices`
 
 ```text
@@ -1636,6 +2076,232 @@ Missing word summary split cleanly between dialogue and UI strings (`#0736`).
 | `int missingDialogueWords()` | – | – | – | – |
 | `int missingUiWords()` | – | – | – | – |
 
+## `LocalizationWorkspace`
+
+```text
+final class LocalizationWorkspace
+```
+
+Arbeitsstand der Übersetzungs-Ansicht im Studio (`#2747`): Zeilen, Vorschläge, Glossar, Lektor-Hinweise und Speichern nach `tl/`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `COMMENTS_FILE` | `String` | `"lqa-comments.json"` | Datei mit den Hinweisen externer Lektoren (`#2763`). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static LocalizationWorkspace open(Path root, String language)` | Öffnet ein Projekt für eine Zielsprache. | `root`: Projektordner<br>`language`: Name des `translate`-Blocks | Arbeitsstand | `IOException`: bei Lesefehlern |
+| `String language()` | Zielsprache. | – | Name des `translate`-Blocks | – |
+| `List<LocalizationWorkspace.Row> rows()` | Alle Zeilen. | – | Zeilen in Skriptreihenfolge | – |
+| `int nextOpen(int from, int step)` | Nächste oder vorige Zeile ohne Übersetzung (`#2798`), am Ende von vorn. | `from`: Ausgangszeile<br>`step`: `1` oder `-1` | Index; `from`, wenn nichts offen ist | – |
+| `void edit(int index, String text)` | Setzt die Übersetzung als Entwurf. | `index`: Zeile<br>`text`: Übersetzung | – | – |
+| `List<TranslationFuzzyIndex.Suggestion> suggestions(int index)` | Die drei besten Vorschläge aus den übrigen übersetzten Zeilen (`#2699`). | `index`: Zeile | Vorschläge, bester zuerst | – |
+| `Map<String, String> terms(int index, String sourceLanguage, String targetLanguage)` | Glossarbegriffe der Zeile. | `index`: Zeile<br>`sourceLanguage`: Sprachcode der Quelle<br>`targetLanguage`: Sprachcode der Übersetzung | Quellbegriff auf Zielbegriff | – |
+| `static Map<String, String> variables(String text)` | Variablen der ICU-Blöcke eines Texts und ihre Art (`#2751`). | `text`: Text | Name auf `plural`, `selectordinal` oder `select` | – |
+| `void loadComments()` | Liest `{@value #COMMENTS_FILE}` neu; jeder Hinweis erscheint als Marke an seiner Zeile. | – | – | `IOException`: bei unlesbarer Datei |
+| `void importComments(String json)` | Übernimmt eine von einem Lektor heruntergeladene Datei in das Projekt. | `json`: Liste aus `{"id": …, "comment": …}` | – | `IOException`: bei ungültigem Inhalt |
+| `int save()` | Schreibt Entwürfe nach `tl/`: vorhandene `new`-Zeilen werden ersetzt, neue Einträge stehen in `tl/<sprache>/studio.vjava`. | – | Zahl der geschriebenen Zeilen | `IOException`: bei Lese- oder Schreibfehlern |
+
+## `LocalizationWorkspace.Row`
+
+```text
+static final class LocalizationWorkspace.Row
+```
+
+Eine Zeile des Spiels.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String id()` | Zeilen-ID. | – | ID wie im Sprecher-Drehbuch | – |
+| `String speaker()` | Sprecher. | – | Anzeigename | – |
+| `String source()` | Quelltext. | – | Text mit Tags | – |
+| `String target()` | Übersetzung. | – | Text, leer wenn offen | – |
+| `LocalizationWorkspace.Status status()` | Stand. | – | Stand | – |
+| `List<String> comments()` | Offene Hinweise von Lektoren. | – | Hinweise | – |
+
+## `LocalizationWorkspace.Status`
+
+```text
+static final enum LocalizationWorkspace.Status
+```
+
+Bearbeitungsstand einer Zeile.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OPEN` | Noch ohne Übersetzung. |
+| `DRAFT` | Übernommen oder geändert, noch zu prüfen. |
+| `DONE` | Aus den Projektdateien. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static LocalizationWorkspace.Status[] values()` | – | – | – | – |
+| `static LocalizationWorkspace.Status valueOf(String name)` | – | `name` | – | – |
+
+## `LocCiNotifier`
+
+```text
+final class LocCiNotifier
+```
+
+Meldet nach einem CI-Lauf neue unübersetzte Wörter je Sprache an einen Discord-kompatiblen Webhook (`#2768`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `WEBHOOK_VARIABLE` | `String` | `"LOC_WEBHOOK_URL"` | Umgebungsvariable mit der Webhook-Adresse; sie steht nie in Projektdateien oder Meldungen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<LocCiNotifier.Delta> deltas(VJavaAst.ProjectAst before, VJavaAst.ProjectAst after, List<String> languages)` | Vergleicht zwei Stände. | `before`: alter Stand<br>`after`: neuer Stand<br>`languages`: Sprachen | je Sprache die neuen unübersetzten Wörter | – |
+| `static String toJson(List<LocCiNotifier.Delta> deltas)` | Webhook-Nachricht mit einem Embed und je Sprache einem Feld. | `deltas`: Stände | JSON | – |
+| `static boolean send(URI webhook, List<LocCiNotifier.Delta> deltas)` | Sendet die Meldung, wenn es neue unübersetzte Wörter gibt. | `webhook`: Adresse<br>`deltas`: Stände | `true`, wenn gesendet wurde | `IOException`: bei Netzfehlern oder Ablehnung; die Meldung nennt die Adresse nicht |
+| `static void main(String[] args)` | `<projekt> <alte-revision> <sprache>...`; die Adresse kommt aus `{@value #WEBHOOK_VARIABLE}`. | `args`: Argumente | – | `IOException`: bei Fehlern |
+
+## `LocCiNotifier.Delta`
+
+```text
+static final record LocCiNotifier.Delta
+```
+
+Stand einer Sprache.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `language` | `String` | Sprache |
+| `newWords` | `int` | Quellwörter neuer oder geänderter Zeilen ohne Übersetzung |
+| `coverage` | `double` | übersetzter Anteil aller Quellwörter im neuen Stand, 0 bis 1 |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Delta(String language, int newWords, double coverage)` | – | `language`<br>`newWords`<br>`coverage` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String language()` | – | – | – | – |
+| `int newWords()` | – | – | – | – |
+| `double coverage()` | – | – | – | – |
+
+## `LocDeltaPackager`
+
+```text
+final class LocDeltaPackager
+```
+
+Delta-Paket für Übersetzungsagenturen (`#2731`): nur die seit einem Stand neuen oder geänderten Zeilen, mit Fuzzy-Vorschlägen aus dem alten Stand und den zugehörigen Aufnahmen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<LocDeltaPackager.Entry> delta(VJavaAst.ProjectAst before, VJavaAst.ProjectAst after, String language)` | Zeilen, die es im alten Stand nicht gab (neu oder geändert). | `before`: alter Stand<br>`after`: neuer Stand<br>`language`: Name des `translate`-Blocks für die Vorschläge | Zeilen in Skriptreihenfolge | – |
+| `static String toJson(List<LocDeltaPackager.Entry> entries)` | Paket als JSON. | `entries`: Zeilen | JSON | – |
+| `static VJavaAst.ProjectAst scanRevision(Path projectDir, String revision, Path target)` | Liest den Projektstand eines Git-Tags oder Commits. | `projectDir`: Projektordner in einem Git-Arbeitsbaum<br>`revision`: Tag oder Commit<br>`target`: leerer Ordner, in den die Skripte geschrieben werden | Projekt-AST des Stands | `IOException`: wenn git scheitert |
+| `static void main(String[] args)` | `<projekt> <tag> <sprache> <ausgabe.json>`. | `args`: Argumente | – | `IOException`: bei Lese-, Schreib- oder git-Fehlern |
+
+## `LocDeltaPackager.Entry`
+
+```text
+static final record LocDeltaPackager.Entry
+```
+
+Eine zu übersetzende Zeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | stabile Zeilen-ID wie im Sprecher-Drehbuch |
+| `speaker` | `String` | Sprecher |
+| `source` | `String` | Quelltext |
+| `suggestions` | `List<TranslationFuzzyIndex.Suggestion>` | ähnliche alte Quellzeilen samt Übersetzung, beste zuerst |
+| `audio` | `List<String>` | Aufnahmen der Zeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(String id, String speaker, String source, List<TranslationFuzzyIndex.Suggestion> suggestions, List<String> audio)` | – | `id`<br>`speaker`<br>`source`<br>`suggestions`<br>`audio` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String speaker()` | – | – | – | – |
+| `String source()` | – | – | – | – |
+| `List<TranslationFuzzyIndex.Suggestion> suggestions()` | – | – | – | – |
+| `List<String> audio()` | – | – | – | – |
+
+## `LocReviewWorkspace`
+
+```text
+final class LocReviewWorkspace extends Screen
+```
+
+Übersetzungs-Ansicht im Studio (`#2747`), im Studio-Modus mit Shift+F4: Zeilenliste, Quelle und Ziel nebeneinander, Vorschau der Dialogbox, Vorschläge und Glossar (`#2699`), Steuerzeichen (`#2749`), ICU-Proben (`#2751`), Lesezeit (`#2776`) und Satzbild (`#2718`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"loc_review"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LocReviewWorkspace(ScriptSession session, ScreenManager screens)` | Erzeugt die Ansicht; das Projekt wird beim ersten Öffnen gelesen. | `session`: laufende Sitzung<br>`screens`: Screen-Stapel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `void open(String targetLanguage)` | Öffnet eine Zielsprache und springt zur ersten offenen Zeile. | `targetLanguage`: Name des `translate`-Blocks | – | – |
+| `void select(int index)` | Wählt eine Zeile; die Liste rückt sie in die Mitte. | `index`: Zeile, wird begrenzt | – | – |
+| `void apply(int index)` | Übernimmt einen Vorschlag als Entwurf. | `index`: Nummer des Vorschlags | – | – |
+
+## `LocSnapshotSuite`
+
+```text
+final class LocSnapshotSuite
+```
+
+Text-Schnappschüsse der Übersetzungen (`#2710`): Umbruch bei fester Breite und ICU-Ausgaben für Beispielwerte. Ändert sich eine Regel, zeigt `diff` die betroffenen Zeilen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> snapshot(VJavaAst.ProjectAst project, int columns)` | Hält Umbruch und ICU-Ausgaben eines Projekts fest. | `project`: Projekt<br>`columns`: Zeilenbreite in Zeichen | eine Zeile je Übersetzung und Beispielwert | – |
+| `static List<String> diff(List<String> expected, List<String> actual)` | Vergleicht zwei Schnappschüsse. | `expected`: gespeicherter Schnappschuss<br>`actual`: aktueller Schnappschuss | `-` entfallene und `+` neue Zeilen, leer bei Gleichstand | – |
+
 ## `LoreCrossReferenceIndex`
 
 ```text
@@ -1700,7 +2366,7 @@ Ein veralteter Lore-Verweis nach einer Umbenennung.
 final class LqaAuditRunner
 ```
 
-LQA-Audit nach MQM/DQF mit gewichtetem Release-Score (`#2650`). Automatische Checks und ihre MQM-Kategorie: Tag-/Platzhalter-Mismatch (Design, major), Längenüberschreitung (Design, minor), Glossar-Verstoß über `GlossaryVerifier` (Terminology, major), ungeprüftes Fuzzy (Accuracy, major), leere Übersetzung (Accuracy, critical), doppelte Leerzeichen/Wörter (Fluency, minor). Score = 100 − 100 · Σ(Schweregrad · Kategoriegewicht) / Quellwörter, mindestens 0. Projekt-Konfiguration `{@value #CONFIG_FILE}` (alle Felder optional): `threshold` (98.0), `maxLengthRatio` (1.3), `glossary` (TBX-Pfad im Projekt), `language` (Glossarsprache), `weights` (Kategorie → Faktor). Fuzzy-Status kommt aus `#, fuzzy`-Einträgen der `.po`-Dateien des Projekts. `StandaloneBuilder` bricht einen Release-Build unter der Schwelle ab, sobald die Datei existiert.
+LQA-Audit nach MQM/DQF mit gewichtetem Release-Score (`#2650`). Automatische Checks und ihre MQM-Kategorie: Tag-/Platzhalter-Mismatch (Design, major), Längenüberschreitung (Design, minor), Glossar-Verstoß über `GlossaryVerifier` (Terminology, major), ungeprüftes Fuzzy (Accuracy, major), leere Übersetzung (Accuracy, critical), doppelte Leerzeichen/Wörter (Fluency, minor). Score = 100 − 100 · Σ(Schweregrad · Kategoriegewicht) / Quellwörter, mindestens 0. Projekt-Konfiguration `{@value #CONFIG_FILE}` (alle Felder optional): `threshold` (98.0), `maxLengthRatio` (1.3), `glossary` (TBX-Pfad im Projekt), `language` (Glossarsprache), `weights` (Kategorie → Faktor). Fuzzy-Status kommt aus `#, fuzzy`-Einträgen der `.po`-Dateien des Projekts. `backTranslations` nennt eine JSON-Datei `{"Übersetzung": "Rückübersetzung"}`; Abweichungen bei Zahlen, Einheiten und Verneinungen sind kritisch (`#2684`). `StandaloneBuilder` bricht einen Release-Build unter der Schwelle ab, sobald die Datei existiert.
 
 **Felder und Konstanten**
 
@@ -2352,6 +3018,112 @@ Wird geworfen, wenn eine Mod-JAR nicht exakt der Lock-Datei entspricht.
 | :--- | :--- | :--- | :--- |
 | `HashMismatchException(String message)` | Erzeugt die Ausnahme. | `message`: Beschreibung der Abweichung | – |
 
+## `ModLocLayering`
+
+```text
+final class ModLocLayering
+```
+
+Ladereihenfolge der Übersetzungen aus Spiel, DLCs und Fan-Mods (`#2762`): erst das Spiel, dann DLCs, dann Mods, darin nach Priorität und Name. Spätere Lagen überschreiben nur die Zeilen, die sie enthalten.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Map<String, ModLocLayering.Entry> resolve(List<ModLocLayering.Layer> layers, String language)` | Legt die Lagen übereinander. | `layers`: Lagen in beliebiger Reihenfolge<br>`language`: Name des `translate`-Blocks | Quelltext auf gewählte Übersetzung | `IOException`: bei Lesefehlern |
+| `static void apply(Map<String, ModLocLayering.Entry> resolved, String language, LocalizationManager target)` | Trägt das Ergebnis in die Sprachverwaltung des Spiels ein. | `resolved`: Ergebnis von `resolve`<br>`language`: Sprache<br>`target`: Sprachverwaltung | – | – |
+
+## `ModLocLayering.Entry`
+
+```text
+static final record ModLocLayering.Entry
+```
+
+Gewählte Übersetzung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | Übersetzung |
+| `layer` | `String` | Herkunft |
+| `overridden` | `List<String>` | Namen der überschriebenen Lagen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(String text, String layer, List<String> overridden)` | – | `text`<br>`layer`<br>`overridden` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `String layer()` | – | – | – | – |
+| `List<String> overridden()` | – | – | – | – |
+
+## `ModLocLayering.Kind`
+
+```text
+static final enum ModLocLayering.Kind
+```
+
+Art einer Lage.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `BASE` | Das Spiel. |
+| `DLC` | Offizielle Erweiterung. |
+| `MOD` | Mod der Community. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ModLocLayering.Kind[] values()` | – | – | – | – |
+| `static ModLocLayering.Kind valueOf(String name)` | – | `name` | – | – |
+
+## `ModLocLayering.Layer`
+
+```text
+static final record ModLocLayering.Layer
+```
+
+Eine Lage.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Anzeigename |
+| `kind` | `ModLocLayering.Kind` | Art |
+| `priority` | `int` | innerhalb der Art, größer gewinnt |
+| `directory` | `Path` | Ordner mit `.vjava`-Dateien |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Layer(String name, ModLocLayering.Kind kind, int priority, Path directory)` | – | `name`<br>`kind`<br>`priority`<br>`directory` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `ModLocLayering.Kind kind()` | – | – | – | – |
+| `int priority()` | – | – | – | – |
+| `Path directory()` | – | – | – | – |
+
 ## `ModSdkExporter`
 
 ```text
@@ -2527,780 +3299,23 @@ Anschlussstelle eines Prefabs in lokalen Koordinaten.
 | `String id()` | – | – | – | – |
 | `ModularSocketSnapper.Point local()` | – | – | – | – |
 
-## `MutationTestingGate`
+## `MtDraftAdapter`
 
 ```text
-final class MutationTestingGate
+final class MtDraftAdapter
 ```
 
-Mutation-Testing-Gate mit paketweisen Qualitäts-Budgets („Mutation-Testing-Light“, `#3227`). Erzeugt Mutanten auf Quelltextebene (PIT-Standardoperatoren: Bedingungsgrenzen, negierte Bedingungen, Arithmetik/Bit-Operatoren, logische Verknüpfungen, boolesche Rückgabewerte), kompiliert jeden Mutanten mit dem JDK-Compiler gegen die Produktionsklassen und lässt die zugeordneten Tests in einem eigenen „Minion“-JVM-Prozess (Child-First-Klassenlader, Zeitlimit je Mutant, Neustart nach Timeout) laufen. Nicht kompilierbare Mutanten zählen nicht (wie bei PIT). Ein Mutant gilt als getötet, wenn mindestens ein Test fehlschlägt oder das Zeitlimit überschritten wird. Inkrementell: Ergebnisse werden pro Zielklasse unter dem SHA-256 von Quelltext und Testquellen zwischengespeichert, und `selectChanged(List, List)` beschränkt den Lauf auf geänderte Dateien. Das Gate (`GateResult#exitCode()`) blockiert, sobald ein Paket seine Kill-Ratio unterschreitet.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `OPERATOR_VERSION` | `String` | `"kagayaki-mutation-1"` | Versionskennung der Operatoren (Teil des Cache-Schlüssels). |
+Vorübersetzung über ein OpenAI-kompatibles Backend (`#2733`). Glossarbegriffe gehen mit der Anfrage mit; jede Antwort ist ein ungeprüfter Entwurf. Gesendet wird nur an die ausdrücklich angegebene Adresse.
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `MutationTestingGate(Path mainClasses, String testRuntimeClasspath, String minionMainClass, Duration timeoutPerMutant, Path workDir, Path cacheFile)` | Erzeugt ein Gate. | `mainClasses`: Produktionsklassen (Klassenpfad für Mutanten-Kompilierung)<br>`testRuntimeClasspath`: Klassenpfad des Minion-Prozesses (Produktion, Tests, JUnit)<br>`minionMainClass`: Hauptklasse des Minions (führt Tests je Mutant aus)<br>`timeoutPerMutant`: Zeitlimit je Mutant<br>`workDir`: Arbeitsverzeichnis für Mutanten-Klassen<br>`cacheFile`: Ergebnis-Cache (inkrementelle Läufe) oder `null` | – |
+| `MtDraftAdapter(URI endpoint, String model, String apiKey, TbxGlossary glossary)` | Erzeugt den Adapter. | `endpoint`: Chat-Completions-Adresse, lokal oder beim Anbieter<br>`model`: Modellname<br>`apiKey`: Schlüssel oder `null` für lokale Backends; er erscheint in keiner Meldung<br>`glossary`: Glossar oder `null` | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `static List<MutationTestingGate.Mutant> generateMutants(String source)` | Erzeugt alle Mutanten eines Quelltexts (Kommentare, Zeichenketten, Importe und Annotationen ausgenommen; Vergleichs- und Arithmetikoperatoren nur mit Leerzeichen auf beiden Seiten, damit Generics unberührt bleiben). | `source`: Quelltext | Mutanten in Quelltextreihenfolge | – |
-| `static List<MutationTestingGate.Target> selectChanged(List<MutationTestingGate.Target> targets, List<String> changedFiles)` | Inkrementelle Auswahl: nur Ziele, deren Quelldatei oder Testklassen in der Liste geänderter Dateien (z. B. `git diff --name-only`) vorkommen. | `targets`: alle Ziele<br>`changedFiles`: geänderte Pfade (relativ, mit `/`) | betroffene Ziele | – |
-| `MutationTestingGate.GateResult run(List<MutationTestingGate.Target> targets, Map<String, Double> budgets, int maxMutantsPerTarget)` | Führt das Gate aus. | `targets`: Ziele<br>`budgets`: Mindest-Kill-Ratio je Paket<br>`maxMutantsPerTarget`: Höchstzahl Mutanten je Ziel (gleichmäßig verteilte Stichprobe) | Gate-Ergebnis | `IOException`: wenn Dateien nicht gelesen oder Prozesse nicht gestartet werden können |
-| `static List<String> testsReferencing(Path testRoot, String simpleName)` | Ermittelt Testklassen, die eine Zielklasse per einfachem Namen referenzieren. | `testRoot`: Wurzel der Testquellen<br>`simpleName`: einfacher Klassenname | voll qualifizierte Testklassen (sortiert) | `IOException`: bei Lesefehlern |
-
-## `MutationTestingGate.GateResult`
-
-```text
-static final record MutationTestingGate.GateResult
-```
-
-Gate-Ergebnis über alle Pakete.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `killRatios` | `Map<String, Double>` | Kill-Ratio je Paket (`(KILLED + TIMED_OUT) / lebensfähige Mutanten`) |
-| `budgets` | `Map<String, Double>` | geforderte Mindest-Ratio je Paket |
-| `targets` | `List<MutationTestingGate.TargetResult>` | Einzelergebnisse |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GateResult(Map<String, Double> killRatios, Map<String, Double> budgets, List<MutationTestingGate.TargetResult> targets)` | Kopiert die Sammlungen. | `killRatios`: Kill-Ratios<br>`budgets`: Budgets<br>`targets`: Ergebnisse | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<String> failingPackages()` | Pakete, die ihr Budget verfehlen (nicht geprüfte Pakete eines inkrementellen Laufs zählen nicht). | – | Paketnamen | – |
-| `int exitCode()` | Exit-Code des Gates. | – | 0 wenn alle Budgets erfüllt, sonst 1 | – |
-| `String describe()` | Lesbarer Bericht inklusive überlebender Mutanten. | – | Bericht | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, Double> killRatios()` | – | – | – | – |
-| `Map<String, Double> budgets()` | – | – | – | – |
-| `List<MutationTestingGate.TargetResult> targets()` | – | – | – | – |
-
-## `MutationTestingGate.Mutant`
-
-```text
-static final record MutationTestingGate.Mutant
-```
-
-Ein Mutant.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | stabile Kennung |
-| `operator` | `MutationTestingGate.Operator` | Operator |
-| `line` | `int` | Zeilennummer (1-basiert) |
-| `offset` | `int` | Zeichenposition im Quelltext |
-| `original` | `String` | ersetzter Text |
-| `replacement` | `String` | Ersatztext |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Mutant(String id, MutationTestingGate.Operator operator, int line, int offset, String original, String replacement)` | – | `id`<br>`operator`<br>`line`<br>`offset`<br>`original`<br>`replacement` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String apply(String source)` | Wendet den Mutanten auf einen Quelltext an. | `source`: Originalquelltext | mutierter Quelltext | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `MutationTestingGate.Operator operator()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `int offset()` | – | – | – | – |
-| `String original()` | – | – | – | – |
-| `String replacement()` | – | – | – | – |
-
-## `MutationTestingGate.Operator`
-
-```text
-static final enum MutationTestingGate.Operator
-```
-
-Mutationsoperator.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CONDITIONALS_BOUNDARY` | `<` ↔ `<=`, `>` ↔ `>=`. |
-| `NEGATE_CONDITIONALS` | `==` ↔ `!=`, `<` → `>=` usw. |
-| `MATH` | `+` ↔ `-`, `*` ↔ `/`, `%`, Bit- und Schiebeoperatoren. |
-| `LOGICAL` | `&&` ↔ `\|\|`. |
-| `BOOLEAN_RETURN` | `return true;` ↔ `return false;`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static MutationTestingGate.Operator[] values()` | – | – | – | – |
-| `static MutationTestingGate.Operator valueOf(String name)` | – | `name` | – | – |
-
-## `MutationTestingGate.Status`
-
-```text
-static final enum MutationTestingGate.Status
-```
-
-Status eines Mutanten.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `KILLED` | Mindestens ein Test schlug fehl. |
-| `TIMED_OUT` | Zeitlimit überschritten (zählt als getötet). |
-| `SURVIVED` | Alle Tests bestanden. |
-| `NON_VIABLE` | Mutant kompiliert nicht (zählt nicht). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static MutationTestingGate.Status[] values()` | – | – | – | – |
-| `static MutationTestingGate.Status valueOf(String name)` | – | `name` | – | – |
-
-## `MutationTestingGate.Target`
-
-```text
-static final record MutationTestingGate.Target
-```
-
-Ziel: eine Quelldatei mit den Testklassen, die sie prüfen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `packageName` | `String` | Paket des Ziels (z. B. `de.swfdtf.core`) |
-| `sourceFile` | `Path` | Quelldatei |
-| `testClasses` | `List<String>` | voll qualifizierte Testklassen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Target(String packageName, Path sourceFile, List<String> testClasses)` | Kopiert die Liste. | `packageName`: Paket<br>`sourceFile`: Quelldatei<br>`testClasses`: Testklassen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String packageName()` | – | – | – | – |
-| `Path sourceFile()` | – | – | – | – |
-| `List<String> testClasses()` | – | – | – | – |
-
-## `MutationTestingGate.TargetResult`
-
-```text
-static final record MutationTestingGate.TargetResult
-```
-
-Ergebnis einer Zielklasse.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `target` | `MutationTestingGate.Target` | Ziel |
-| `statuses` | `Map<String, MutationTestingGate.Status>` | Status je Mutanten-ID |
-| `mutants` | `List<MutationTestingGate.Mutant>` | erzeugte Mutanten |
-| `cached` | `boolean` | ob das Ergebnis aus dem Cache stammt |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TargetResult(MutationTestingGate.Target target, Map<String, MutationTestingGate.Status> statuses, List<MutationTestingGate.Mutant> mutants, boolean cached)` | Kopiert die Sammlungen. | `target`: Ziel<br>`statuses`: Status<br>`mutants`: Mutanten<br>`cached`: Cache-Treffer | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long count(MutationTestingGate.Status status)` | Anzahl Mutanten eines Status. | `status`: Status | Anzahl | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `MutationTestingGate.Target target()` | – | – | – | – |
-| `Map<String, MutationTestingGate.Status> statuses()` | – | – | – | – |
-| `List<MutationTestingGate.Mutant> mutants()` | – | – | – | – |
-| `boolean cached()` | – | – | – | – |
-
-## `NarrativeFlowExtractor`
-
-```text
-final class NarrativeFlowExtractor
-```
-
-Extrahiert den Story-Flussgraphen eines Skripts aus dessen KIR-Senkung (`IrLowering#lowerScript`). Knoten sind Labels, die vom Einstiegslabel aus erreichbar sind. Eine Kante `A -> B` entsteht, wenn in Label `A` ein Sprung nach Label `B` liegt. Eine Kante hat die Art `EdgeKind#MENU`, wenn der Sprung von einer Auswahlzeile eines `menu` stammt, sonst `EdgeKind#JUMP`. Die Zuordnung von KIR-Blöcken zu Labels folgt den Quellankern: Ein Block gehört dem Label, dessen Zeilenbereich seine erste Anweisung enthält. Sprünge innerhalb desselben Labels sind keine Kanten des Graphen. Sprünge aus `if`-Zweigen werden über den Sprung im Zweig erfasst. Menüoptionen in verschachtelten Blöcken werden als `EdgeKind#JUMP` geführt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static NarrativeFlowExtractor.FlowGraph extract(VJavaAst.ProjectAst project, String entryLabel)` | Senkt das Skript ab dem Einstiegslabel und extrahiert den Flussgraphen. | `project`: gescanntes Projekt<br>`entryLabel`: Einstiegslabel | Flussgraph | `IrLowering.UnsupportedConstructException`: bei Konstrukten, die die KIR-Senkung nicht unterstützt |
-
-## `NarrativeFlowExtractor.Edge`
-
-```text
-static final record NarrativeFlowExtractor.Edge implements Comparable<NarrativeFlowExtractor.Edge>
-```
-
-Gerichtete Kante zwischen zwei Labels.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `from` | `String` | Quelllabel |
-| `to` | `String` | Zielllabel |
-| `kind` | `NarrativeFlowExtractor.EdgeKind` | Art der Kante |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Edge(String from, String to, NarrativeFlowExtractor.EdgeKind kind)` | Prüft, dass alle Felder gesetzt sind. | `from`<br>`to`<br>`kind` | `NullPointerException`: bei fehlenden Feldern |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int compareTo(NarrativeFlowExtractor.Edge other)` | Sortiert nach Quelle, Ziel und Art. | `other`: andere Kante | Vergleichsergebnis | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String from()` | – | – | – | – |
-| `String to()` | – | – | – | – |
-| `NarrativeFlowExtractor.EdgeKind kind()` | – | – | – | – |
-
-## `NarrativeFlowExtractor.EdgeKind`
-
-```text
-static final enum NarrativeFlowExtractor.EdgeKind
-```
-
-Art einer Kante.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `JUMP` | Sprung über `jump` oder über den Abschluss eines Zweiges. |
-| `MENU` | Auswahl einer Menüoption, die zu einem anderen Label führt. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static NarrativeFlowExtractor.EdgeKind[] values()` | – | – | – | – |
-| `static NarrativeFlowExtractor.EdgeKind valueOf(String name)` | – | `name` | – | – |
-
-## `NarrativeFlowExtractor.FlowGraph`
-
-```text
-static final record NarrativeFlowExtractor.FlowGraph
-```
-
-Flussgraph eines Skripts.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `entry` | `String` | Einstiegslabel |
-| `labels` | `SortedSet<String>` | erreichbare Labels, sortiert |
-| `edges` | `SortedSet<NarrativeFlowExtractor.Edge>` | Kanten, sortiert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FlowGraph(String entry, SortedSet<String> labels, SortedSet<NarrativeFlowExtractor.Edge> edges)` | Kopiert die Mengen unveränderlich. | `entry`: Einstiegslabel<br>`labels`: Labels<br>`edges`: Kanten | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String toText()` | Serialisiert den Graphen als deterministischen Text, der sich mit einer Referenz vergleichen lässt. Format: Zeile `entry <label>`, je Label eine Zeile `label <label>`, je Kante eine Zeile `edge <von> -> <nach> <jump\|menu>`. | – | Text mit abschließendem Zeilenumbruch | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String entry()` | – | – | – | – |
-| `SortedSet<String> labels()` | – | – | – | – |
-| `SortedSet<NarrativeFlowExtractor.Edge> edges()` | – | – | – | – |
-
-## `NarrativeLintCli`
-
-```text
-final class NarrativeLintCli
-```
-
-Kommandozeilen-Einstieg des Narrative-Linters (`#4250`), genutzt vom Gradle-Task `checkNarrative`. Exitcodes: `0` ohne Fehler (Warnungen sind erlaubt), `1` mit mindestens einem Fehler, `2` bei Aufrufs- oder Lesefehlern.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `EXIT_OK` | `int` | `0` | Exitcode ohne Fehler. |
-| `EXIT_ERRORS` | `int` | `1` | Exitcode bei mindestens einem Fehler. |
-| `EXIT_USAGE` | `int` | `2` | Exitcode bei Aufrufs- oder Lesefehlern. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int run(String[] args, PrintStream out, PrintStream err)` | Führt den Linter aus und schreibt Diagnosen samt Zusammenfassung. | `args`: genau ein Argument: Projektverzeichnis<br>`out`: Ausgabe für Diagnosen und Zusammenfassung<br>`err`: Ausgabe für Aufrufs- und Lesefehler | Exitcode, siehe Klassenbeschreibung | – |
-| `static void main(String[] args)` | Startpunkt für `java -cp … de.swfdtf.tools.NarrativeLintCli <projektverzeichnis>`. | `args`: Projektverzeichnis | – | – |
-
-## `NarrativeLinter`
-
-```text
-final class NarrativeLinter
-```
-
-Erweiterbarer Narrative-Linter (`#4250`). Ein Lauf parst alle `.vjava`-Dateien eines Projekts einmal und führt danach die registrierten `Rule`s aus. Jede Regel liefert `Diagnostic`s mit Diagnosecode, Schweregrad und Fundstelle. Der Lauf gilt als fehlgeschlagen, sobald eine Diagnose den Schweregrad `Severity#ERROR` hat. Registrierte Codes: `NAR001` (unerreichbare Szene), `NAR002` (Sackgasse), `NAR003` (Zwangs-Loop ohne Ausgang), `NAR004_UNSAT_GUARD`, `NAR002_ORPHAN_FLAG` (`#4244`), `NAR005_EMPTY_CHOICE` und `NAR006_UNKNOWN_SPEAKER`. Weitere Codes bis `NAR020` entstehen durch zusätzliche `Rule`s, ohne Leerregeln zu erfinden.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CODE_EMPTY_CHOICE` | `String` | `"NAR005_EMPTY_CHOICE"` | Diagnosecode für eine leere Auswahlmöglichkeit. |
-| `CODE_UNKNOWN_SPEAKER` | `String` | `"NAR006_UNKNOWN_SPEAKER"` | Diagnosecode für einen Sprecher, der in keiner Figurendefinition vorkommt. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<NarrativeLinter.Rule> defaultRules()` | Liefert die Standardregeln des Linters. | – | unveränderliche Regelliste | – |
-| `static NarrativeLinter.Report lint(Path projectRoot)` | Lintet ein Projekt mit den Standardregeln. | `projectRoot`: Projektwurzel | Bericht | – |
-| `static NarrativeLinter.Report lint(Path projectRoot, List<NarrativeLinter.Rule> rules)` | Lintet ein Projekt mit den angegebenen Regeln. | `projectRoot`: Projektwurzel<br>`rules`: auszuführende Regeln | Bericht mit nach Datei, Zeile und Code sortierten Diagnosen | `UncheckedIOException`: bei Lesefehlern |
-
-## `NarrativeLinter.Context`
-
-```text
-static final record NarrativeLinter.Context
-```
-
-Eingabe einer Regel: Projekt, geparste Skripte, Story-Graph und Einstiegsschlüssel.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `projectRoot` | `Path` | Projektwurzel |
-| `scripts` | `List<VJavaAst.ScriptFileAst>` | geparste Skripte |
-| `graph` | `StoryGraph` | aus den Skripten abgeleiteter Story-Graph |
-| `entryKey` | `String` | Schlüssel des Einstiegslabels |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Context(Path projectRoot, List<VJavaAst.ScriptFileAst> scripts, StoryGraph graph, String entryKey)` | Kopiert die Skriptliste defensiv. | `projectRoot`<br>`scripts`<br>`graph`<br>`entryKey` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path projectRoot()` | – | – | – | – |
-| `List<VJavaAst.ScriptFileAst> scripts()` | – | – | – | – |
-| `StoryGraph graph()` | – | – | – | – |
-| `String entryKey()` | – | – | – | – |
-
-## `NarrativeLinter.Diagnostic`
-
-```text
-static final record NarrativeLinter.Diagnostic
-```
-
-Eine Diagnose mit Fundstelle.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `code` | `String` | Diagnosecode, z. B. `NAR003` |
-| `severity` | `NarrativeLinter.Severity` | Schweregrad |
-| `sourceFile` | `String` | Quelldatei (leer, wenn nicht zuordenbar) |
-| `lineNumber` | `int` | 1-basierte Zeile (0, wenn nicht zuordenbar) |
-| `message` | `String` | menschenlesbare Beschreibung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Diagnostic(String code, NarrativeLinter.Severity severity, String sourceFile, int lineNumber, String message)` | Prüft die Komponenten. | `code`<br>`severity`<br>`sourceFile`<br>`lineNumber`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String code()` | – | – | – | – |
-| `NarrativeLinter.Severity severity()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `NarrativeLinter.Report`
-
-```text
-static final record NarrativeLinter.Report
-```
-
-Ergebnis eines Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `diagnostics` | `List<NarrativeLinter.Diagnostic>` | sortierte Diagnosen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(List<NarrativeLinter.Diagnostic> diagnostics)` | Kopiert die Diagnoseliste defensiv. | `diagnostics` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long count(NarrativeLinter.Severity severity)` | Anzahl der Diagnosen mit dem Schweregrad. | `severity`: Schweregrad | Anzahl | – |
-| `boolean hasErrors()` | Gibt an, ob mindestens ein Fehler vorliegt. | – | `true` bei `Severity#ERROR` | – |
-| `String summary()` | Zusammenfassung für Konsole und Gradle-Log. | – | eine Zeile mit Zählern je Schweregrad | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<NarrativeLinter.Diagnostic> diagnostics()` | – | – | – | – |
-
-## `NarrativeLinter.Rule`
-
-```text
-static interface NarrativeLinter.Rule
-```
-
-Eine Lint-Regel.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<NarrativeLinter.Diagnostic> check(NarrativeLinter.Context context)` | Prüft den Kontext. | `context`: Eingabe der Regel | gefundene Diagnosen (leer, wenn keine) | – |
-
-## `NarrativeLinter.Severity`
-
-```text
-static final enum NarrativeLinter.Severity
-```
-
-Schweregrad einer Diagnose.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ERROR` | Fehler: lässt `checkNarrative` scheitern. |
-| `WARNING` | Warnung: wird gemeldet, bricht den Lauf aber nicht ab. |
-| `INFO` | Hinweis. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static NarrativeLinter.Severity[] values()` | – | – | – | – |
-| `static NarrativeLinter.Severity valueOf(String name)` | – | `name` | – | – |
-
-## `NarrativeScriptImporter`
-
-```text
-final class NarrativeScriptImporter
-```
-
-Gemeinsamer Import von Ink- und Yarn-Spinner-Skripten (`#5373`). Wählt nach Dateiendung: `.yarn` → `YarnImporter`, `.ink.json` (kompiliert) → `InkJsonTranspiler`, `.ink` (Quelltext) → `InkSourceTranslator`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static NarrativeScriptImporter.Result importScript(String fileName, String source)` | Konvertiert eine Geschichte. | `fileName`: Dateiname mit Endung `.ink`, `.ink.json` oder `.yarn`<br>`source`: Dateiinhalt | Ergebnis | `IllegalArgumentException`: bei unbekannter Endung oder Strukturfehlern |
-
-## `NarrativeScriptImporter.Result`
-
-```text
-static final record NarrativeScriptImporter.Result
-```
-
-Importergebnis.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `vjava` | `String` | erzeugtes Skript |
-| `warnings` | `List<String>` | nicht abbildbare Konstrukte (leer bei verlustfreiem Import) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(String vjava, List<String> warnings)` | Kopiert die Warnungen. | `vjava`<br>`warnings` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void writeTo(Path target, String title)` | Schreibt ein lauffähiges Projekt. | `target`: Projektverzeichnis<br>`title`: Titel | – | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String vjava()` | – | – | – | – |
-| `List<String> warnings()` | – | – | – | – |
-
-## `NativeImageMetadataGenerator`
-
-```text
-final class NativeImageMetadataGenerator
-```
-
-Erzeugt GraalVM-`native-image`-Metadaten aus einem Smoke-Lauf (`#2846`), ohne GraalVM zu benötigen. Der Lauf (`NativeImageSmoke`) wird in einem eigenen Classloader ausgeführt, der jede geladene `de.swfdtf`-Klasse und jeden über ihn angeforderten Classpath-Ressourcenpfad aufzeichnet. Ergänzt werden statisch alle Klassen des vJava-Laufzeitpakets `de.swfdtf.parser`, die aus Java-Blöcken übersetzten Klassen und alle Ressourcen unter `de/swfdtf`. Die Block-Klassen muss ein Native-Image-Build zusätzlich als vorübersetzten Bytecode auf dem Classpath erhalten. Nicht erfasst: Zugriffe über JNI-Aufrufe aus nativem Code und Ressourcen über andere Classloader.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `LOCATION` | `String` | `"META-INF/native-image/de.swfdtf/kagayaki"` | Ablage relativ zum Ausgabeverzeichnis. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static NativeImageMetadataGenerator.Metadata generate(Path projectDir, Path outputDir)` | Führt den Smoke-Lauf aus und schreibt `reflect-config.json`, `jni-config.json`, `resource-config.json` und `reachability-metadata.json`. | `projectDir`: Projekt mit `.vjava`-Skripten<br>`outputDir`: Ausgabeverzeichnis | erfasste Metadaten | `IOException`: wenn der Smoke-Lauf fehlschlägt oder nicht geschrieben werden kann |
-| `static SortedSet<String> runtimeClasses()` | Alle Klassen des vJava-Laufzeitpakets, statisch vom Classpath gelesen. | – | vollqualifizierte Namen | `IOException`: bei Lesefehlern |
-
-## `NativeImageMetadataGenerator.Metadata`
-
-```text
-static final record NativeImageMetadataGenerator.Metadata
-```
-
-Ergebnis eines Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `classes` | `SortedSet<String>` | reflektiv registrierte Klassen |
-| `jniClasses` | `SortedSet<String>` | Klassen mit `native`-Methoden |
-| `resources` | `SortedSet<String>` | Ressourcenpfade |
-| `directory` | `Path` | Verzeichnis der geschriebenen Dateien |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Metadata(SortedSet<String> classes, SortedSet<String> jniClasses, SortedSet<String> resources, Path directory)` | – | `classes`<br>`jniClasses`<br>`resources`<br>`directory` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `SortedSet<String> classes()` | – | – | – | – |
-| `SortedSet<String> jniClasses()` | – | – | – | – |
-| `SortedSet<String> resources()` | – | – | – | – |
-| `Path directory()` | – | – | – | – |
-
-## `NativeImageSmoke`
-
-```text
-final class NativeImageSmoke
-```
-
-Begrenzter Headless-Smoke-Lauf eines Projekts für `NativeImageMetadataGenerator` (`#2846`): parsen, starten, Dialoge weiterschalten und jeweils die erste Menüoption wählen.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void run(Path projectDir)` | Führt den Smoke-Lauf aus. | `projectDir`: Projektwurzel | – | – |
-| `static void main(String[] args)` | CLI-Einstieg für einen Lauf in eigener JVM. | `args`: `<projektverzeichnis>` | – | – |
-
-## `NoveltyPlaytestBot`
-
-```text
-final class NoveltyPlaytestBot
-```
-
-Playtest-Bot mit Neugier-Exploration per Novelty-Search (`#1412`). Der Bot wählt in jedem Schritt die Aktion, deren Folgezustand am seltensten besucht wurde; Gleichstände entscheidet der Zufall. Nach jedem Ende startet er neu am Anfangszustand. Zum Vergleich dient `randomWalk(Game, long, int, int)`, das gleichverteilt zufällige Aktionen wählt. Die Klasse prüft nur Zustandsmodelle; eine Anbindung an vJava-Projekte und Java-Minispiele folgt separat.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static NoveltyPlaytestBot.Result noveltySearch(NoveltyPlaytestBot.Game game, long seed, int totalEndings, int maxSteps)` | Sucht Enden per Novelty-Search. | `game`: Spielmodell<br>`seed`: Startwert des Zufalls für Gleichstände<br>`totalEndings`: Anzahl der Enden, bei deren Fund der Lauf endet<br>`maxSteps`: Obergrenze der Schritte | Ergebnis des Laufs | – |
-| `static NoveltyPlaytestBot.Result randomWalk(NoveltyPlaytestBot.Game game, long seed, int totalEndings, int maxSteps)` | Sucht Enden mit gleichverteilten Zufallsaktionen, zum Vergleich mit `noveltySearch`. | `game`: Spielmodell<br>`seed`: Startwert des Zufalls<br>`totalEndings`: Anzahl der Enden, bei deren Fund der Lauf endet<br>`maxSteps`: Obergrenze der Schritte | Ergebnis des Laufs | – |
-
-## `NoveltyPlaytestBot.Game`
-
-```text
-static interface NoveltyPlaytestBot.Game
-```
-
-Zustandsmodell eines Spiels; Zustände sind als `long` kodiert.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long initialState()` | Anfangszustand jedes Durchlaufs. | – | kodierter Anfangszustand | – |
-| `int actionCount()` | Anzahl der Aktionen in jedem Zustand. | – | Anzahl Aktionen, größer als 0 | – |
-| `long apply(long state, int action)` | Folgezustand nach einer Aktion. | `state`: aktueller Zustand<br>`action`: Aktion im Bereich `[0, actionCount())` | Folgezustand | – |
-| `boolean isEnding(long state)` | Prüft, ob ein Zustand ein Ende darstellt. | `state`: Zustand | `true` bei einem Ende | – |
-
-## `NoveltyPlaytestBot.Result`
-
-```text
-static final record NoveltyPlaytestBot.Result
-```
-
-Ergebnis eines Testlaufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `steps` | `int` | Anzahl ausgeführter Schritte bis zum Abbruch |
-| `endingsFound` | `int` | Anzahl verschiedener gefundener Enden |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(int steps, int endingsFound)` | – | `steps`<br>`endingsFound` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int steps()` | – | – | – | – |
-| `int endingsFound()` | – | – | – | – |
-
-## `OfficialTemplateCatalog`
-
-```text
-final class OfficialTemplateCatalog
-```
-
-Katalog der offiziellen Vorlagen mit ihren Template-Manifest-v2-Deklarationen (`#3022`). Jede `ProjectTemplateGenerator.TemplateType` erhält Genre, DSL-Module, Input-Maps und Asset-Budgets; `materialize(ProjectTemplateGenerator.TemplateType, Path)` erzeugt die Vorlage samt `template.vjava.json`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `TOTAL_BUDGET` | `long` | `4194304` | Gesamtbudget je offizieller Vorlage (4 MiB; generierte Vorlagen liegen deutlich unter 2 MB). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<TemplateManifest> all()` | Liefert die Manifeste aller offiziellen Vorlagen in Enum-Reihenfolge. | – | Manifeste | – |
-| `static TemplateManifest manifestFor(ProjectTemplateGenerator.TemplateType type)` | Liefert das Manifest einer offiziellen Vorlage. | `type`: Vorlagentyp | Manifest v2 | – |
-| `static Path materialize(ProjectTemplateGenerator.TemplateType type, Path targetDir)` | Erzeugt eine offizielle Vorlage in `targetDir` und schreibt ihr Manifest. | `type`: Vorlagentyp<br>`targetDir`: Zielverzeichnis | Projekt-Wurzel | `IOException`: bei Schreibfehlern |
-
-## `OpenAlLoopbackMixdown`
-
-```text
-final class OpenAlLoopbackMixdown
-```
-
-Rendert Stimmen über das echte OpenAL-Backend ohne Audiogerät in einen Float-Puffer (`#3246`). Dafür dient die Erweiterung `ALC_SOFT_loopback`: der Mixer läuft deterministisch und schneller als Echtzeit, HRTF und Ausgangs-Limiter sind abgeschaltet, damit der Puffer den reinen Mixdown zeigt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CHANNELS` | `int` | `2` | Kanalzahl des Mixdowns (Stereo). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean isSupported(int sampleRate)` | Prüft, ob die OpenAL-Bibliothek Loopback-Rendering mit Stereo-Float anbietet. | `sampleRate`: Abtastrate in Hz | `true` wenn `render` lauffähig ist | – |
-| `static float[] render(List<OpenAlLoopbackMixdown.Voice> voices, int sampleRate, int frames)` | Rendert alle Stimmen gleichzeitig ab Zeitpunkt 0 und liefert den Stereo-Mixdown. | `voices`: Stimmen (mindestens eine)<br>`sampleRate`: Abtastrate in Hz<br>`frames`: Anzahl zu rendernder Frames (`> 0`) | interleaved Stereo-Samples (`frames * 2`) | `IllegalStateException`: wenn OpenAL kein Loopback-Rendering anbietet oder ein OpenAL-Fehler auftritt |
-
-## `OpenAlLoopbackMixdown.Voice`
-
-```text
-static final record OpenAlLoopbackMixdown.Voice
-```
-
-Eine Mono-Stimme des Mixdowns.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `audio` | `AudioDecoder.DecodedAudio` | Quelle (mono, 16-Bit-PCM wird hochgeladen) |
-| `gain` | `float` | Quellenlautstärke (&ge; 0) |
-| `pan` | `float` | Stereoposition von `-1` (links) bis `1` (rechts) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Voice(AudioDecoder.DecodedAudio audio, float gain, float pan)` | Prüft Kanalzahl, Lautstärke und Panning. | `audio`<br>`gain`<br>`pan` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `AudioDecoder.DecodedAudio audio()` | – | – | – | – |
-| `float gain()` | – | – | – | – |
-| `float pan()` | – | – | – | – |
-
-## `PackagingAndDistributionServices`
-
-```text
-final class PackagingAndDistributionServices
-```
-
-Chapter 10 packaging, compression optimization, deterministic parallel \`.vpak\` building, Ed25519 signature verification, delta patching, content deduplication, ZIP-bomb / Zip-Slip safe extraction, target platform launcher generation, compliance/troubleshooting bundles, case/Windows filename portability validation, update manifest parsing, and build synchronization checks (`#0774`–`#0780`, `#0782`–`#0821`, `#0825`–`#0849`).
+| `MtDraftAdapter.Draft draft(String text, String from, String to)` | Übersetzt eine Zeile als Entwurf. | `text`: Quelltext<br>`from`: Quellsprache, z. B. `de`<br>`to`: Zielsprache, z. B. `en` | Entwurf mit Prüfhinweisen | `IOException`: bei Netzfehlern oder unbrauchbarer Antwort |
+| `static String toVjava(String language, List<MtDraftAdapter.Draft> drafts)` | Vorlage für `tl/`: jeder Eintrag ist als `# mt-draft unreviewed` markiert. | `language`: Name des `translate`-Blocks<br>`drafts`: Entwürfe | vJava-Quelltext | – |

@@ -1,8 +1,248 @@
-# `de.swfdtf.graphics`: TilemapChunkMeshBaker.Mesh bis VerticalTextLayout
+# `de.swfdtf.graphics`: TextureManager bis VariationAxisSettings
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `TextureManager`
+
+```text
+final class TextureManager
+```
+
+Pure LWJGL / STB texture loader, CPU image codec helper, procedural fallback generator, and canonical-path GPU texture cache. Decodes images via `STBImage`, converts straight RGBA8 pixels to premultiplied RGBA8, and uploads them to OpenGL 2D textures. Missing or corrupt assets never crash the engine: a structured warning is logged through `EngineLogger` and a cached magenta/dark-purple diagonal-hatched fallback `Texture` (`Texture#isFallback()``== true`) is returned instead.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_FALLBACK_WIDTH` | `int` | `128` | Default width in pixels for the generated missing-asset fallback texture. |
+| `DEFAULT_FALLBACK_HEIGHT` | `int` | `128` | Default height in pixels for the generated missing-asset fallback texture. |
+| `DEFAULT_MEMORY_BUDGET_BYTES` | `long` | `536870912` | Default texture VRAM budget in bytes (512 MiB). |
+| `DEFAULT_MAX_UPLOADS_PER_FRAME` | `int` | `2` | Default cap on deferred texture uploads per frame to prevent GPU stalls. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TextureManager()` | Creates a `TextureManager` with an internal default `EngineLogger` and no asset root. | – | – |
+| `TextureManager(EngineLogger logger)` | Creates a `TextureManager` logging warnings to `logger` with no asset root. | `logger`: structured engine logger (must not be `null`) | – |
+| `TextureManager(Path assetRoot)` | Creates a `TextureManager` with an internal default `EngineLogger` and base asset root. | `assetRoot`: optional root directory used to resolve relative asset paths (may be `null`) | – |
+| `TextureManager(EngineLogger logger, Path assetRoot)` | Creates a `TextureManager` with an explicit `EngineLogger` and optional base asset root. | `logger`: structured engine logger (must not be `null`)<br>`assetRoot`: optional root directory for resolving relative paths (may be `null`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] generateMissingAssetRgba(int width, int height)` | Generates a crisp magenta (`#FF00FF`) and dark-purple (`#1A0A1E`) diagonal-hatched warning frame with a solid 2-pixel magenta border in tightly packed RGBA8 format. All pixels are fully opaque (`A = 255`), making the generated buffer valid as both straight and premultiplied RGBA8. | `width`: image width in pixels (`> 0`)<br>`height`: image height in pixels (`> 0`) | tightly packed top-to-bottom RGBA8 pixel array of length `4 * width * height` | `IllegalArgumentException`: if `width <= 0` or `height <= 0` |
+| `static void writePng(Path destination, int width, int height, byte[] straightRgba)` | Writes straight RGBA8 pixel bytes to a PNG file via `STBImageWrite#stbi_write_png`, automatically creating missing parent directories. | `destination`: target PNG file path (must not be `null`)<br>`width`: image width in pixels (`> 0`)<br>`height`: image height in pixels (`> 0`)<br>`straightRgba`: tightly packed top-to-bottom straight RGBA8 bytes (`4 * width * height`) | – | `IllegalArgumentException`: if dimensions are non-positive or byte array length mismatches<br>`UncheckedIOException`: if parent directory creation fails<br>`IllegalStateException`: if `stbi_write_png` fails to encode or write the file |
+| `static byte[] readImageFileRgba(Path path, int[] outSize)` | Decodes an image file (PNG, JPG, BMP, TGA, etc.) on the CPU into straight RGBA8 bytes using `STBImage#stbi_load_from_memory`. | `path`: source image path (must not be `null`)<br>`outSize`: optional array of length `>= 2` receiving `[width, height]` (may be `null`) | tightly packed top-to-bottom straight RGBA8 byte array | `IllegalArgumentException`: if `outSize != null && outSize.length < 2`<br>`UncheckedIOException`: if the file cannot be read<br>`IllegalStateException`: if the file is empty or cannot be decoded by `STBImage` |
+| `static byte[] decodeImageBytesRgba(byte[] fileBytes, int[] outSize, String sourceName)` | Decodes in-memory image bytes (PNG, JPEG, BMP, TGA, or lossless WebP) into straight RGBA8. | `fileBytes`: encoded image bytes (must not be `null` or empty)<br>`outSize`: optional array of length `>= 2` receiving `[width, height]`<br>`sourceName`: logical source name for error diagnostics | straight RGBA8 pixel bytes | – |
+| `void setPathOverlay(UnaryOperator<Path> pathOverlay)` | Sets a redirection for resolved asset paths, e.g. the mod overlay (`#5844`). Redirected files get their own cache entry, so switching the overlay takes effect on the next load. | `pathOverlay`: redirection of absolute paths, or `null` to remove it | – | – |
+| `void setResourceProvider(ResourceProvider resourceProvider)` | Attaches an optional `ResourceProvider` fallback for loading textures directly from packed `.vpak` archives when loose files are absent on disk. | `resourceProvider`: resource provider instance (may be `null`) | – | – |
+| `boolean isPackaged(String relativePath)` | Liefert, ob das Spielpaket (`.vpak` oder JAR) die Datei enthält. | `relativePath`: Pfad relativ zum Projekt | `true`, wenn ein Paket angebunden ist und die Datei kennt | – |
+| `Texture loadTexture(String assetPath)` | Loads (or retrieves from cache) a premultiplied OpenGL `Texture` from an asset path string. Relative paths are resolved against `getAssetRoot()` when set. Missing, unreadable, or corrupt assets log a structured warning via `EngineLogger` and return the cached fallback texture (`Texture#isFallback()``== true`). | `assetPath`: path or asset key relative to `getAssetRoot()` or absolute | cached or newly uploaded `Texture`, or the cached fallback texture on failure | – |
+| `Texture loadTexture(Path path)` | Loads (or retrieves from cache) a premultiplied OpenGL `Texture` from a filesystem `Path`. Missing, unreadable, or corrupt files log a structured warning via `EngineLogger` and return the cached fallback texture (`Texture#isFallback()``== true`). | `path`: filesystem path to the image asset | cached or newly uploaded `Texture`, or the cached fallback texture on failure | – |
+| `void setMaxTextureDimension(int maxTextureDimension)` | Begrenzt die Kantenlänge neu geladener Dateitexturen (`#5581`); die logische Größe bleibt erhalten. | `maxTextureDimension`: größte Kantenlänge in Pixeln, mindestens `1` | – | – |
+| `Texture getOrCreateFallbackTexture()` | Returns the cached fallback `Texture`, creating and uploading it on first demand. | – | cached fallback `Texture` with `Texture#isFallback()``== true` | – |
+| `Texture getCached(String assetPath)` | Looks up a previously loaded texture in the cache without loading from disk. | `assetPath`: asset path string | cached `Texture`, or `null` if not cached or invalid path | – |
+| `Texture getCached(Path path)` | Looks up a previously loaded texture in the cache without loading from disk. | `path`: filesystem path | cached `Texture`, or `null` if not cached | – |
+| `int getCacheSize()` | Returns the number of non-fallback textures currently stored in the cache. | – | number of non-fallback textures currently stored in the cache | – |
+| `Path getAssetRoot()` | Returns the configured base asset directory for relative path resolution. | – | configured base asset directory for relative path resolution, or `null` | – |
+| `void setAssetRoot(Path assetRoot)` | Updates the base asset directory used when resolving relative paths. | `assetRoot`: root directory, or `null` to resolve relative to working directory | – | – |
+| `EngineLogger getLogger()` | Returns the logger used for missing or corrupt texture warnings. | – | logger used for missing/corrupt texture warnings | – |
+| `void clearCache()` | Disposes all cached textures (including the cached fallback texture) and clears the cache. | – | – | – |
+| `void dispose()` | Disposes all OpenGL textures managed by this `TextureManager` and stops preload worker threads. Safe to call multiple times. | – | – | – |
+| `CompletableFuture<Boolean> preloadAsync(String assetPath)` | Queues an asset path for asynchronous CPU image decoding on a background worker thread. Missing, invalid, or corrupt assets never throw uncaught exceptions; failures log a structured warning and resolve the returned future to `false`. | `assetPath`: relative or absolute asset path string | future completing with `true` if decoded or already cached, `false` on error | – |
+| `CompletableFuture<Boolean> preloadAsync(Path path)` | Queues a filesystem image path for asynchronous CPU image decoding on a background worker thread. | `path`: image path to decode into the CPU preload cache | future completing with `true` if decoded or already cached, `false` on error | – |
+| `CompletableFuture<Integer> preloadAllAsync(Collection<Path> paths)` | Queues multiple image paths concurrently on worker threads and returns a future resolving to the number of successfully decoded images. | `paths`: collection of image paths to preload | future completing with count of successfully preloaded images | – |
+| `boolean isPreloaded(String assetPath)` | Returns whether an asset path currently has a CPU-decoded image ready in the preload cache. | `assetPath`: asset path string | `true` if decoded in the CPU preload cache | – |
+| `boolean isPreloaded(Path path)` | Returns whether `path` currently has a CPU-decoded image ready in the preload cache. | `path`: image path | `true` if decoded in the CPU preload cache | – |
+| `int getPreloadedCount()` | Returns the number of CPU-decoded images waiting in the preload cache. | – | number of preloaded CPU images | – |
+| `int uploadPreloadedTextures()` | Uploads up to `Integer#MAX_VALUE` CPU-preloaded images to OpenGL on the active render thread and caches the resulting GPU `Texture` handles. | – | number of newly uploaded OpenGL textures | – |
+| `int uploadPreloadedTextures(int maxUploadsPerFrame)` | Uploads at most `maxUploadsPerFrame` CPU-preloaded images to OpenGL on the active render thread, keeping per-frame upload stalls bounded during fast gallery/CG scrolling. | `maxUploadsPerFrame`: maximum textures to upload in this call (`>= 0`) | number of newly uploaded OpenGL textures | – |
+| `void setMaxMemoryBudgetBytes(long maxMemoryBudgetBytes)` | Sets the maximum LRU VRAM memory budget in bytes (`<= 0` disables automatic eviction). Immediately evicts least-recently-used unpinned entries if current usage exceeds the budget. | `maxMemoryBudgetBytes`: target memory ceiling in bytes | – | – |
+| `long getMaxMemoryBudgetBytes()` | Returns the configured LRU VRAM memory budget in bytes. | – | memory budget in bytes (`0` means unbounded) | – |
+| `long getCurrentMemoryBytes()` | Computes total estimated RGBA8 VRAM footprint across all live cached textures. | – | estimated bytes held in texture cache | – |
+| `void pinPersistent(String assetPath)` | Pins an asset key in the unified persistent texture registry so scene transitions and LRU eviction never unload shared UI frames or recurring character base textures. | `assetPath`: asset path or canonical cache key | – | – |
+| `void unpinPersistent(String assetPath)` | Unpins a previously pinned persistent texture key. | `assetPath`: asset path or canonical cache key | – | – |
+| `boolean isPersistentPinned(String assetPath)` | Returns whether an asset key is pinned in the persistent registry or present live in the cache. | `assetPath`: asset path | `true` if pinned persistently | – |
+| `void putCachedTexture(String cacheKey, Texture texture)` | Registers or updates a texture directly under `cacheKey` (useful for testing or shared runtime atlases) and enforces the LRU memory budget. | `cacheKey`: unique lookup key<br>`texture`: texture handle | – | – |
+| `int clearTransientSceneTextures()` | Evicts non-pinned scene textures while preserving persistent pinned textures on scene changes. | – | number of evicted textures | – |
+| `int evictToBudget()` | Evicts least-recently-used unpinned textures until total cache bytes fit within `maxMemoryBudgetBytes`. | – | number of evicted entries | – |
+| `Map<String, Texture> cachedTextures()` | Zurzeit auf der Grafikkarte liegende Texturen (`#1993`). | – | Schlüssel zu Textur | – |
+| `long getEvictionCount()` | Seit dem Start wegen des Budgets verdrängte Texturen (`#1993`). | – | Anzahl | – |
+| `long getEvictedBytes()` | Speicher der verdrängten Texturen (`#1993`). | – | Bytes | – |
+| `boolean isCacheHit(String assetPath)` | Returns whether an asset currently resolves as an active cache hit (or pinned lookup). | `assetPath`: asset path string | `true` if present and non-disposed in cache | – |
+| `void setDefaultSamplingMode(Texture.SamplingMode samplingMode)` | Sets the default `Texture.SamplingMode` applied to newly loaded textures. | `samplingMode`: sampling mode (must not be `null`) | – | – |
+| `Texture.SamplingMode getDefaultSamplingMode()` | Returns the default `Texture.SamplingMode`. | – | default `Texture.SamplingMode` | – |
+| `long getCacheHitCount()` | Returns total texture cache hits recorded. | – | cache hit count | – |
+| `long getCacheMissCount()` | Returns total texture cache misses recorded. | – | cache miss count | – |
+
+## `TextureManager.DecodedImage`
+
+```text
+static final record TextureManager.DecodedImage
+```
+
+CPU-decoded image payload produced asynchronously during asset preloading.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `int` | image width in pixels (`> 0`) |
+| `height` | `int` | image height in pixels (`> 0`) |
+| `straightRgba` | `byte[]` | tightly packed top-to-bottom straight RGBA8 pixel bytes |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DecodedImage(int width, int height, byte[] straightRgba)` | Validates dimensions and copies pixel bytes defensively. | `width`<br>`height`<br>`straightRgba` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] straightRgba()` | Returns a defensive copy of the straight RGBA8 pixel bytes. | – | cloned RGBA8 byte array | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+
+## `ThetaStarPathfinder2D`
+
+```text
+final class ThetaStarPathfinder2D
+```
+
+Any-Angle-Pfadsuche Theta\* und Lazy-Theta\* auf `GridMap`-Navigationsgittern (`#1139`). Sichtlinien laufen zwischen Kachelmittelpunkten und dürfen Ecken blockierter Kacheln nicht schneiden.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean lineOfSight(GridPathfinder2D.GridMap grid, GridPathfinder2D.GridCell a, GridPathfinder2D.GridCell b)` | Prüft die Sichtlinie zwischen zwei Kachelmittelpunkten (alle berührten Kacheln müssen frei sein). | `grid`: Gitter<br>`a`: Start<br>`b`: Ende | `true` bei freier Sicht | – |
+| `static List<GridPathfinder2D.GridCell> findPath(GridPathfinder2D.GridMap grid, GridPathfinder2D.GridCell start, GridPathfinder2D.GridCell goal, boolean lazy)` | Sucht einen Pfad beliebiger Richtung. | `grid`: Gitter<br>`start`: Start<br>`goal`: Ziel<br>`lazy`: `true` für Lazy-Theta\* (Sichtprüfung erst beim Expandieren) | Knickpunkte einschließlich Start und Ziel, leer wenn unerreichbar | – |
+
+## `TiledMeshSprite`
+
+```text
+final class TiledMeshSprite
+```
+
+9-Slice als ein einziges Vertex-Mesh: skalierte Ecken, gekachelte Ränder, elastisches Inneres (`#1487`). Ränder werden mit konstanter Texeldichte wiederholt; die letzte Kachel wird per UV beschnitten statt gestaucht. Jede Kachel ist ein eigenes Quad (kein `GL_REPEAT`, damit Atlas-Texturen funktionieren). Vertices liegen als `x, y, u, v` vor, je Quad vier Ecken (im Uhrzeigersinn ab links oben).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TiledMeshSprite(int texWidth, int texHeight, int left, int top, int right, int bottom, float scale)` | Erzeugt das Sprite. | `texWidth`: Texturbreite in Texeln<br>`texHeight`: Texturhöhe in Texeln<br>`left`: linker Rand in Texeln<br>`top`: oberer Rand in Texeln<br>`right`: rechter Rand in Texeln<br>`bottom`: unterer Rand in Texeln<br>`scale`: Pixel je Texel für Ecken und Ränder | `IllegalArgumentException`: wenn kein Mittelbereich bleibt |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `TiledMeshSprite.Mesh build(float width, float height)` | Baut das Mesh für die Zielgröße. | `width`: Zielbreite in Pixeln (mindestens beide Ränder)<br>`height`: Zielhöhe in Pixeln | Mesh | `IllegalArgumentException`: wenn die Größe kleiner als die Ränder ist |
+
+## `TiledMeshSprite.Mesh`
+
+```text
+static final record TiledMeshSprite.Mesh
+```
+
+Fertiges Mesh.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `vertices` | `float[]` | `x, y, u, v` je Vertex |
+| `indices` | `int[]` | Dreiecksindizes |
+| `repeatsX` | `int` | Anzahl Kacheln (inklusive angeschnittener) je waagerechtem Rand |
+| `repeatsY` | `int` | Anzahl Kacheln je senkrechtem Rand |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Mesh(float[] vertices, int[] indices, int repeatsX, int repeatsY)` | – | `vertices`<br>`indices`<br>`repeatsX`<br>`repeatsY` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float[] vertices()` | – | – | – | – |
+| `int[] indices()` | – | – | – | – |
+| `int repeatsX()` | – | – | – | – |
+| `int repeatsY()` | – | – | – | – |
+
+## `TilemapChunkMeshBaker`
+
+```text
+final class TilemapChunkMeshBaker
+```
+
+Tilemap-Chunk-Mesh-Baker mit Greedy-Quad-Merging (`#3831`). Wandelt einen statischen Tile-Chunk (`columns × rows` Tile-IDs, `EMPTY` = leer) in einen optimierten Vertex-/Index-Puffer um. `greedyMerge` fasst benachbarte Tiles mit identischer ID zu möglichst wenigen Rechtecken zusammen (zeilenweise Läufe, dann nach unten erweitert); jedes Rechteck wird zu genau einem Quad. Weil ein verschmolzenes Quad mehrere Atlas-Tiles überdeckt, trägt jeder Vertex lokale Wiederholungs- koordinaten (`0..w`, `0..h`); der Fragment-Shader (`FRAGMENT_SHADER_GLSL`) bildet `fract(local)` auf das Atlas-Tile ab. Texture-Bleeding: Die gebackene UV-Box jedes Quads ist an allen Seiten um ein halbes Texel nach innen versetzt (Half-Texel-Inset); der Shader klemmt die Abtastposition darauf, sodass auch bei bilinearer Filterung und Subpixel-Kamerabewegung nie Texel des Nachbar-Tiles im Atlas gemischt werden. Alle Quad-Ecken liegen auf ganzzahligen Tile-Koordinaten; gemeinsame Kanten (auch T-Verbindungen zwischen unterschiedlich großen Quads) sind achsparallel und bitgleich, daher entstehen bei der Rasterisierung keine Nähte. Vertex-Layout (`FLOATS_PER_VERTEX` Floats): `x, y` (Chunk-Raum, Tile-Einheiten mal `tileSize`), `localU, localV` (Wiederholungen), `u0, v0, u1, v1` (UV-Box des Tiles mit Inset). Die `v`-Achse läuft wie die Zeilen der hochgeladenen Atlas-Daten.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `EMPTY` | `int` | `-1` | Tile-ID eines leeren Feldes. |
+| `FLOATS_PER_VERTEX` | `int` | `8` | Floats je Vertex: `x, y, localU, localV, u0, v0, u1, v1`. |
+| `VERTEX_SHADER_GLSL` | `String` | `"#version 330 core layout(location = 0) in vec2 aPos; layout(location = 1) in vec2 aLocal; layout(location = 2) in vec4 aRect; uniform mat4 uViewProjection; uniform vec2 uOrigin; out vec2 vLocal; flat out vec4 vRect; void main() { vLocal = aLocal; vRect = aRect; gl_Position = uViewProjection * vec4(aPos + uOrigin, 0.0, 1.0); } "` | GLSL-330-Vertex-Shader: Attribut 0 = `(x, y)`, 1 = `(localU, localV)`, 2 = UV-Box. |
+| `FRAGMENT_SHADER_GLSL` | `String` | `"#version 330 core in vec2 vLocal; flat in vec4 vRect; uniform sampler2D uAtlas; uniform vec2 uTileUv; uniform vec2 uInsetUv; out vec4 fragColor; void main() { vec2 origin = vRect.xy - uInsetUv; vec2 uv = clamp(origin + fract(vLocal) * uTileUv, vRect.xy, vRect.zw); fragColor = texture(uAtlas, uv); } "` | GLSL-330-Fragment-Shader: wiederholt das Tile per `fract` und klemmt auf die gebackene Inset-UV-Box. `uTileUv` ist die Tile-Größe im UV-Raum, `uInsetUv` das beim Backen verwendete Inset (ein halbes Texel, bzw. `0` ohne Inset). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<TilemapChunkMeshBaker.Quad> greedyMerge(int[] tiles, int columns, int rows)` | Greedy-Merging: zerlegt alle nicht leeren Felder überlappungsfrei in Rechtecke gleicher ID. | `tiles`: Tile-IDs zeilenweise (`y * columns + x`), `EMPTY` für leer<br>`columns`: Spalten<br>`rows`: Zeilen | Rechtecke in Zeilen-Reihenfolge der linken oberen Ecke | `IllegalArgumentException`: bei falscher Feldgröße |
+| `static TilemapChunkMeshBaker.Mesh bake(int[] tiles, int columns, int rows, TilemapChunkMeshBaker.Atlas atlas, float tileSize, boolean merge, boolean halfTexelInset)` | Backt einen Chunk zu einem Mesh. | `tiles`: Tile-IDs zeilenweise, `EMPTY` für leer<br>`columns`: Spalten<br>`rows`: Zeilen<br>`atlas`: Atlas-Aufteilung<br>`tileSize`: Kantenlänge eines Tiles im Chunk-Raum<br>`merge`: `true` = Greedy-Merging, `false` = ein Quad je Tile (Referenz)<br>`halfTexelInset`: `true` = UV-Box um ein halbes Texel einziehen | Mesh | `IllegalArgumentException`: bei falscher Feldgröße, ungültiger Tile-ID oder `tileSize <= 0` |
+
+## `TilemapChunkMeshBaker.Atlas`
+
+```text
+static final record TilemapChunkMeshBaker.Atlas
+```
+
+Atlas-Aufteilung: gleich große Tiles zeilenweise ohne Rand.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `int` | Atlasbreite in Texeln |
+| `height` | `int` | Atlashöhe in Texeln |
+| `tileWidth` | `int` | Tilebreite in Texeln |
+| `tileHeight` | `int` | Tilehöhe in Texeln |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Atlas(int width, int height, int tileWidth, int tileHeight)` | Prüft die Maße. | `width`<br>`height`<br>`tileWidth`<br>`tileHeight` | `IllegalArgumentException`: wenn ein Maß nicht positiv ist oder der Atlas kein Tile fasst |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int columns()` | Tiles je Atlaszeile. | – | Spaltenzahl | – |
+| `int rows()` | Tiles je Atlasspalte. | – | Zeilenzahl | – |
+| `float[] uvBox(int tile, boolean halfTexelIn)` | UV-Box eines Tiles. | `tile`: Tile-ID (zeilenweise im Atlas)<br>`halfTexelIn`: `true` = an allen Seiten ein halbes Texel nach innen versetzt | `{u0, v0, u1, v1}` | `IllegalArgumentException`: wenn die ID außerhalb des Atlas liegt |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `int tileWidth()` | – | – | – | – |
+| `int tileHeight()` | – | – | – | – |
 
 ## `TilemapChunkMeshBaker.Mesh`
 
@@ -2197,395 +2437,3 @@ Unveränderliche Achsenwerte einer Variable-Font-Instanz (`#2637`), z. B. `wght:
 | `boolean equals(Object other)` | – | `other` | – | – |
 | `int hashCode()` | – | – | – | – |
 | `String toString()` | – | – | – | – |
-
-## `VectorPathUiCanvas`
-
-```text
-final class VectorPathUiCanvas implements AutoCloseable
-```
-
-Vektorpfade für Skill-Tree-Linien und Radial-Diagramme (`#1914`). Kurven werden zu Kanten zerlegt, die Fläche aber nicht trianguliert: der Fragment-Shader summiert je Pixel die vorzeichenbehaftete Deckung aller Kanten (analytisches Anti-Aliasing) und wendet die Füllregel an. Selbstschneidungen können so keine Löcher erzeugen. Koordinaten sind Zielpixel von oben links.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VectorPathUiCanvas()` | Legt Shader und Kantentextur an; verlangt einen aktuellen GL-Kontext. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `VectorPathUiCanvas moveTo(double x, double y)` | Beginnt einen Teilpfad. | `x`: X<br>`y`: Y | `this` | – |
-| `VectorPathUiCanvas lineTo(double x, double y)` | Gerade zum Punkt (auch für Polygone); ohne Teilpfad beginnt sie einen. | `x`: X<br>`y`: Y | `this` | – |
-| `VectorPathUiCanvas cubicTo(double x1, double y1, double x2, double y2, double x, double y)` | Kubische Bézierkurve ab dem letzten Punkt. | `x1`: erster Kontrollpunkt<br>`y1`: erster Kontrollpunkt<br>`x2`: zweiter Kontrollpunkt<br>`y2`: zweiter Kontrollpunkt<br>`x`: Endpunkt<br>`y`: Endpunkt | `this` | – |
-| `VectorPathUiCanvas arc(double cx, double cy, double radius, double start, double sweep)` | Kreisbogen; er wird mit dem letzten Punkt durch eine Gerade verbunden. | `cx`: Mittelpunkt<br>`cy`: Mittelpunkt<br>`radius`: Radius<br>`start`: Startwinkel im Bogenmaß (0 = rechts, positiv = im Uhrzeigersinn)<br>`sweep`: überstrichener Winkel | `this` | – |
-| `VectorPathUiCanvas closePath()` | Schließt den letzten Teilpfad. | – | `this` | – |
-| `void fill(VectorPathUiCanvas.FillRule rule, float[] rgba, int targetFbo, int viewportWidth, int viewportHeight)` | Füllt alle Teilpfade (offene gelten als geschlossen) und leert den Pfad. | `rule`: Füllregel<br>`rgba`: Farbe ohne Premultiplikation<br>`targetFbo`: Ziel<br>`viewportWidth`: Breite des Ziels<br>`viewportHeight`: Höhe des Ziels | – | – |
-| `void stroke(double width, float[] rgba, int targetFbo, int viewportWidth, int viewportHeight)` | Zeichnet alle Teilpfade als Linie mit runden Enden und Ecken und leert den Pfad. | `width`: Linienbreite<br>`rgba`: Farbe ohne Premultiplikation<br>`targetFbo`: Ziel<br>`viewportWidth`: Breite des Ziels<br>`viewportHeight`: Höhe des Ziels | – | – |
-| `void close()` | – | – | – | – |
-
-## `VectorPathUiCanvas.FillRule`
-
-```text
-static final enum VectorPathUiCanvas.FillRule
-```
-
-Füllregel.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `EVEN_ODD` | Ungerade Windungszahl ist innen. |
-| `NON_ZERO` | Windungszahl ungleich null ist innen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VectorPathUiCanvas.FillRule[] values()` | – | – | – | – |
-| `static VectorPathUiCanvas.FillRule valueOf(String name)` | – | `name` | – | – |
-
-## `VectorSdfLayer`
-
-```text
-final class VectorSdfLayer
-```
-
-Auflösungsunabhängiger Bezier-Pfad-Renderer (`#1464`): Kubische und quadratische Segmente werden im Fragment-Shader ohne Zerlegung in Linien ausgewertet (Abstand per Newton-Iteration, Füllung per Bisektion auf y-monotonen Teilkurven, Gerade-Ungerade-Regel). Die Segmente liegen als `RGBA32F`-Textur mit zwei Texeln je Segment vor (`toTexels()`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `FRAGMENT_GLSL` | `String` | `"#version 330 core uniform sampler2D uSegments; uniform int uCount; uniform vec2 uOrigin; uniform float uZoom; uniform float uHalfWidth; uniform vec4 uStroke; uniform vec4 uFill; out vec4 fragColor; vec2 a0, a1, a2, a3; vec2 point(float t) { float s = 1.0 - t; return s * s * s * a0 + 3.0 * s * s * t * a1 + 3.0 * s * t * t * a2 + t * t * t * a3; } float refine(vec2 p, float t) { for (int i = 0; i < 6; i++) { float s = 1.0 - t; vec2 q = point(t) - p; vec2 d1 = 3.0 * (s * s * (a1 - a0) + 2.0 * s * t * (a2 - a1) + t * t * (a3 - a2)); vec2 d2 = 6.0 * (s * (a2 - 2.0 * a1 + a0) + t * (a3 - 2.0 * a2 + a1)); float slope = dot(d1, d1) + dot(q, d2); if (slope <= 0.0) { slope = max(dot(d1, d1), 1e-12); } t = clamp(t - dot(q, d1) / slope, 0.0, 1.0); } return distance(point(t), p); } void main() { vec2 p = uOrigin + gl_FragCoord.xy / uZoom; float best = 1e30; int crossings = 0; for (int i = 0; i < uCount; i++) { vec4 x = texelFetch(uSegments, ivec2(2 * i, 0), 0); vec4 y = texelFetch(uSegments, ivec2(2 * i + 1, 0), 0); a0 = x.xy; a1 = x.zw; a2 = y.xy; a3 = y.zw; float before = 1e30; float here = distance(a0, p); for (int k = 1; k <= 24; k++) { float after = distance(point(float(k) / 24.0), p); if (here <= before && here <= after) { best = min(best, min(here, refine(p, float(k - 1) / 24.0))); } before = here; here = after; } if (here <= before) { best = min(best, min(here, refine(p, 1.0))); } if ((a0.y <= p.y) != (a3.y <= p.y)) { float low = 0.0; float high = 1.0; bool rising = a3.y > a0.y; for (int k = 0; k < 24; k++) { float mid = 0.5 * (low + high); if ((point(mid).y <= p.y) == rising) { low = mid; } else { high = mid; } } if (point(0.5 * (low + high)).x > p.x) { crossings++; } } } float signedDistance = (crossings % 2 == 1 ? -best : best) * uZoom; vec4 fill = uFill * clamp(0.5 - signedDistance, 0.0, 1.0); float stroke = uHalfWidth > 0.0 ? clamp(0.5 - (best - uHalfWidth) * uZoom, 0.0, 1.0) : 0.0; vec4 line = uStroke * stroke; fragColor = line + fill * (1.0 - line.a); } "` | Fragment-Shader. Pfadkoordinate = `uOrigin + gl_FragCoord.xy / uZoom`; `uHalfWidth` ist die halbe Strichbreite in Pfadeinheiten. Ausgabe vormultipliziert. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VectorSdfLayer()` | Erzeugt eine leere Ebene. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void quadratic(double x0, double y0, double cx, double cy, double x1, double y1)` | Fügt ein quadratisches Segment an (verlustfrei als kubisches). | `x0`: Start X<br>`y0`: Start Y<br>`cx`: Kontrollpunkt X<br>`cy`: Kontrollpunkt Y<br>`x1`: Ende X<br>`y1`: Ende Y | – | – |
-| `void cubic(double x0, double y0, double x1, double y1, double x2, double y2, double x3, double y3)` | Fügt ein kubisches Segment an und teilt es an seinen y-Extrema. | `x0`: Start X<br>`y0`: Start Y<br>`x1`: erster Kontrollpunkt X<br>`y1`: erster Kontrollpunkt Y<br>`x2`: zweiter Kontrollpunkt X<br>`y2`: zweiter Kontrollpunkt Y<br>`x3`: Ende X<br>`y3`: Ende Y | – | – |
-| `int segmentCount()` | Anzahl der (y-monotonen) Segmente für `uCount`. | – | Anzahl | – |
-| `float[] toTexels()` | Texturdaten: `2 * segmentCount()` RGBA-Texel in einer Zeile. | – | Floats | – |
-| `double distance(double px, double py)` | CPU-Referenz des Abstands zum Pfad. | `px`: Punkt X<br>`py`: Punkt Y | Abstand in Pfadeinheiten | – |
-
-## `VelocityBuffer2D`
-
-```text
-final class VelocityBuffer2D
-```
-
-2D-Bewegungsvektor-Puffer (`#1514`): je Pixel `aktuelle − vorherige Position` in Pixeln. Konvention wie `TemporalAntiAliasing`: Zeile `y = 0` zuerst, RG-Werte in Pixeln. Die Rechtecke müssen aus ungejitterten Transformationen stammen, damit ruhende Objekte exakt `(0, 0)` liefern. Unbedeckte Pixel sind `(0, 0)`; später gezeichnete Objekte überschreiben frühere.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VelocityBuffer2D()` | Erzeugt einen leeren Puffer ohne bekannte Vorlagen. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `VelocityBuffer2D.Motion track(Object key, VelocityBuffer2D.Quad quad)` | Meldet die Lage eines Objekts im aktuellen Bild. | `key`: Objekt-Schlüssel (über Bilder hinweg stabil)<br>`quad`: aktuelle Lage | Bewegung; beim ersten Auftauchen ohne Verschiebung | – |
-| `void endFrame()` | Schließt das Bild ab; nicht mehr gemeldete Objekte werden vergessen. | – | – | – |
-| `static float[] rasterize(List<VelocityBuffer2D.Motion> motions, int width, int height)` | CPU-Referenz des Velocity-Passes. | `motions`: Bewegungen in Zeichenreihenfolge<br>`width`: Pufferbreite<br>`height`: Pufferhöhe | `float[width·height·2]` | – |
-
-## `VelocityBuffer2D.GlPass`
-
-```text
-static final class VelocityBuffer2D.GlPass implements AutoCloseable
-```
-
-GPU-Velocity-Pass in eine `RG32F`-Textur (verlangt einen aktuellen GL-Kontext).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlPass(int width, int height)` | Legt Puffer und Programm an. | `width`: Breite<br>`height`: Höhe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void render(List<VelocityBuffer2D.Motion> motions)` | Schreibt die Bewegungsvektoren des Bildes (Puffer wird zuvor geleert, Blending aus). | `motions`: Bewegungen in Zeichenreihenfolge | – | – |
-| `int texture()` | Liefert die Velocity-Textur. | – | Textur-ID | – |
-| `int framebuffer()` | Liefert das FBO (z. B. zum Auslesen). | – | FBO-ID | – |
-| `void close()` | – | – | – | – |
-
-## `VelocityBuffer2D.Motion`
-
-```text
-static final record VelocityBuffer2D.Motion
-```
-
-Bewegung eines Objekts zwischen zwei Bildern.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `previous` | `VelocityBuffer2D.Quad` | Lage im Vorbild |
-| `current` | `VelocityBuffer2D.Quad` | Lage im aktuellen Bild |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Motion(VelocityBuffer2D.Quad previous, VelocityBuffer2D.Quad current)` | – | `previous`<br>`current` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `VelocityBuffer2D.Quad previous()` | – | – | – | – |
-| `VelocityBuffer2D.Quad current()` | – | – | – | – |
-
-## `VelocityBuffer2D.Quad`
-
-```text
-static final record VelocityBuffer2D.Quad
-```
-
-Achsenparalleles Rechteck in Pixeln.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `float` | linke Kante |
-| `y` | `float` | erste Zeile |
-| `width` | `float` | Breite |
-| `height` | `float` | Höhe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Quad(float x, float y, float width, float height)` | – | `x`<br>`y`<br>`width`<br>`height` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `float width()` | – | – | – | – |
-| `float height()` | – | – | – | – |
-
-## `VerletRope2D`
-
-```text
-final class VerletRope2D
-```
-
-Verlet-Seil bzw. -Kette (`#1082`) mit Distanz- und Biege-Constraints, gepinnten Ankern und mehreren Gauss-Seidel-Relaxationen je Teilschritt.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VerletRope2D(double x0, double y0, double x1, double y1, int nodes)` | Erzeugt ein gerades, ruhendes Seil. | `x0`: Anfang X<br>`y0`: Anfang Y<br>`x1`: Ende X<br>`y1`: Ende Y<br>`nodes`: Anzahl der Knoten (mindestens 2) | `IllegalArgumentException`: bei weniger als zwei Knoten oder Länge 0 |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void configure(double newGravity, double newDamping, double newBendStiffness, int newIterations)` | Setzt die Simulationsparameter. | `newGravity`: Schwerkraft in px/s² (positiv = abwärts)<br>`newDamping`: Geschwindigkeitsverlust je Teilschritt in `[0, 1]`<br>`newBendStiffness`: Biegesteifigkeit in `[0, 1]`<br>`newIterations`: Relaxationen je Teilschritt (mindestens 1) | – | – |
-| `void pin(int node, double px, double py)` | Fixiert einen Knoten an einer Position (auch zum Bewegen eines Ankers). | `node`: Knotenindex<br>`px`: X<br>`py`: Y | – | – |
-| `void unpin(int node)` | Löst einen Anker. | `node`: Knotenindex | – | – |
-| `double x(int node)` | X eines Knotens. | `node`: Knotenindex | X | – |
-| `double y(int node)` | Y eines Knotens. | `node`: Knotenindex | Y | – |
-| `double restLength()` | Ruhelänge des gesamten Seils. | – | Länge | – |
-| `double totalLength()` | Aktuelle Länge des gesamten Seils. | – | Summe der Segmentlängen | – |
-| `void step(double dt)` | Simuliert einen Zeitschritt. | `dt`: Schrittweite in Sekunden | – | – |
-
-## `VertexBaker`
-
-```text
-final class VertexBaker
-```
-
-Backt beim Mesh-Import je Vertex Ambient Occlusion (Monte-Carlo-Strahlen) und Kantenkrümmung (`#1735`). Die Strahlen werden je Vertex geseedet, das Ergebnis hängt also nicht von der Thread-Verteilung ab. Der Strahltest ist linear über alle Dreiecke und für Import-Zeit gedacht.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VertexBaker.Baked bake(Mesh3D mesh, int rays, double maxDistance, long seed)` | Backt beide Attribute. | `mesh`: Mesh mit Vertex-Normalen<br>`rays`: Strahlen je Vertex<br>`maxDistance`: Reichweite der Verdeckung<br>`seed`: Zufallsstartwert | Werte je Vertex | – |
-
-## `VertexBaker.Baked`
-
-```text
-static final record VertexBaker.Baked
-```
-
-Ergebnis.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `ao` | `float[]` | 0 = vollständig verdeckt, 1 = frei |
-| `curvature` | `float[]` | -1 = scharfe Fuge, 0 = eben, 1 = konvexe Kante ab 90 Grad |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Baked(float[] ao, float[] curvature)` | – | `ao`<br>`curvature` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float[] ao()` | – | – | – | – |
-| `float[] curvature()` | – | – | – | – |
-
-## `VertexPulling`
-
-```text
-final class VertexPulling
-```
-
-Vertex-Pulling-Layout und gemeinsamer Shadercode (`#4649`): Vertex-, Instanz- und Materialdaten liegen in Buffern; der Vertex-Shader liest sie über 64-Bit-Zeiger (`PointerBlock` als Push-Constants) bzw. in OpenGL über Buffer-Texturen. Die Pipeline enthält keinen Vertex-Input-Binding-Eintrag.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `VERTEX_FLOATS` | `int` | `8` | Floats je Vertex: Position(3), Normale(3), UV(2). |
-| `INSTANCE_FLOATS` | `int` | `20` | Floats je Instanz: Modellmatrix spaltenweise(16), Material-Index(1), Padding(3). |
-| `MATERIAL_FLOATS` | `int` | `4` | Floats je Material: Farbe RGBA. |
-| `POINTER_BLOCK_BYTES` | `int` | `24` | Größe des `PointerBlock` in Bytes. |
-| `VERTEX_INPUT_BINDING_COUNT` | `int` | `0` | Anzahl der Vertex-Input-Bindings der Pulling-Pipeline (`pVertexBindingDescriptions`). |
-| `VULKAN_GLSL` | `String` | – | Vulkan-GLSL der Zeigerzugriffe (`GL_EXT_buffer_reference`); dokumentiert, wird hier nicht kompiliert. |
-| `SHADE_GLSL` | `String` | – | Gemeinsame GLSL-Funktion der Beleuchtung (identisch im Attribut- und im Pulling-Pfad). |
-| `GL_VERTEX_SHADER` | `String` | – | GLSL-330-Vertex-Shader des Pulling-Pfads (Buffer-Texturen, keinerlei Vertex-Attribute). |
-| `GL_FRAGMENT_SHADER` | `String` | – | GLSL-330-Fragment-Shader (gemeinsam für beide Pfade). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static float[] fetchVertex(DeviceAddressSpace space, VertexPulling.PointerBlock pointers, int vertexIndex)` | Emuliert den Shader-Zugriff: liest die Attribute eines Vertex ausschließlich über die Zeiger. | `space`: Adressraum der GPU<br>`pointers`: Zeigerblock<br>`vertexIndex`: Vertex-Index | `float[8]`: Position, Normale, UV | – |
-| `static float[] fetchMaterial(DeviceAddressSpace space, VertexPulling.PointerBlock pointers, int instance)` | Emuliert den Shader-Zugriff auf die Materialfarbe einer Instanz. | `space`: Adressraum der GPU<br>`pointers`: Zeigerblock<br>`instance`: Instanz-Index | RGBA-Farbe | – |
-
-## `VertexPulling.PointerBlock`
-
-```text
-static final record VertexPulling.PointerBlock
-```
-
-Die drei Zeiger, die als Push-Constants an den Shader gehen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `vertices` | `long` | Geräteadresse der Vertexdaten |
-| `instances` | `long` | Geräteadresse der Instanzdaten |
-| `materials` | `long` | Geräteadresse der Materialdaten |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PointerBlock(long vertices, long instances, long materials)` | – | `vertices`<br>`instances`<br>`materials` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `byte[] toBytes()` | Serialisiert den Block als Push-Constant-Bytes (3 × 64 Bit, Little Endian). | – | 24 Bytes | – |
-| `static VertexPulling.PointerBlock fromBytes(byte[] bytes)` | Liest einen Block aus Push-Constant-Bytes. | `bytes`: 24 Bytes | Block | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long vertices()` | – | – | – | – |
-| `long instances()` | – | – | – | – |
-| `long materials()` | – | – | – | – |
-
-## `VertexQuantization`
-
-```text
-final class VertexQuantization
-```
-
-16-Bit-SNORM-Quantisierung von Vertex-Attributen relativ zur Bounding-Box (`#1761`). Ein Wert wird auf `[center - half, center + half]` abgebildet und als `short` im Bereich `-32767..32767` gespeichert. Die Normale nutzt die Oktaeder-Kodierung aus `de.swfdtf.math.OctahedralNormals`. Das ergibt pro Vertex 16 Byte (Position 4 × int16 mit Padding, Normale als int, UV 2 × int16) gegenüber 32 Byte bei Float (Position, Normale und UV je 3 bzw. 2 Floats). Der Wert wird im Shader über `x / 32767` rekonstruiert. Die Java-Funktionen sind die Referenz dafür.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SNORM16_MAX` | `int` | `32767` | Größter Betrag eines SNORM-16-Werts. |
-| `FLOAT_STRIDE_BYTES` | `int` | `32` | Byte pro Vertex bei Float-Attributen (Position 3, Normale 3, UV 2). |
-| `QUANTIZED_STRIDE_BYTES` | `int` | `16` | Byte pro Vertex bei quantisierten Attributen (Position 4 × int16, Normale int, UV 2 × int16). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static short quantize(double value, double min, double max)` | Quantisiert einen Wert auf eine Achse einer Bounding-Box. | `value`: Wert, wird auf `[min, max]` geklemmt<br>`min`: kleinste Koordinate der Achse<br>`max`: größte Koordinate der Achse | SNORM-16-Wert | – |
-| `static double dequantize(short q, double min, double max)` | Rekonstruiert einen Wert aus einem SNORM-16-Wert. | `q`: quantisierter Wert<br>`min`: kleinste Koordinate der Achse<br>`max`: größte Koordinate der Achse | rekonstruierter Wert | – |
-| `static short[] quantizePositions(float[] xyz, double[] min, double[] max)` | Quantisiert eine Position mit gegebener Bounding-Box. | `xyz`: Positionen als flaches Array `x0, y0, z0, x1, ...`<br>`min`: Bounding-Box-Minimum `{x, y, z}`<br>`max`: Bounding-Box-Maximum `{x, y, z}` | je Vertex vier Werte `x, y, z, 0` (Padding) | – |
-| `static double[] dequantizePositions(short[] packed, double[] min, double[] max)` | Rekonstruiert Positionen aus quantisierten Werten (4 je Vertex). | `packed`: quantisierte Positionen aus `quantizePositions`<br>`min`: Bounding-Box-Minimum `{x, y, z}`<br>`max`: Bounding-Box-Maximum `{x, y, z}` | Positionen als flaches Array `x0, y0, z0, ...` | – |
-
-## `VerticalOrientation`
-
-```text
-final enum VerticalOrientation
-```
-
-Unicode-Eigenschaft `Vertical_Orientation` nach UAX #50 (`#2632`). Die Tabelle liegt als Ressource `unicode/VerticalOrientation.txt` vor und enthält nur Bereiche mit einem Wert ungleich `R`; alle übrigen Code Points sind laut UAX #50 `R`.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `U` | Upright: aufrecht, so wie im Zeichensatz gezeichnet. |
-| `R` | Rotated: um 90 Grad im Uhrzeigersinn gedreht. |
-| `Tu` | Transformed Upright: vertikale Variante, ersatzweise aufrecht. |
-| `Tr` | Transformed Rotated: vertikale Variante, ersatzweise gedreht. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VerticalOrientation[] values()` | – | – | – | – |
-| `static VerticalOrientation valueOf(String name)` | – | `name` | – | – |
-| `static VerticalOrientation of(int codePoint)` | Liefert den `Vertical_Orientation`-Wert eines Code Points. | `codePoint`: Unicode-Skalarwert | `U`, `Tu`, `Tr` oder (Standard) `R` | – |
-
-## `VerticalTextLayout`
-
-```text
-final class VerticalTextLayout
-```
-
-Tategaki-Layout mit UAX-#50-Orientierung und `vmtx`/`VORG`-Metriken (`#2632`) sowie Tatechuyoko-Querstellung (`#2633`). Alle Längen sind in Em (1,0 = Schriftgröße); `x` wächst nach rechts, `y` nach unten, die Spaltenmitte liegt bei `x = 0`. Pro Grapheme Cluster entsteht eine `Cell`: • `VerticalOrientation#U` und `VerticalOrientation#Tu`: aufrecht, Vorschub aus `vmtx` (`advanceHeight`), Ursprung aus `VORG`, horizontal zentriert; • `VerticalOrientation#R`: 90 Grad im Uhrzeigersinn gedreht, Vorschub ist der horizontale Vorschub, die Em-Box wird auf der Spaltenmitte zentriert; • `VerticalOrientation#Tu`/`VerticalOrientation#Tr`: bei vorhandener `vert`-Glyphe deren Form (`CellKind#VERTICAL_FORM`), sonst aufrecht bzw. gedreht; • Tatechuyoko (`{tcy}25{/tcy}` und automatisch genau zwei Ziffern): der ganze Lauf belegt exakt eine Vertikalzelle (Vorschub `1,0`), die Zeichen stehen nebeneinander im Geviert und werden bei Überbreite gestaucht. Spaltenumbrüche (`layoutColumns`) folgen UAX #14 (damit gelten die JLREQ-Kinsoku-Regeln für Klammern und schließende Satzzeichen) und trennen einen Tatechuyoko-Lauf nie.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VerticalTextLayout.Metrics fromFont(OpenTypeFontFile font)` | Erzeugt Metriken aus einer OpenType-Schrift (`hmtx`, `vmtx`, `VORG`, `vert`). | `font`: geparste Schrift | Metriken in Em | – |
-| `static VerticalTextLayout.Layout layout(String markup, VerticalTextLayout.Metrics metrics, VerticalTextLayout.Options options)` | Berechnet das Einspalten-Layout. | `markup`: Text, optional mit `{tcy}…{/tcy}`<br>`metrics`: Schriftmetriken<br>`options`: Optionen | Zellen mit Orientierung, Vorschüben und Ursprüngen | – |
-| `static List<VerticalTextLayout.Column> layoutColumns(String markup, double maxLengthEm, VerticalTextLayout.Metrics metrics, VerticalTextLayout.Options options)` | Bricht das Layout in Spalten um: an UAX-#14-Möglichkeiten (JLREQ-Kinsoku für Klammern und schließende Zeichen), ohne einen Tatechuyoko-Lauf zu trennen. | `markup`: Text, optional mit `{tcy}…{/tcy}`<br>`maxLengthEm`: maximale Spaltenlänge in Em (`> 0`)<br>`metrics`: Schriftmetriken<br>`options`: Optionen | Spalten in Lesereihenfolge (erste Spalte steht ganz rechts) | – |

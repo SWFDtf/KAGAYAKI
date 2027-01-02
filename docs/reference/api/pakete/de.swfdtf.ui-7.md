@@ -1,8 +1,428 @@
-# `de.swfdtf.ui`: VirtualTouchOverlay bis ZenMode.TypewriterView
+# `de.swfdtf.ui`: UiSignalBindings bis ZenMode.TypewriterView
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `UiSignalBindings`
+
+```text
+final class UiSignalBindings
+```
+
+Bindet `SignalNode`s aus `de.swfdtf.state` an `UiNode`-Eigenschaften (`#1824`). Die numerischen Bindungen (`alpha`, `visible`, `enabled`, Bar-Wert, bevorzugte Größe) sind im Steady-State allokationsfrei; Textbindungen erzeugen naturgemäß Strings, sofern der Signalwert kein String ist.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SignalBinding bindAlpha(UiNode node, SignalNode signal)` | Bindet `UiNode#setAlpha(float)`. | `node`: Knoten<br>`signal`: Signal (Wert 0..1) | Binding | – |
+| `static SignalBinding bindVisible(UiNode node, SignalNode signal)` | Bindet `UiNode#setVisible(boolean)` (sichtbar bei Wert ≠ 0). | `node`: Knoten<br>`signal`: Signal | Binding | – |
+| `static SignalBinding bindEnabled(UiNode node, SignalNode signal)` | Bindet `UiNode#setEnabled(boolean)` (aktiv bei Wert ≠ 0). | `node`: Knoten<br>`signal`: Signal | Binding | – |
+| `static SignalBinding bindPreferredWidth(UiNode node, SignalNode signal)` | Bindet `UiNode#setPreferredWidth(float)`. | `node`: Knoten<br>`signal`: Signal (Pixel) | Binding | – |
+| `static SignalBinding bindBarValue(Bar bar, SignalNode signal)` | Bindet `Bar#setValue(float)`. | `bar`: Balken<br>`signal`: Signal | Binding | – |
+| `static SignalBinding bindText(TextWidget text, SignalNode signal)` | Bindet `TextWidget#setText(String)` an den Objektwert (Rückfall: numerischer Wert). | `text`: Text-Widget<br>`signal`: Signal | Binding | – |
+
+## `UiSnippetHistoryDrawer`
+
+```text
+final class UiSnippetHistoryDrawer extends VBox
+```
+
+Schublade mit fertigen Flexbox-/Grid-Mustern und den zuletzt kopierten Widget-Blöcken (`#1982`). Ein Klick fügt den Block als eigene Zeilen an der Cursorposition ein, eingerückt wie die Umgebung.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HISTORY_LIMIT` | `int` | `25` | Höchstzahl gemerkter Blöcke. |
+| `PATTERNS` | `List<List<String>>` | – | Fertige Muster: Titel und Block. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiSnippetHistoryDrawer(Supplier<TextInput> editor)` | Erzeugt die Schublade. | `editor`: Ziel-Editor oder `null`, wenn keiner offen ist | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void observeClipboard(String copied)` | Übernimmt einen Inhalt der Zwischenablage, wenn er neu ist und wie ein Widget-Block aussieht. | `copied`: Zwischenablage | – | – |
+| `List<String> history()` | Gemerkte Blöcke, neueste zuerst. | – | Kopie | – |
+| `boolean insert(String block)` | Fügt einen Block an der Cursorposition ein. | `block`: Block ohne Einrückung | ob ein Editor offen war | – |
+
+## `UiStateStyles`
+
+```text
+final class UiStateStyles
+```
+
+Pseudo-Klassen-Styles eines Widgets (`#1861`). In `.vjava`: textbutton "Start": :hover: background "#202840" :focus-visible: border\_color "#58a6ff" border\_thickness 2 Treffen mehrere Zustände zu, gewinnt der später in `Pseudo` genannte.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BACKGROUND` | `String` | `"background"` | Hintergrundfarbe. |
+| `BORDER_COLOR` | `String` | `"border_color"` | Rahmenfarbe. |
+| `BORDER_THICKNESS` | `String` | `"border_thickness"` | Rahmenstärke in Pixeln. |
+| `COLOR` | `String` | `"color"` | Textfarbe (Buttons). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiStateStyles of(Map<String, String> properties)` | Liest die Zustandsblöcke aus Widget-Eigenschaften (Schlüssel `:zustand\|eigenschaft`). | `properties`: Widget-Eigenschaften | Styles oder `null`, wenn keine vorhanden sind | `IllegalArgumentException`: bei unbekanntem Zustand oder unbekannter Eigenschaft |
+| `static Map<String, String> plainProperties(Map<String, String> properties)` | Entfernt alle Zustands-Schlüssel. | `properties`: Widget-Eigenschaften | Zuordnung ohne Zustandsblöcke | – |
+| `String resolve(UiNode node, String property, String base)` | Liefert den wirksamen Wert. | `node`: Knoten<br>`property`: Eigenschaft<br>`base`: Grundwert | Wert des höchstpriorisierten aktiven Zustands oder `base` | – |
+
+## `UiStateStyles.Pseudo`
+
+```text
+static final enum UiStateStyles.Pseudo
+```
+
+Unterstützte Pseudo-Klassen in aufsteigender Priorität.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HOVER` | Zeiger über dem Widget. |
+| `FOCUS` | Widget hat den Fokus. |
+| `FOCUS_VISIBLE` | Fokus per Tastatur oder Gamepad. |
+| `CHECKED` | Checkbox oder Schalter ist an. |
+| `INVALID` | Als ungültig markiert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiStateStyles.Pseudo[] values()` | – | – | – | – |
+| `static UiStateStyles.Pseudo valueOf(String name)` | – | `name` | – | – |
+| `boolean matches(UiNode node)` | Prüft, ob der Zustand auf den Knoten zutrifft. | `node`: Knoten | `true`, wenn aktiv | – |
+
+## `UiStyleHotPatchBridge`
+
+```text
+final class UiStyleHotPatchBridge implements AutoCloseable
+```
+
+Lokale Socket-Brücke, die Tokens, Abstände und Flex-Eigenschaften in das laufende Vorschau-Spiel patcht (`#1937`). Nur Loopback, mit Einmal-Schlüssel. Empfang im Hintergrund, Anwenden auf dem Render-Thread, ohne Neubau der Szene.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiStyleHotPatchBridge(Runnable wake)` | Startet die Spielseite auf einem freien Port. | `wake`: wird bei jedem Empfang aufgerufen, z. B. `GLFW::glfwPostEmptyEvent` | `IOException`: wenn kein Socket geöffnet werden kann |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int port()` | Port. | – | Loopback-Port | – |
+| `String key()` | Schlüssel, den das Studio vorlegen muss. | – | Hex-Text | – |
+| `int applyPending(UiNode root, UiThemeTokenSheet themes)` | Wendet alle empfangenen Patches an (Render-Thread) und layoutet neu. | `root`: laufender Widget-Baum<br>`themes`: Token-Sheet des Baums | Anzahl angewandter Patches | – |
+| `int applyPending(List<UiNode> roots, UiThemeTokenSheet themes)` | Wie `applyPending(UiNode, UiThemeTokenSheet)` für mehrere Bäume, etwa alle sichtbaren Screens. | `roots`: Widget-Bäume<br>`themes`: Token-Sheet | Anzahl angewandter Patches | – |
+| `void close()` | – | – | – | `IOException` |
+
+## `UiStyleHotPatchBridge.Client`
+
+```text
+static final class UiStyleHotPatchBridge.Client implements AutoCloseable
+```
+
+Studio-Seite: hält eine Verbindung offen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Client(int port, String key)` | Verbindet mit dem Spiel. | `port`: Port<br>`key`: Schlüssel | `IOException`: bei Verbindungsfehlern |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void send(String nodeId, String property, String value)` | Sendet eine Änderung. | `nodeId`: Knoten-ID oder leer<br>`property`: Eigenschaft oder Token<br>`value`: Wert (ohne Zeilenumbruch und Tab) | – | `IOException`: bei Verbindungsfehlern |
+| `void close()` | – | – | – | `IOException` |
+
+## `UiStyleHotPatchBridge.Patch`
+
+```text
+static final record UiStyleHotPatchBridge.Patch
+```
+
+Ein Patch.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `nodeId` | `String` | Knoten-ID, leer für Theme-Tokens |
+| `property` | `String` | Token (`--name`) oder Eigenschaft |
+| `value` | `String` | Wert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Patch(String nodeId, String property, String value)` | – | `nodeId`<br>`property`<br>`value` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String nodeId()` | – | – | – | – |
+| `String property()` | – | – | – | – |
+| `String value()` | – | – | – | – |
+
+## `UiThemeTokenSheet`
+
+```text
+final class UiThemeTokenSheet
+```
+
+Design-Token- und Theme-System mit kaskadierenden Variablen und Live-Wechsel (`#1842`). Themes entstehen in `.vjava` per `theme <name> [extends <parent>]:` oder per `defineTheme`. Widgets binden Eigenschaften mit `var(--token)` bzw. `var(--token, ersatz)`; eine Eigenschaft `--token` an einem Container überschreibt den Wert für dessen Teilbaum. Kaskade: lokale Überschreibung, aktives Theme, dessen Eltern-Themes, Ersatzwert. `activate` schreibt alle gebundenen Styles sofort in die bestehenden Widgets (kein AST-Neubau), sodass bereits der nächste Frame sie zeigt. Nicht auflösbare Token lassen die Eigenschaft unverändert. Nur aus dem UI-Thread verwenden. Live themebar: `background`, `border_color`, `color` (Text, Balken), `corner_radius`, `border_thickness`, `alpha`, `padding`, `xpadding`, `ypadding`, `spacing` (VBox, HBox, GridBox), `size` (Text, Button), `width`/`xsize`, `height`/`ysize`. `var()` an anderen Eigenschaften wird nicht gebunden.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiThemeTokenSheet()` | Erzeugt ein leeres Token-Sheet. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void defineTheme(String name, String parent, Map<String, String> tokens)` | Definiert oder ersetzt ein Theme. Das erste definierte Theme wird aktiv. | `name`: Name<br>`parent`: Eltern-Theme oder `null`<br>`tokens`: Token (`--name`) zu Wert | – | – |
+| `void load(Map<String, String> config)` | Lädt die aus `theme`-Blöcken erzeugten Einträge `theme.<name>.<--token\|extends>`. Aktiv wird `config: theme = "..."`, sonst `default`, sonst der alphabetisch erste Name. | `config`: zusammengeführte Projekt-Konfiguration | – | – |
+| `void setToken(String token, String value)` | Ändert ein Token des aktiven Themes (Live-Patch, `#1937`) und aktualisiert die Widget-Bäume. | `token`: Token (`--name`)<br>`value`: Wert | – | – |
+| `boolean activate(String name)` | Wechselt das aktive Theme und aktualisiert alle angemeldeten Widget-Bäume. | `name`: Theme-Name | `false`, wenn das Theme unbekannt ist | – |
+| `String getActiveTheme()` | Liefert das aktive Theme. | – | Name oder `null` | – |
+| `void attach(UiNode root)` | Meldet einen Widget-Baum an (schwach referenziert) und wendet das aktive Theme an. Später hinzugefügte Kinder werden beim nächsten Wechsel bzw. `refresh()` erfasst. | `root`: Wurzel | – | – |
+| `void refresh()` | Wendet das aktive Theme erneut auf alle angemeldeten Bäume an. | – | – | – |
+| `String resolve(String expression)` | Löst einen Ausdruck mit `var(...)`-Verweisen gegen das aktive Theme auf. | `expression`: Ausdruck | Wert oder `null` bei unbekanntem Token oder Zyklus | – |
+
+## `UiTranslations`
+
+```text
+final class UiTranslations
+```
+
+Built-in five-language (`deutsch`, `english`, `french`, `spanish`, `japanese`) UI localization catalog for KAGAYAKI system screens, with project-level `LocalizationManager` overrides and safe fallback to English for unknown locales.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String allTexts()` | Liefert alle eingebauten Oberflächentexte aller Sprachen, z. B. für das Font-Subsetting (`#1997`). | – | aneinandergehängte Texte | – |
+| `static String resolve(LocalizationManager localizationManager, String key, String fallback)` | Resolves a localized UI string via project `LocalizationManager` overrides first, then the built-in 5-language catalog, and finally English / `fallback`. | `localizationManager`: active localization manager (nullable)<br>`key`: canonical UI translation key (e.g. `"ui.start"`)<br>`fallback`: non-blank default fallback string | non-blank localized label string | – |
+
+## `VBar`
+
+```text
+class VBar extends UiNode
+```
+
+Vertical bottom-to-top progress/gauge bar widget styled with the Dark-Slate `ThemePalette`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_WIDTH` | `float` | `24.0` | Default preferred width in logical pixels. |
+| `DEFAULT_HEIGHT` | `float` | `200.0` | Default preferred height in logical pixels. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VBar(float value, float max)` | Creates a vertical `VBar` with initial `value` and upper bound `max`. | `value`: initial value<br>`max`: maximum value (`> 0`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VBar setValue(float value)` | Sets the current bar value, clamped to `[0, max]`. | `value`: new value | `this` | – |
+| `float getValue()` | Returns current bar value. | – | current bar value | – |
+| `VBar setRange(float max)` | Updates the upper bound `max` and re-clamps the current value. | `max`: maximum value (`> 0`) | `this` | – |
+| `float getMax()` | Returns maximum range value. | – | maximum range value | – |
+| `float getNormalizedValue()` | Returns normalized fill fraction in `[0, 1]`. | – | normalized fill fraction in `[0, 1]` | – |
+| `VBar setFillColorHex(String fillColorHex)` | Sets the fill color hex string. | `fillColorHex`: hex color | `this` | – |
+| `String getFillColorHex()` | Returns fill color hex string. | – | fill color hex string | – |
+| `VBar setTrackColorHex(String trackColorHex)` | Sets the background track color hex string. | `trackColorHex`: hex color | `this` | – |
+| `String getTrackColorHex()` | Returns track color hex string. | – | track color hex string | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+
+## `VBox`
+
+```text
+class VBox extends UiNode
+```
+
+Vertical stacking layout container measuring children and assigning sequential vertical bounds.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VBox()` | Creates an empty `VBox`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VBox setSpacing(float spacing)` | Sets vertical spacing in logical pixels between consecutive visible children. | `spacing`: spacing in pixels (`>= 0`) | `this` | – |
+| `float getSpacing()` | Returns vertical spacing between children. | – | vertical spacing between children | – |
+| `VBox setFillWidth(boolean fillWidth)` | Configures whether children are stretched horizontally to fill the container's content width. | `fillWidth`: `true` to stretch children to content width | `this` | – |
+| `boolean isFillWidth()` | Returns `true` if children stretch to content width. | – | `true` if children stretch to content width | – |
+| `VBox setAlignCenterX(boolean alignCenterX)` | Configures whether non-stretched children are horizontally centered within the content box. | `alignCenterX`: `true` to center children horizontally | `this` | – |
+| `boolean isAlignCenterX()` | Returns `true` if children are horizontally centered. | – | `true` if children are horizontally centered | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+
+## `VectorIcon`
+
+```text
+final enum VectorIcon
+```
+
+Strich-Icons als Vektorpfade auf einem 24er-Raster (`#1357`). Gerastert wird mit analytischer Kantenglättung aus dem Abstandsfeld direkt in der Zielauflösung, nie durch Hochskalieren einer Bitmap.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HOME` | Startseite. |
+| `NEW` | Neu. |
+| `SAVE` | Speichern. |
+| `LINT` | Prüfen. |
+| `PLAY` | Abspielen. |
+| `PAUSE` | Pause. |
+| `RELOAD` | Neu laden. |
+| `ARROW` | Mauszeiger (Cursor-Theme). |
+| `HAND` | Zeigehand (Cursor-Theme). |
+| `IBEAM` | Texteinfügemarke (Cursor-Theme). |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `GRID` | `double` | `24.0` | Kantenlänge des Rasters. |
+| `STROKE` | `double` | `2.0` | Strichbreite in Rastereinheiten. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VectorIcon[] values()` | – | – | – | – |
+| `static VectorIcon valueOf(String name)` | – | `name` | – | – |
+| `List<double[]> polylines()` | Liefert die geglätteten Teilpfade als Streckenzüge `x0,y0,x1,y1,...` im 24er-Raster. | – | Streckenzüge | – |
+| `static double distance(List<double[]> lines, double x, double y)` | Abstand eines Rasterpunkts zur Strichmitte. | `lines`: Ergebnis von `polylines()`<br>`x`: x<br>`y`: y | Abstand in Rastereinheiten | – |
+| `byte[] rasterize(int pixels, int rgb)` | Rastert das Icon. | `pixels`: Kantenlänge in Gerätepixeln<br>`rgb`: Farbe `0xRRGGBB` | RGBA mit geradem Alpha, zeilenweise von oben | – |
+
+## `Viewport`
+
+```text
+class Viewport extends UiNode
+```
+
+Scrollable clipping container supporting vertical mouse-wheel scrolling and interactive scrollbar dragging.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_SCROLL_STEP` | `float` | `48.0` | Default scroll wheel step in logical pixels per wheel notch. |
+| `SCROLLBAR_WIDTH` | `float` | `8.0` | Scrollbar track width in logical pixels. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Viewport()` | Creates an empty `Viewport`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Viewport setScrollY(float scrollY)` | Sets the vertical scroll offset, clamped to `[0, getMaxScrollY()]`. | `scrollY`: desired scroll offset in logical pixels | `this` | – |
+| `Viewport setScrollX(float scrollX)` | Sets the horizontal scroll offset, clamped to `[0, getMaxScrollX()]`. | `scrollX`: desired horizontal scroll offset in logical pixels | `this` | – |
+| `float getScrollY()` | Returns current vertical scroll offset in logical pixels. | – | current vertical scroll offset in logical pixels | – |
+| `float getScrollX()` | Returns current horizontal scroll offset in logical pixels. | – | current horizontal scroll offset in logical pixels | – |
+| `float getMaxScrollY()` | Returns maximum scrollable vertical offset (`max(0, contentHeight - innerHeight)`). | – | maximum scrollable vertical offset (`max(0, contentHeight - innerHeight)`) | – |
+| `float getMaxScrollX()` | Returns maximum scrollable horizontal offset (`max(0, contentWidth - innerWidth)`). | – | maximum scrollable horizontal offset | – |
+| `float getContentHeight()` | Returns total measured vertical height of child content. | – | total measured vertical height of child content | – |
+| `float getContentWidth()` | Returns maximum measured horizontal width of child content. | – | measured horizontal content width | – |
+| `Viewport setScrollbarVisible(boolean scrollbarVisible)` | Sets whether the vertical scrollbar track and thumb are drawn when content overflows. | `scrollbarVisible`: `true` to show the scrollbar | `this` | – |
+| `boolean isScrollbarVisible()` | Returns `true` if the scrollbar is visible. | – | `true` if the scrollbar is visible | – |
+| `Viewport setScrollStep(float scrollStep)` | Configures the scroll step per mouse wheel notch. | `scrollStep`: scroll step in logical pixels (`> 0`) | `this` | – |
+| `float getScrollStep()` | Returns scroll step per mouse wheel notch. | – | scroll step per mouse wheel notch | – |
+| `boolean isDraggingScrollbar()` | Returns `true` while the user is dragging the scrollbar thumb. | – | `true` while the user is dragging the scrollbar thumb | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+
+## `VirtualScrollView`
+
+```text
+class VirtualScrollView extends UiNode
+```
+
+Virtualisierte Scroll-Liste bzw. Datentabelle für 100.000+ Zeilen unterschiedlicher Höhe (`#1825`). Zeilenhöhen liegen in einem `FenwickTree`; die erste sichtbare Zeile wird per Binary Lifting in `O(log n)` aus dem Scroll-Offset bestimmt, die Zeilen-Oberkante per Präfixsumme. Nur die Zeilen im sichtbaren Fenster werden gebunden, gelayoutet, gerendert und hit-getestet. Die Zeilen-Widgets stammen aus einem festen Pool, der nur wächst, bis er das größte sichtbare Fenster abdeckt; ein Fenstercache (Slot → Zeile) sorgt dafür, dass beim Scrollen nur neu sichtbar gewordene Zeilen über `RowAdapter#bindRow(UiNode, int)` neu gebunden werden. Höhenänderungen einzelner Zeilen kosten `O(log n)` (`setRowHeight(int, float)`). Für Tabellen liefert der Adapter z. B. eine `HBox` mit Zellen-Widgets je Zeile.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VirtualScrollView(VirtualScrollView.RowAdapter adapter)` | Erzeugt die Liste und liest alle Zeilenhöhen einmalig (`O(n)`). | `adapter`: Datenquelle | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void notifyDataChanged()` | Liest nach einer Datenänderung alle Zeilenhöhen neu ein und verwirft den Fenstercache. | – | – | – |
+| `void setRowHeight(int row, float height)` | Ändert die Höhe einer Zeile in `O(log n)`. | `row`: Zeile<br>`height`: neue Höhe | – | – |
+| `double getContentHeight()` | Liefert die Gesamthöhe aller Zeilen. | – | Inhaltshöhe | – |
+| `double rowTop(int row)` | Liefert die Oberkante einer Zeile im Inhalt. | `row`: Zeile | Offset | – |
+| `double getMaxScrollY()` | Liefert den maximalen Scroll-Offset. | – | maximaler Offset (≥ 0) | – |
+| `void setScrollY(double value)` | Setzt den Scroll-Offset (geklemmt). | `value`: Offset | – | – |
+| `void scrollBy(double delta)` | Verschiebt den Scroll-Offset. | `delta`: Verschiebung in Pixeln | – | – |
+| `void scrollToRow(int row)` | Scrollt, bis die Zeile oben sichtbar ist. | `row`: Zeile | – | – |
+| `double getScrollY()` | Liefert den Scroll-Offset. | – | Offset | – |
+| `void setScrollStep(float step)` | Setzt die Scroll-Schrittweite pro Mausrad-Raste. | `step`: Pixel pro Raste | – | – |
+| `int getFirstVisibleRow()` | Liefert die erste sichtbare Zeile des letzten Layouts. | – | Zeile oder `-1` | – |
+| `int getLastVisibleRow()` | Liefert die letzte sichtbare Zeile des letzten Layouts. | – | Zeile oder `-1` | – |
+| `int getPoolSize()` | Liefert die Größe des Widget-Pools. | – | Anzahl erzeugter Zeilen-Widgets | – |
+| `long getBindCount()` | Liefert die Anzahl der bisherigen `RowAdapter#bindRow`-Aufrufe. | – | Bind-Aufrufe | – |
+| `int getLastRowsVisited()` | Liefert, wie viele Zeilen das letzte Layout angefasst hat. | – | Zeilen im Fenster | – |
+| `UiNode widgetForRow(int row)` | Liefert das Widget, das gerade eine Zeile darstellt. | `row`: Zeile | Widget oder `null`, wenn die Zeile nicht im Fenster liegt | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+
+## `VirtualScrollView.RowAdapter`
+
+```text
+static interface VirtualScrollView.RowAdapter
+```
+
+Datenquelle und Widget-Fabrik.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int rowCount()` | Liefert die Zeilenanzahl. | – | Anzahl | – |
+| `float rowHeight(int row)` | Liefert die Höhe einer Zeile. | `row`: Zeile | Höhe in logischen Pixeln (≥ 0) | – |
+| `UiNode createRowWidget()` | Erzeugt ein neues, wiederverwendbares Zeilen-Widget. | – | Widget | – |
+| `void bindRow(UiNode widget, int row)` | Bindet ein (recyceltes) Widget an eine Zeile. | `widget`: Widget aus dem Pool<br>`row`: Zeile | – | – |
 
 ## `VirtualTouchOverlay`
 
@@ -11,6 +431,13 @@ class VirtualTouchOverlay extends UiNode
 ```
 
 Virtuelles Analog-Stick- und Radial-Aktionsbutton-Overlay für Touchscreens (`#2437`). Stick: Im `StickMode#FLOATING`-Modus zentriert eine Berührung in der Stick-Zone (Standard: linke Hälfte des Overlays, also beide linken Quadranten) den Stick am Touch-Punkt; im `StickMode#FIXED`-Modus bleibt der Ursprung fest und nur Berührungen nahe dem Stick greifen ihn. Die Auslenkung wird auf den Stickradius normiert, innerhalb des Totzonen-Rings (`setDeadzone(float)`) liefert der Stick `(0, 0)`, außerhalb wird der Rest auf `[0, 1]` umskaliert. Die Achsen sind ein JOML-`Vector2f` in `[-1, 1]` mit Gamepad-Konvention (`+x` rechts, `+y` nach unten). Bei `setOriginTracking(boolean)` folgt der Ursprung dem Finger, sobald dieser den Radius verlässt. Aktionsbuttons: Auf einem Kreisbogen um `setButtonAnchor(float, float)` angeordnet, Berührung löst `setOnButton(BiConsumer)` aus. Mehrere Finger arbeiten unabhängig (Stick + Buttons). Eingaben kommen über `handle(TouchGestureRecognizer.TouchPoint)`; optional bildet `setMouseEmulation(boolean)` die linke Maustaste auf einen Pointer ab.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FADE_OUT_SECONDS` | `double` | `0.4` | Dauer des Ausblendens nach physischer Eingabe (`#2467`). |
+| `HIT_TOLERANCE_PX` | `float` | `14.0` | Unsichtbarer Rand um jeden Aktionsbutton in Pixeln (`#2536`). |
 
 **Konstruktoren**
 
@@ -47,8 +474,53 @@ Virtuelles Analog-Stick- und Radial-Aktionsbutton-Overlay für Touchscreens (`#2
 | `float getButtonSize()` | Liefert den Buttondurchmesser. | – | Durchmesser in Layoutpixeln | – |
 | `boolean handle(TouchGestureRecognizer.TouchPoint point)` | Verarbeitet einen Touch-Kontaktpunkt. | `point`: Kontakt | `true`, wenn der Kontakt von Stick oder Button beansprucht wird | – |
 | `boolean touchDown(long pointerId, float x, float y)` | Beginnt einen Kontakt. | `pointerId`: Pointer-ID<br>`x`: X in Overlay-Koordinaten<br>`y`: Y in Overlay-Koordinaten | `true`, wenn beansprucht | – |
+| `Vector2f hitboxBias(String id)` | Verschiebung der Trefferzone, die aus knappen Fehltipps gelernt wurde. | `id`: Button | Verschiebung in Pixeln | – |
 | `boolean touchMove(long pointerId, float x, float y)` | Bewegt einen Kontakt. | `pointerId`: Pointer-ID<br>`x`: X<br>`y`: Y | `true`, wenn der Kontakt dem Stick gehört | – |
 | `boolean touchUp(long pointerId)` | Beendet einen Kontakt. | `pointerId`: Pointer-ID | `true`, wenn der Kontakt zu Stick oder Button gehörte | – |
+| `VirtualTouchOverlay setLeftHandedMode(boolean enabled)` | Spiegelt Stick und Aktionsknöpfe samt Trefferflächen innerhalb der Overlay-Grenzen (`#2508`). | `enabled`: `true` = Stick rechts, Knöpfe links | dieses Overlay | – |
+| `VirtualTouchOverlay.Layout exportLayout()` | Liefert die Anordnung, unabhängig von der Auflösung (`#2452`). | – | Anordnung | – |
+| `void importLayout(VirtualTouchOverlay.Layout layout)` | Lädt eine Anordnung für die aktuellen Maße. | `layout`: Anordnung | – | – |
+| `void applySafeInsets(float horizontal, float vertical)` | Rückt Stick und Buttons gleich weit nach innen (`#2582`), etwa für abgerundete Displays. | `horizontal`: Rand links und rechts in Pixeln<br>`vertical`: Rand unten in Pixeln | – | – |
+| `void notePhysicalInput()` | Meldet eine Eingabe von Gamepad oder Tastatur: die Bedienelemente blenden aus (`#2467`). | – | – | – |
+| `void observePhysicalInput(InputManager input)` | Ruft `notePhysicalInput()` auf, wenn in diesem Frame eine Taste oder ein Gamepad-Knopf gedrückt wurde. Mausklicks zählen nicht, weil sie auch Berührungen abbilden. | `input`: Eingabemanager | – | – |
+| `void advanceFade(double dtSeconds)` | Führt das weiche Ausblenden fort; wird beim Rendern selbst aufgerufen. | `dtSeconds`: vergangene Zeit | – | – |
+| `float getTouchHudTargetAlpha()` | Liefert die Zieldeckkraft der Bedienelemente. | – | 1 = sichtbar, 0 = ausgeblendet | – |
+| `float getTouchHudAlpha()` | Liefert die aktuelle Deckkraft der Bedienelemente. | – | Wert in `[0, 1]` | – |
+
+## `VirtualTouchOverlay.Layout`
+
+```text
+static final record VirtualTouchOverlay.Layout
+```
+
+Gespeicherte Anordnung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `stickX` | `float` | Mitte des festen Sticks relativ zur Breite |
+| `stickY` | `float` | Mitte des festen Sticks relativ zur Höhe |
+| `buttonX` | `float` | Anker der Buttons relativ zur Breite |
+| `buttonY` | `float` | Anker der Buttons relativ zur Höhe |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Layout(float stickX, float stickY, float buttonX, float buttonY)` | – | `stickX`<br>`stickY`<br>`buttonX`<br>`buttonY` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float stickX()` | – | – | – | – |
+| `float stickY()` | – | – | – | – |
+| `float buttonX()` | – | – | – | – |
+| `float buttonY()` | – | – | – | – |
 
 ## `VirtualTouchOverlay.StickMode`
 

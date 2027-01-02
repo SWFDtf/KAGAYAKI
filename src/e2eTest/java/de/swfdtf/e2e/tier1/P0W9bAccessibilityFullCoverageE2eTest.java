@@ -335,7 +335,8 @@ public final class P0W9bAccessibilityFullCoverageE2eTest {
                         ProjectTemplateGenerator.TemplateType.ACTION_ADVENTURE_2D,
                         ProjectTemplateGenerator.TemplateType.TUTORIAL_5_MIN,
                         ProjectTemplateGenerator.TemplateType.SANDBOX_2D_LAB,
-                        ProjectTemplateGenerator.TemplateType.TOP_DOWN_RPG),
+                        ProjectTemplateGenerator.TemplateType.TOP_DOWN_RPG,
+                        ProjectTemplateGenerator.TemplateType.ACTION_PLATFORMER_2D),
                 arenaTemplates(tempDir.resolve("scan")),
                 "neue Arena-Vorlagen müssen in diesen Test aufgenommen werden");
 
@@ -377,6 +378,12 @@ public final class P0W9bAccessibilityFullCoverageE2eTest {
             bus.advanceUntil(() -> "village_idle".equals(session.getRuntime().getCurrentLabel()));
             assertTrue(session.getSceneController().getMotionController().hasActiveWasd(), "Dorf-Arena aktiv");
             walkRightUntil(app, bus, () -> "Gewölbe".equals(session.getStateStore().get("area_name")));
+        });
+        playTemplate(tempDir, ProjectTemplateGenerator.TemplateType.ACTION_PLATFORMER_2D, (app, bus, session) -> {
+            pressBuiltInStart(app, bus);
+            bus.advanceUntil(() -> "stage_idle".equals(session.getRuntime().getCurrentLabel()));
+            runAndJumpUntil(app, bus, () -> "boss_idle".equals(session.getRuntime().getCurrentLabel()));
+            runAndJumpUntil(app, bus, () -> "boss_victory".equals(session.getRuntime().getCurrentLabel()));
         });
     }
 
@@ -541,6 +548,20 @@ public final class P0W9bAccessibilityFullCoverageE2eTest {
         step(app, 2);
         assertTrue(done.getAsBoolean(), "Blicksteuerung erreicht das Ziel nicht");
         assertFalse(bus.bus.isHeld(VirtualAction.MOVE_RIGHT), "Blickverlust muss die Bewegung loslassen");
+    }
+
+    /** Läuft per Blicksteuerung nach rechts und springt alle 40 Frames per Copilot-ADVANCE. */
+    private static void runAndJumpUntil(EngineApplication app, Bus bus, BooleanSupplier done) {
+        bus.gaze.gaze(1600, 540);
+        for (int i = 0; i < 2400 && !done.getAsBoolean(); i++) {
+            if (i % 40 == 0) {
+                bus.copilot.enqueue(VirtualAction.ADVANCE, AccessibilityInputBus.Phase.TAP);
+            }
+            step(app, 1);
+        }
+        bus.gaze.gazeLost();
+        step(app, 2);
+        assertTrue(done.getAsBoolean(), "Blicksteuerung und Sprung erreichen das Ziel nicht");
     }
 
     private static List<String> arenaFixtures() throws IOException {

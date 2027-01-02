@@ -16,6 +16,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `BezierPathTextLayout` | `final class` | `#2716`: Zeichenplätze auf einer Bézier-Kurve. |
 | `ExposureMonitor` | `final class` | `#1778`: Falschfarben-Belichtung, IRE-Histogramm und Clipping strikt über `1.0` (CPU-Kern, ohne Overlay). |
 | `MeasureTape3D` | `final class` | `#1779`: Messband und Winkelmesser über OBB-Raycast (CPU-Kern, ohne Viewport-Overlay). |
 | `TexelDensityChecker` | `final class` | `#1780`: Texel-Dichte mit Grenzen 128 und 1024 px/m (CPU-Kern, ohne Material-Verdrahtung). |
@@ -80,7 +81,12 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `TextTagParser` | `final class` | Parser für VN-Rich-Text mit `[var]`-Interpolation, `[[`/`{{`-Escaping, Formatierungs-/Metrik-Tags, Flow-Cues (`CueKind`), Furigana (`RubyPair`), Inline-Bildern (`InlineImageSpan`), Hyperlinks und Echtzeit-Effekten (`wave`, `jitter`/`shake`, `gradient`). |
 | `FontAtlas` | `final class` | Dynamischer Premultiplied-`RGBA8`-Glyphenatlas auf Basis von `STBTruetype` mit integriertem prozeduralen CPU-Bitmap-Fallback (inkl. Umlauten) für Headless/fehlende Fonts. |
 | `FontManager` | `final class` | Zentrale Font-Registry und `FontAtlas`-Cache mit In-Memory-/Datei-/Ressourcen-/System-Font-Auflösung sowie globalen Barrierefreiheits-Einstellungen (`dyslexiaFriendlyMode`, `globalTextScale`, `setReadingTypography` für Zeichen-/Wortabstand und Mindestzeilenhöhe, `#1835`). |
+| `TextPerfStats` (+ `Frame`) | `final class` / `record` | `#2757`: Messwerte der Text-Pipeline. |
 | `StyledTextLayout` | `final class` | Wortumbruch-, Metrik-, Furigana-, Hyperlink-Hitbox- und Animations-Renderer (`GlyphQuad`, `LineDecoration`, `RubyLayout`, `InlineImageLayout`, `HyperlinkHitbox`, `TextLine`) inklusive `TypewriterController`. Text mit RTL-Zeichen wird geformt und je Zeile nach UAX #9 umgeordnet (`#1883`; Zeilen mit Furigana bleiben in logischer Reihenfolge). |
+| `RaggednessAnalyzer` | `final class` | `#2718`: Flattersatz, Witwen und Schusterjungen eines Absatzes. |
+| `ScriptTypographyProfile` | `record` | `#2759`: Zeilenhöhe und Laufweite je Schriftsystem. |
+| `OptimalParagraphBreaker` | `final class` | `#2654`, `#2665`: Knuth-Plass-Umbruch und Blocksatz, noch nicht im Renderer. |
+| `WordBreaks` | `final class` (paketintern) | `#2629`: UAX-#14-Umbrüche im Wort für `StyledTextLayout`, im Web-Build ersetzt. |
 | `BiDiRtlTextEngine` (+ `Line`) | `final class` / `record` | Arabische Formung, Umbruch, UAX-#9-Umordnung; von `StyledTextLayout` benutzt (`#1883`). |
 | `ATLTransform` | `final class` | Deklarative ATL-Transformations-Timeline (`fromAst`, `Builder`) mit `set`, `linear`/`ease*`/`cubicBezier`-Interpolation, `pause`, `repeat`, `parallel`, `block`, `choice`, `crop` und `matrixcolor`-Ausdrücken gegen `Transform2D`. |
 | `AnimationEngine` | `final class` | Zentraler Timeline-Manager für aktive, per String-ID an `SceneNode`s gebundene `ATLTransform`-Animationen inklusive Abschluss-Callbacks. |
@@ -146,7 +152,8 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `OpenTypeFontFile` | `final class` | P0-Welle 10 (`#2622`/`#2625`/`#2626`): reiner Java-Parser für TrueType/OpenType (`cmap` 4/12, `hmtx`, `loca`/`glyf` inkl. Composite-Glyphen, `GDEF`-Klassen, `GSUB` 1/4, `GPOS` 2/4/6, Extension-Lookups, Legacy-`kern`); Records `Contour`, `GlyphOutline`, `Anchor`, `Ligature`, `ClassPairSet`, `MarkRecord`, sealed `Lookup` (`SingleSubstLookup`, `LigatureSubstLookup`, `PairPosLookup`, `MarkAttachmentLookup`, `UnsupportedLookup`). |
 | `OpenTypeFontBuilder` | `final class` | Deterministischer TrueType-Schreiber (`glyf`, `cmap` 4+12, `GDEF`, `GSUB` Single/Ligatur, `GPOS` Pair/Mark-to-Base) für prozedurale Testschriften sowie `assemble`/`cmapTable`/`headTable`/`postTable`/`checksum` als Bausteine des Subsettings. |
 | `TextShaper` | `interface` | Shaping-SPI im HarfBuzz-Modell: `ShapedGlyph` (Glyph-ID, Cluster = UTF-16-Index, Vorschub, Offsets in Font-Einheiten), `ShapedRun` (visuelle Reihenfolge), `Direction`. |
-| `OpenTypeShaper` | `final class` | Reine-Java-Referenz von `TextShaper`: Cluster-Bildung, Latein (`liga`/`kern`/`mark`), Arabisch (Joining-Analyse → `isol`/`init`/`medi`/`fina`, `rlig`, RTL), Devanagari (`dev2`: Silben, Reph, Halbformen, Prä-Basis-Matra, `abvm`/`blwm`); ohne kontextuelle Lookups. |
+| `OpenTypeShaper` | `final class` | Reine-Java-Referenz von `TextShaper`: Cluster-Bildung, Latein (`liga`/`kern`/`mark`), Arabisch (Joining-Analyse → `isol`/`init`/`medi`/`fina`, `rlig`, RTL), Devanagari (`dev2`: Silben, Reph, Halbformen, Prä-Basis-Matra, `abvm`/`blwm`); Arabisch läuft über `OpenTypeLayoutEngine`, die übrigen Schriften ohne kontextuelle Lookups. |
+| `OpenTypeLayoutEngine` | `final class` (paketintern) | Vollständige `GSUB`-/`GPOS`-Anwendung inklusive Kontext-Lookups, kursiver Verbindung und Mark-Verankerung für Arabisch (`#2631`). |
 | `HarfBuzzTextShaper` | `final class` | Primäre Shaping-Fassade (`#2622`): prüft `org.lwjgl.util.harfbuzz` per Klassenpfad (`isNativeBindingAvailable`, keine Abhängigkeit) und delegiert an einen austauschbaren `TextShaper` (Standard: `OpenTypeShaper`). |
 | `UnicodeFallbackFontChain` | `final class` | `#1935`: Kette aus beliebigen Schriften über `FontCascadeResolver`, Rollen aus dem Inhalt; `missing` meldet Lücken. |
 | `UnicodeBidiAlgorithm` | `final class` | UAX-#9-BiDi-Engine (`#2624`): P2/P3, X1–X10 inkl. `LRI`/`RLI`/`FSI`/`PDI` und Überlaufzählern, W1–W7, BD16/N0-Klammerpaare, N1/N2, I1/I2, L1, L2 (`reorderLine`, `toVisual`); `Result`, `BidiClass`, `ConformanceReport`; Läufer für `BidiTest.txt`/`BidiCharacterTest.txt` im Originalformat. |

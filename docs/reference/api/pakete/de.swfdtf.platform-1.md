@@ -1562,17 +1562,20 @@ Gewünschter Ausgabezustand; nicht gesetzte (`null`) Teile werden vom Gerät nic
 | `leftTrigger` | `DualSenseReportCodec.Trigger` | Effekt des linken Triggers (L2) oder `null` |
 | `lightbar` | `DualSenseReportCodec.Lightbar` | Lightbar-Farbe oder `null` |
 | `playerLeds` | `Integer` | Player-LED-Maske (Bit 0–4) oder `null` |
+| `micMuted` | `Boolean` | Stumm-LED des Mikrofons an oder aus, `null` = unverändert (`#2585`) |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `Output(DualSenseReportCodec.Rumble rumble, DualSenseReportCodec.Trigger rightTrigger, DualSenseReportCodec.Trigger leftTrigger, DualSenseReportCodec.Lightbar lightbar, Integer playerLeds)` | Prüft die LED-Maske. | `rumble`: Rumble<br>`rightTrigger`: rechter Trigger<br>`leftTrigger`: linker Trigger<br>`lightbar`: Lightbar<br>`playerLeds`: LED-Maske | – |
+| `Output(DualSenseReportCodec.Rumble rumble, DualSenseReportCodec.Trigger rightTrigger, DualSenseReportCodec.Trigger leftTrigger, DualSenseReportCodec.Lightbar lightbar, Integer playerLeds, Boolean micMuted)` | Prüft die LED-Maske. | `rumble`: Rumble<br>`rightTrigger`: rechter Trigger<br>`leftTrigger`: linker Trigger<br>`lightbar`: Lightbar<br>`playerLeds`: LED-Maske<br>`micMuted`: Stumm-LED | – |
+| `Output(DualSenseReportCodec.Rumble rumble, DualSenseReportCodec.Trigger rightTrigger, DualSenseReportCodec.Trigger leftTrigger, DualSenseReportCodec.Lightbar lightbar, Integer playerLeds)` | Zustand ohne Stumm-LED. | `rumble`: Rumble<br>`rightTrigger`: rechter Trigger<br>`leftTrigger`: linker Trigger<br>`lightbar`: Lightbar<br>`playerLeds`: LED-Maske | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `DualSenseReportCodec.Output withMicMuted(boolean value)` | Kopie mit Stumm-LED. | `value`: LED an oder aus | neuer Zustand | – |
 | `static DualSenseReportCodec.Output none()` | Liefert einen Zustand ohne Änderungen. | – | leerer Zustand | – |
 | `DualSenseReportCodec.Output withRumble(DualSenseReportCodec.Rumble value)` | Kopie mit Rumble. | `value`: Motorstärken | neuer Zustand | – |
 | `DualSenseReportCodec.Output withRightTrigger(DualSenseReportCodec.Trigger value)` | Kopie mit Effekt für den rechten Trigger. | `value`: Effekt | neuer Zustand | – |
@@ -1587,6 +1590,7 @@ Gewünschter Ausgabezustand; nicht gesetzte (`null`) Teile werden vom Gerät nic
 | `DualSenseReportCodec.Trigger leftTrigger()` | – | – | – | – |
 | `DualSenseReportCodec.Lightbar lightbar()` | – | – | – | – |
 | `Integer playerLeds()` | – | – | – | – |
+| `Boolean micMuted()` | – | – | – | – |
 
 ## `DualSenseReportCodec.Rumble`
 

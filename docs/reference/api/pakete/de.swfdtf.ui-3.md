@@ -1,8 +1,186 @@
-# `de.swfdtf.ui`: GamepadVirtualCursor bis NativeAccessibilityBackends.MacOsBackend
+# `de.swfdtf.ui`: GalleryScreen bis MotionSensitivityMatrix.Effect
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `GalleryScreen`
+
+```text
+class GalleryScreen extends Screen
+```
+
+Built-in Dark-Slate CG Gallery screen (`Z = 400`, modal) powered by `GalleryManager`, supporting unlocked/locked CG cards, multi-variation cycling, and full-screen zoom mode.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"gallery"` | Canonical screen registry name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GalleryScreen(ScriptSession session, ScreenManager screenManager)` | Creates a `GalleryScreen` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `void refreshGallery()` | Reloads gallery entries from `GalleryManager` and updates cards and viewer state. | – | – | – |
+| `void selectEntry(GalleryManager.GalleryEntry entry)` | Selects an unlocked gallery entry and resets variation index to `0`. | `entry`: gallery entry to select | – | – |
+| `void stepVariation(int delta)` | Cycles the active variation index by `delta` (`-1` or `+1`). | `delta`: relative step offset | – | – |
+| `void toggleZoom()` | Toggles full-screen CG zoom mode when an entry is selected. | – | – | – |
+| `void setZoomed(boolean zoomed)` | Sets the zoomed value. | `zoomed`: the zoomed argument | – | – |
+| `boolean isZoomed()` | Returns whether zoomed is active. | – | the resulting value | – |
+| `List<GalleryScreen.GalleryCardView> getCardViews()` | Returns the cardViews value. | – | the resulting value | – |
+| `GalleryManager.GalleryEntry getSelectedEntry()` | Returns the selectedEntry value. | – | the resulting value | – |
+| `int getVariationIndex()` | Returns the variationIndex value. | – | the resulting value | – |
+| `String getActiveVariationPath()` | Returns the activeVariationPath value. | – | the resulting value | – |
+
+## `GalleryScreen.GalleryCardView`
+
+```text
+static final class GalleryScreen.GalleryCardView
+```
+
+Card view model for a gallery entry.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `GalleryManager.GalleryEntry getEntry()` | Returns the entry value. | – | the resulting value | – |
+| `boolean isUnlocked()` | Returns whether unlocked is active. | – | the resulting value | – |
+| `TextButton getSelectButton()` | Returns the selectButton value. | – | the resulting value | – |
+| `String getDisplayedAssetPath()` | Returns the displayedAssetPath value. | – | the resulting value | – |
+
+## `GamepadChordHintBar`
+
+```text
+final class GamepadChordHintBar extends Screen
+```
+
+Chord-Leiste für Gamepads (`#1990`): Solange `LB` oder `LT` gehalten wird, zeigt sie die Zweitbelegung und führt sie aus. Beim Loslassen verschwindet sie im selben Frame.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"chord_hints"` | Name in der Screen-Registry. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GamepadChordHintBar(List<GamepadChordHintBar.Chord> chords)` | Erzeugt die Leiste. | `chords`: Belegung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean observe(InputManager input, boolean act)` | Wertet das Gamepad aus: blendet ein und aus und löst Chords aus. | `input`: Eingaben dieses Frames<br>`act`: ob Chords auslösen dürfen (nicht über einem modalen Screen) | ob ein Modifikator gehalten wird (die Tasten gehören dann der Leiste) | – |
+| `boolean tapped()` | Ob `LB` in diesem Frame ohne Chord losgelassen wurde; dann gilt die Tipp-Belegung. | – | `true` beim Tippen | – |
+| `List<String> shownLabels()` | Aufschriften der gerade gezeigten Chords. | – | Texte, leer ohne Modifikator | – |
+
+## `GamepadChordHintBar.Chord`
+
+```text
+static final record GamepadChordHintBar.Chord
+```
+
+Zweitbelegung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `modifier` | `GamepadChordHintBar.Modifier` | gehaltene Taste |
+| `button` | `int` | GLFW-Gamepad-Taste |
+| `label` | `String` | Aufschrift |
+| `action` | `Runnable` | Aktion |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Chord(GamepadChordHintBar.Modifier modifier, int button, String label, Runnable action)` | – | `modifier`<br>`button`<br>`label`<br>`action` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `GamepadChordHintBar.Modifier modifier()` | – | – | – | – |
+| `int button()` | – | – | – | – |
+| `String label()` | – | – | – | – |
+| `Runnable action()` | – | – | – | – |
+
+## `GamepadChordHintBar.Modifier`
+
+```text
+static final enum GamepadChordHintBar.Modifier
+```
+
+Modifikatortaste.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LB` | Linke Schultertaste. |
+| `LT` | Linker Trigger. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GamepadChordHintBar.Modifier[] values()` | – | – | – | – |
+| `static GamepadChordHintBar.Modifier valueOf(String name)` | – | `name` | – | – |
+
+## `GamepadHintScreen`
+
+```text
+final class GamepadHintScreen extends Screen
+```
+
+Tastensymbol-Leiste für das Gamepad am oberen Rand. Die `{action:…}`-Tags löst der `ActionGlyphResolver` passend zum Controller auf; sichtbar nur, solange ein Gamepad benutzt wird.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"gamepad_hint"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GamepadHintScreen()` | Erzeugt die Leiste (verdeckt keine Eingaben). | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static InputActionStack padActions()` | Liefert die Gamepad-Belegung des Spiels als Action-Set-Stapel für die Symbolauflösung. | – | Stapel mit einem Set | – |
+
+## `GamepadNavigationCapture`
+
+```text
+interface GamepadNavigationCapture
+```
+
+Fokussierte Widgets, die Gamepad-Navigation selbst verbrauchen (z. B. der Greifmodus, `#1864`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean navigate(GamepadNavigationRouter.NavigationDirection direction)` | Behandelt ein Navigationsereignis. | `direction`: Richtung, Bestätigen oder Abbrechen | `true`, wenn verbraucht; sonst verschiebt der `ScreenManager` den Fokus | – |
 
 ## `GamepadVirtualCursor`
 
@@ -147,6 +325,26 @@ Blick- und Verweil-Klick (`#1954`): nimmt Koordinaten eines Eye-Trackers oder ei
 | `boolean sample(float gazeX, float gazeY, double dt)` | Verarbeitet eine Messung. | `gazeX`: Canvas-X<br>`gazeY`: Canvas-Y<br>`dt`: Sekunden seit der letzten Messung | `true`, wenn jetzt geklickt wurde | – |
 | `void lost()` | Der Tracker hat den Blick verloren. | – | – | – |
 
+## `GazeEdgeScroller`
+
+```text
+final class GazeEdgeScroller
+```
+
+Blick in die unteren oder oberen 12 % einer Liste scrollt mit 180 px/s (`#2475`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GazeEdgeScroller(VirtualScrollView view)` | Erzeugt die Instanz. | `view`: gesteuerte Liste | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void update(float gazeX, float gazeY, double dtSeconds)` | Einmal pro Frame aufrufen. | `gazeX`: Blick X<br>`gazeY`: Blick Y<br>`dtSeconds`: Frame-Dauer | – | – |
+
 ## `GlfwImeBridge`
 
 ```text
@@ -250,6 +448,68 @@ Regler für die stufenlose UI-Skalierung von 75 bis 175 Prozent (`#1960`), unabh
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
 | `GlobalUiScaleSlider(float scale, Consumer<Float> onChanged)` | Erzeugt den Regler. | `scale`: Startwert<br>`onChanged`: Empfänger | – |
+
+## `GlyphPickerPopup`
+
+```text
+final class GlyphPickerPopup extends Fixed
+```
+
+Durchsuchbare Palette typografischer und phonetischer Zeichen (`#2775`): Suchfeld und Trefferknöpfe, Enter setzt den ersten Treffer ein.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HEIGHT` | `float` | `176.0` | Höhe der Palette in logischen Pixeln. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlyphPickerPopup(float width, Consumer<String> target)` | Erzeugt die Palette, zunächst verborgen. | `width`: Breite<br>`target`: nimmt das gewählte Zeichen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void show(boolean visible)` | Öffnet oder schließt die Palette. | `visible`: sichtbar | – | – |
+| `TextInput search()` | Suchfeld. | – | Suchfeld | – |
+| `void searchFor(String query)` | Setzt den Suchtext wie beim Tippen. | `query`: Suchtext | – | – |
+| `void pick(int index)` | Setzt einen Treffer ein und schließt die Palette. | `index`: Trefferzeile | – | – |
+| `static List<GlyphPickerPopup.Glyph> matches(String query)` | Sucht in Namen, Zeichen und Codepoint. | `query`: Suchtext | Treffer in Listenreihenfolge | – |
+
+## `GlyphPickerPopup.Glyph`
+
+```text
+static final record GlyphPickerPopup.Glyph
+```
+
+Ein Eintrag.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | Zeichen |
+| `names` | `String` | Suchwörter |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Glyph(String text, String names)` | – | `text`<br>`names` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String label()` | Anzeige mit Codepoint. | – | z. B. `— U+2014 Gedankenstrich` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `String names()` | – | – | – | – |
 
 ## `Grid`
 
@@ -716,6 +976,26 @@ Horizontal stacking layout container measuring children and assigning sequential
 | `boolean isFillHeight()` | Returns `true` if children stretch vertically. | – | `true` if children stretch vertically | – |
 | `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
 | `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+
+## `HeadRotationKnob`
+
+```text
+final class HeadRotationKnob extends UiNode
+```
+
+Azimut-Regler im Audio-Inspector (`#2177`): Ziehen dreht den virtuellen Kopf des laufenden Decoders.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HeadRotationKnob(AmbisonicDecoder decoder)` | Erzeugt den Regler. | `decoder`: laufender Ambisonics-Decoder | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double azimuthDegrees()` | Blickrichtung. | – | Grad nach links, `-180..180` | – |
 
 ## `HeroTransitionCoordinator`
 
@@ -1244,6 +1524,7 @@ Interactive image-backed button supporting distinct idle, hover, selected, and d
 | `String getCurrentImagePath()` | Resolves which image asset path should currently be displayed based on enabled, selected, pressed, hovered, and focused state. | – | active image asset path | – |
 | `void click()` | Invokes the click callback if enabled. | – | – | – |
 | `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+| `ImageButton setMirrorOnRtl(boolean value)` | Richtungssymbol (Zurück-Pfeil, Lautsprecher): wird im RTL-Layout gespiegelt (`#2715`). | `value`: `true` für Navigationssymbole | `this` | – |
 
 ## `Imagemap`
 
@@ -1307,6 +1588,51 @@ Fehlerbericht im Spiel (`#1986`): Bildschirmfoto mit Schwärzungs-Pinsel, Kommen
 | `Path saveReport()` | Schreibt den Bericht. | – | ZIP-Datei | `UncheckedIOException`: wenn er nicht geschrieben werden kann |
 | `void onHide()` | – | – | – | – |
 
+## `InlineGlossaryLink`
+
+```text
+final class InlineGlossaryLink
+```
+
+Macht Fachbegriffe in einer Dialogzeile zu Codex-Links (`#2754`), nur beim ersten Vorkommen je Zeile. Vorhandene Tags und Links bleiben unverändert.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String apply(String line, List<InlineGlossaryLink.Term> terms)` | Verlinkt die Begriffe. | `line`: Dialogzeile mit Tags<br>`terms`: Begriffe; längere gewinnen | Zeile mit `{a=codex:id}{u}Begriff{/u}{/a}` | – |
+
+## `InlineGlossaryLink.Term`
+
+```text
+static final record InlineGlossaryLink.Term
+```
+
+Ein Begriff in der aktiven Sprache.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | Wort, wie es im Dialog steht |
+| `entryId` | `String` | Codex-Eintrag dieser Sprache |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Term(String text, String entryId)` | – | `text`<br>`entryId` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `String entryId()` | – | – | – | – |
+
 ## `InlineStickerPickerPopup`
 
 ```text
@@ -1338,6 +1664,33 @@ Sticker-Auswahl für Chat- und Handy-Screens (`#1999`): Kategorien und zuletzt B
 | `String category()` | Gezeigte Kategorie. | – | Name | – |
 | `List<String> stickers()` | Sticker der gezeigten Kategorie. | – | Tags | – |
 | `int selectedIndex()` | Gewählte Rasterposition. | – | Index | – |
+
+## `InputHistoryOverlay`
+
+```text
+class InputHistoryOverlay extends UiNode
+```
+
+Eingabeverlauf wie im Trainingsmodus (`#2454`): je Zustand ein Eintrag mit Dauer in Ticks, höchstens 120. Gehaltene Eingaben erzeugen keine neuen Objekte.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_ENTRIES` | `int` | `120` | Größte Zahl der Einträge. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `InputHistoryOverlay()` | Erzeugt einen leeren Verlauf. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void tick(String symbol)` | Einmal pro Tick aufrufen. | `symbol`: gehaltene Eingabe, etwa `"↓"`; leer für keine | – | – |
+| `List<String> lines()` | Liefert die Zeilen, neueste zuerst. | – | Texte wie `[↓ 20]` | – |
 
 ## `InputModality`
 
@@ -1605,6 +1958,27 @@ Karte.
 | `String id()` | – | – | – | – |
 | `String title()` | – | – | – | – |
 
+## `KaraokeCaption`
+
+```text
+final class KaraokeCaption extends TextWidget
+```
+
+Untertitel mit Wort-für-Wort-Farbwischer (`#2129`) nach den Zeitmarken des Forced Alignment.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `KaraokeCaption(List<ForcedAligner.WordSpan> words, String colorHex)` | Erzeugt den Untertitel. | `words`: Wörter mit Start und Ende<br>`colorHex`: Farbe bereits gesprochener Zeichen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int filledCharacters(double seconds)` | Zahl der eingefärbten Zeichen zu einem Zeitpunkt; innerhalb eines Worts wächst sie gleichmäßig. | `seconds`: Wiedergabezeit | Zeichen ab Zeilenanfang | – |
+| `void showAt(double seconds)` | Färbt die Zeile für die Wiedergabezeit. | `seconds`: Wiedergabezeit | – | – |
+
 ## `KeyframeEditing`
 
 ```text
@@ -1620,6 +1994,100 @@ Einrasten, proportionales Strecken und Ripple-Verschieben von Keyframes (`#1268`
 | `static double snap(double time, Collection<Double> candidates, double tolerance)` | Rastet eine Zeit am nächsten Kandidaten ein. | `time`: Sekunden<br>`candidates`: Zeiten von Nachbar-Keys und Markern<br>`tolerance`: Fangbereich in Sekunden | Kandidat innerhalb des Fangbereichs, sonst `time` | – |
 | `static void move(SceneTimeline timeline, Map<SceneTimeline.Keyframe, Double> origins, Set<SceneTimeline.Keyframe> selected, double delta, boolean ripple)` | Verschiebt die Auswahl gemeinsam. | `timeline`: Zeitleiste<br>`origins`: Ausgangszeiten aller Keys<br>`selected`: Auswahl<br>`delta`: Sekunden<br>`ripple`: `true`: alle Folge-Keys rücken nach | – | – |
 | `static void stretch(SceneTimeline timeline, Map<SceneTimeline.Keyframe, Double> origins, Set<SceneTimeline.Keyframe> selected, double pivot, double factor, boolean ripple)` | Skaliert die Abstände der Auswahl um einen festen Drehpunkt. | `timeline`: Zeitleiste<br>`origins`: Ausgangszeiten aller Keys<br>`selected`: Auswahl<br>`pivot`: ruhende Zeit<br>`factor`: Streckfaktor (`>= 0`)<br>`ripple`: `true`: Folge-Keys rücken um die Längenänderung nach | – | – |
+
+## `KeyRolloverTestWidget`
+
+```text
+final class KeyRolloverTestWidget
+```
+
+Prüft, ob die Tastatur `W+A+Leertaste+Umschalt` gleichzeitig meldet (`#2586`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `KeyRolloverTestWidget()` | Erzeugt den Test. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void observe(InputManager input)` | Übernimmt den Tastaturzustand. | `input`: Eingabe | – | – |
+| `boolean isGreen(int index)` | Liefert den Zustand eines Felds. | `index`: 0 = W, 1 = A, 2 = Leertaste, 3 = Umschalt | ob grün | – |
+| `String warning()` | Liefert den Hinweis zum Ergebnis. | – | Warnung, solange noch nie alle vier zugleich ankamen, sonst leer | – |
+
+## `LatencyCalibrationPanel`
+
+```text
+final class LatencyCalibrationPanel extends VBox
+```
+
+Audio/video offset test (`#2109`): every second a flash and a click start together; the player taps to the click they hear, and the median distance of the taps from the flashes is stored as the offset.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TAPS_NEEDED` | `int` | `8` | Taps needed before the result counts. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LatencyCalibrationPanel(PreferencesState prefs, Runnable click)` | Creates the panel. | `prefs`: preferences receiving the offset<br>`click`: plays the reference click | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void reset()` | Restarts the measurement. | – | – | – |
+| `void tap()` | Records one tap at the current time and stores the median offset once enough taps are in. | – | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `LipSyncPreviewPuppet`
+
+```text
+final class LipSyncPreviewPuppet extends UiNode
+```
+
+Vereinfachtes Gesicht neben der Wellenform (`#2158`), das die Mundform an der Abspielposition zeigt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LipSyncPreviewPuppet(Supplier<LipSyncAnalyzer.BakedLipSync> track)` | Erzeugt die Puppe. | `track`: liefert die aktuelle Spur, z. B. `LipSyncTimelineEditor#timeline()` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void showAt(double seconds)` | Zeigt die Mundform eines Zeitpunkts. | `seconds`: Position in der Aufnahme | – | – |
+| `LipSyncAnalyzer.MouthShape shape()` | Angezeigte Mundform. | – | Mundform | – |
+
+## `LipSyncTimelineEditor`
+
+```text
+final class LipSyncTimelineEditor extends UiNode
+```
+
+Lip-Sync-Zeitleiste (`#2093`): Wellenform, Phoneme und Mundform-Spur auf einer gemeinsamen Zeitachse. Durch Ziehen in der unteren Spur werden Mundformen von Hand gesetzt (oben offen, Mitte halb, unten zu).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LipSyncTimelineEditor(AudioDecoder.DecodedAudio audio, LipSyncAnalyzer.BakedLipSync baked, List<ForcedAligner.PhonemeSpan> phonemes)` | Erzeugt die Zeitleiste. | `audio`: Sprachaufnahme<br>`baked`: automatische oder geladene Mundformen<br>`phonemes`: erkannte Phoneme, darf leer sein | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `LipSyncAnalyzer.BakedLipSync timeline()` | Aktueller Stand einschließlich Handkorrekturen. | – | Mundform-Spur | – |
+| `void save(Path file)` | Speichert die Spur als `.lipsync.json`; diese Datei hat beim Laden Vorrang vor der Analyse. | `file`: Zieldatei | – | `IOException`: wenn nicht geschrieben werden kann |
+| `void setOnScrub(DoubleConsumer listener)` | Meldet die Position, wenn über Wellenform oder Phoneme gezogen wird. | `listener`: Empfänger in Sekunden | – | – |
+| `float xOf(double seconds)` | Horizontale Position eines Zeitpunkts, für alle Spuren gleich. | `seconds`: Zeit | x in Widget-Koordinaten | – |
 
 ## `LiveLayoutBoxInspector`
 
@@ -1891,6 +2359,164 @@ Spielt eine Lottie-/Bodymovin-JSON-Animation als Vektorpfade ab (`#1936`), einge
 | `Set<String> ignored()` | Beim Zeichnen übergangene Bestandteile. | – | Kennungen wie `layer:5` oder `shape:gf` | – |
 | `void update(double dt)` | – | `dt` | – | – |
 | `void close()` | – | – | – | – |
+
+## `LoudnessAuditPanel`
+
+```text
+final class LoudnessAuditPanel extends UiNode
+```
+
+Lautheits-Prüfung aller Audiodateien eines Projekts (`#2130`): integrierte Lautheit und True Peak je Datei, sortierbar, mit Korrektur für WAV-Dateien.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PEAK_LIMIT_DBTP` | `double` | `-1.0` | Höchster zulässiger True Peak. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LoudnessAuditPanel(double targetLufs)` | Erzeugt das Panel. | `targetLufs`: Ziel-Lautheit, z. B. `-16` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void scan(Path project)` | Prüft alle `.wav`- und `.ogg`-Dateien. | `project`: Projektordner | – | `IOException`: wenn der Ordner nicht lesbar ist |
+| `LoudnessAuditPanel.Row autoFix(LoudnessAuditPanel.Row row)` | Bringt eine WAV-Datei auf Ziel-Lautheit und unter die Peak-Grenze und überschreibt sie. | `row`: Zeile aus `rows()` | neue Messwerte | `IOException`: beim Lesen oder Schreiben<br>`IllegalArgumentException`: bei anderen Formaten |
+| `void sortBy(LoudnessAuditPanel.Column column)` | Sortiert die Tabelle aufsteigend. | `column`: Spalte | – | – |
+| `List<LoudnessAuditPanel.Row> rows()` | Tabelle. | – | Zeilen in aktueller Sortierung | – |
+| `List<Path> unreadable()` | Dateien, die sich nicht dekodieren ließen. | – | Dateien | – |
+
+## `LoudnessAuditPanel.Column`
+
+```text
+static final enum LoudnessAuditPanel.Column
+```
+
+Sortierspalte.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FILE` | Dateiname. |
+| `LUFS` | Lautheit. |
+| `PEAK` | True Peak. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static LoudnessAuditPanel.Column[] values()` | – | – | – | – |
+| `static LoudnessAuditPanel.Column valueOf(String name)` | – | `name` | – | – |
+
+## `LoudnessAuditPanel.Row`
+
+```text
+static final record LoudnessAuditPanel.Row
+```
+
+Messwerte einer Datei.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `Path` | Datei |
+| `lufs` | `double` | integrierte Lautheit, nicht endlich bei zu kurzen Klängen |
+| `dbtp` | `double` | True Peak |
+| `ok` | `boolean` | innerhalb beider Grenzen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Row(Path file, double lufs, double dbtp, boolean ok)` | – | `file`<br>`lufs`<br>`dbtp`<br>`ok` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path file()` | – | – | – | – |
+| `double lufs()` | – | – | – | – |
+| `double dbtp()` | – | – | – | – |
+| `boolean ok()` | – | – | – | – |
+
+## `LoudnessHistoryPanel`
+
+```text
+final class LoudnessHistoryPanel extends UiNode
+```
+
+EBU-R128-Verlauf (`#2092`): misst Stereo-Audio in 100-ms-Schritten und zeichnet Momentary (blau), Short-Term (grün) und Integrated (gelb). Zeitmarken mit True Peak über `{@value #LIMIT_DBTP}` dBTP sind rot und anklickbar.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `LIMIT_DBTP` | `double` | `-1.0` | Grenze für True Peak. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LoudnessHistoryPanel(int sampleRate)` | Erzeugt das Panel. | `sampleRate`: Abtastrate des gemessenen Stereo-Signals | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setOnSelect(Consumer<LoudnessHistoryPanel.Point> listener)` | Reagiert auf angeklickte Zeitmarken. | `listener`: Empfänger | – | – |
+| `void process(float[] left, float[] right)` | Misst einen Block. | `left`: linker Kanal<br>`right`: rechter Kanal gleicher Länge | – | – |
+| `List<LoudnessHistoryPanel.Point> points()` | Verlauf. | – | ein Punkt je 100 ms | – |
+| `LoudnessHistoryPanel.Point selected()` | Zuletzt angeklickte Übersteuerung. | – | Punkt oder `null` | – |
+| `float xOf(int index)` | Horizontale Position eines Punkts. | `index`: Index in `points()` | x in Widget-Koordinaten | – |
+
+## `LoudnessHistoryPanel.Point`
+
+```text
+static final record LoudnessHistoryPanel.Point
+```
+
+Messwerte am Ende eines 100-ms-Schritts.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `seconds` | `double` | Zeit seit Messbeginn |
+| `momentary` | `double` | Momentary-Lautheit in LUFS |
+| `shortTerm` | `double` | Short-Term-Lautheit in LUFS |
+| `integrated` | `double` | Integrated-Lautheit in LUFS |
+| `range` | `double` | Loudness Range in LU |
+| `truePeakDbtp` | `double` | True Peak dieses Schritts in dBTP |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Point(double seconds, double momentary, double shortTerm, double integrated, double range, double truePeakDbtp)` | – | `seconds`<br>`momentary`<br>`shortTerm`<br>`integrated`<br>`range`<br>`truePeakDbtp` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean over()` | Ob die Grenze überschritten ist. | – | `true` über `{@value LoudnessHistoryPanel#LIMIT_DBTP}` dBTP | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double seconds()` | – | – | – | – |
+| `double momentary()` | – | – | – | – |
+| `double shortTerm()` | – | – | – | – |
+| `double integrated()` | – | – | – | – |
+| `double range()` | – | – | – | – |
+| `double truePeakDbtp()` | – | – | – | – |
 
 ## `MainMenuScreen`
 
@@ -2292,6 +2918,62 @@ Quest-Marker.
 | `float y()` | – | – | – | – |
 | `String colorHex()` | – | – | – | – |
 
+## `MixerConsolePanel`
+
+```text
+final class MixerConsolePanel extends VBox
+```
+
+Mischpult über eine `AudioBusMatrix` (`#2146`): je Bus eine Zeile mit Solo, Mute und Spitzenpegel.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MixerConsolePanel(AudioBusMatrix matrix)` | Erzeugt das Pult. | `matrix`: gesteuerte Matrix | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void refresh()` | Übernimmt Schalter und Spitzenpegel der Matrix in die Anzeige. | – | – | – |
+| `List<MixerConsolePanel.Strip> strips()` | Zeilen in Busreihenfolge. | – | Zeilen | – |
+
+## `MixerConsolePanel.Strip`
+
+```text
+static final record MixerConsolePanel.Strip
+```
+
+Zeile eines Busses.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `bus` | `String` | Busname |
+| `solo` | `TextButton` | Solo-Schalter |
+| `mute` | `TextButton` | Stumm-Schalter |
+| `level` | `TextWidget` | Name und Spitzenpegel |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Strip(String bus, TextButton solo, TextButton mute, TextWidget level)` | – | `bus`<br>`solo`<br>`mute`<br>`level` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String bus()` | – | – | – | – |
+| `TextButton solo()` | – | – | – | – |
+| `TextButton mute()` | – | – | – | – |
+| `TextWidget level()` | – | – | – | – |
+
 ## `ModalElevationShadowPass`
 
 ```text
@@ -2467,502 +3149,3 @@ Einzeln abwählbare Bewegungsarten.
 | :--- | :--- | :--- | :--- | :--- |
 | `static MotionSensitivityMatrix.Effect[] values()` | – | – | – | – |
 | `static MotionSensitivityMatrix.Effect valueOf(String name)` | – | `name` | – | – |
-
-## `MultiCursorModel`
-
-```text
-final class MultiCursorModel
-```
-
-Beliebig viele aktive Carets mit eigenem Clipboard-Stack je Caret (`#1254`). Das Modell kennt den Text nur als Parameter: jede ändernde Operation liefert den neuen Text zurück und führt alle Carets nach. Die Carets stehen stets in Dokumentreihenfolge und überlappen sich nicht.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MultiCursorModel(int caret)` | Erzeugt ein Modell mit einem Caret. | `caret`: Position | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void reset(int anchor, int caret)` | Verwirft alle Carets bis auf einen. | `anchor`: Anker<br>`caret`: Cursor | – | – |
-| `void add(int anchor, int caret)` | Fügt ein Caret hinzu; ein vorhandenes, sich überschneidendes Caret wird ersetzt. | `anchor`: Anker<br>`caret`: Cursor | – | – |
-| `List<MultiCursorModel.Cursor> cursors()` | Liefert die Carets in Dokumentreihenfolge. | – | unveränderliche Liste | – |
-| `MultiCursorModel.Cursor primary()` | Liefert das zuletzt gesetzte Caret. | – | Haupt-Caret | – |
-| `boolean isMulti()` | Prüft, ob mehr als ein Caret aktiv ist. | – | `true` bei mehreren Carets | – |
-| `boolean selectNextOccurrence(String text)` | `Ctrl+D`: ohne Auswahl wird das Wort am Haupt-Caret ausgewählt, sonst das nächste freie Vorkommen. | `text`: Quelltext | `true`, wenn sich die Carets geändert haben | – |
-| `void columnSelect(String text, int anchorLine, int anchorColumn, int caretLine, int caretColumn)` | Vertikale Blockauswahl: je Zeile ein Caret mit den Spalten `anchorColumn..caretColumn`. | `text`: Quelltext<br>`anchorLine`: Startzeile<br>`anchorColumn`: Startspalte<br>`caretLine`: Endzeile<br>`caretColumn`: Endspalte | – | – |
-| `String insert(String text, String insert)` | Ersetzt jede Auswahl durch denselben Text. | `text`: Quelltext<br>`insert`: Einfügung | neuer Text | – |
-| `String paste(String text, String clipboard)` | Fügt Zwischenablage-Zeilen ein: passt die Zeilenzahl zur Zahl der Carets, erhält Caret `i` genau Zeile `i`; sonst erhält jedes Caret den ganzen Text. | `text`: Quelltext<br>`clipboard`: Inhalt der Zwischenablage | neuer Text | – |
-| `String copy(String text)` | Legt jede Auswahl auf den Stack ihres Carets. | `text`: Quelltext | alle Auswahlen, zeilenweise verbunden (für die System-Zwischenablage) | – |
-| `String pasteOwn(String text)` | Fügt je Caret den obersten Eintrag seines eigenen Stacks ein. | `text`: Quelltext | neuer Text | – |
-| `String deleteBackward(String text)` | Löscht Auswahlen oder je ein Zeichen vor den Carets. | `text`: Quelltext | neuer Text | – |
-| `String deleteForward(String text)` | Löscht Auswahlen oder je ein Zeichen hinter den Carets. | `text`: Quelltext | neuer Text | – |
-| `void move(String text, int delta, boolean extend)` | Bewegt alle Carets zeichenweise. | `text`: Quelltext<br>`delta`: `-1` oder `1`<br>`extend`: `true`, um die Auswahl zu erweitern | – | – |
-
-## `MultiCursorModel.Cursor`
-
-```text
-static final class MultiCursorModel.Cursor
-```
-
-Ein Caret mit Selektion und Clipboard-Stack.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int anchor()` | Liefert den Anker. | – | Zeichenindex | – |
-| `int caret()` | Liefert die Cursorposition. | – | Zeichenindex | – |
-| `int start()` | Liefert den Selektionsbeginn. | – | Zeichenindex | – |
-| `int end()` | Liefert das Selektionsende. | – | Zeichenindex hinter der Auswahl | – |
-
-## `MultiModeCommandPalette`
-
-```text
-final class MultiModeCommandPalette extends UiNode
-```
-
-Tastatur-Palette mit den Modi `>` (Befehle), `@` (Symbole), `:` (Zeile) und `#` (Asset-Tags) samt Frecency-Ranking (`#1247`). `@name:n` springt zur `n`-ten Zeile des gefundenen Symbols : Die Definitionszeile (z. B. `label shop:`) ist Zeile 1. `:n` allein springt zur Zeile `n` der aktuellen Datei. Eingaben ohne Präfix gelten als Befehle. Treffer werden zuerst nach Trefferart (exakt, Präfix, Teilstring, Teilfolge), innerhalb derselben Art nach Frecency und danach alphabetisch sortiert.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `HALF_LIFE_MILLIS` | `long` | `259200000` | Halbwertszeit der Frecency-Gewichtung in Millisekunden (3 Tage). |
-| `MAX_ROWS` | `int` | `10` | Maximal angezeigte Treffer. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MultiModeCommandPalette(MultiModeCommandPalette.Navigator navigator, LongSupplier clock)` | Erzeugt eine geschlossene Palette. | `navigator`: Empfänger der Sprünge<br>`clock`: Zeitquelle in Millisekunden (für die Frecency) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void addEntry(MultiModeCommandPalette.Entry entry)` | Registriert oder ersetzt einen Eintrag (Schlüssel: Modus und Name). | `entry`: Eintrag | – | – |
-| `void addSymbols(ProjectSymbolIndex index)` | Übernimmt Labels, Charaktere, Screens und Transforms als `@`- sowie Assets als `#`-Einträge. | `index`: Projektindex | – | – |
-| `void setCurrentFile(Path file)` | Setzt die Datei, auf die sich `:n` bezieht. | `file`: aktuelle Datei | – | – |
-| `void open(String initialQuery)` | Öffnet die Palette. | `initialQuery`: Vorbelegung, z. B. `">"` | – | – |
-| `void close()` | Schließt die Palette. | – | – | – |
-| `String query()` | Aktuelle Eingabe. | – | Eingabetext | – |
-| `MultiModeCommandPalette.Mode mode()` | Modus der Eingabe. | – | Modus laut Präfix | – |
-| `void setPriority(ToIntFunction<MultiModeCommandPalette.Entry> value)` | Setzt eine Rollen-Priorität (`#1333`): Höhere Werte stehen bei gleicher Trefferklasse weiter oben. | `value`: Priorität je Eintrag | – | – |
-| `List<MultiModeCommandPalette.Entry> results()` | Treffer zur aktuellen Eingabe in Ranking-Reihenfolge. | – | Einträge (im Zeilenmodus leer) | – |
-| `boolean accept()` | Führt die aktuelle Auswahl aus (wie Enter). | – | `true`, wenn etwas ausgeführt oder angesprungen wurde | – |
-
-## `MultiModeCommandPalette.Entry`
-
-```text
-static final record MultiModeCommandPalette.Entry
-```
-
-Ein wählbarer Eintrag.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `mode` | `MultiModeCommandPalette.Mode` | Modus, in dem der Eintrag erscheint |
-| `name` | `String` | Suchbegriff und Anzeige |
-| `file` | `Path` | Zieldatei oder `null` |
-| `line` | `int` | 1-basierte Zielzeile (nur mit Datei) |
-| `action` | `Runnable` | Aktion für Befehle oder `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Entry(MultiModeCommandPalette.Mode mode, String name, Path file, int line, Runnable action)` | Prüft Pflichtfelder. | `mode`<br>`name`<br>`file`<br>`line`<br>`action` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `MultiModeCommandPalette.Mode mode()` | – | – | – | – |
-| `String name()` | – | – | – | – |
-| `Path file()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `Runnable action()` | – | – | – | – |
-
-## `MultiModeCommandPalette.Mode`
-
-```text
-static final enum MultiModeCommandPalette.Mode
-```
-
-Palettenmodus.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `COMMAND` | Befehle. |
-| `SYMBOL` | Symbole und Labels. |
-| `LINE` | Zeilensprung. |
-| `ASSET` | Asset-Tags. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static MultiModeCommandPalette.Mode[] values()` | – | – | – | – |
-| `static MultiModeCommandPalette.Mode valueOf(String name)` | – | `name` | – | – |
-
-## `MultiModeCommandPalette.Navigator`
-
-```text
-static interface MultiModeCommandPalette.Navigator
-```
-
-Empfänger eines Sprungziels.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void goTo(Path file, int line)` | Springt zu einer Stelle. | `file`: Datei<br>`line`: 1-basierte Zeile | – | – |
-
-## `MultiMonitorWindowManager`
-
-```text
-final class MultiMonitorWindowManager
-```
-
-Multi-Monitor-Fenstermanager für abgedockte Studio-Panels (`#1223`). Das Studio-Hauptfenster besitzt den Primärkontext, in dem geteilte Ressourcen (Texturen, Vertex-Puffer, Font-Atlanten) einmalig angelegt werden. Abgedockte Panels erhalten über `NativeWindowBackend` eigene native Fenster, deren Kontexte in derselben Share-Group liegen; kontextgebundene VAOs werden je Fenster beim ersten Frame aus den geteilten Puffern neu aufgebaut (isolierte VAOs). Der Viewport folgt stets der Framebuffer-Größe des Monitors, auf dem das Fenster liegt (DPI-Faktor). Beim Abdocken wird das Panel aus dem `DockLayoutEngine`-Baum entfernt und beim Zurückdocken wieder als Reiter in seinen ursprünglichen Tab-Container (bzw. den ersten verfügbaren) eingefügt.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MultiMonitorWindowManager(NativeWindowBackend backend, String title, int width, int height)` | Erzeugt den Manager und das Studio-Hauptfenster (Primärkontext) auf Monitor 0. | `backend`: Fenster-Backend<br>`title`: Titel des Hauptfensters<br>`width`: Breite<br>`height`: Höhe | – |
-| `MultiMonitorWindowManager(NativeWindowBackend backend, long primaryWindow)` | Verwaltet Panel-Fenster zu einem schon vorhandenen Hauptfenster; es wird von `dispose()` nicht geschlossen (`#1920`). | `backend`: Fenster-Backend<br>`primaryWindow`: Handle des Hauptfensters | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void shareTexture(String key, int name)` | Macht eine im Hauptkontext angelegte Textur für die Panel-Fenster unter `key` zeichenbar. | `key`: Schlüssel<br>`name`: GL-Name | – | – |
-| `List<String> reattachOrphanedWindows()` | Holt abgedockte Fenster zurück, die nicht mehr vollständig in einem Arbeitsbereich liegen (`#1252`): sie werden auf den primären Monitor geschoben und bei Bedarf verkleinert, mit Platz für die Titelleiste. Wird bei Monitoränderungen automatisch aufgerufen. | – | verschobene Panels | – |
-| `long primaryWindow()` | Liefert das Handle des Hauptfensters. | – | Handle | – |
-| `int registerSharedTexture(String key, MultiMonitorWindowManager.SharedKind kind, int width, int height)` | Legt eine Textur bzw. einen Font-Atlas im Primärkontext (Share-Group) an. | `key`: Schlüssel<br>`kind`: `SharedKind#TEXTURE` oder `SharedKind#FONT_ATLAS`<br>`width`: Breite<br>`height`: Höhe | GL-Name | – |
-| `int registerSharedBuffer(String key, float[] data)` | Legt einen Vertex-Puffer im Primärkontext (Share-Group) an. | `key`: Schlüssel<br>`data`: Vertexdaten (vec2) | GL-Name | – |
-| `MultiMonitorWindowManager.PanelWindow undock(DockLayoutEngine dock, String panelId, int monitorIndex, int width, int height)` | Löst ein Panel aus dem Docking-Baum und öffnet es zentriert auf dem Zielmonitor in einem eigenen Fenster. | `dock`: Docking-Baum (`null` = ohne Baum)<br>`panelId`: Panel<br>`monitorIndex`: Zielmonitor (wird geklemmt)<br>`width`: Breite in Bildschirmkoordinaten<br>`height`: Höhe in Bildschirmkoordinaten | Fensterzustand | – |
-| `MultiMonitorWindowManager.PanelWindow moveToMonitor(String panelId, int monitorIndex)` | Verschiebt ein abgedocktes Fenster auf einen anderen Monitor (Framebuffer folgt dem DPI-Faktor). | `panelId`: Panel<br>`monitorIndex`: Zielmonitor | neuer Fensterzustand | – |
-| `MultiMonitorWindowManager.FrameReport renderFrame(String panelId, MultiMonitorWindowManager.PanelPainter painter)` | Rendert einen Frame eines abgedockten Panels in dessen Kontext: Kontext aktivieren, Viewport auf die aktuelle Framebuffer-Größe setzen, fehlende VAOs aus geteilten Puffern anlegen, zeichnen, präsentieren. | `panelId`: Panel<br>`painter`: Zeichenlogik | Frame-Bericht inkl. erstem GL-Fehler | – |
-| `Optional<String> redock(DockLayoutEngine dock, String panelId)` | Schließt das Fenster eines Panels (kontextlokale VAOs verfallen) und dockt es wieder als Reiter an. | `dock`: Docking-Baum (`null` = ohne Baum)<br>`panelId`: Panel | ID des Tab-Containers, in den zurückgedockt wurde, oder leer ohne Baum | – |
-| `List<MultiMonitorWindowManager.PanelWindow> undockedWindows()` | Liefert die abgedockten Fenster. | – | Fensterzustände | – |
-| `void dispose()` | Schließt alle abgedockten Fenster und das Hauptfenster. | – | – | – |
-
-## `MultiMonitorWindowManager.FrameReport`
-
-```text
-static final record MultiMonitorWindowManager.FrameReport
-```
-
-Ergebnis eines gerenderten Panel-Frames.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `panelId` | `String` | Panel |
-| `frameIndex` | `long` | 1-basierte Frame-Nummer des Fensters |
-| `framebufferWidth` | `int` | Framebuffer-Breite in Pixeln |
-| `framebufferHeight` | `int` | Framebuffer-Höhe in Pixeln |
-| `glError` | `int` | erster in diesem Frame aufgetretener GL-Fehler oder `NativeWindowBackend#GL_NO_ERROR` |
-| `vaosCreated` | `int` | in diesem Frame neu angelegte kontextlokale VAOs |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FrameReport(String panelId, long frameIndex, int framebufferWidth, int framebufferHeight, int glError, int vaosCreated)` | – | `panelId`<br>`frameIndex`<br>`framebufferWidth`<br>`framebufferHeight`<br>`glError`<br>`vaosCreated` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String panelId()` | – | – | – | – |
-| `long frameIndex()` | – | – | – | – |
-| `int framebufferWidth()` | – | – | – | – |
-| `int framebufferHeight()` | – | – | – | – |
-| `int glError()` | – | – | – | – |
-| `int vaosCreated()` | – | – | – | – |
-
-## `MultiMonitorWindowManager.PanelFrame`
-
-```text
-static interface MultiMonitorWindowManager.PanelFrame
-```
-
-Zugriff eines `PanelPainter` auf den aktuellen Fensterkontext.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void draw(String vertexBufferKey, String textureKey, int vertexCount)` | Zeichnet einen geteilten Vertex-Puffer über das kontextlokale VAO mit einer geteilten Textur. | `vertexBufferKey`: Schlüssel eines `SharedKind#VERTEX_BUFFER`<br>`textureKey`: Schlüssel einer `SharedKind#TEXTURE` oder `SharedKind#FONT_ATLAS`<br>`vertexCount`: Vertexanzahl | – | – |
-| `int framebufferWidth()` | Liefert die Framebuffer-Breite. | – | Breite in Pixeln | – |
-| `int framebufferHeight()` | Liefert die Framebuffer-Höhe. | – | Höhe in Pixeln | – |
-
-## `MultiMonitorWindowManager.PanelPainter`
-
-```text
-static interface MultiMonitorWindowManager.PanelPainter
-```
-
-Zeichenbefehl eines Panels: welche geteilten Ressourcen mit wie vielen Vertices gezeichnet werden.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void paint(MultiMonitorWindowManager.PanelFrame frame)` | Zeichnet den Panelinhalt. | `frame`: Frame-Kontext | – | – |
-
-## `MultiMonitorWindowManager.PanelWindow`
-
-```text
-static final record MultiMonitorWindowManager.PanelWindow
-```
-
-Zustand eines abgedockten Panel-Fensters.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `panelId` | `String` | Panel |
-| `window` | `long` | natives Handle |
-| `monitorIndex` | `int` | Zielmonitor |
-| `x` | `int` | linke Kante |
-| `y` | `int` | obere Kante |
-| `width` | `int` | Breite in Bildschirmkoordinaten |
-| `height` | `int` | Höhe in Bildschirmkoordinaten |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PanelWindow(String panelId, long window, int monitorIndex, int x, int y, int width, int height)` | – | `panelId`<br>`window`<br>`monitorIndex`<br>`x`<br>`y`<br>`width`<br>`height` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String panelId()` | – | – | – | – |
-| `long window()` | – | – | – | – |
-| `int monitorIndex()` | – | – | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-
-## `MultiMonitorWindowManager.SharedKind`
-
-```text
-static final enum MultiMonitorWindowManager.SharedKind
-```
-
-Art einer geteilten Ressource.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `TEXTURE` | Textur (z. B. Panel-Inhalt, Icon-Atlas). |
-| `VERTEX_BUFFER` | Vertex-Puffer. |
-| `FONT_ATLAS` | Font-Atlas-Textur. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static MultiMonitorWindowManager.SharedKind[] values()` | – | – | – | – |
-| `static MultiMonitorWindowManager.SharedKind valueOf(String name)` | – | `name` | – | – |
-
-## `MultiSelectChipField`
-
-```text
-class MultiSelectChipField extends UiNode
-```
-
-Suchbare Mehrfachauswahl mit löschbaren Tag-Chips (`#1890`); Chips und Eingabe umbrechen im Rahmen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MultiSelectChipField(List<String> options)` | Erzeugt das Feld. | `options`: wählbare Tags | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<String> getSelected()` | Gewählte Tags in Auswahlreihenfolge. | – | Kopie | – |
-| `String getQuery()` | Aktueller Filtertext. | – | Eingabe | – |
-| `List<String> suggestions()` | Gefilterte, noch nicht gewählte Tags. | – | Vorschläge | – |
-| `void select(String option)` | Wählt ein Tag. | `option`: Tag aus den Optionen | – | – |
-| `List<Rect2f> chipAndInputBounds()` | Lage der Chips, danach das Eingaberechteck. | – | Rechtecke in Bildkoordinaten | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-
-## `MusicMoodCaptionBadge`
-
-```text
-final class MusicMoodCaptionBadge extends UiNode
-```
-
-Untertitel-Plakette für Musik- und Stimmungswechsel mit gezeichnetem Noten-Icon am oberen oder unteren Rand (`#1908`). Wiederholte Meldungen desselben Tracks innerhalb von `{@value #DEBOUNCE_SECONDS}` s entfallen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEBOUNCE_SECONDS` | `double` | `3.0` | Entprell-Fenster in Sekunden. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MusicMoodCaptionBadge()` | Erzeugt eine leere Plakette. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setEdge(MusicMoodCaptionBadge.Edge value)` | Wählt den Rand. | `value`: Rand | – | – |
-| `boolean report(String trackId, String mood)` | Meldet einen Musikwechsel. | `trackId`: Track<br>`mood`: Beschreibung, z. B. „Bedrohliche Streicher setzen ein“ | `false`, wenn entprellt | – |
-| `String caption()` | Angezeigter Text. | – | Text oder leer nach Ablauf | – |
-| `int acceptedCount()` | Anzahl angenommener Meldungen. | – | Anzahl | – |
-| `Rect2f badgeBounds()` | Rechteck der Plakette. | – | am gewählten Rand zentriert | – |
-| `void update(double dt)` | – | `dt` | – | – |
-
-## `MusicMoodCaptionBadge.Edge`
-
-```text
-static final enum MusicMoodCaptionBadge.Edge
-```
-
-Bildschirmrand.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `TOP` | Oben. |
-| `BOTTOM` | Unten. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static MusicMoodCaptionBadge.Edge[] values()` | – | – | – | – |
-| `static MusicMoodCaptionBadge.Edge valueOf(String name)` | – | `name` | – | – |
-
-## `MusicRoomScreen`
-
-```text
-class MusicRoomScreen extends Screen
-```
-
-Built-in Dark-Slate Music Room screen (`Z = 400`, modal) listing unlocked music tracks from `de.swfdtf.state.PersistentAccess#getUnlockedTracks()`, controlling playback via `AudioEngine`, and rendering real-time 16-band frequency `VBar` visualizers from `AudioEngine#getMusicSpectrumBands(int)`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"music_room"` | Canonical screen registry name. |
-| `SPECTRUM_BAND_COUNT` | `int` | `16` | Number of logarithmic frequency bands rendered in the visualizer. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MusicRoomScreen(ScriptSession session, ScreenManager screenManager)` | Creates a `MusicRoomScreen` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager | – |
-| `MusicRoomScreen(ScriptSession session, ScreenManager screenManager, AudioEngine audioEngine)` | Creates a `MusicRoomScreen` with an explicit `AudioEngine`. | `session`: active script session<br>`screenManager`: UI screen manager<br>`audioEngine`: explicit audio engine (nullable) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void registerTrackTitle(String trackId, String displayName)` | Registers a friendly display title for a track asset ID. | `trackId`: track identifier matching `de.swfdtf.state.PersistentAccess#unlockTrack(String)`<br>`displayName`: human-readable track title | – | – |
-| `void onShow()` | – | – | – | – |
-| `void update(double dt)` | – | `dt` | – | – |
-| `void refreshTracks()` | Rebuilds the track list from `de.swfdtf.state.PersistentState#getUnlockedTracks()`. | – | – | – |
-| `void playTrack(String trackId)` | Plays the given unlocked track on `AudioEngine#CHANNEL_MUSIC`. | `trackId`: track path or identifier | – | – |
-| `void stopPlayback()` | Stops active music playback. | – | – | – |
-| `void setAudioEngine(AudioEngine audioEngine)` | Sets the audioEngine value. | `audioEngine`: the audioEngine argument | – | – |
-| `float[] getSpectrumBands()` | Returns the spectrumBands value. | – | the resulting value | – |
-| `String getCurrentTrackId()` | Returns the currentTrackId value. | – | the resulting value | – |
-| `TextWidget getNowPlayingLabel()` | Returns the nowPlayingLabel value. | – | the resulting value | – |
-| `TextButton getStopButton()` | Returns the stopButton value. | – | the resulting value | – |
-| `List<TextButton> getTrackButtons()` | Returns the trackButtons value. | – | the resulting value | – |
-| `List<VBar> getSpectrumBars()` | Returns unmodifiable list of the 16 spectrum `VBar` visualizer widgets. | – | unmodifiable list of the 16 spectrum `VBar` visualizer widgets | – |
-
-## `NativeAccessibilityBackends`
-
-```text
-final class NativeAccessibilityBackends
-```
-
-Plattform-Backends der Accessibility-Brücke (`#1827`) für macOS (NSAccessibility), Windows (UI Automation) und Linux (AT-SPI2). Jedes Backend übersetzt den plattformneutralen Baum in das Vokabular seiner Plattform (Rollen, Attribut- namen, Ereignis-IDs, Live-Region-Prioritäten), hält einen gespiegelten Plattform-Baum (Knoten → Attribute) und reicht jedes Ereignis an einen `NativeSink` weiter. Der eigentliche native Aufruf (JNI bzw. FFM auf `NSAccessibilityPostNotification`, `UiaRaiseAutomationEvent`, D-Bus `org.a11y.atspi.Event`) ist bewusst nicht Teil dieses Moduls: Java 21 ohne Preview bietet kein stabiles FFM, und das Projekt nimmt keine nativen Abhängigkeiten auf. Der Standard-Sink ist headless und zeichnet die Ereignisse auf.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static NativeAccessibilityBackends.MappedBackend forCurrentOs(NativeAccessibilityBackends.NativeSink sink)` | Wählt das Backend für das laufende Betriebssystem (`os.name`). | `sink`: nativer Sink | Backend für macOS, Windows oder (sonst) Linux | – |
-
-## `NativeAccessibilityBackends.LinuxAtSpiBackend`
-
-```text
-static final class NativeAccessibilityBackends.LinuxAtSpiBackend extends NativeAccessibilityBackends.MappedBackend
-```
-
-Linux AT-SPI2 (Orca).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LinuxAtSpiBackend(NativeAccessibilityBackends.NativeSink sink)` | Erzeugt das Backend. | `sink`: nativer Sink | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String politenessAttribute()` | – | – | – | – |
-| `String politenessValue(PlatformAccessibilityBridge.Politeness politeness)` | – | `politeness` | – | – |
-
-## `NativeAccessibilityBackends.MacOsBackend`
-
-```text
-static final class NativeAccessibilityBackends.MacOsBackend extends NativeAccessibilityBackends.MappedBackend
-```
-
-macOS NSAccessibility (VoiceOver).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MacOsBackend(NativeAccessibilityBackends.NativeSink sink)` | Erzeugt das Backend. | `sink`: nativer Sink | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String politenessAttribute()` | – | – | – | – |
-| `String politenessValue(PlatformAccessibilityBridge.Politeness politeness)` | – | `politeness` | – | – |

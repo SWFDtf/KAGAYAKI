@@ -27,6 +27,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `ChoiceStatsScreen` | `class` | Entscheidungs-Statistik nach Kapitelende. |
 | `LoadingLoreScreen` | `class` | Lädt im Thread `kagayaki-loading`. |
 | `LoadingLoreCarouselWidget` | `class` | Tipps von Hand blättern, Fortschrittsbalken. |
+| `TextPerfOverlay` | `final class` | `#2757`: `Shift+P` im Studio, Zeiten der Text-Pipeline. |
 | `UiAtlasProfilerOverlay` | `class` | `Shift+F11`: Belegung, Fragmentierung, Verdrängungs-Zähler. |
 | `ModalElevationShadowPass` | `final class` | Schatten für `UiNode.setElevation(1..5)`. |
 | `StatusVignetteOverlay` | `class` | Variablen `status_health`, `status_poison`, `status_frost`. |
@@ -46,6 +47,8 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `DiceRollCheckOverlay` | `final class` | Würfelprobe aus Startwert; Eingabe überspringt die Animation (`#1969`). |
 | `ReadableDocumentOverlay` | `final class` | Brief mit Pan/Zoom und Klartext in eingestellter Sprache und Schriftgröße (`#1970`). |
 | `DialogueToneWheelWidget` | `final class` | Tonfall-Rad auf `RadialMenuWidget`, Ziffern und Stick (`#1971`). |
+| `GazeEdgeScroller` / `InputHistoryOverlay` | `final class` / `class` | Kapitel 8: Blick-Scrollen am Listenrand (`#2475`), Eingabeverlauf (`#2454`). |
+| `AccessibilityFocusEvent` / `ScanHighlightStyle` / `KeyRolloverTestWidget` | `record` / `final class` | Kapitel 8: Fokus-Ereignis (`#2526`), Scan-Rahmen (`#2505`), Rollover-Test (`#2586`). |
 | `PlayerJournalScratchpad` | `final class` | Notizen und Skizze, gespeichert in `SaveSlotData.journal` (`#1972`). |
 | `StudioThemePipetteTool` | `final class` | Pixel wählen, WCAG-AA/AAA gegen Textfarbe (`#1973`). |
 | `HapticUiBoundaryFeedback` | `final class` | Einziges Tor für UI-Rumble; `ScreenManager.setHaptics` (`#1975`). |
@@ -108,6 +111,9 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `ModLoadOrderScreen` | `final class` | Mod-Umschalter, Ziehreihenfolge, Abhängigkeits- und Konfliktanzeige (`#1984`). |
 | `CrashRecoveryPromptScreen` | `final class` | Laufmarke und Wiederherstellung mit eingebauter Schrift (`#1985`). |
 | `InGameBugReportModal` | `final class` | Bildschirmfoto schwärzen und mit Zustand als ZIP speichern, `F12` (`#1986`). |
+| `QuickTypoReport` | `final class` | `#2772`: Tippfehler zur aktuellen Zeile melden (Shift+F10). |
+| `PseudoLocPreview` | `final class` | `#2752`: Pseudo-Lokalisierung der Vorschau (Shift+F9). |
+| `GlyphPickerPopup` | `final class` | `#2775`: durchsuchbare Palette für Sonder- und IPA-Zeichen. |
 | `CaptionStylePresetsBar` / `Preset` / `Check` | `final class` / `enum` / `record` | Untertitel-Vorgaben mit gemessener Vorschau (`#1987`). |
 | `AudioBusQuickMixerHud` | `final class` | Fader mit Solo/Stumm je Bus, `F5` (`#1988`). |
 | `MenusModsAudio` | `final class` | Paketintern: Verdrahtung dieses Abschnitts in die Spiel-Laufzeit. |
@@ -165,6 +171,9 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `ColorVisionSupport` | `final class` (paketintern) | Schaltet die Daltonisierungs-Korrektur zur Laufzeit (#1834). |
 | `TextWidget` | `class` | Rich-Text-UI-Widget (`extends UiNode`) auf Basis von `TextTagParser` und `StyledTextLayout` mit Wortumbruch, Drop-Shadow und optionalem `TypewriterController`. |
 | `TextButton` | `class` | Interaktiver Dark-Slate-Button (`extends UiNode`) mit Hover-/Focus-/Selected-/Disabled-Styling sowie Mausklick- und `Enter`/`Space`-Aktivierung. |
+| `InlineGlossaryLink` (+ `Term`) | `final class` / `record` | `#2754`: Begriffe im Dialog als Codex-Links. |
+| `CurvedTextWidget` | `final class` | `#2716`: Text entlang einer Bézier-Kurve (`text "…" path "…"`). |
+| `FontPairingTester` (+ `Level`) | `final class` / `enum` | `#2774`: `Shift+K` im Studio, Schriften und WCAG-Kontrast. |
 | `ImageButton` | `class` | Bildbasierter interaktiver Button (`extends UiNode`) mit eigenen Asset-Pfaden für Idle, Hover, Selected und Disabled. |
 | `Hotspot` | `class` | Klickbarer Rechteckbereich (`extends UiNode`) innerhalb von `Imagemap` oder `Fixed` mit optionalem Hover-Overlay-Farbton. |
 | `Hotbar` | `class` | Regionsbasierte Fortschrittsanzeige (`extends UiNode`) innerhalb von `Imagemap`/`Fixed` mit dynamischem `Supplier<Float>`. |
