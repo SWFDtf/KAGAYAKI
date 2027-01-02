@@ -835,6 +835,21 @@ Liest die Einbettungsrechte (`OS/2.fsType`) der Projektschriften (`#2742`).
 | `static boolean isRestricted(byte[] font)` | Prüft die Einbettungsrechte einer Schrift. | `font`: Inhalt einer `.ttf`/`.otf`/`.ttc` | `true`, wenn die (erste) Schrift „Restricted License Embedding“ setzt | – |
 | `static List<String> restrictedFonts(Path project)` | Sucht Schriften mit gesperrter Einbettung. | `project`: Projektordner | Schriften unter `assets/`, die nicht eingebettet werden dürfen | `IOException`: bei Lesefehlern |
 
+## `FontPackBaker`
+
+```text
+final class FontPackBaker
+```
+
+Build-Schritt für `assets/fonts/prebaked.msdfpack` (`#2721`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int bake(Path projectRoot)` | Backt alle Schriften eines Projekts. | `projectRoot`: Projektverzeichnis | Zahl der Atlanten, 0 ohne eigene Schriften | `IOException`: wenn Lesen oder Schreiben scheitert |
+| `static void main(String[] args)` | Einstieg für `./gradlew bakeFontPack`. | `args`: Projektverzeichnis | – | `IOException`: wenn Lesen oder Schreiben scheitert |
+
 ## `FontPreviewView`
 
 ```text

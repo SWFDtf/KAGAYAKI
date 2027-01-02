@@ -27,7 +27,7 @@ Die Ordner `2d-dem` und `3d-dem` sind reine vJava-Projekte ohne eigene Build-Dat
 | Property | Default | Gelesen von |
 | :--- | :--- | :--- |
 | `-PkagayakiVersion` | `1.5.0-SNAPSHOT` | Version der Bibliothek, `releaseLibraryJar`, `releaseAllJar`, `docsZip`, Veröffentlichung |
-| `-PkagayakiProject` | keiner | `runStudio`, `runStandalone`, `transformJava`, `setupIde`, `testGame`, `exportGame` |
+| `-PkagayakiProject` | keiner | `runStudio`, `runStandalone`, `transformJava`, `setupIde`, `testGame`, `exportGame`, `bakeFontPack` |
 | `-PoutputDir` | `build/export` | `exportGame` |
 | `-Pexport` | `vpak` | `exportGame`; erlaubt sind `vpak` und `jar` |
 | `-Pobfuscate` | aus (Schalter) | `exportGame` mit `-Pexport=jar` |
@@ -69,6 +69,7 @@ Die Ordner `2d-dem` und `3d-dem` sind reine vJava-Projekte ohne eigene Build-Dat
 | `runStudio` | Startet `de.swfdtf.Main --studio`, also Studio und Spielfenster. | keine | `-PkagayakiProject` (optional) |
 | `run` | Startet `de.swfdtf.Main`. Der Task kommt aus dem Gradle-Plugin `application`. | keine | `--args="<Argumente>"` |
 | `transformJava` | Übersetzt jede `.vjava`-Datei in lesbaren Java-Quelltext unter `build/generated/vjava`. Schreibt nur geänderte Dateien. | keine | `-PkagayakiProject` (Pflicht) |
+| `bakeFontPack` | Backt die Schriften des Projekts in allen Oberflächengrößen auf allen Kernen vor; der Start liest sie nur noch ein. | keine | `-PkagayakiProject` (Pflicht) |
 | `setupIde` | Legt `build.gradle` und `settings.gradle` im Spielordner an, damit die IDE deine `.java`-Dateien versteht. Vorhandene Dateien bleiben, auch die `.kts`-Fassungen. | keine | `-PkagayakiProject` (Pflicht) |
 | `testGame` | Führt die JUnit-Tests aus `<Projekt>/test` aus. JARs aus `<Projekt>/lib` liegen auf dem Klassenpfad. | keine | `-PkagayakiProject` (Pflicht) |
 | `runPlayground` | Startet den Formatter-Spielplatz auf `http://127.0.0.1:8765/`. | keine | keine |
@@ -277,6 +278,7 @@ Das Plugin nutzt du im eigenen Spielprojekt. Es wendet `application` an und trä
 | `createProject` | Legt ein vJava-Projekt aus einer Vorlage an. | `-Pdir` (`project`), `-Ptemplate` (`STARTER`), `-PwithMain` (aus; nur der Wert `true` zählt) |
 | `setupIde` | Legt Build-Dateien für die IDE an. | `-Pdir` (`project`) |
 | `transformJava` | Schreibt Java-Quelltext nach `build/generated/vjava`. | `-PkagayakiProject`, sonst `-Pdir`, sonst `project` |
+| `bakeFontPack` | Schreibt `assets/fonts/prebaked.msdfpack` in das Projekt. | `-PkagayakiProject` |
 | `exportGame` | Exportiert das Spiel. | `-PkagayakiProject`, sonst `-Pdir`, sonst `project`; `-PoutputDir` (`build/export`), `-Pexport` (`vpak`), `-PstandaloneJar` (keiner), `-Pobfuscate`, `-PencryptStrings` |
 
 `-PstandaloneJar` nennt das Laufzeit-JAR, das der Export beilegt. Ohne diese Angabe liegt nur ein Hinweistext bei. Alle Vorlagennamen stehen in [Vorlagen](templates.md).
@@ -580,6 +582,7 @@ Im Quellordner `src/web` liegen weitere Klassen mit `main`. Der Browser startet 
 | `de.swfdtf.tools.DocSnippetVerifier` | `[Ordner]` | prüft Doku-Beispiele; Default `docs` | `0`, `1` Fehlschlag |
 | `de.swfdtf.parser.VJavaGrammarCodegen` | `[Repository] [--check]` | erzeugt Grammatikdateien; `--check` vergleicht nur und braucht den Ordner davor | `0`, `1` Abweichung |
 | `de.swfdtf.tools.GrammarRailroadDocs` | `[Repository]` | Syntaxdiagramme; Default `.` | `0`, `1` Fehler |
+| `de.swfdtf.tools.FontPackBaker` | `<Projekt>` | backt `assets/fonts/prebaked.msdfpack` | `0`, `1` Fehler |
 | `de.swfdtf.tools.ShikiVJavaTheme` | `[Repository]` | Farbschemas und Doku-Seiten; Default `.` | `0`, `1` Fehler |
 | `de.swfdtf.tools.PerformanceBudgetGate` | `compare <Profil> <Baseline> [--strict]`, `update <Profil> <Baseline>` oder `variance <Profil>` | Leistungsvergleich; auf einem anderen Rechner überspringt `compare` ohne `--strict` | `0`, `1` falscher Aufruf, `2` Verschlechterung |
 | `de.swfdtf.tools.PerformanceBenchmarkRunner` | `[Ziel.md]` | Messbericht. Default ist `docs/BENCHMARKS.md`, die Datei wird überschrieben. | `0`, `1` Fehler |

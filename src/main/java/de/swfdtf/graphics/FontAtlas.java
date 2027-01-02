@@ -8,6 +8,8 @@ import org.lwjgl.stb.STBTruetype;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
+import java.io.DataInput;
+import java.io.DataOutput;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
@@ -310,6 +312,88 @@ public final class FontAtlas implements AutoCloseable {
         Objects.requireNonNull(fontPath, "fontPath must not be null");
         byte[] bytes = Files.readAllBytes(fontPath);
         return fromTrueTypeBytes(bytes, baseSize, uploadGl);
+    }
+
+    /** Schreibt Maße, Glyphen und Deckung (ein Kanal) für {@link FontPack}. */
+    void writeBaked(DataOutput out) throws IOException {
+        out.writeFloat(ascent);
+        out.writeFloat(descent);
+        out.writeFloat(lineGap);
+        out.writeFloat(stbScale);
+        out.writeInt(atlasWidth);
+        out.writeInt(atlasHeight);
+        out.writeInt(shelfX);
+        out.writeInt(shelfY);
+        out.writeInt(shelfHeight);
+        out.writeInt(glyphs.size());
+        for (GlyphMetrics g : glyphs.values()) {
+            out.writeInt(g.codepoint());
+            out.writeFloat(g.advanceWidth());
+            out.writeFloat(g.leftSideBearing());
+            out.writeFloat(g.x0());
+            out.writeFloat(g.y0());
+            out.writeFloat(g.x1());
+            out.writeFloat(g.y1());
+            out.writeFloat(g.u0());
+            out.writeFloat(g.v0());
+            out.writeFloat(g.u1());
+            out.writeFloat(g.v1());
+        }
+        // Nur die belegten Zeilen; der Rest ist leer.
+        int rows = Math.min(atlasHeight, shelfY + shelfHeight);
+        byte[] coverage = new byte[atlasWidth * rows];
+        for (int i = 0; i < coverage.length; i++) {
+            coverage[i] = atlasRgba[i * 4 + 3];
+        }
+        out.writeInt(coverage.length);
+        out.write(coverage);
+    }
+
+    /** Gegenstück zu {@link #writeBaked}: kein Rastern, die Schrift bleibt für spätere Zeichen offen. */
+    static FontAtlas fromBaked(byte[] fontBytes, float baseSize, DataInput in) throws IOException {
+        float ascentPx = in.readFloat();
+        float descentPx = in.readFloat();
+        float lineGapPx = in.readFloat();
+        float scale = in.readFloat();
+        int width = in.readInt();
+        int height = in.readInt();
+        ByteBuffer nativeBuf = MemoryUtil.memAlloc(fontBytes.length);
+        STBTTFontinfo info = STBTTFontinfo.calloc();
+        nativeBuf.put(fontBytes).flip();
+        if (!STBTruetype.stbtt_InitFont(info, nativeBuf,
+                Math.max(0, STBTruetype.stbtt_GetFontOffsetForIndex(nativeBuf, 0)))) {
+            info.free();
+            MemoryUtil.memFree(nativeBuf);
+            throw new IOException("Schrift nicht lesbar");
+        }
+        FontAtlas atlas = new FontAtlas(baseSize, false, GlyphFieldMode.BITMAP, DEFAULT_SDF_SPREAD_PX, ascentPx,
+                descentPx, lineGapPx, scale, nativeBuf, info, 1);
+        atlas.atlasWidth = width;
+        atlas.atlasHeight = height;
+        atlas.atlasRgba = new byte[width * height * 4];
+        atlas.shelfX = in.readInt();
+        atlas.shelfY = in.readInt();
+        atlas.shelfHeight = in.readInt();
+        for (int i = in.readInt(); i > 0; i--) {
+            int codepoint = in.readInt();
+            GlyphMetrics g = new GlyphMetrics(codepoint, in.readFloat(), in.readFloat(), in.readFloat(),
+                    in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(),
+                    in.readFloat());
+            atlas.glyphs.put(g.codepoint(), g);
+        }
+        byte[] coverage = new byte[in.readInt()];
+        in.readFully(coverage);
+        for (int i = 0; i < coverage.length; i++) {
+            byte value = coverage[i];
+            if (value != 0) {
+                int p = i * 4;
+                atlas.atlasRgba[p] = value;
+                atlas.atlasRgba[p + 1] = value;
+                atlas.atlasRgba[p + 2] = value;
+                atlas.atlasRgba[p + 3] = value;
+            }
+        }
+        return atlas;
     }
 
     private static float validateBaseSize(float baseSize) {

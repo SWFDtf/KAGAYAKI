@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Vorgebackene Schriften
+
+- `./gradlew bakeFontPack -PkagayakiProject=<Ordner>` legt `assets/fonts/prebaked.msdfpack` an; beim Start wird
+  nicht mehr gerastert. Das Paket enthält die Atlanten, die das Spiel zeichnet (Deckungswerte, nicht MSDF).
+
 ## [Kapitel 9] Sprachvergleich in der Vorschau
 
 - `Shift+F7` legt einen verschiebbaren Vorhang über das Spiel: links die Quellsprache, rechts die Zielsprache.
