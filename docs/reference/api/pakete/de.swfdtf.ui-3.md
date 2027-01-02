@@ -1,8 +1,75 @@
-# `de.swfdtf.ui`: GalleryScreen bis MotionSensitivityMatrix.Effect
+# `de.swfdtf.ui`: FrameBudgetGraph.FrameSample bis ModMenuScreen
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `FrameBudgetGraph.FrameSample`
+
+```text
+static final record FrameBudgetGraph.FrameSample
+```
+
+Ein Frame der Historie.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `index` | `long` | fortlaufende Frame-Nummer |
+| `durationNanos` | `long` | Frame-Dauer |
+| `zones` | `List<FrameBudgetGraph.Zone>` | Wurzelzonen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FrameSample(long index, long durationNanos, List<FrameBudgetGraph.Zone> zones)` | Kopiert die Zonenliste. | `index`<br>`durationNanos`<br>`zones` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long index()` | – | – | – | – |
+| `long durationNanos()` | – | – | – | – |
+| `List<FrameBudgetGraph.Zone> zones()` | – | – | – | – |
+
+## `FrameBudgetGraph.Zone`
+
+```text
+static final record FrameBudgetGraph.Zone
+```
+
+Eine gemessene Zone.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Subsystem-/Zonenname |
+| `durationNanos` | `long` | Dauer inklusive Kindzonen |
+| `children` | `List<FrameBudgetGraph.Zone>` | Kindzonen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Zone(String name, long durationNanos, List<FrameBudgetGraph.Zone> children)` | Kopiert die Kindliste. | `name`<br>`durationNanos`<br>`children` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long selfNanos()` | Eigenzeit ohne Kindzonen. | – | Nanosekunden | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `long durationNanos()` | – | – | – | – |
+| `List<FrameBudgetGraph.Zone> children()` | – | – | – | – |
 
 ## `GalleryScreen`
 
@@ -3127,48 +3194,3 @@ Mod-Menü: je Mod ein Umschaltknopf, darüber Warnungen zu Konflikten (`#5845`) 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `void refresh()` | Liest die Mods neu ein und baut das Menü neu auf. | – | – | `IOException`: bei Lesefehlern |
-
-## `MotionSensitivityMatrix`
-
-```text
-final class MotionSensitivityMatrix
-```
-
-Feinstufige Bewegungs-Präferenzen (`#1911`): jeder Effekt ist einzeln abwählbar, „Reduzierte Bewegung“ sperrt alle. Die Matrix liest live aus den `PreferencesState`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MotionSensitivityMatrix(PreferencesState preferences)` | Erzeugt die Matrix. | `preferences`: Einstellungen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isAllowed(MotionSensitivityMatrix.Effect effect)` | Prüft, ob ein Effekt laufen darf. | `effect`: Effekt | `true`, wenn erlaubt | – |
-| `void setAllowed(MotionSensitivityMatrix.Effect effect, boolean allowed)` | Wählt einen Effekt an oder ab. | `effect`: Effekt<br>`allowed`: `true` für erlaubt | – | – |
-
-## `MotionSensitivityMatrix.Effect`
-
-```text
-static final enum MotionSensitivityMatrix.Effect
-```
-
-Einzeln abwählbare Bewegungsarten.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `STAGE_SHAKE` | Bühnen-Erschütterung. |
-| `UI_PARALLAX` | Parallaxe der Oberfläche. |
-| `AUTO_SCROLL` | Selbsttätiges Scrollen. |
-| `SPRING_OVERSHOOT` | Überschwingen von UI-Federn. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static MotionSensitivityMatrix.Effect[] values()` | – | – | – | – |
-| `static MotionSensitivityMatrix.Effect valueOf(String name)` | – | `name` | – | – |

@@ -1,8 +1,97 @@
-# `de.swfdtf.ui`: UiSignalBindings bis ZenMode.TypewriterView
+# `de.swfdtf.ui`: UiResponsive.Rule bis ZenMode.TypewriterView
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `UiResponsive.Rule`
+
+```text
+static final record UiResponsive.Rule
+```
+
+Eine Abfrage samt Überschreibungen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `UiResponsive.Kind` | `Kind#MEDIA` oder `Kind#CONTAINER` |
+| `condition` | `String` | Bedingung, z. B. `(orientation: portrait)` |
+| `properties` | `Map<String, String>` | Eigenschaft zu Wert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Rule(UiResponsive.Kind kind, String condition, Map<String, String> properties)` | Prüft Bedingung und Eigenschaften und kopiert die Zuordnung. | `kind`<br>`condition`<br>`properties` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiResponsive.Rule media(String condition, Map<String, String> properties)` | Erzeugt eine `@media`-Regel. | `condition`: Bedingung<br>`properties`: Überschreibungen | Regel | – |
+| `static UiResponsive.Rule container(String condition, Map<String, String> properties)` | Erzeugt eine `@container`-Regel. | `condition`: Bedingung<br>`properties`: Überschreibungen | Regel | – |
+| `boolean matches(UiResponsive.Size size)` | Prüft die Bedingung. | `size`: Viewport bzw. Containerfläche, je nach `kind()` | `true`, wenn alle Gruppen zutreffen | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `UiResponsive.Kind kind()` | – | – | – | – |
+| `String condition()` | – | – | – | – |
+| `Map<String, String> properties()` | – | – | – | – |
+
+## `UiResponsive.Size`
+
+```text
+static final record UiResponsive.Size
+```
+
+Messgrößen, gegen die eine Bedingung geprüft wird.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `float` | Breite in logischen Pixeln |
+| `height` | `float` | Höhe in logischen Pixeln |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Size(float width, float height)` | – | `width`<br>`height` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+
+## `UiShaderEffectNode`
+
+```text
+class UiShaderEffectNode extends UiNode implements AutoCloseable
+```
+
+Container, der auf seinen Teilbaum einen Post-Effekt legt (`#1922`). Bei reduzierten Effekten werden die Kinder direkt gezeichnet; das Layout ist in beiden Fällen dasselbe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiShaderEffectNode(UiLayerPass.Effect effect, BooleanSupplier reducedEffects)` | Erzeugt den Effekt-Container. | `effect`: Effekt<br>`reducedEffects`: live gelesen, z. B. `preferences::isReduceMotion` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `UiShaderEffectNode add(UiNode child)` | Fügt ein Kind hinzu. | `child`: Kind | `this` | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+| `void close()` | – | – | – | – |
 
 ## `UiSignalBindings`
 

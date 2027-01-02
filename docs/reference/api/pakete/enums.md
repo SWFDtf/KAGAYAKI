@@ -8091,6 +8091,18 @@ Paket `de.swfdtf.ui`. Darstellung.
 | `BARS` | Balken vom unteren Rand. |
 | `WAVEFORM` | Symmetrisch um die Mittellinie (Sprachausgabe). |
 
+## `CalibrationWizardScreen.Step`
+
+Paket `de.swfdtf.ui`. Schritte des Assistenten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `REST` | Controller ruht. |
+| `SWEEP` | Volle Kreise. |
+| `TUNE` | Nachstellen und speichern. |
+
 ## `CameraRail.Kind`
 
 Paket `de.swfdtf.ui`. Kurventyp.
