@@ -1,7 +1,7 @@
 package de.swfdtf.tools;
 
-import de.swfdtf.assets.ArtifactCacheGc;
 import com.google.gson.JsonObject;
+import de.swfdtf.assets.ArtifactCacheGc;
 import de.swfdtf.narrative.StoryFlowchartExtractor;
 import de.swfdtf.narrative.StoryGraph;
 import de.swfdtf.parser.ProjectScanner;
