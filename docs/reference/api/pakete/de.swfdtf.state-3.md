@@ -1,8 +1,59 @@
-# `de.swfdtf.state`: PnCounterStateValue bis SaveSlotData.SavedScriptPosition
+# `de.swfdtf.state`: PersistentStateTrie bis SaveSlotData.SavedMod
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PersistentStateTrie`
+
+```text
+final class PersistentStateTrie
+```
+
+Persistenter, unveränderlicher State-Graph als 32-Wege-Hash-Array-Mapped-Trie (HAMT) mit Copy-on-Write und Structural-Sharing (`#2223`). Jeder innere Knoten trägt eine 32-Bit-Bitmap und ein dicht gepacktes Kind-Array (Popcount-Indizierung). Eine Mutation kopiert nur den Pfad von der Wurzel zum geänderten Blatt (≤ 7 Knoten); alle übrigen Knoten werden geteilt. `fork()` ist O(1) und kopiert nichts. Instanzen sind unveränderlich und damit thread-sicher. Schlüssel dürfen nicht `null` sein, Werte schon.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PersistentStateTrie empty()` | Leerer Trie. | – | leerer Trie | – |
+| `static PersistentStateTrie of(Map<String, ?> values)` | Baut einen Trie aus einer Map. | `values`: Ausgangswerte | Trie mit allen Einträgen | – |
+| `PersistentStateTrie put(String key, Object value)` | Liefert eine neue Version mit gesetztem Wert (Pfad-Kopie, Rest geteilt). | `key`: Schlüssel<br>`value`: Wert (darf `null` sein) | neue Version, oder `this`, falls der Wert bereits identisch gesetzt ist | – |
+| `PersistentStateTrie remove(String key)` | Liefert eine neue Version ohne den Schlüssel. | `key`: Schlüssel | neue Version, oder `this`, falls der Schlüssel fehlt | – |
+| `Object get(String key)` | Liest einen Wert. | `key`: Schlüssel | Wert oder `null` | – |
+| `boolean containsKey(String key)` | Prüft, ob ein Schlüssel vorhanden ist. | `key`: Schlüssel | `true`, falls vorhanden | – |
+| `int size()` | Anzahl der Einträge. | – | Eintragszahl | – |
+| `PersistentStateTrie fork()` | O(1)-Snapshot-Fork: eine neue Handle-Instanz, die dieselbe Wurzel teilt (keine Tiefenkopie). | – | Fork mit identischer Wurzel | – |
+| `boolean sharesRootWith(PersistentStateTrie other)` | Prüft, ob zwei Versionen exakt dieselbe Wurzel teilen. | `other`: andere Version | `true` bei identischer Wurzel | – |
+| `void forEach(BiConsumer<String, Object> action)` | Iteriert alle Einträge (Reihenfolge durch die Hash-Struktur bestimmt, aber deterministisch). | `action`: Callback | – | – |
+| `int nodeCount()` | Anzahl aller Knoten (innere Knoten und Blätter) dieser Version. | – | Knotenzahl | – |
+| `static double sharedNodeRatio(PersistentStateTrie previous, PersistentStateTrie next)` | Anteil der Knoten von `next`, die identisch (per Referenz) aus `previous` übernommen wurden. | `previous`: ältere Version<br>`next`: neuere Version | geteilter Anteil in `[0, 1]` | – |
+
+## `PerSlotNonceGenerator`
+
+```text
+final class PerSlotNonceGenerator
+```
+
+192-bit XChaCha nonces for repeated saves of one slot (`#2288`): 128 random bits fixed per generator plus a 64-bit counter, so one generator never repeats and two generators collide only if their random parts do.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `LENGTH` | `int` | `24` | Nonce length in bytes. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PerSlotNonceGenerator(SecureRandom random)` | Creates a generator. | `random`: entropy source | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] next()` | Next nonce. | – | fresh 24-byte array | – |
 
 ## `PnCounterStateValue`
 
@@ -1545,6 +1596,20 @@ Qualitative relationship tiers derived from numeric affinity points. • `HOSTIL
 | `int getMinPoints()` | Returns the inclusive minimum point threshold for this tier. | – | inclusive minimum affinity points | – |
 | `static RelationshipAffinityTracker.RelationshipTier fromPoints(int points)` | Resolves the `RelationshipTier` corresponding to the given point total. | `points`: numeric affinity score | matching `RelationshipTier` | – |
 
+## `RenpySaveMetadataImporter`
+
+```text
+final class RenpySaveMetadataImporter
+```
+
+Takes story flags that a Ren'Py port exported as a flat JSON table into a `KStateV2` image (`#2381`). The mapping is flat YAML, one line per flag: `old_name: new.name, int`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] importTable(String json, String mapping)` | Converts the mapped flags; unmapped entries are left out. | `json`: exported table<br>`mapping`: mapping YAML; types are boolean, int, long, double and string | `KStateV2` bytes | `IllegalArgumentException`: if a line or a value cannot be converted |
+
 ## `ReplayBundle`
 
 ```text
@@ -2552,55 +2617,3 @@ Mod, der beim Speichern aktiv war (`#5850`). Der Anzeigename steht im Spielstand
 | `String id()` | – | – | – | – |
 | `String version()` | – | – | – | – |
 | `String name()` | – | – | – | – |
-
-## `SaveSlotData.SavedScriptPosition`
-
-```text
-static final record SaveSlotData.SavedScriptPosition
-```
-
-Serializable script execution state descriptor decoupled from `ScriptRuntime`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `currentLabel` | `String` | active script label name |
-| `statementIndex` | `int` | active statement index within the current block/label |
-| `callStack` | `List<SaveSlotData.SavedStackFrame>` | immutable list of call/block frames |
-| `statusName` | `String` | runtime status name (e.g., `"WAITING_DIALOGUE"`) |
-| `activeSpeakerId` | `String` | active speaker ID (nullable) |
-| `activeSpeakerName` | `String` | resolved active speaker name (nullable) |
-| `activeDialogueText` | `String` | active dialogue line text (nullable) |
-| `nvlMode` | `boolean` | whether NVL cumulative mode is active |
-| `nvlLines` | `List<String>` | accumulated NVL lines |
-| `activeVoicePath` | `String` | pending or active voice clip path (nullable) |
-| `stageSnapshot` | `SceneController.StageSnapshot` | visual stage snapshot (background and active sprites) |
-| `stage3d` | `Stage3DSnapshot` | 3D stage state, `null` in saves without 3D |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SavedScriptPosition(String currentLabel, int statementIndex, List<SaveSlotData.SavedStackFrame> callStack, String statusName, String activeSpeakerId, String activeSpeakerName, String activeDialogueText, boolean nvlMode, List<String> nvlLines, String activeVoicePath, SceneController.StageSnapshot stageSnapshot)` | Position without 3D stage state. | `currentLabel`: see record component<br>`statementIndex`: see record component<br>`callStack`: see record component<br>`statusName`: see record component<br>`activeSpeakerId`: see record component<br>`activeSpeakerName`: see record component<br>`activeDialogueText`: see record component<br>`nvlMode`: see record component<br>`nvlLines`: see record component<br>`activeVoicePath`: see record component<br>`stageSnapshot`: see record component | – |
-| `SavedScriptPosition(String currentLabel, int statementIndex, List<SaveSlotData.SavedStackFrame> callStack, String statusName, String activeSpeakerId, String activeSpeakerName, String activeDialogueText, boolean nvlMode, List<String> nvlLines, String activeVoicePath, SceneController.StageSnapshot stageSnapshot, Stage3DSnapshot stage3d)` | Defensively copies call stack and NVL line lists. | `currentLabel`<br>`statementIndex`<br>`callStack`<br>`statusName`<br>`activeSpeakerId`<br>`activeSpeakerName`<br>`activeDialogueText`<br>`nvlMode`<br>`nvlLines`<br>`activeVoicePath`<br>`stageSnapshot`<br>`stage3d` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String currentLabel()` | – | – | – | – |
-| `int statementIndex()` | – | – | – | – |
-| `List<SaveSlotData.SavedStackFrame> callStack()` | – | – | – | – |
-| `String statusName()` | – | – | – | – |
-| `String activeSpeakerId()` | – | – | – | – |
-| `String activeSpeakerName()` | – | – | – | – |
-| `String activeDialogueText()` | – | – | – | – |
-| `boolean nvlMode()` | – | – | – | – |
-| `List<String> nvlLines()` | – | – | – | – |
-| `String activeVoicePath()` | – | – | – | – |
-| `SceneController.StageSnapshot stageSnapshot()` | – | – | – | – |
-| `Stage3DSnapshot stage3d()` | – | – | – | – |

@@ -1,8 +1,50 @@
-# `de.swfdtf.state`: FactionReputationSystem bis PerSlotNonceGenerator
+# `de.swfdtf.state`: EpochReclaimer bis PersistentState
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `EpochReclaimer`
+
+```text
+final class EpochReclaimer
+```
+
+Epoch-Based Reclamation für verwaiste Copy-on-Write-Blöcke (`#2230`). Leser betreten mit `pin()` einen kritischen Abschnitt und veröffentlichen dabei die aktuelle globale Epoche. Schreiber hängen eine alte Version zuerst aus (z. B. per CAS) und übergeben deren Freigabe-Aktion an `retire(Runnable)`. Die globale Epoche rückt nur vor, wenn alle aktiven Leser die aktuelle Epoche beobachtet haben; ein in Epoche `e` zurückgezogener Block wird erst ab globaler Epoche `e + 2` freigegeben – dann kann kein Leser mehr eine Referenz darauf halten. Freigaben laufen inkrementell im Thread des Aufrufers (`tryLock`, kein Stop-the-World, Leser werden nie blockiert). Geeignet für `CowArena.Buffer`-Versionen (`Buffer::release`) und HAMT-Wurzeln (`PersistentStateTrie`). Die Klasse ist threadsicher; Guards sind pro Thread verschachtelbar.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EpochReclaimer()` | Erzeugt einen Reclaimer in Epoche 0. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `EpochReclaimer.Guard pin()` | Betritt einen kritischen Abschnitt; innerhalb dürfen veröffentlichte Versionen gelesen werden. | – | Guard | – |
+| `void retire(Runnable reclaim)` | Übergibt die Freigabe eines bereits ausgehängten Blocks; sie läuft, sobald kein Leser ihn mehr sehen kann. | `reclaim`: Freigabe-Aktion (genau einmal ausgeführt) | – | – |
+| `boolean tryAdvance()` | Versucht, die globale Epoche vorzurücken. | – | `true`, wenn vorgerückt wurde | – |
+| `int reclaim()` | Rückt die Epoche wenn möglich vor und gibt alle sicher freigebbaren Blöcke frei (nicht blockierend). | – | Anzahl in diesem Aufruf freigegebener Blöcke | – |
+| `int drain()` | Gibt in einer Ruhephase (keine aktiven Leser) alle ausstehenden Blöcke frei. | – | Anzahl freigegebener Blöcke | – |
+| `long epoch()` | Liefert die aktuelle globale Epoche. | – | Epoche | – |
+| `long retiredCount()` | Liefert die Anzahl bisher zurückgezogener Blöcke. | – | zurückgezogene Blöcke | – |
+| `long reclaimedCount()` | Liefert die Anzahl bisher freigegebener Blöcke. | – | freigegebene Blöcke | – |
+| `int pendingCount()` | Liefert die Anzahl zurückgezogener, noch nicht freigegebener Blöcke. | – | ausstehende Blöcke | – |
+
+## `EpochReclaimer.Guard`
+
+```text
+final class EpochReclaimer.Guard implements AutoCloseable
+```
+
+Kritischer Leseabschnitt; per try-with-resources schließen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void close()` | Verlässt den kritischen Abschnitt. | – | – | – |
 
 ## `FactionReputationSystem`
 
@@ -1396,6 +1438,21 @@ Ergebnis einer Dekodierung.
 | `long schemaFingerprint()` | – | – | – | – |
 | `Map<String, Object> values()` | – | – | – | – |
 
+## `LegacyV1SaveUpgrader`
+
+```text
+final class LegacyV1SaveUpgrader
+```
+
+Upgrades JSON saves of KAGAYAKI 1.x into `KStateV2` files (`#2311`). The original stays as `<name>.json.v1.bak`. Scalar variables become one typed key each, everything structured is kept as JSON text.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<Path> upgrade(Path savesDir)` | Upgrades every legacy save in a directory. Other JSON files are left alone. | `savesDir`: save directory | written `.kstate` files | `IOException`: if a legacy save cannot be read or written |
+| `static JsonObject restore(byte[] image)` | Restores the JSON document of an upgraded save. | `image`: `KStateV2` bytes | same document as the legacy file | – |
+
 ## `LocalizationAdvancedServices`
 
 ```text
@@ -2743,54 +2800,3 @@ Tier 3 cross-save persistent storage implementing `PersistentAccess` and backed 
 | `Set<String> getReadLines()` | Returns an immutable view of all read dialogue line identifiers. | – | immutable view of all read dialogue line identifiers | – |
 | `Map<String, Object> getDataSnapshot()` | Returns an immutable copy of all custom persistent key-value pairs. | – | immutable copy of all custom persistent key-value pairs | – |
 | `void clear()` | Clears all stored persistent variables, read line records, and unlocks in memory. | – | – | – |
-
-## `PersistentStateTrie`
-
-```text
-final class PersistentStateTrie
-```
-
-Persistenter, unveränderlicher State-Graph als 32-Wege-Hash-Array-Mapped-Trie (HAMT) mit Copy-on-Write und Structural-Sharing (`#2223`). Jeder innere Knoten trägt eine 32-Bit-Bitmap und ein dicht gepacktes Kind-Array (Popcount-Indizierung). Eine Mutation kopiert nur den Pfad von der Wurzel zum geänderten Blatt (≤ 7 Knoten); alle übrigen Knoten werden geteilt. `fork()` ist O(1) und kopiert nichts. Instanzen sind unveränderlich und damit thread-sicher. Schlüssel dürfen nicht `null` sein, Werte schon.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static PersistentStateTrie empty()` | Leerer Trie. | – | leerer Trie | – |
-| `static PersistentStateTrie of(Map<String, ?> values)` | Baut einen Trie aus einer Map. | `values`: Ausgangswerte | Trie mit allen Einträgen | – |
-| `PersistentStateTrie put(String key, Object value)` | Liefert eine neue Version mit gesetztem Wert (Pfad-Kopie, Rest geteilt). | `key`: Schlüssel<br>`value`: Wert (darf `null` sein) | neue Version, oder `this`, falls der Wert bereits identisch gesetzt ist | – |
-| `PersistentStateTrie remove(String key)` | Liefert eine neue Version ohne den Schlüssel. | `key`: Schlüssel | neue Version, oder `this`, falls der Schlüssel fehlt | – |
-| `Object get(String key)` | Liest einen Wert. | `key`: Schlüssel | Wert oder `null` | – |
-| `boolean containsKey(String key)` | Prüft, ob ein Schlüssel vorhanden ist. | `key`: Schlüssel | `true`, falls vorhanden | – |
-| `int size()` | Anzahl der Einträge. | – | Eintragszahl | – |
-| `PersistentStateTrie fork()` | O(1)-Snapshot-Fork: eine neue Handle-Instanz, die dieselbe Wurzel teilt (keine Tiefenkopie). | – | Fork mit identischer Wurzel | – |
-| `boolean sharesRootWith(PersistentStateTrie other)` | Prüft, ob zwei Versionen exakt dieselbe Wurzel teilen. | `other`: andere Version | `true` bei identischer Wurzel | – |
-| `void forEach(BiConsumer<String, Object> action)` | Iteriert alle Einträge (Reihenfolge durch die Hash-Struktur bestimmt, aber deterministisch). | `action`: Callback | – | – |
-| `int nodeCount()` | Anzahl aller Knoten (innere Knoten und Blätter) dieser Version. | – | Knotenzahl | – |
-| `static double sharedNodeRatio(PersistentStateTrie previous, PersistentStateTrie next)` | Anteil der Knoten von `next`, die identisch (per Referenz) aus `previous` übernommen wurden. | `previous`: ältere Version<br>`next`: neuere Version | geteilter Anteil in `[0, 1]` | – |
-
-## `PerSlotNonceGenerator`
-
-```text
-final class PerSlotNonceGenerator
-```
-
-192-bit XChaCha nonces for repeated saves of one slot (`#2288`): 128 random bits fixed per generator plus a 64-bit counter, so one generator never repeats and two generators collide only if their random parts do.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `LENGTH` | `int` | `24` | Nonce length in bytes. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PerSlotNonceGenerator(SecureRandom random)` | Creates a generator. | `random`: entropy source | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `byte[] next()` | Next nonce. | – | fresh 24-byte array | – |

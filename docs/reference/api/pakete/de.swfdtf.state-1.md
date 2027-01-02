@@ -1,4 +1,4 @@
-# `de.swfdtf.state`: AccessibilityProfileShare bis EpochReclaimer.Guard
+# `de.swfdtf.state`: AccessibilityProfileShare bis EphemeralBrowserWasmSaveBridge.ChunkStore
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -690,6 +690,24 @@ Binäre Deltas zwischen aufeinanderfolgenden `KStateV2Codec`-Keyframes (`#2228`)
 | `byte[] apply(byte[] base, byte[] delta)` | Rekonstruiert den Ziel-Keyframe aus Basis und Segment-Delta. | `base`: vorheriger Keyframe<br>`delta`: Delta aus `encode(byte[], byte[])` | rekonstruierter Keyframe | `IllegalArgumentException`: bei beschädigtem Delta oder falscher Basis |
 | `byte[] encodeNodes(Map<String, ?> base, Map<String, ?> target)` | Berechnet das Knoten-Delta (geänderte/neue Einträge und entfernte Schlüssel) zwischen zwei Zuständen. | `base`: vorheriger Zustand<br>`target`: nachfolgender Zustand | Zstd-komprimiertes Knoten-Delta | – |
 | `Map<String, Object> applyNodes(Map<String, ?> base, byte[] delta)` | Wendet ein Knoten-Delta auf einen Zustand an. | `base`: vorheriger Zustand<br>`delta`: Delta aus `encodeNodes(Map, Map)` | neuer Zustand (sortiert) | `IllegalArgumentException`: bei beschädigtem Delta |
+
+## `BinaryJsonDualCodecBridge`
+
+```text
+final class BinaryJsonDualCodecBridge
+```
+
+Lossless conversion between `KStateV2` images and typed NDJSON, one line per key (`#2326`). It also serves as git text converter for `.kstate` files (`#2375`): `<file>` prints the NDJSON, `--install <repository>` configures the diff driver there.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String toNdjson(byte[] image)` | To text. | `image`: `KStateV2` bytes | NDJSON in key order; floating point numbers as their exact bits | – |
+| `static byte[] fromNdjson(String ndjson)` | Back to binary. | `ndjson`: text from `toNdjson` | `KStateV2` bytes | `IllegalArgumentException`: if a line is not valid |
+| `static void installDiffDriver(Path repository, String converter)` | Makes `git diff` show keys instead of "Binary files differ". | `repository`: work tree<br>`converter`: shell command that takes a file and prints text | – | `IOException`: if git fails |
+| `static int run(String[] args, PrintStream out)` | Command line without `System.exit`. | `args`: see class description<br>`out`: output | 0 done, 1 error, 2 wrong usage | – |
+| `static void main(String[] args)` | Process entry. | `args`: see class description | – | – |
 
 ## `BindingRateLimiter`
 
@@ -2135,6 +2153,20 @@ Delta-Kompression für kontinuierliche Bewegungs- und Pose-Streams (`#1160`). Je
 | `static byte[] encode(float[] samples, int components)` | Kodiert einen Strom aus Frames, deren Komponenten hintereinander im Array liegen. | `samples`: Werte in Frame-Reihenfolge, je Frame `components` Werte<br>`components`: Anzahl Komponenten je Frame (1 bis 8) | kodierte Bytes | `IllegalArgumentException`: bei ungültiger Komponentenzahl oder unpassender Arraylänge |
 | `static float[] decode(byte[] data)` | Dekodiert einen mit `encode(float[], int)` erzeugten Strom. | `data`: kodierte Bytes | rekonstruierte Werte in Frame-Reihenfolge | `IllegalArgumentException`: bei ungültiger Komponentenzahl oder Lauflänge im Strom |
 
+## `DemoSaveCarrier`
+
+```text
+final class DemoSaveCarrier
+```
+
+Takes over the saves and unlocks of an installed demo when the full game starts for the first time (`#2372`). The demo is found next to the game folder as `<folder>-demo/saves`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int carry(Path savesDir)` | Copies the demo saves if the full game has none yet. The demo keeps its files. | `savesDir`: save directory of the full game, `<folder>/saves` | number of copied files | `IOException`: if copying fails |
+
 ## `DeprecatedField`
 
 ```text
@@ -2536,6 +2568,26 @@ One device.
 | `String engineVersion()` | – | – | – | – |
 | `Instant lastSync()` | – | – | – | – |
 
+## `DiagnosticSaveRedactor`
+
+```text
+final class DiagnosticSaveRedactor
+```
+
+Copy of a save for bug reports without personal data (`#2289`): sensitive variables are masked, and title, dialogue preview, history, voice bookmark and screenshot, which may quote them, are dropped.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MASK` | `String` | `"‹redacted›"` | Replacement for a sensitive value. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SaveSlotData redact(SaveSlotData data, Set<String> sensitive)` | Redacts a save. | `data`: original; not changed<br>`sensitive`: names of variables with personal data, for example the player name | loadable save with the same position and other variables | – |
+
 ## `DotGraphTimelineExporter`
 
 ```text
@@ -2550,6 +2602,7 @@ Renders a save tree as Mermaid flowchart or Graphviz graph with node statistics 
 | :--- | :--- | :--- | :--- | :--- |
 | `static String mermaid(List<DotGraphTimelineExporter.Node> nodes)` | Builds a Mermaid flowchart. | `nodes`: tree | `.mmd` content | – |
 | `static String dot(List<DotGraphTimelineExporter.Node> nodes)` | Builds a Graphviz graph. | `nodes`: tree | `.dot` content | – |
+| `static String dot(List<DotGraphTimelineExporter.Node> nodes, Map<String, Long> counts, String rare, String popular)` | Graphviz graph whose node colours show how often the community took a path (`#2383`). | `nodes`: tree<br>`counts`: visits per node id from opt-in telemetry, missing means none<br>`rare`: colour for the least visited, `#rrggbb`<br>`popular`: colour for the most visited | `.dot` content | – |
 | `static int run(String[] args, PrintStream out, PrintStream err)` | Command line entry without `System.exit`. | `args`: input and output path<br>`out`: normal output<br>`err`: error output | exit code: 0 done, 1 file error, 2 wrong usage | – |
 | `static void main(String[] args)` | Process entry. | `args`: see `run` | – | – |
 
@@ -2765,45 +2818,3 @@ Schlüssel-Byte-Ablage; Aufrufe dürfen den aufrufenden (nicht den Haupt-)Thread
 | `void put(String key, byte[] data)` | Schreibt oder ersetzt einen Block. | `key`: Schlüssel<br>`data`: Inhalt | – | `IOException`: bei Schreibfehlern |
 | `byte[] get(String key)` | Liest einen Block. | `key`: Schlüssel | Inhalt oder `null`, wenn der Schlüssel fehlt | `IOException`: bei Lesefehlern |
 | `void delete(String key)` | Löscht einen Block, falls vorhanden. | `key`: Schlüssel | – | `IOException`: bei Fehlern |
-
-## `EpochReclaimer`
-
-```text
-final class EpochReclaimer
-```
-
-Epoch-Based Reclamation für verwaiste Copy-on-Write-Blöcke (`#2230`). Leser betreten mit `pin()` einen kritischen Abschnitt und veröffentlichen dabei die aktuelle globale Epoche. Schreiber hängen eine alte Version zuerst aus (z. B. per CAS) und übergeben deren Freigabe-Aktion an `retire(Runnable)`. Die globale Epoche rückt nur vor, wenn alle aktiven Leser die aktuelle Epoche beobachtet haben; ein in Epoche `e` zurückgezogener Block wird erst ab globaler Epoche `e + 2` freigegeben – dann kann kein Leser mehr eine Referenz darauf halten. Freigaben laufen inkrementell im Thread des Aufrufers (`tryLock`, kein Stop-the-World, Leser werden nie blockiert). Geeignet für `CowArena.Buffer`-Versionen (`Buffer::release`) und HAMT-Wurzeln (`PersistentStateTrie`). Die Klasse ist threadsicher; Guards sind pro Thread verschachtelbar.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `EpochReclaimer()` | Erzeugt einen Reclaimer in Epoche 0. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `EpochReclaimer.Guard pin()` | Betritt einen kritischen Abschnitt; innerhalb dürfen veröffentlichte Versionen gelesen werden. | – | Guard | – |
-| `void retire(Runnable reclaim)` | Übergibt die Freigabe eines bereits ausgehängten Blocks; sie läuft, sobald kein Leser ihn mehr sehen kann. | `reclaim`: Freigabe-Aktion (genau einmal ausgeführt) | – | – |
-| `boolean tryAdvance()` | Versucht, die globale Epoche vorzurücken. | – | `true`, wenn vorgerückt wurde | – |
-| `int reclaim()` | Rückt die Epoche wenn möglich vor und gibt alle sicher freigebbaren Blöcke frei (nicht blockierend). | – | Anzahl in diesem Aufruf freigegebener Blöcke | – |
-| `int drain()` | Gibt in einer Ruhephase (keine aktiven Leser) alle ausstehenden Blöcke frei. | – | Anzahl freigegebener Blöcke | – |
-| `long epoch()` | Liefert die aktuelle globale Epoche. | – | Epoche | – |
-| `long retiredCount()` | Liefert die Anzahl bisher zurückgezogener Blöcke. | – | zurückgezogene Blöcke | – |
-| `long reclaimedCount()` | Liefert die Anzahl bisher freigegebener Blöcke. | – | freigegebene Blöcke | – |
-| `int pendingCount()` | Liefert die Anzahl zurückgezogener, noch nicht freigegebener Blöcke. | – | ausstehende Blöcke | – |
-
-## `EpochReclaimer.Guard`
-
-```text
-final class EpochReclaimer.Guard implements AutoCloseable
-```
-
-Kritischer Leseabschnitt; per try-with-resources schließen.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void close()` | Verlässt den kritischen Abschnitt. | – | – | – |

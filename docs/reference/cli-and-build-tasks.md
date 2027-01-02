@@ -594,6 +594,8 @@ Im Quellordner `src/web` liegen weitere Klassen mit `main`. Der Browser startet 
 | `de.swfdtf.state.SchemaBackwardCompatGenerator` | `<alt> <neu> <vonVersion> <nachVersion> <Ordner>` | Gerüst für einen Migrationsschritt | `0`, `1` Fehler, `2` falscher Aufruf |
 | `de.swfdtf.state.CloudSyncConflictSimulatorCli` | `[Runden] [Startwert]` | Konvergenztest der Sync-Strukturen; Default `10000` und `0` | `0`, `1` Abweichung |
 | `de.swfdtf.state.SaveSlotStressFuzzCli` | `[Eingaben] [Startwert]` | beschädigte Speicherstände gegen den Parser; Default `10000` und `0` | `0`, `1` Fund |
+| `de.swfdtf.state.BinaryJsonDualCodecBridge` | `<Datei.kstate>` oder `--install <Repository>` | zeigt einen Spielstand als Text; `--install` richtet den `git diff`-Treiber ein | `0`, `1` Fehler, `2` falscher Aufruf |
+| `de.swfdtf.tools.TimelineMemoryProfiler` | `<Speicherordner>` | Speicherbedarf je Spielstand und Variable | `0`, `2` falscher Aufruf |
 | `de.swfdtf.tools.DocSnippetVerifier` | `[Ordner]` | prüft Doku-Beispiele; Default `docs` | `0`, `1` Fehlschlag |
 | `de.swfdtf.parser.VJavaGrammarCodegen` | `[Repository] [--check]` | erzeugt Grammatikdateien; `--check` vergleicht nur und braucht den Ordner davor | `0`, `1` Abweichung |
 | `de.swfdtf.tools.GrammarRailroadDocs` | `[Repository]` | Syntaxdiagramme; Default `.` | `0`, `1` Fehler |
