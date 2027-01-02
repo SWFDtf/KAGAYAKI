@@ -10,6 +10,8 @@ import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -101,6 +103,28 @@ public final class WindowPlacementStore {
         int x = primary.x() + (primary.width() - width) / 2;
         int y = primary.y() + (primary.height() - height) / 2;
         return new WindowPlacement(stored.windowId(), primary.name(), x, y, width, height);
+    }
+
+    /**
+     * Löst alle gespeicherten Fensterplatzierungen gegen die aktuell angeschlossenen Monitore auf.
+     *
+     * @param stored   gespeicherte Platzierungen je Fensterkennung
+     * @param monitors aktuell angeschlossene Monitore; Index 0 ist der Hauptmonitor
+     * @return unveränderliche Zuordnung sichtbarer Platzierungen in Eingabereihenfolge
+     * @throws IllegalArgumentException wenn keine Monitore übergeben werden
+     */
+    public static Map<String, WindowPlacement> resolveAll(
+            Map<String, WindowPlacement> stored, List<DisplayBackend.Monitor> monitors) {
+        Objects.requireNonNull(stored, "stored");
+        Objects.requireNonNull(monitors, "monitors");
+        if (monitors.isEmpty()) {
+            throw new IllegalArgumentException("Mindestens ein Monitor wird benötigt");
+        }
+        Map<String, WindowPlacement> resolved = new LinkedHashMap<>();
+        for (Map.Entry<String, WindowPlacement> entry : stored.entrySet()) {
+            resolved.put(entry.getKey(), resolve(entry.getValue(), monitors));
+        }
+        return Collections.unmodifiableMap(resolved);
     }
 
     private static boolean overlaps(WindowPlacement p, DisplayBackend.Monitor m) {

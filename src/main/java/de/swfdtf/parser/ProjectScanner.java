@@ -2,6 +2,7 @@ package de.swfdtf.parser;
 
 import de.swfdtf.core.ProjectDescriptor;
 import de.swfdtf.core.ResourceProvider;
+import de.swfdtf.core.ScriptTextNormalizer;
 import de.swfdtf.parser.VJavaAst.CharacterDef;
 import de.swfdtf.parser.VJavaAst.ImageDef;
 import de.swfdtf.parser.VJavaAst.JavaBlockNode;
@@ -16,7 +17,6 @@ import de.swfdtf.parser.VJavaAst.TranslateBlock;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
@@ -197,7 +197,7 @@ public final class ProjectScanner {
             scriptFiles.add(virtualFile);
             String content;
             try {
-                content = new String(provider.readBytes(relPath), StandardCharsets.UTF_8);
+                content = ScriptTextNormalizer.normalize(provider.readBytes(relPath));
             } catch (IOException ex) {
                 throw new UncheckedIOException("Failed to read packed .vjava script: " + relPath, ex);
             }
@@ -484,8 +484,7 @@ public final class ProjectScanner {
 
     private static String readUtf8(Path file) {
         try {
-            return StandardCharsets.UTF_8.newDecoder()
-                    .decode(ByteBuffer.wrap(Files.readAllBytes(file))).toString();
+            return ScriptTextNormalizer.normalize(Files.readAllBytes(file));
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to read .vjava script: " + file, e);
         }

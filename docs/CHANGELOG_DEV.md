@@ -4,6 +4,31 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 23] Plattform-Portabilität (Block: #5430, #5460, #5468, #5478, #5483, #5493, #5496, #5499, #5501, #5506)
+
+- Abgehakt: `#5493` (`CertificationHooksTest`: Checklisten-Test löst alle 4 Pflichtereignisse aus und prüft die Reaktionen von `PlatformUserService`, `LowMemoryResponder`, `PlatformAchievementService`/`SimulatedAchievementRemote` und `GameClock`), `#5501` (`ScriptTextNormalizer` in `ProjectScanner.readUtf8`, `ProjectScanner.scan(Path, ResourceProvider)` und `VJavaParser.parse(Path)` vor `MacroRegistry.preprocessSource` eingebunden; `ScriptLineEndingParityTest` belegt identische Zeilennummern für LF, CRLF, CR und UTF-8-BOM+CRLF).
+- Geändert/ergänzt:
+  - `#5430`: `GlfwWindow.setContentScaleListener` bindet `GLFWContentScaleCallback` (inkl. Freigabe in `destroy()`); Nebenläufigkeitstest in `DisplayScaleTrackerTest`.
+  - `#5460`: `WindowPlacementStore.resolveAll` löst beide Studio-Fenster gemeinsam auf; Dual-Window-Abzieh-Test in `WindowPlacementStoreTest`.
+  - `#5468`: `WasmHeapMonitor.onHeapSize` meldet nun auch `stillAbove`, wenn der Heap nach der Räumung über dem Hochwasser liegt; Test in `WasmHeapMonitorTest`.
+  - `#5478`: `LowMemoryResponderTest` prüft jetzt alle 7 Android-`onTrimMemory`-Konstanten (5, 10, 15, 20, 40, 60, 80).
+  - `#5483`: `TextureManager` hält jetzt eine dauerhafte `TextureBudgetPolicy`-Instanz, protokolliert Verkleinerungen im `EngineLogger` und bietet `getMaxTextureDimension()`, `getDownscaledAssets()` sowie `downscaleToBudget(...)`; headless belegt in `TextureBudgetIntegrationTest`.
+  - `#5496`: Neuer modaler `CloudSaveConflictDialog` (`de.swfdtf.tools`, `implements CloudSaveProvider.ConflictDialog`) mit `CloudSaveConflictDialogTest`.
+  - `#5499`: `StateHashDivergence` erweitert um `GoldenRun`, `writeGolden`, `readGolden`, `compareWithGolden` und `formatReport` (`KAGAYAKI-STATE-HASH-V1`); Round-Trip- und Abweichungstests in `StateHashDivergenceTest`.
+  - `#5506`: Neue Tests `SystemThemeProbeTest` (Parser für macOS/Windows/Linux, Erstmessung als Baseline) und `StudioSystemThemeSwitchTest` (Live-Wechsel in `StudioWindowController` ohne Neustart, `MIDNIGHT_HIGH_CONTRAST` bleibt geschützt).
+- Offen:
+  - `#5430`: Kein zweiter physischer 1x/2x-Monitor auf Linux testbar; `DisplayScaleTracker` noch nicht über `EngineApplication` mit `GlfwWindow` verdrahtet.
+  - `#5460`: `WindowManager` speichert/lädt Platzierungen beim Öffnen/Schließen noch nicht automatisch; echtes Abziehen des Zweitmonitors nicht geprüft.
+  - `#5468`: Nur simulierter Speicher, kein realer 2-GB-Stresstest im Browser-WASM-Build.
+  - `#5478`: Nur synthetische/entkoppelte Caches im Unit-Test; vollständige Engine-Speicherreduktion um 40 % auf Zielgerät nicht belegt.
+  - `#5483`: Headless-Skalierung und Logging belegt; echter GL-Upload eines 8K-PNGs auf 4096-Limit erfordert `gpuTest`.
+  - `#5496`: Dialog-Logik und Vorschau-Bytes verdrahtet, aber das Dekodieren und Zeichnen der Vorschaubilder als OpenGL-Texturen fehlt noch.
+  - `#5499`: Golden-Datei-Format, Vergleich und CI-Fehlermeldung vorhanden; echte plattformübergreifende Referenzdateien (macOS/Windows/ARM64) und CI-Workflow-Schritt fehlen.
+  - `#5506`: Unit- und headless Studio-Live-Wechsel-Test grün; Auslesen eines realen OS-Theme-Wechsels im laufenden Desktop-GUI-Prozess nicht automatisiert geprüft.
+- Hinweis: Keine Shell-/Gradle-Befehle ausgeführt; Kompilierung, Checkstyle, Javadoc und JUnit-Lauf führt der Nutzer anschließend lokal aus.
+
+---
+
 ## [Kapitel 8] Formate, Aufzeichnungen, Anordnung und Barrierefreiheit
 
 - Abgehakt: #2452, #2473, #2484, #2494, #2499, #2505, #2525, #2526, #2543, #2568, #2572, #2576, #2582, #2586, #2590.

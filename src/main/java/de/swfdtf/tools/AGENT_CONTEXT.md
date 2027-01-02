@@ -25,6 +25,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `CloudSaveConflictDialog` | `final class` | Modaler Auswahldialog (`extends Screen`, `implements CloudSaveProvider.ConflictDialog`) für divergierende Cloud-Spielstände (`#5496`): zeigt Metadaten, hält beide Vorschau-Byte-Arrays bereit, hebt die Vorauswahl hervor und löst erst bei Klick auf; GPU-Texturvorschau noch offen. |
 | `AudioUnderrunMonitor` | `final class` | Stimmenpool, Puffer-Füllstand, Latenz und Underruns (`#1286`). |
 | `AssetLatencyHistogram` | `final class` | I/O-, STB- und Upload-Latenz getrennt (`#1287`). |
 | `KagProfile` | `final class` | `.kagprof`-Trace mit A/B-Vergleich (`#1288`). |

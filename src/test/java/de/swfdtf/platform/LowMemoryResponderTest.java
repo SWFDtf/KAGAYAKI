@@ -22,9 +22,12 @@ class LowMemoryResponderTest {
 
     @Test
     void androidTrimLevelsAreMappedExplicitlyNotByOrdering() {
-        assertEquals(Level.MODERATE, LowMemoryResponder.fromAndroidTrimLevel(20));
+        assertEquals(Level.MODERATE, LowMemoryResponder.fromAndroidTrimLevel(5));
+        assertEquals(Level.LOW, LowMemoryResponder.fromAndroidTrimLevel(10));
         assertEquals(Level.CRITICAL, LowMemoryResponder.fromAndroidTrimLevel(15));
+        assertEquals(Level.MODERATE, LowMemoryResponder.fromAndroidTrimLevel(20));
         assertEquals(Level.LOW, LowMemoryResponder.fromAndroidTrimLevel(40));
+        assertEquals(Level.CRITICAL, LowMemoryResponder.fromAndroidTrimLevel(60));
         assertEquals(Level.CRITICAL, LowMemoryResponder.fromAndroidTrimLevel(80));
         assertEquals(Level.LOW, LowMemoryResponder.fromIosMemoryWarning());
         assertThrows(IllegalArgumentException.class, () -> LowMemoryResponder.fromAndroidTrimLevel(7));

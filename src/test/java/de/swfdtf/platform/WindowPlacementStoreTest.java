@@ -97,4 +97,32 @@ class WindowPlacementStoreTest {
     void placementRejectsNonPositiveSize() {
         assertThrows(IllegalArgumentException.class, () -> new WindowPlacement("studio", "main", 0, 0, 0, 100));
     }
+
+    @Test
+    void bothStudioAndGameWindowsOpenVisiblyOnPrimaryAfterSecondMonitorIsRemoved() throws IOException {
+        WindowPlacementStore store = new WindowPlacementStore(tmp.resolve("dual-placement.json"));
+        Map<String, WindowPlacement> saved = Map.of(
+                "studio", new WindowPlacement("studio", "main", 100, 80, 1280, 720),
+                "game", new WindowPlacement("game", "side", 2100, 200, 1600, 900));
+        store.save(saved);
+
+        Map<String, WindowPlacement> loaded = store.load();
+        Map<String, WindowPlacement> resolved = WindowPlacementStore.resolveAll(loaded, List.of(MAIN));
+
+        assertEquals(2, resolved.size());
+        for (WindowPlacement placement : resolved.values()) {
+            assertEquals("main", placement.monitorName());
+            assertTrue(placement.x() >= MAIN.x());
+            assertTrue(placement.y() >= MAIN.y());
+            assertTrue(placement.x() + placement.width() <= MAIN.x() + MAIN.width());
+            assertTrue(placement.y() + placement.height() <= MAIN.y() + MAIN.height());
+        }
+    }
+
+    @Test
+    void resolveAllRequiresAtLeastOneMonitor() {
+        Map<String, WindowPlacement> saved = Map.of(
+                "studio", new WindowPlacement("studio", "main", 0, 0, 100, 100));
+        assertThrows(IllegalArgumentException.class, () -> WindowPlacementStore.resolveAll(saved, List.of()));
+    }
 }

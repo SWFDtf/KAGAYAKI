@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.870** offene Ziele (`[ ]`) (**1.334** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.868** offene Ziele (`[ ]`) (**1.336** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 155 | 21 | 176 |
 | `[P1]` | 645 | 107 | 752 |
-| `[P2]` | 1.162 | 1.251 | 2.413 |
+| `[P2]` | 1.164 | 1.249 | 2.413 |
 | `[P3]` | 236 | 1.088 | 1.324 |
 | `[P4]` | 122 | 918 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.355** | **3.870** | **6.225** |
+| **Summe** | **2.357** | **3.868** | **6.225** |
 
 ## Legende
 
@@ -5699,7 +5699,7 @@
 - [x] **#5490** `[P2]` `de.swfdtf.tools` — **Web-Vorschauserver mit Isolations-Headern:** Liefert Web-Builds lokal mit COOP/COEP-Headern aus, damit `SharedArrayBuffer` und Threads verfügbar sind. *Akzeptanz:* `crossOriginIsolated` ist im lokal ausgelieferten Build `true`.
 - [x] **#5491** `[P2]` `de.swfdtf.platform` — **Konsolen-Brücken-SPI `ConsolePlatformBridge`:** Definiert eine NDA-freie Schnittstelle für Benutzer, Speicher, Suspend und Systemdialoge, die proprietäre Ports als separate Module implementieren. *Akzeptanz:* Mock-Implementierung besteht denselben Vertragstest wie Desktop-Backends.
 - [ ] **#5492** `[P2]` `de.swfdtf.platform` — **Handheld-Leistungsprofile:** Bietet für Handhelds wählbare Profile (Akku, Ausgewogen, Leistung) mit Bildrate, Auflösung und Effektstufe. *Akzeptanz:* Profil „Akku“ senkt die gemessene Leistungsaufnahme im Handheld-Simulator um mindestens 25 %.
-- [ ] **#5493** `[P2]` `de.swfdtf.platform` — **Zertifizierungs-Hooks `CertificationHooks`:** Bündelt Pflichtereignisse wie Nutzerwechsel, Speicherhinweis, Netzwerkverlust und Systemmenü-Pause für Plattformanforderungen. *Akzeptanz:* Checklisten-Test löst jedes Ereignis aus und verifiziert die erwartete Engine-Reaktion.
+- [x] **#5493** `[P2]` `de.swfdtf.platform` — **Zertifizierungs-Hooks `CertificationHooks`:** Bündelt Pflichtereignisse wie Nutzerwechsel, Speicherhinweis, Netzwerkverlust und Systemmenü-Pause für Plattformanforderungen. *Akzeptanz:* Checklisten-Test löst jedes Ereignis aus und verifiziert die erwartete Engine-Reaktion.
 - [x] **#5494** `[P2]` `de.swfdtf.platform` — **Plattform-Benutzerdienst `PlatformUserService`:** Abstrahiert angemeldete Plattformnutzer inklusive Nutzerwechsel und trennt Spielstände pro Nutzerkonto. *Akzeptanz:* Wechsel des Mock-Nutzers lädt automatisch dessen Spielstandsliste.
 - [x] **#5495** `[P2]` `de.swfdtf.platform` — **Plattform-Erfolgs-Backend `AchievementBackend`:** Vereinheitlicht Freischaltungen für Steam, Game Center und Google Play Games mit Offline-Warteschlange. *Akzeptanz:* Offline freigeschaltete Erfolge werden nach Reconnect genau einmal gemeldet.
 - [ ] **#5496** `[P2]` `de.swfdtf.platform` — **Cloud-Spielstand-Anbieter mit Konfliktauflösung:** `CloudSaveProvider` synchronisiert über Steam Cloud, iCloud oder Google Drive und löst Konflikte per Zeitstempel und Nutzerdialog. *Akzeptanz:* Zwei divergierende Stände zeigen einen Auswahl-Dialog mit Vorschaubild beider Versionen.
@@ -5707,7 +5707,7 @@
 - [ ] **#5498** `[P2]` `de.swfdtf.core` — **Plattformübergreifender Determinismuswächter:** Erzwingt `StrictMath` und feste Zeitschritte in der Spiellogik und warnt bei Verwendung nicht-deterministischer APIs. *Akzeptanz:* Replay einer Testsitzung erzeugt auf x86_64 und ARM64 identische Zustands-Hashes.
 - [ ] **#5499** `[P2]` `de.swfdtf.core` — **Goldene Zustands-Hashes für Plattformparität:** Berechnet pro Logik-Tick einen Hash des Spielzustands und vergleicht ihn mit gespeicherten Referenzläufen anderer Plattformen. *Akzeptanz:* CI meldet Abweichungen mit dem ersten divergierenden Tick und betroffener Variable.
 - [x] **#5500** `[P2]` `de.swfdtf.core` — **Monotone Zeitquelle `MonotonicClock`:** Kapselt `System.nanoTime`, `performance.now` und Plattformuhren mit einheitlicher Auflösung und Sprungschutz. *Akzeptanz:* Systemzeit-Rückstellung beeinflusst Animationen und Timer im Test nicht.
-- [ ] **#5501** `[P2]` `de.swfdtf.core` — **Zeilenende- und Zeichensatz-Normalisierung für Skripte:** Liest `.vjava` unabhängig von CRLF, BOM und Plattform-Standardcodierung stets als UTF-8 mit LF. *Akzeptanz:* Unter Windows mit CRLF gespeicherte Skripte liefern identische Zeilennummern in Fehlermeldungen.
+- [x] **#5501** `[P2]` `de.swfdtf.core` — **Zeilenende- und Zeichensatz-Normalisierung für Skripte:** Liest `.vjava` unabhängig von CRLF, BOM und Plattform-Standardcodierung stets als UTF-8 mit LF. *Akzeptanz:* Unter Windows mit CRLF gespeicherte Skripte liefern identische Zeilennummern in Fehlermeldungen.
 - [x] **#5502** `[P2]` `de.swfdtf.core` — **Locale-neutrales Parsen und Formatieren:** Erzwingt `Locale.ROOT` in Parser, Serialisierung und Zahlenformatierung, um Fehler wie das türkische `I`-Problem zu vermeiden. *Akzeptanz:* Testsuite läuft mit `-Duser.language=tr` und `de` vollständig grün.
 - [x] **#5503** `[P2]` `de.swfdtf.platform` — **System-Schriftart-Fallback `SystemFontLocator`:** Findet systemweite CJK- und Emoji-Schriften als Fallback, wenn Projektschriften Glyphen nicht abdecken. *Akzeptanz:* Fehlende Glyphe in Projektschrift wird mit System-CJK-Schrift statt Tofu gerendert.
 - [ ] **#5504** `[P2]` `de.swfdtf.platform` — **Plattform-Zwischenablage `ClipboardService`:** Vereinheitlicht GLFW-Clipboard, Android-ClipboardManager und asynchrone Web-Clipboard-API. *Akzeptanz:* Kopieren einer Studio-Zeile und Einfügen im Browser-Build funktioniert mit Sonderzeichen.

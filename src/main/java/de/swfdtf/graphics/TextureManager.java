@@ -102,7 +102,8 @@ public final class TextureManager {
     private long evictionCount;
     private long evictedBytes;
     private long maxMemoryBudgetBytes = DEFAULT_MEMORY_BUDGET_BYTES;
-    private int maxTextureDimension = Integer.MAX_VALUE;
+    private volatile int maxTextureDimension = Integer.MAX_VALUE;
+    private volatile TextureBudgetPolicy textureBudgetPolicy = new TextureBudgetPolicy(Integer.MAX_VALUE);
     private long cacheHitCount = 0L;
     private long cacheMissCount = 0L;
     private Texture.SamplingMode defaultSamplingMode = Texture.SamplingMode.LINEAR;
@@ -484,8 +485,27 @@ public final class TextureManager {
 
     /** Lädt Pixel hoch und verkleinert sie vorher auf {@link #setMaxTextureDimension(int)}. */
     private Texture upload(int width, int height, byte[] straightRgba, String cacheKey) {
-        TextureBudgetPolicy.Decision plan =
-                new TextureBudgetPolicy(maxTextureDimension).plan(cacheKey, width, height);
+        DecodedImage sized = downscaleToBudget(cacheKey, width, height, straightRgba);
+        Texture texture = Texture.createFromRgba(sized.width(), sized.height(), sized.straightRgba(), false, cacheKey);
+        texture.setSourceSize(width, height);
+        return texture;
+    }
+
+    /**
+     * Skaliert Bildpixel anhand der aktiven {@link TextureBudgetPolicy} herunter und protokolliert Verkleinerungen
+     * im {@link EngineLogger} sowie in {@link #getDownscaledAssets()} ({@code #5483}).
+     *
+     * @param cacheKey     Asset-Kennung für das Protokoll
+     * @param width        Quellbreite in Pixeln
+     * @param height       Quellhöhe in Pixeln
+     * @param straightRgba unmultiplizierte RGBA8-Quellpixel
+     * @return unveränderte oder heruntergerechnete Bilddaten
+     */
+    DecodedImage downscaleToBudget(String cacheKey, int width, int height, byte[] straightRgba) {
+        TextureBudgetPolicy.Decision plan;
+        synchronized (this) {
+            plan = textureBudgetPolicy.plan(cacheKey, width, height);
+        }
         byte[] pixels = straightRgba;
         int w = width;
         int h = height;
@@ -494,9 +514,12 @@ public final class TextureManager {
             w = Math.max(1, w / 2);
             h = Math.max(1, h / 2);
         }
-        Texture texture = Texture.createFromRgba(w, h, pixels, false, cacheKey);
-        texture.setSourceSize(width, height);
-        return texture;
+        if (plan.downscaled()) {
+            logger.info(LOG_CATEGORY, "Downscaled texture '" + cacheKey + "' from " + width + "x" + height
+                    + " to " + w + "x" + h + " (mipSkip=" + plan.mipSkip()
+                    + ", limit=" + maxTextureDimension + ").");
+        }
+        return new DecodedImage(w, h, pixels);
     }
 
     /** Halbiert ein RGBA-Bild (2×2-Mittel, Farben nach Alpha gewichtet, damit keine dunklen Säume entstehen). */
@@ -533,15 +556,35 @@ public final class TextureManager {
     }
 
     /**
-     * Begrenzt die Kantenlänge neu geladener Dateitexturen ({@code #5581}); die logische Größe bleibt erhalten.
+     * Begrenzt die Kantenlänge neu geladener Dateitexturen ({@code #5581}, {@code #5483});
+     * die logische Größe bleibt erhalten.
      *
      * @param maxTextureDimension größte Kantenlänge in Pixeln, mindestens {@code 1}
      */
-    public void setMaxTextureDimension(int maxTextureDimension) {
+    public synchronized void setMaxTextureDimension(int maxTextureDimension) {
         if (maxTextureDimension < 1) {
             throw new IllegalArgumentException("maxTextureDimension muss >= 1 sein: " + maxTextureDimension);
         }
         this.maxTextureDimension = maxTextureDimension;
+        this.textureBudgetPolicy = new TextureBudgetPolicy(maxTextureDimension);
+    }
+
+    /**
+     * Liefert die aktuelle Obergrenze für Texturkanten in Pixeln ({@code #5483}).
+     *
+     * @return maximale Kantenlänge in Pixeln
+     */
+    public int getMaxTextureDimension() {
+        return maxTextureDimension;
+    }
+
+    /**
+     * Liefert alle unter der aktiven Budget-Richtlinie verkleinerten Texturen ({@code #5483}).
+     *
+     * @return unveränderliche Protokollliste
+     */
+    public synchronized List<TextureBudgetPolicy.Decision> getDownscaledAssets() {
+        return List.copyOf(textureBudgetPolicy.downscaledAssets());
     }
 
     private String extractRelativeKey(Path originalPath, Path resolvedPath) {
