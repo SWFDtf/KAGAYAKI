@@ -1,8 +1,103 @@
-# `de.swfdtf.tools`: TemplateProjectMigrator bis VJavaPackageClient.Locked
+# `de.swfdtf.tools`: TemplateManifestValidator bis VJavaLinterAutoFixer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `TemplateManifestValidator`
+
+```text
+final class TemplateManifestValidator
+```
+
+Schema-Validator für Template-Manifest v2 (`template.vjava.json`, `#3022`). Prüft Pflichtfelder, Typen, Engine-Mindestversion, DSL-Module (Genre-Kernel aus `GenreSubsystemRegistry` plus `dialogue`/`render3d`), Input-Maps und Asset-Budgets und liefert stabile Diagnosecodes: • `TMPL_SCHEMA_001` – Pflichtfeld fehlt • `TMPL_SCHEMA_002` – falscher JSON-Typ oder ungültiges Format • `TMPL_SCHEMA_003` – unbekanntes DSL-Modul • `TMPL_SCHEMA_004` – `engineMinVersion` ungültig oder höher als die laufende Engine • `TMPL_SCHEMA_005` – ungültige Input-Map • `TMPL_SCHEMA_006` – ungültiges Asset-Budget • `TMPL_SCHEMA_007` – kein JSON-Objekt bzw. falsche Schema-Kennung
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MISSING_FIELD` | `String` | `"TMPL_SCHEMA_001"` | Pflichtfeld fehlt. |
+| `WRONG_TYPE` | `String` | `"TMPL_SCHEMA_002"` | Falscher Typ/Format. |
+| `UNKNOWN_MODULE` | `String` | `"TMPL_SCHEMA_003"` | Unbekanntes DSL-Modul. |
+| `ENGINE_VERSION` | `String` | `"TMPL_SCHEMA_004"` | Engine-Version ungültig/zu hoch. |
+| `INPUT_MAP` | `String` | `"TMPL_SCHEMA_005"` | Ungültige Input-Map. |
+| `ASSET_BUDGET` | `String` | `"TMPL_SCHEMA_006"` | Ungültiges Asset-Budget. |
+| `BAD_SCHEMA` | `String` | `"TMPL_SCHEMA_007"` | Kein Objekt bzw. falsches Schema. |
+| `REQUIRED_FIELDS` | `List<String>` | – | Pflichtfelder in Prüfreihenfolge. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Set<String> knownModules()` | Liefert alle bekannten DSL-Module (Genre-Kernel-Module plus `dialogue` und `render3d`). | – | sortierte Modulnamen | – |
+| `static TemplateManifestValidator.Result validate(Path manifestFile)` | Validiert eine Manifest-Datei. | `manifestFile`: Pfad zu `template.vjava.json` | Ergebnis; eine fehlende Datei ergibt `TMPL_SCHEMA_001` | – |
+| `static TemplateManifestValidator.Result validate(String json)` | Validiert Manifest-JSON. | `json`: JSON-Text | Ergebnis mit Diagnosen und – falls gültig – dem Manifest | – |
+
+## `TemplateManifestValidator.Diagnostic`
+
+```text
+static final record TemplateManifestValidator.Diagnostic
+```
+
+Eine Diagnose.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `String` | Diagnosecode (`TMPL_SCHEMA_xxx`) |
+| `field` | `String` | betroffenes Feld (JSON-Pfad) |
+| `message` | `String` | Beschreibung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Diagnostic(String code, String field, String message)` | – | `code`<br>`field`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String code()` | – | – | – | – |
+| `String field()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `TemplateManifestValidator.Result`
+
+```text
+static final record TemplateManifestValidator.Result
+```
+
+Ergebnis einer Validierung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `diagnostics` | `List<TemplateManifestValidator.Diagnostic>` | alle Diagnosen (leer = gültig) |
+| `manifest` | `Optional<TemplateManifest>` | geparstes Manifest, falls gültig |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(List<TemplateManifestValidator.Diagnostic> diagnostics, Optional<TemplateManifest> manifest)` | Kopiert die Diagnosen. | `diagnostics`<br>`manifest` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean valid()` | Gibt an, ob das Manifest gültig ist. | – | `true` ohne Diagnosen | – |
+| `boolean has(String code)` | Prüft, ob ein Diagnosecode vorkommt. | `code`: Diagnosecode | `true`, wenn vorhanden | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<TemplateManifestValidator.Diagnostic> diagnostics()` | – | – | – | – |
+| `Optional<TemplateManifest> manifest()` | – | – | – | – |
 
 ## `TemplateProjectMigrator`
 
@@ -538,6 +633,21 @@ Bidirektionale Synchronisation zwischen Dope-Sheet/Kurven-Editor und `.vjava`-Te
 | `SceneTimeline timeline()` | Zeitleiste für Dope-Sheet und Kurven-Editor. | – | veränderbare Zeitleiste | – |
 | `List<String> diagnostics()` | Meldungen des letzten `writeBack()`. | – | nicht übernommene oder angenäherte Änderungen | – |
 | `String writeBack()` | Schreibt geänderte Keyframes und Kurven minimal-invasiv in den Skripttext. | – | neuer Text; ohne Änderungen identisch mit der Eingabe | – |
+
+## `TitleCardBatch`
+
+```text
+final class TitleCardBatch
+```
+
+Titelkarten je Sprache aus einer SVG-Vorlage (`#2761`). Gelesen werden `viewBox`, `rect` und `text`; Texte kommen aus den `translate`-Blöcken und werden auf `textLength` eingepasst. `font-family` nennt eine Datei unter `assets/fonts`, `{lang}` darin steht für die Sprache.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Einstieg: `<Projekt> <Vorlage.svg> <Zielordner> <Sprache>...`. | `args`: Argumente | – | `IOException`: wie `build` |
+| `static List<Path> build(Path projectRoot, Path template, Path target, List<String> languages)` | Baut `<vorlage>_<sprache>.jpg` für jede Sprache. | `projectRoot`: Projektverzeichnis<br>`template`: SVG-Vorlage<br>`target`: Zielordner<br>`languages`: Sprachen | geschriebene Dateien | `IOException`: wenn Lesen, Schreiben oder die Vorlage scheitert oder einer Schrift Zeichen fehlen |
 
 ## `TmConcordanceIndex`
 
@@ -3100,118 +3210,3 @@ Automated safe fixer for selected `VJavaLinter` diagnostics. Resolves `UNDEFINED
 | :--- | :--- | :--- | :--- | :--- |
 | `VJavaLinterAutoFixer.AutoFixResult applySafeFixes(Path projectRoot)` | Runs `VJavaLinter#lint(Path)` on `projectRoot` and appends deduplicated, deterministic safe fixes for `UNDEFINED_SPEAKER`, `MISSING_JUMP_TARGET`, and `MISSING_CALL_TARGET` issues. | `projectRoot`: root directory of the KAGAYAKI project (must not be `null`) | `AutoFixResult` detailing the number and descriptions of applied fixes | `IOException`: if `projectRoot` is not a directory or reading/writing script files fails |
 | `Path createPlaceholderPngForMissingAsset(Path projectRoot, String assetRelativePath)` | Generates a readable 64x64 checkerboard RGBA placeholder PNG inside `projectRoot` for a missing `assets/...` image reference (`#0125`), eliminating `MISSING_ASSET`. | `projectRoot`: project root directory<br>`assetRelativePath`: relative target asset path (must resolve inside `projectRoot`) | normalized path of the written placeholder PNG file | `IOException`: if writing fails<br>`IllegalArgumentException`: if `assetRelativePath` escapes `projectRoot` or is blank |
-
-## `VJavaLinterAutoFixer.AutoFixResult`
-
-```text
-static final record VJavaLinterAutoFixer.AutoFixResult
-```
-
-Immutable summary of automated fixes applied by `applySafeFixes(Path)`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `appliedCount` | `int` | total number of distinct fixes applied (`>= 0`) |
-| `descriptions` | `List<String>` | unmodifiable list of human-readable descriptions for each applied fix |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `AutoFixResult(int appliedCount, List<String> descriptions)` | Validates fix count and wraps `descriptions` in an unmodifiable list. | `appliedCount`<br>`descriptions` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int appliedCount()` | – | – | – | – |
-| `List<String> descriptions()` | – | – | – | – |
-
-## `VJavaLocMergeDriver`
-
-```text
-final class VJavaLocMergeDriver
-```
-
-Git-Merge-Treiber für `tl/*.vjava` (`#2682`): führt je Übersetzungseintrag zusammen statt je Zeile. Einrichtung: `merge.vjavaloc.driver = java -cp kagayaki.jar de.swfdtf.tools.VJavaLocMergeDriver %O %A %B` und in `.gitattributes` `tl/**``/*.vjava merge=vjavaloc`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void main(String[] args)` | Einstieg für den Git-Merge-Treiber. | `args`: Basis, eigene Datei (wird überschrieben), fremde Datei | – | `IOException`: bei Lese- oder Schreibfehlern |
-
-## `VJavaPackageClient`
-
-```text
-final class VJavaPackageClient
-```
-
-Client der vJava-Paket-Registry (`#5365`): Suchen, Installieren und Veröffentlichen von Bibliotheken mit Ed25519-Signaturen und Lockfile `vjava.lock`. Die Registry ist ein schlichter Dateibaum (`index.json` und `packages/<name>/<version>.zip`), der aus einem Verzeichnis oder per HTTP (`GET`/`PUT`) bedient wird. Der erste installierte Herausgeber- Schlüssel eines Pakets wird im Lockfile festgeschrieben; spätere Versionen mit anderem Schlüssel werden abgelehnt. Archive sind bytegleich reproduzierbar.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `LOCK_FILE` | `String` | `"vjava.lock"` | Name des Lockfiles im Projektverzeichnis. |
-| `MANIFEST_FILE` | `String` | `"vjava.package.json"` | Name des Paketmanifests im Paketverzeichnis. |
-| `PACKAGES_DIR` | `String` | `"vjava_packages"` | Installationsverzeichnis im Projekt. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VJavaPackageClient(VJavaPackageClient.Registry registry)` | Erzeugt einen Client. | `registry`: Registry | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `VJavaPackageClient.Release publish(Path packageDir, KeyPair keys)` | Veröffentlicht ein Paketverzeichnis. | `packageDir`: Verzeichnis mit `{@value #MANIFEST_FILE}`<br>`keys`: Ed25519-Schlüsselpaar des Herausgebers | Registry-Eintrag | `IOException`: bei Fehlern, vorhandener Version oder fremdem Herausgeber |
-| `List<VJavaPackageClient.Manifest> search(String query)` | Sucht Pakete nach Name oder Beschreibung. | `query`: Suchbegriff (ohne Beachtung der Groß-/Kleinschreibung) | neueste passende Version je Paket | `IOException`: bei Transportfehlern |
-| `String latestVersion(String name)` | Liefert die höchste veröffentlichte Version eines Pakets. | `name`: Paketname | Version oder `null` | `IOException`: bei Transportfehlern |
-| `Map<String, VJavaPackageClient.Locked> install(Path project, String name, String range)` | Installiert ein Paket samt Abhängigkeiten und aktualisiert das Lockfile. Bereits gesperrte Versionen bleiben, solange sie alle Bereiche erfüllen. | `project`: Projektverzeichnis<br>`name`: Paketname<br>`range`: SemVer-Bereich | gesperrte Pakete (Name auf Eintrag) | `IOException`: bei unauflösbaren Bereichen, falscher Prüfsumme oder Signatur |
-| `void installLocked(Path project)` | Stellt den im Lockfile festgehaltenen Stand her, ohne Versionen neu aufzulösen. | `project`: Projektverzeichnis | – | `IOException`: wenn eine Datei nicht zum Lockfile passt |
-| `static Map<String, VJavaPackageClient.Locked> readLock(Path project)` | Liest die gesperrten Pakete eines Projekts. | `project`: Projektverzeichnis | Name auf Eintrag (leer ohne Lockfile) | `IOException`: bei Lesefehlern |
-
-## `VJavaPackageClient.Locked`
-
-```text
-static final record VJavaPackageClient.Locked
-```
-
-Gesperrte Version im Lockfile.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `version` | `String` | Version |
-| `sha256` | `String` | Prüfsumme des Archivs |
-| `publicKey` | `String` | festgeschriebener Herausgeber-Schlüssel |
-| `license` | `String` | Lizenz |
-| `dependencies` | `Map<String, String>` | Abhängigkeiten |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Locked(String version, String sha256, String publicKey, String license, Map<String, String> dependencies)` | – | `version`<br>`sha256`<br>`publicKey`<br>`license`<br>`dependencies` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String version()` | – | – | – | – |
-| `String sha256()` | – | – | – | – |
-| `String publicKey()` | – | – | – | – |
-| `String license()` | – | – | – | – |
-| `Map<String, String> dependencies()` | – | – | – | – |

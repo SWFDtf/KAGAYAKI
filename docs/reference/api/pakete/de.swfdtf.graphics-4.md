@@ -1,4 +1,4 @@
-# `de.swfdtf.graphics`: DiffShaderOptimizer bis FrameGraph3D.Compiled
+# `de.swfdtf.graphics`: DiffShaderOptimizer bis FrameGraph3D
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1876,6 +1876,26 @@ Central font registry and `FontAtlas` cache for KAGAYAKI. Manages default, asset
 | `boolean isDisposed()` | Returns whether this font manager has been disposed. | – | `true` if `dispose()` has been called | – |
 | `int getCachedAtlasCount()` | Returns the number of cached `FontAtlas` entries. | – | number of cached `FontAtlas` entries currently held | – |
 
+## `FontPack`
+
+```text
+final class FontPack
+```
+
+Vorgebackene Glyph-Atlanten (`.msdfpack`, `#2721`): Der Build rastert sie auf allen Kernen, der Start liest sie nur noch ein. Ein Eintrag gilt nur, solange die Schriftdatei unverändert ist (Länge und CRC).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FILE_NAME` | `String` | `"prebaked.msdfpack"` | Dateiname unter `assets/fonts`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int bake(Path target, Map<String, byte[]> fonts, List<Integer> sizes)` | Backt jede Schrift in jeder Größe, parallel, und schreibt das Paket. | `target`: Zieldatei<br>`fonts`: Schriftname relativ zu `assets/fonts` und Dateiinhalt<br>`sizes`: Pixelgrößen | Zahl der gebackenen Atlanten | `IOException`: wenn die Datei nicht geschrieben werden kann |
+
 ## `FootPlacementIk3D`
 
 ```text
@@ -2771,26 +2791,3 @@ Deklarativer Render-Graph für 3D-Render-Pässe (`#1622`). Baut auf `FrameGraph2
 | `FrameGraph2D.ResourceHandle importTarget(String name, int width, int height, GpuTextureFormat format)` | Importiert ein extern verwaltetes Target (Backbuffer, History-Puffer); es wird nie aliasiert. | `name`: Name<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`format`: festes Format | Handle | – |
 | `FrameGraph3D.Pass addPass(String name, FrameGraph3D.PassKind kind, FrameGraph2D.PassExecutor executor)` | Deklariert einen Pass. | `name`: eindeutiger Name<br>`kind`: Kategorie<br>`executor`: Callback | Pass zur Deklaration der Zugriffe | `IllegalArgumentException`: bei doppeltem Namen |
 | `FrameGraph3D.Compiled compile(Set<GpuTextureFormat> supportedFormats)` | Kompiliert den Graphen (siehe `FrameGraph2D#compile(Set)`). | `supportedFormats`: vom Gerät unterstützte Formate (Color und Depth) | kompilierter Plan | `FrameGraph2D.FrameGraphCycleException`: bei zirkulären Abhängigkeiten<br>`IllegalStateException`: bei SSA-Verletzungen oder unlösbarer Formataushandlung |
-
-## `FrameGraph3D.Compiled`
-
-```text
-final class FrameGraph3D.Compiled
-```
-
-Kompilierter 3D-Ausführungsplan.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `FrameGraph2D.Compiled plan()` | Liefert den zugrunde liegenden Plan (Lebensdauern, Barrieren, Formate). | – | 2D-Plan | – |
-| `List<String> passOrder()` | Liefert die Ausführungsreihenfolge. | – | Pass-Namen | – |
-| `FrameGraph3D.PassKind passKind(String passName)` | Liefert die Kategorie eines Passes. | `passName`: Pass-Name | Kategorie | `IllegalArgumentException`: bei unbekanntem Pass |
-| `List<FrameGraph2D.ResourceHandle> colorAttachments(String passName)` | Liefert die Color-Attachments eines Passes in Deklarationsreihenfolge. | `passName`: Pass-Name | Targets (leer für reine Depth-Pässe) | – |
-| `FrameGraph2D.ResourceHandle depthAttachment(String passName)` | Liefert das Depth-Attachment eines Passes. | `passName`: Pass-Name | Target oder `null` | – |
-| `int physicalHandle(FrameGraph2D.ResourceHandle handle)` | Liefert das physische Textur-Handle eines transienten Targets. | `handle`: virtuelles Target | physischer Index, `-1` für importierte oder entfernte Targets | – |
-| `long vramBytesWithoutAliasing()` | Liefert den VRAM-Bedarf, wenn jedes genutzte transiente Target eine eigene Textur bekäme. | – | Bytes | – |
-| `long vramBytesWithAliasing()` | Liefert den VRAM-Bedarf der physischen Texturen nach Aliasing. | – | Bytes | – |
-| `double vramSavings()` | Liefert die relative VRAM-Einsparung durch Aliasing. | – | Anteil `0..1` | – |
-| `void execute()` | Führt alle Pässe in Reihenfolge aus. | – | – | – |

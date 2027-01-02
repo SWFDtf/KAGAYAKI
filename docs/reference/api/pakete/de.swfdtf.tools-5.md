@@ -1,8 +1,48 @@
-# `de.swfdtf.tools`: LqaAuditRunner.Segment bis PoPotBridge.PoEntry
+# `de.swfdtf.tools`: LqaAuditRunner.Report bis PoPotBridge
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `LqaAuditRunner.Report`
+
+```text
+static final record LqaAuditRunner.Report
+```
+
+Ergebnis eines Audits.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `score` | `double` | Release-Score 0..100 |
+| `threshold` | `double` | geforderte Mindestpunktzahl |
+| `words` | `int` | Quellwörter |
+| `penalties` | `Map<LqaAuditRunner.Category, Double>` | gewichtete Strafpunkte je Kategorie |
+| `issues` | `List<LqaAuditRunner.Issue>` | Befunde |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(double score, double threshold, int words, Map<LqaAuditRunner.Category, Double> penalties, List<LqaAuditRunner.Issue> issues)` | – | `score`<br>`threshold`<br>`words`<br>`penalties`<br>`issues` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean passed()` | Prüft die Schwelle. | – | `true`, wenn der Score die Schwelle erreicht | – |
+| `String toJson()` | Serialisiert den Bericht maschinenlesbar. | – | Bericht als JSON | – |
+| `String toHtml()` | Erzeugt den lesbaren Bericht; alle Texte sind maskiert. | – | eigenständiger HTML-Bericht | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double score()` | – | – | – | – |
+| `double threshold()` | – | – | – | – |
+| `int words()` | – | – | – | – |
+| `Map<LqaAuditRunner.Category, Double> penalties()` | – | – | – | – |
+| `List<LqaAuditRunner.Issue> issues()` | – | – | – | – |
 
 ## `LqaAuditRunner.Segment`
 
@@ -3047,40 +3087,3 @@ GNU-Gettext-PO/POT-Brücke mit `msgctxt`, `msgid_plural` und `msgstr[n]` (`#2645
 | `static String pluralFormsHeader(String language)` | Liefert die `Plural-Forms`-Kopfzeile einer Sprache. | `language`: Sprachkürzel | z. B. `nplurals=2; plural=(n != 1);` | `IllegalArgumentException`: wenn die Sprache nicht unterstützt wird |
 | `static String write(List<PoPotBridge.PoEntry> entries, String language)` | Schreibt eine PO-Datei (oder POT-Vorlage, wenn `language` `null` ist). | `entries`: Einträge in Ausgabereihenfolge<br>`language`: Sprachkürzel oder `null` für POT | PO-Text mit UTF-8-Header | `NullPointerException`: wenn `entries` `null` ist<br>`IllegalArgumentException`: wenn ein Pluraleintrag nicht `nplurals` Formen hat |
 | `static List<PoPotBridge.PoEntry> parse(String poText)` | Liest PO-Text in Einträge. Der Header-Eintrag (`msgid ""` ohne `msgctxt`) wird übersprungen. | `poText`: PO-Text | Einträge in Dateireihenfolge | `NullPointerException`: wenn `poText` `null` ist<br>`IllegalArgumentException`: bei Syntaxfehlern mit 1-basierter Zeilennummer |
-
-## `PoPotBridge.PoEntry`
-
-```text
-static final record PoPotBridge.PoEntry
-```
-
-Ein PO-Eintrag.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `msgctxt` | `String` | Kontext (`msgctxt`) oder `null` |
-| `msgid` | `String` | Quelltext |
-| `msgidPlural` | `String` | Pluralquelltext oder `null` für Einzelformen |
-| `msgstr` | `List<String>` | Übersetzungen: eine Form oder `nplurals` Formen bei Plural |
-| `translatorComment` | `String` | Übersetzerkommentar (`#`-Zeilen, `\n` getrennt) oder `""` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PoEntry(String msgctxt, String msgid, String msgidPlural, List<String> msgstr, String translatorComment)` | Prüft Pflichtfelder und kopiert die Übersetzungsliste. | `msgctxt`: Kontext oder `null`<br>`msgid`: Quelltext<br>`msgidPlural`: Pluralquelltext oder `null`<br>`msgstr`: Übersetzungen<br>`translatorComment`: Kommentar | `NullPointerException`: wenn `msgid`, `msgstr` oder `translatorComment` `null` ist<br>`IllegalArgumentException`: wenn `msgstr` leer ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String msgctxt()` | – | – | – | – |
-| `String msgid()` | – | – | – | – |
-| `String msgidPlural()` | – | – | – | – |
-| `List<String> msgstr()` | – | – | – | – |
-| `String translatorComment()` | – | – | – | – |

@@ -1,8 +1,30 @@
-# `de.swfdtf.audio`: CabinetSimulator bis RadioTuner
+# `de.swfdtf.audio`: BusCompressor bis ProximityVoiceRouter
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `BusCompressor`
+
+```text
+final class BusCompressor
+```
+
+Bus-Kompressor mit automatischem Aufholpegel und Lookahead-Limiter (`#2100`). Der Aufholpegel folgt dem gemessenen Verhältnis der mittleren Leistung vor und nach der Kompression, der `TruePeakLimiter` verhindert Übersteuern. DC wird vorab entfernt. Verzögert um `latencyFrames()` Frames.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BusCompressor(int sampleRate, int channels, double thresholdDb, double ratio)` | Erzeugt den Kompressor. | `sampleRate`: Abtastrate in Hz<br>`channels`: Anzahl verkoppelter Kanäle<br>`thresholdDb`: Schwelle in dBFS<br>`ratio`: Verhältnis (mindestens 1) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void process(float[][] data, int frames)` | Verarbeitet planare Kanaldaten an Ort und Stelle. | `data`: Kanal, dann Sample<br>`frames`: Anzahl Frames | – | – |
+| `double gainReductionDb()` | Aktuelle Pegelabsenkung. | – | Gain-Reduktion in dB (positiv) | – |
+| `int latencyFrames()` | Verzögerung durch den Limiter. | – | Frames | – |
 
 ## `CabinetSimulator`
 
@@ -3196,24 +3218,3 @@ Ein entfernter Sprecher (`#2086`): in Hörweite räumlich mit Abstandspegel, dar
 | `void setDistance(float distance)` | Übernimmt den Abstand; 5 % Hysterese verhindern Flattern an der Grenze. | `distance`: Abstand in m | – | – |
 | `boolean isRadio()` | Ist der Funk aktiv? | – | `true` außerhalb der Hörweite | – |
 | `void process(float[] voice, float[] proximity, float[] radioBus, int frames)` | Verteilt die Stimme auf beide Busse. | `voice`: Eingang<br>`proximity`: Ausgang für die 3D-Raumakustik<br>`radioBus`: Ausgang für den Funk-Bus<br>`frames`: Anzahl Frames | – | – |
-
-## `RadioTuner`
-
-```text
-final class RadioTuner
-```
-
-Analoges Sendersuchen (`#2187`): zwischen Sendern Rauschen, knapp daneben ein Überlagerungspfeifen, auf dem Sender klar.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RadioTuner(float sampleRate)` | Erzeugt den Empfänger. | `sampleRate`: Abtastrate in Hz | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double reception(double tunedMhz, double stationMhz)` | Empfangsstärke eines Senders. | `tunedMhz`: eingestellt<br>`stationMhz`: Sender | `0..1` | – |
-| `void render(double tunedMhz, double[] stationMhz, float[][] programmes, float[] out, int frames)` | Mischt Sender, Rauschen und Pfeifen. | `tunedMhz`: eingestellt<br>`stationMhz`: Frequenzen der Sender<br>`programmes`: Programm je Sender<br>`out`: Ausgang<br>`frames`: Anzahl Frames | – | – |

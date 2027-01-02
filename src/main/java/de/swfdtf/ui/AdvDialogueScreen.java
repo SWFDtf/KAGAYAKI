@@ -226,6 +226,23 @@ public class AdvDialogueScreen extends Screen {
         registerDefaultBindings();
     }
 
+    private boolean voiceFallsBack(ScriptRuntime runtime, String voicePath) {
+        return de.swfdtf.audio.AudioRuntimeServices.LocalizedVoiceResolver.resolveDub(
+                runtime.getProjectAst().projectRoot(), voicePath, session.getLocalizationManager().getCurrentLanguage(),
+                runtime.getProjectAst().configValues().get("voiceLanguage")).fallback();
+    }
+
+    /** {@code config textReveal = ink|stamp|sparks} ({@code #2781}); Reduced Motion schaltet die Effekte ab. */
+    private StyledTextLayout.RevealEffect revealEffect(ScriptRuntime runtime) {
+        String value = runtime.getProjectAst().configValues().get("textReveal");
+        if (value == null || prefs().isReduceMotion()) {
+            return StyledTextLayout.RevealEffect.NONE;
+        }
+        return java.util.Arrays.stream(StyledTextLayout.RevealEffect.values())
+                .filter(effect -> effect.name().equalsIgnoreCase(value.trim())).findFirst()
+                .orElse(StyledTextLayout.RevealEffect.NONE);
+    }
+
     private PreferencesState prefs() {
         return session.getPreferencesState();
     }
@@ -785,6 +802,7 @@ public class AdvDialogueScreen extends Screen {
             sidePortraitAssetPath = null;
             speakerText.setText("");
             dialogueText.setText("");
+            dialogueText.setVisible(true);
             showSecondSubtitle(runtime, null, "");
             fallbackTypewriter = null;
             lastObservedVisibleChars = 0;
@@ -819,8 +837,12 @@ public class AdvDialogueScreen extends Screen {
 
         String lineText = prompt.interpolatedText() != null ? prompt.interpolatedText() : "";
         float cps = prefs.getTextSpeedCps();
+        dialogueText.setVertical(prefs.isVerticalTextActive());
         dialogueText.setText(InlineGlossaryLink.apply(lineText, glossary.get()));
         dialogueText.setTypewriterCps(cps);
+        dialogueText.setRevealEffect(revealEffect(runtime));
+        dialogueText.setStylePreset(de.swfdtf.graphics.TextStylePreset
+                .fromConfig(runtime.getProjectAst().configValues(), "dialogue").orElse(null));
         if (prompt.voicePath() != null && !prompt.voicePath().isBlank()
                 && runtime.getProjectAst().projectRoot() != null) {
             dialogueText.alignToVoice(de.swfdtf.audio.ForcedAlignment.forVoice(
@@ -828,6 +850,9 @@ public class AdvDialogueScreen extends Screen {
         }
         dialogueText.shiftReveal(prefs.getAvOffsetMillis() / 1000.0);
         showSecondSubtitle(runtime, prompt, lineText);
+        // #2691: Wer den Text vertonter Zeilen abschaltet, bekommt ihn zurück, sobald der Dub fehlt.
+        dialogueText.setVisible(prefs.isVoiceSubtitles() || prompt.voicePath() == null
+                || prompt.voicePath().isBlank() || voiceFallsBack(runtime, prompt.voicePath()));
 
         fallbackTypewriter = new StyledTextLayout.TypewriterController(TextTagParser.parse(lineText), cps);
         StyledTextLayout.TypewriterController tw = resolveActiveTypewriter();

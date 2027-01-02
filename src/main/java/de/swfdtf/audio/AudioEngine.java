@@ -104,6 +104,7 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
 
     private Path projectRoot;
     private volatile ResourceProvider resourceProvider;
+    private String originalVoiceLanguage;
     private PreferencesState preferencesState;
     private LocalizationManager localizationManager;
 
@@ -553,6 +554,15 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
     }
 
     /**
+     * Originalsprache der Vertonung ({@code config voiceLanguage}, {@code #2691}).
+     *
+     * @param language Kürzel oder {@code null}
+     */
+    public synchronized void setOriginalVoiceLanguage(String language) {
+        this.originalVoiceLanguage = language;
+    }
+
+    /**
      * Plays a character voice line on the {@code voice} channel.
      *
      * @param path voice audio asset path
@@ -565,7 +575,10 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         syncVolumesFromPreferences();
         AudioChannel voiceChannel = getChannel(CHANNEL_VOICE);
         voiceChannel.clearQueue();
-        startAssetOnChannel(voiceChannel, path.trim(), false, 0.0, 1.0f, 0.0);
+        String track = AudioRuntimeServices.LocalizedVoiceResolver.resolveDub(projectRoot, path,
+                localizationManager != null ? localizationManager.getCurrentLanguage() : null,
+                originalVoiceLanguage).path();
+        startAssetOnChannel(voiceChannel, track, false, 0.0, 1.0f, 0.0);
         if (voiceChannel.isPlaying()) {
             duckingController.setVoiceActive(true);
             voiceBookmark.record("voice-" + voiceSequence++, CHANNEL_VOICE, path.trim());

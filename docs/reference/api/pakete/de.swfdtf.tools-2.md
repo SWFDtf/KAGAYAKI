@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: ClipPreviewViewport bis DslFuzzer.Finding
+# `de.swfdtf.tools`: ClipPreviewViewport bis DslFuzzer.FeatureSink
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -406,6 +406,21 @@ Die erzeugte Geschichte in drei Sprachen.
 | `String renpy()` | – | – | – | – |
 | `String ink()` | – | – | – | – |
 | `int dialogues()` | – | – | – | – |
+
+## `ContextCardBuilder`
+
+```text
+final class ContextCardBuilder
+```
+
+Kontextbilder für Übersetzer (`#2732`): je Label ein JPEG mit Hintergrund, Dialogkasten und erster Zeile, im XLIFF als `mda:metadata` an jeder Einheit verlinkt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Einstieg: `<Projekt> <Paketordner> <Quellsprache> <Zielsprache>`. | `args`: Argumente | – | `IOException`: wenn Lesen oder Schreiben scheitert |
+| `static Map<String, String> exportPackage(Path projectRoot, Path target, String sourceLanguage, String targetLanguage)` | Baut den Übersetzer-Ordner: `cards/<label>.jpg` und `<ziel>.xlf`. | `projectRoot`: Projektverzeichnis<br>`target`: Paketordner<br>`sourceLanguage`: Ausgangssprache<br>`targetLanguage`: Zielsprache | Label und Bildpfad relativ zum Paket | `IOException`: wenn Lesen oder Schreiben scheitert |
 
 ## `ContextualMtPipeline`
 
@@ -3047,38 +3062,3 @@ Empfängt Abdeckungsmerkmale einer Ausführung.
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `void hit(String feature)` | Meldet ein Merkmal. | `feature`: Merkmal (beliebiger stabiler Text) | – | – |
-
-## `DslFuzzer.Finding`
-
-```text
-static final record DslFuzzer.Finding
-```
-
-Ein Fund.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `target` | `String` | Zielname |
-| `kind` | `DslFuzzer.FindingKind` | Art |
-| `signature` | `String` | Ausnahmeklasse und oberster Stack-Frame |
-| `minimizedInput` | `String` | minimierte Eingabe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(String target, DslFuzzer.FindingKind kind, String signature, String minimizedInput)` | – | `target`<br>`kind`<br>`signature`<br>`minimizedInput` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String target()` | – | – | – | – |
-| `DslFuzzer.FindingKind kind()` | – | – | – | – |
-| `String signature()` | – | – | – | – |
-| `String minimizedInput()` | – | – | – | – |

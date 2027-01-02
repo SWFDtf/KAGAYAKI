@@ -560,6 +560,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
     private double postEffectTimeSeconds = 0.0;
     private final List<ScratchQuadCommand> scratchBatchQueue = new ArrayList<>(256);
     private int scratchBatchCount = 0;
+    private int batchDrawCalls;
     private float frameNodeBlurRadius = 0.0f;
     private Rect2f lastLetterboxViewport = new Rect2f(0.0f, 0.0f, 0.0f, 0.0f);
     private Rect2f currentRenderBounds = null;
@@ -822,6 +823,15 @@ public final class RenderPipeline2D implements IRenderPipeline {
         }
     }
 
+    /**
+     * Draw-Calls gesammelter Quads seit {@code beginFrame}.
+     *
+     * @return Anzahl
+     */
+    public int batchDrawCalls() {
+        return batchDrawCalls;
+    }
+
     private void flush() {
         int count = batchQuads;
         if (count == 0) {
@@ -857,6 +867,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
             applyBlendFunc(blendMode);
         }
         GL31.glDrawArraysInstanced(GL11.GL_TRIANGLES, 0, 6, count);
+        batchDrawCalls++;
         if (blendMode != SceneNode.BlendMode.NORMAL) {
             applyBlendFunc(SceneNode.BlendMode.NORMAL);
         }
@@ -878,6 +889,7 @@ public final class RenderPipeline2D implements IRenderPipeline {
         this.currentWindowHeight = Math.max(0, windowHeight);
         this.scissorStack.clear();
         this.frameNodeBlurRadius = 0.0f;
+        this.batchDrawCalls = 0;
         this.batchQuads = 0;
         this.batchTextureCount = 0;
         this.blendMode = SceneNode.BlendMode.NORMAL;

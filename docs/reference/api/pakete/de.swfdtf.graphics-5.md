@@ -1,8 +1,31 @@
-# `de.swfdtf.graphics`: FrameGraph3D.Pass bis GraphicsQualityAndFramingServices.TransitionConvergenceVerifier
+# `de.swfdtf.graphics`: FrameGraph3D.Compiled bis GraphicsQualityAndFramingServices.TransformSanitizer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `FrameGraph3D.Compiled`
+
+```text
+final class FrameGraph3D.Compiled
+```
+
+Kompilierter 3D-Ausführungsplan.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `FrameGraph2D.Compiled plan()` | Liefert den zugrunde liegenden Plan (Lebensdauern, Barrieren, Formate). | – | 2D-Plan | – |
+| `List<String> passOrder()` | Liefert die Ausführungsreihenfolge. | – | Pass-Namen | – |
+| `FrameGraph3D.PassKind passKind(String passName)` | Liefert die Kategorie eines Passes. | `passName`: Pass-Name | Kategorie | `IllegalArgumentException`: bei unbekanntem Pass |
+| `List<FrameGraph2D.ResourceHandle> colorAttachments(String passName)` | Liefert die Color-Attachments eines Passes in Deklarationsreihenfolge. | `passName`: Pass-Name | Targets (leer für reine Depth-Pässe) | – |
+| `FrameGraph2D.ResourceHandle depthAttachment(String passName)` | Liefert das Depth-Attachment eines Passes. | `passName`: Pass-Name | Target oder `null` | – |
+| `int physicalHandle(FrameGraph2D.ResourceHandle handle)` | Liefert das physische Textur-Handle eines transienten Targets. | `handle`: virtuelles Target | physischer Index, `-1` für importierte oder entfernte Targets | – |
+| `long vramBytesWithoutAliasing()` | Liefert den VRAM-Bedarf, wenn jedes genutzte transiente Target eine eigene Textur bekäme. | – | Bytes | – |
+| `long vramBytesWithAliasing()` | Liefert den VRAM-Bedarf der physischen Texturen nach Aliasing. | – | Bytes | – |
+| `double vramSavings()` | Liefert die relative VRAM-Einsparung durch Aliasing. | – | Anteil `0..1` | – |
+| `void execute()` | Führt alle Pässe in Reihenfolge aus. | – | – | – |
 
 ## `FrameGraph3D.Pass`
 
@@ -2352,7 +2375,7 @@ Zeitbudgetierte GPU-Upload-Warteschlange (`#5645`). Beliebige Threads reihen Upl
 final class GraphemeClusterCursor
 ```
 
-UAX-#29-Grapheme-Cluster-Cursor und -Typewriter (`#2630`). Segmentiert Text strikt nach Extended Grapheme Clusters statt nach UTF-16-Codeunits, damit Typewriter-Fortschritt, Textselektion, Cursorbewegung und Löschvorgänge Emoji-ZWJ-Sequenzen (`👨‍👩‍👧‍👦`), Flaggen, Hautton-Modifier, Hangul-Silben und Devanagari-Konjunkte (`क्ष`) niemals zerschneiden. Basis ist die JDK-21-UAX-#29-Segmentierung (`BreakIterator#getCharacterInstance`, Unicode 15.0); die Indic-Konjunkt-Regel `GB9c` (Unicode 15.1) wird hier ergänzt: ein Konsonant, gefolgt von Extend/Linker-Zeichen mit mindestens einem Linker (Virama), bindet den folgenden Konsonanten an. Eine Instanz ist unveränderlich und thread-sicher; die Grenzen werden einmal beim Erzeugen berechnet.
+UAX-#29-Grapheme-Cluster-Cursor und -Typewriter (`#2630`). Segmentiert Text strikt nach Extended Grapheme Clusters statt nach UTF-16-Codeunits, damit Typewriter-Fortschritt, Textselektion, Cursorbewegung und Löschvorgänge Emoji-ZWJ-Sequenzen (`👨‍👩‍👧‍👦`), Flaggen, Hautton-Modifier, Hangul-Silben und Devanagari-Konjunkte (`क्ष`) niemals zerschneiden. Basis ist die JDK-21-UAX-#29-Segmentierung (`BreakIterator`, Unicode 15.0); die Indic-Konjunkt-Regel `GB9c` (Unicode 15.1) wird hier ergänzt: ein Konsonant, gefolgt von Extend/Linker-Zeichen mit mindestens einem Linker (Virama), bindet den folgenden Konsonanten an. Eine Instanz ist unveränderlich und thread-sicher; die Grenzen werden einmal beim Erzeugen berechnet.
 
 **Konstruktoren**
 
@@ -2578,23 +2601,3 @@ Sanitizes `Transform2D` fields against `NaN`, `Infinity`, negative zoom, and out
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static Transform2D sanitize(Transform2D transform)` | Repairs any non-finite or unsafe negative transform properties in place (`#0955`). | `transform`: mutable `Transform2D` (must not be `null`) | the sanitized `transform` instance | – |
-
-## `GraphicsQualityAndFramingServices.TransitionConvergenceVerifier`
-
-```text
-static final class GraphicsQualityAndFramingServices.TransitionConvergenceVerifier
-```
-
-Simulates `Transition` duration convergence independently of display refresh rate (e.g. 60 Hz vs 144 Hz) (`#0998`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TransitionConvergenceVerifier()` | Creates a `TransitionConvergenceVerifier`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double simulateAtRate(Transition transition, int hz)` | Steps `transition` using fixed steps of `1.0 / hz` until completion (`#0998`). | `transition`: descriptor under test (must not be `null`)<br>`hz`: simulated refresh rate in Hz (`> 0`) | measured elapsed seconds until `!isActive()` | – |

@@ -1,10 +1,8 @@
 package de.swfdtf.graphics;
 
-import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -13,7 +11,7 @@ import java.util.Objects;
  * <p>Segmentiert Text strikt nach Extended Grapheme Clusters statt nach UTF-16-Codeunits, damit
  * Typewriter-Fortschritt, Textselektion, Cursorbewegung und Löschvorgänge Emoji-ZWJ-Sequenzen
  * ({@code 👨‍👩‍👧‍👦}), Flaggen, Hautton-Modifier, Hangul-Silben und Devanagari-Konjunkte ({@code क्ष}) niemals
- * zerschneiden. Basis ist die JDK-21-UAX-#29-Segmentierung ({@link BreakIterator#getCharacterInstance}, Unicode
+ * zerschneiden. Basis ist die JDK-21-UAX-#29-Segmentierung ({@code BreakIterator}, Unicode
  * 15.0); die Indic-Konjunkt-Regel {@code GB9c} (Unicode 15.1) wird hier ergänzt: ein Konsonant, gefolgt von
  * Extend/Linker-Zeichen mit mindestens einem Linker (Virama), bindet den folgenden Konsonanten an.</p>
  *
@@ -80,14 +78,8 @@ public final class GraphemeClusterCursor {
     }
 
     private static int[] computeBoundaries(String s) {
-        BreakIterator it = BreakIterator.getCharacterInstance(Locale.ROOT);
-        it.setText(s);
-        int[] base = new int[s.length() + 2];
-        int n = 0;
-        base[n++] = 0;
-        for (int e = it.next(); e != BreakIterator.DONE; e = it.next()) {
-            base[n++] = e;
-        }
+        int[] base = GraphemeBoundaries.of(s);
+        int n = base.length;
         if (n == 1 && s.isEmpty()) {
             return new int[] {0};
         }

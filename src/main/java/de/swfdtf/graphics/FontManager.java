@@ -25,6 +25,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class FontManager implements AutoCloseable {
 
+    private FontPack fontPack;
+    private boolean fontPackRead;
     private static final String BUILTIN_KEY = "__builtin_fallback__";
     private static final float MIN_TEXT_SCALE = 0.5f;
     private static final float MAX_TEXT_SCALE = 3.0f;
@@ -712,6 +714,13 @@ public final class FontManager implements AutoCloseable {
         if (!BUILTIN_KEY.equals(fontKey)) {
             byte[] bytes = loadFontBytes(fontKey);
             if (bytes != null && bytes.length > 0) {
+                FontAtlas baked = fontPack() == null ? null : fontPack().atlas(fontKey, sizePx, bytes);
+                if (baked != null) {
+                    if (uploadGl) {
+                        baked.uploadToOpenGl();
+                    }
+                    return baked;
+                }
                 try {
                     return FontAtlas.fromTrueTypeBytes(bytes, sizePx, uploadGl);
                 } catch (IllegalArgumentException ignored) {
@@ -730,6 +739,25 @@ public final class FontManager implements AutoCloseable {
             }
         }
         return FontAtlas.createBuiltinFallback(sizePx, uploadGl);
+    }
+
+    /** Vorgebackenes Paket aus {@code assets/fonts} ({@code #2721}), einmal gelesen. */
+    private FontPack fontPack() {
+        if (!fontPackRead && assetRoot != null) {
+            fontPackRead = true;
+            for (Path candidate : List.of(assetRoot.resolve(FontPack.FILE_NAME),
+                    assetRoot.resolve("assets").resolve("fonts").resolve(FontPack.FILE_NAME))) {
+                if (Files.isRegularFile(candidate)) {
+                    try {
+                        fontPack = FontPack.read(candidate);
+                    } catch (IOException ignored) {
+                        // Unlesbares Paket: es wird wie ohne Paket gerastert.
+                    }
+                    break;
+                }
+            }
+        }
+        return fontPack;
     }
 
     private byte[] loadFontBytes(String fontKey) {
