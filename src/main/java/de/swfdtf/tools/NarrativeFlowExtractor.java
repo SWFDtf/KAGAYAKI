@@ -202,7 +202,7 @@ public final class NarrativeFlowExtractor {
                 case VJavaAst.WhileStatement whileStmt -> collectMenuChoiceLines(whileStmt.body(), lines);
                 case VJavaAst.RepeatStatement repeatStmt -> collectMenuChoiceLines(repeatStmt.body(), lines);
                 case VJavaAst.ParallelStatement parallelStmt ->
-                        collectMenuChoiceLines(parallelStmt.statements(), lines);
+                    collectMenuChoiceLines(parallelStmt.statements(), lines);
                 case VJavaAst.MatchStatement matchStmt -> {
                     for (VJavaAst.MatchCase mc : matchStmt.cases()) {
                         collectMenuChoiceLines(mc.body(), lines);
