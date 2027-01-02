@@ -1166,6 +1166,8 @@ public final class StyledTextLayout {
             return;
         }
 
+        quad = current(quad);
+
         float[] offset = animationOffset(richText.plainText(), quad.charIndex(), quad.wave(), quad.jitter(),
                 quad.effectiveSizePx(), elapsedTimeSeconds);
         float dx = offset[0];
@@ -1269,6 +1271,22 @@ public final class StyledTextLayout {
     public StyledTextLayout setStylePreset(TextStylePreset value) {
         this.preset = value;
         return this;
+    }
+
+    /**
+     * Wächst der Atlas nach dem Bau eines Layouts (viele CJK-Zeichen), verschieben sich die Texturkoordinaten; das
+     * Quad holt sie darum beim Zeichnen ({@code #2756}).
+     */
+    private static GlyphQuad current(GlyphQuad quad) {
+        FontAtlas.GlyphMetrics gm = quad.atlas().getGlyph(quad.codepoint());
+        Rect2f uv = quad.uvRect();
+        if (gm.u0() == uv.x() && gm.v0() == uv.y()) {
+            return quad;
+        }
+        return new GlyphQuad(quad.atlas(), quad.codepoint(), quad.charIndex(), quad.lineIndex(), quad.x(), quad.y(),
+                quad.width(), quad.height(), quad.advance(), quad.baselineY(), quad.effectiveSizePx(),
+                new Rect2f(gm.u0(), gm.v0(), gm.u1() - gm.u0(), gm.v1() - gm.v0()), quad.colorRgba(), quad.bold(),
+                quad.italic(), quad.smallCaps(), quad.wave(), quad.jitter(), quad.hasGradient());
     }
 
     /** Einblende-Effekt: nur zusätzliche Quads derselben Atlas-Textur, also kein weiterer Draw-Call. */

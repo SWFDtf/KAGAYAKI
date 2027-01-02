@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Sehr viele verschiedene Zeichen
+
+- Behoben: Wuchs der Glyph-Atlas (ab einigen hundert verschiedenen Zeichen), zeigten schon gesetzte Texte falsche
+  Zeichen. Ein Verlauf mit 2.500 Kanji braucht einen Draw-Call (über die acht Textur-Einheiten des Batches, ohne
+  Texture-Array).
+
 ## [Kapitel 9] Kapitälchen und Schrägschrift
 
 - Nachgebildete Kapitälchen (`{sc}`) sind so kräftig wie Großbuchstaben; die schräge Kante von `{i}` zeigt bei

@@ -146,8 +146,11 @@ public final class VerticalTextRenderer {
             }
             float[] color = glyph.color().clone();
             color[3] *= alpha;
+            // Der Atlas kann seit dem Layout gewachsen sein.
+            FontAtlas.GlyphMetrics gm = glyph.atlas().getGlyph(glyph.codePoint());
             pipeline.drawTexturedQuadPivot(glyph.atlas().getGlTextureId(), glyph.glyph().x(), glyph.glyph().y(),
-                    glyph.glyph().width(), glyph.glyph().height(), glyph.uv(), color, ColorMatrix4f.identity(),
+                    glyph.glyph().width(), glyph.glyph().height(), new Rect2f(gm.u0(), gm.v0(), gm.u1() - gm.u0(),
+                            gm.v1() - gm.v0()), color, ColorMatrix4f.identity(),
                     glyph.degrees(), glyph.pivot().x(), glyph.pivot().y());
         }
     }
