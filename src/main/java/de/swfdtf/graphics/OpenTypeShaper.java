@@ -3,6 +3,7 @@ package de.swfdtf.graphics;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -41,6 +42,13 @@ public final class OpenTypeShaper implements TextShaper {
     private static final List<String> ARABIC_GPOS = List.of("curs", "kern", "mark", "mkmk");
     private static final List<String> INDIC_GSUB = List.of("nukt", "akhn", "rphf", "half", "pres", "abvs",
             "blws", "psts", "haln", "calt", "liga");
+    private static final List<String> TIBETAN_FEATURES = List.of("ccmp", "locl", "abvs", "blws", "calt", "liga");
+    private static final List<String> STACK_GPOS = List.of("kern", "dist", "abvm", "blwm", "mark", "mkmk");
+    private static final List<List<String>> KHMER_STAGES = List.of(List.of("locl", "ccmp"),
+            List.of("pref", "blwf", "abvf", "pstf", "cfar"),
+            List.of("pres", "abvs", "blws", "psts", "clig", "liga", "calt"));
+    private static final int KHMER_COENG = 0x17D2;
+    private static final int KHMER_RO = 0x179A;
     private static final List<String> DEFAULT_GPOS = List.of("kern", "mark", "mkmk");
     private static final List<String> INDIC_GPOS = List.of("kern", "dist", "abvm", "blwm", "mark", "mkmk");
 
@@ -76,6 +84,7 @@ public final class OpenTypeShaper implements TextShaper {
     }
 
     private final OpenTypeFontFile font;
+    private final String language;
 
     /**
      * Erzeugt einen Referenz-Shaper für eine Schrift.
@@ -83,7 +92,36 @@ public final class OpenTypeShaper implements TextShaper {
      * @param font geparste Schrift
      */
     public OpenTypeShaper(OpenTypeFontFile font) {
+        this(font, null);
+    }
+
+    /**
+     * Shaper für ein OpenType-Sprachsystem, damit {@code locl} die regionalen Formen wählt ({@code #2780}).
+     *
+     * @param font     geparste Schrift
+     * @param language OpenType-Sprachtag mit vier Zeichen wie {@code "ZHS "}, {@code "ZHT "} oder {@code "JAN "};
+     *                 {@code null} = Standard
+     */
+    public OpenTypeShaper(OpenTypeFontFile font, String language) {
         this.font = Objects.requireNonNull(font, "font");
+        this.language = language;
+    }
+
+    /**
+     * OpenType-Sprachtag zum aktiven Regional-Tag ({@code #2780}).
+     *
+     * @param localeTag Regional-Tag wie {@code zh_TW}, {@code zh-CN} oder {@code ja}
+     * @return {@code "ZHT "}, {@code "ZHH "}, {@code "ZHS "}, {@code "JAN "}, {@code "KOR "} oder {@code null}
+     */
+    public static String languageFor(String localeTag) {
+        Locale locale = Locale.forLanguageTag(localeTag.replace('_', '-'));
+        return switch (locale.getLanguage()) {
+            case "zh" -> "HK".equals(locale.getCountry()) ? "ZHH "
+                    : "TW".equals(locale.getCountry()) || "Hant".equals(locale.getScript()) ? "ZHT " : "ZHS ";
+            case "ja" -> "JAN ";
+            case "ko" -> "KOR ";
+            default -> null;
+        };
     }
 
     @Override
@@ -95,7 +133,8 @@ public final class OpenTypeShaper implements TextShaper {
      * Ermittelt das OpenType-Skript-Tag anhand des ersten Zeichens mit eindeutigem Skript.
      *
      * @param text Eingabetext
-     * @return {@code arab}, {@code dev2}, {@code hebr} oder {@code latn}
+     * @return {@code arab}, {@code dev2}, {@code hebr}, {@code thai}, {@code lao }, {@code tibt}, {@code khmr},
+     *         {@code mong}, {@code hani} oder {@code latn}
      */
     public static String detectScript(String text) {
         Objects.requireNonNull(text, "text");
@@ -111,6 +150,18 @@ public final class OpenTypeShaper implements TextShaper {
                     return "hebr";
                 case LATIN:
                     return "latn";
+                case THAI:
+                    return "thai";
+                case LAO:
+                    return "lao ";
+                case TIBETAN:
+                    return "tibt";
+                case KHMER:
+                    return "khmr";
+                case MONGOLIAN:
+                    return "mong";
+                case HAN:
+                    return "hani";
                 default:
                     break;
             }
@@ -142,8 +193,24 @@ public final class OpenTypeShaper implements TextShaper {
             i += Character.charCount(cp);
         }
         boolean indic = "dev2".equals(scriptTag) || "deva".equals(scriptTag);
-        if ("arab".equals(scriptTag)) {
-            return shapeArabic(text, dir, features);
+        switch (scriptTag) {
+            case "arab":
+                return shapeArabic(text, dir, features);
+            case "mong":
+                assignMongolianForms(buffer);
+                return shapeFull(buffer, scriptTag, dir, features, ARABIC_STAGES, ARABIC_GPOS);
+            case "thai":
+            case "lao ":
+                return shapeFull(buffer, scriptTag, dir, features, List.of(LATIN_GSUB), STACK_GPOS);
+            case "tibt":
+                return shapeFull(buffer, scriptTag, dir, features, List.of(TIBETAN_FEATURES), STACK_GPOS);
+            case "hani":
+                return shapeFull(buffer, scriptTag, dir, features, List.of(LATIN_GSUB), DEFAULT_GPOS);
+            case "khmr":
+                reorderKhmer(buffer);
+                return shapeFull(buffer, scriptTag, dir, features, KHMER_STAGES, STACK_GPOS);
+            default:
+                break;
         }
         List<String> scriptTags = indic ? List.of("dev2", "deva") : List.of(scriptTag);
         if (indic) {
@@ -303,21 +370,28 @@ public final class OpenTypeShaper implements TextShaper {
         }
         assignArabicForms(characters);
         orderHarakat(characters);
+        return shapeFull(characters, "arab", dir, features, ARABIC_STAGES, ARABIC_GPOS);
+    }
+
+    /** Volles {@code GSUB}/{@code GPOS} über die {@link OpenTypeLayoutEngine}, Stufe für Stufe. */
+    private ShapedRun shapeFull(List<Info> characters, String scriptTag, Direction dir, FontFeatureSet features,
+            List<List<String>> stages, List<String> gpos) {
         List<OpenTypeLayoutEngine.Glyph> glyphs = new ArrayList<>(characters.size());
         for (Info info : characters) {
             glyphs.add(new OpenTypeLayoutEngine.Glyph(font.glyphForCodepoint(info.codepoint), info.cluster,
                     info.form));
         }
         OpenTypeLayoutEngine engine = new OpenTypeLayoutEngine(font);
-        List<String> scripts = List.of("arab");
-        for (List<String> stage : ARABIC_STAGES) {
+        List<String> scripts = language == null ? List.of(scriptTag)
+                : List.of(scriptTag + "/" + language, scriptTag);
+        for (List<String> stage : stages) {
             engine.apply(true, scripts, featureList(stage, features, stage.size()).stream()
                     .filter(stage::contains).toList(), glyphs);
         }
         for (OpenTypeLayoutEngine.Glyph glyph : glyphs) {
             glyph.xAdvance = font.advanceWidth(glyph.id);
         }
-        engine.apply(false, scripts, featureList(ARABIC_GPOS, features, ARABIC_GPOS.size()), glyphs);
+        engine.apply(false, scripts, featureList(gpos, features, gpos.size()), glyphs);
         if (font.lookupIndices(false, scripts, "kern").length == 0 && !features.isDisabled("kern")) {
             for (int i = 0; i + 1 < glyphs.size(); i++) {
                 glyphs.get(i).xAdvance += font.legacyKerning(glyphs.get(i).id, glyphs.get(i + 1).id);
@@ -363,7 +437,7 @@ public final class OpenTypeShaper implements TextShaper {
             int i = glyphs.indexOf(glyph);
             shaped.add(new ShapedGlyph(glyph.id, glyph.cluster, glyph.xAdvance, 0, xOffsets[i], height[i]));
         }
-        return new ShapedRun(shaped, "arab", dir);
+        return new ShapedRun(shaped, scriptTag, dir);
     }
 
     /** Wie HarfBuzz steht Schadda vor den Vokalzeichen, sonst gilt die Unicode-Kombinationsklasse. */
@@ -381,6 +455,69 @@ public final class OpenTypeShaper implements TextShaper {
             return 0;
         }
         return cp >= 0x064B && cp <= 0x0652 ? cp - 0x064A : -1;
+    }
+
+    // ------------------------------------------------------------------ Mongolisch und Khmer
+
+    /** Mongolische Buchstaben verbinden beidseitig; der Vokaltrenner {@code U+180E} trennt das Wort. */
+    private static void assignMongolianForms(List<Info> buffer) {
+        for (int i = 0; i < buffer.size(); i++) {
+            if (!isMongolianLetter(buffer.get(i).codepoint)) {
+                continue;
+            }
+            boolean prev = joinsMongolian(buffer, i, -1);
+            boolean next = joinsMongolian(buffer, i, 1);
+            buffer.get(i).form = prev ? next ? "medi" : "fina" : next ? "init" : "isol";
+        }
+    }
+
+    private static boolean joinsMongolian(List<Info> buffer, int from, int step) {
+        for (int i = from + step; i >= 0 && i < buffer.size(); i += step) {
+            int cp = buffer.get(i).codepoint;
+            // Variantenwähler und Marks unterbrechen die Verbindung nicht.
+            if (Character.getType(cp) != Character.NON_SPACING_MARK && cp != ZWJ && cp != 0x180F) {
+                return isMongolianLetter(cp) || cp == ZWJ;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isMongolianLetter(int cp) {
+        return cp >= 0x1820 && cp <= 0x1878 || cp >= 0x1887 && cp <= 0x18A8 || cp == 0x18AA;
+    }
+
+    /**
+     * Khmer schreibt einige Zeichen vor den Grundkonsonanten, die im Text dahinter stehen: die Vokale
+     * {@code U+17C1}–{@code U+17C3} und das tiefgestellte Ro. Zusammengesetzte Vokale bekommen ihren linken Teil
+     * {@code U+17C1} vorangestellt.
+     */
+    private static void reorderKhmer(List<Info> buffer) {
+        int base = 0;
+        for (int i = 0; i < buffer.size(); i++) {
+            int cp = buffer.get(i).codepoint;
+            boolean subscript = i > 0 && buffer.get(i - 1).codepoint == KHMER_COENG;
+            if (cp >= 0x1780 && cp <= 0x17B3 && !subscript) {
+                base = i;
+            } else if (cp == KHMER_COENG && i + 1 < buffer.size() && buffer.get(i + 1).codepoint == KHMER_RO) {
+                Info coeng = buffer.remove(i);
+                Info ro = buffer.remove(i);
+                coeng.cluster = buffer.get(base).cluster;
+                ro.cluster = coeng.cluster;
+                coeng.form = "pref";
+                ro.form = "pref";
+                buffer.add(base, ro);
+                buffer.add(base, coeng);
+                base += 2;
+                i++;
+            } else if (cp >= 0x17C1 && cp <= 0x17C3) {
+                buffer.add(base, buffer.remove(i));
+                base++;
+            } else if (cp == 0x17BE || cp == 0x17BF || cp == 0x17C0 || cp == 0x17C4 || cp == 0x17C5) {
+                buffer.add(base, new Info(0x17C1, buffer.get(base).cluster));
+                base++;
+                i++;
+            }
+        }
     }
 
     // ------------------------------------------------------------------ Devanagari

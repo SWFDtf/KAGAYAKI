@@ -960,7 +960,30 @@ public final class FontAtlas implements AutoCloseable {
         dispose();
     }
 
+    /** Ab hier stehen Schlüssel für Glyphen-Nummern, die der Shaper liefert ({@code #2713}). */
+    static final int GLYPH_BASE = Character.MAX_CODE_POINT + 1;
+
+    private OpenTypeFontFile openType;
+
+    /** Die Schrift hinter dem Atlas für den Shaper; {@code null} bei der eingebauten oder bei CFF-Fehlern. */
+    OpenTypeFontFile openType() {
+        if (openType == null && fontBuffer != null) {
+            byte[] bytes = new byte[fontBuffer.limit()];
+            fontBuffer.duplicate().position(0).get(bytes);
+            openType = OpenTypeFontFile.parse(bytes);
+        }
+        return openType;
+    }
+
+    /** Pixel je Font-Einheit bei {@link #getBaseSize()}. */
+    float unitScale() {
+        return stbScale;
+    }
+
     private GlyphMetrics bakeCodepoint(int codepoint) {
+        if (codepoint >= GLYPH_BASE) {
+            return bakeStbGlyph(codepoint);
+        }
         if (!builtinFallback && fontInfo != null) {
             int glyphIdx = STBTruetype.stbtt_FindGlyphIndex(fontInfo, codepoint);
             if (glyphIdx != 0 || codepoint == 0xFFFD || codepoint == ' ') {
@@ -987,11 +1010,13 @@ public final class FontAtlas implements AutoCloseable {
         int iy0;
         int ix1;
         int iy1;
+        int glyphIndex = codepoint >= GLYPH_BASE ? codepoint - GLYPH_BASE
+                : STBTruetype.stbtt_FindGlyphIndex(fontInfo, codepoint);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer pAdv = stack.mallocInt(1);
             IntBuffer pLsb = stack.mallocInt(1);
-            STBTruetype.stbtt_GetCodepointHMetrics(fontInfo, codepoint, pAdv, pLsb);
+            STBTruetype.stbtt_GetGlyphHMetrics(fontInfo, glyphIndex, pAdv, pLsb);
             advPx = pAdv.get(0) * stbScale;
             lsbPx = pLsb.get(0) * stbScale;
 
@@ -999,7 +1024,7 @@ public final class FontAtlas implements AutoCloseable {
             IntBuffer py0 = stack.mallocInt(1);
             IntBuffer px1 = stack.mallocInt(1);
             IntBuffer py1 = stack.mallocInt(1);
-            STBTruetype.stbtt_GetCodepointBitmapBox(fontInfo, codepoint, stbScale, stbScale, px0, py0, px1, py1);
+            STBTruetype.stbtt_GetGlyphBitmapBox(fontInfo, glyphIndex, stbScale, stbScale, px0, py0, px1, py1);
             ix0 = px0.get(0);
             iy0 = py0.get(0);
             ix1 = px1.get(0);
@@ -1024,7 +1049,7 @@ public final class FontAtlas implements AutoCloseable {
 
         ByteBuffer bitmap = MemoryUtil.memAlloc(bw * bh);
         try {
-            STBTruetype.stbtt_MakeCodepointBitmap(fontInfo, bitmap, bw, bh, bw, stbScale, stbScale, codepoint);
+            STBTruetype.stbtt_MakeGlyphBitmap(fontInfo, bitmap, bw, bh, bw, stbScale, stbScale, glyphIndex);
             copyCoverageToAtlas(bitmap, bw, bh, slot[0], slot[1]);
         } finally {
             MemoryUtil.memFree(bitmap);

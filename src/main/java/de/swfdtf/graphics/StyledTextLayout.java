@@ -1120,6 +1120,15 @@ public final class StyledTextLayout {
         return new float[] {dx, dy};
     }
 
+    private static boolean isThaiLaoTone(int cp) {
+        return cp >= 0x0E48 && cp <= 0x0E4C || cp >= 0x0EC8 && cp <= 0x0ECC;
+    }
+
+    private static boolean isThaiLaoUpperVowel(int cp) {
+        return cp == 0x0E31 || cp >= 0x0E34 && cp <= 0x0E37 || cp == 0x0E47 || cp == 0x0E4D
+                || cp == 0x0EB1 || cp >= 0x0EB4 && cp <= 0x0EB7 || cp == 0x0EBB || cp == 0x0ECD;
+    }
+
     private static boolean isAttached(char c) {
         int type = Character.getType(c);
         return type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK
@@ -2778,6 +2787,11 @@ public final class StyledTextLayout {
             float qy = baselineY + gm.y0() * scale;
             float qw = gm.width() * scale;
             float qh = gm.height() * scale;
+            // Thai und Lao (#2661): ein Tonzeichen über einem oberen Vokal rückt über ihn.
+            GlyphQuad before = glyphQuads.isEmpty() ? null : glyphQuads.get(glyphQuads.size() - 1);
+            if (before != null && isThaiLaoTone(rg.renderCp()) && isThaiLaoUpperVowel(before.codepoint())) {
+                qy = Math.min(qy, before.y() - qh);
+            }
             GlyphQuad quad = new GlyphQuad(
                     rg.atlas(),
                     rg.renderCp(),
