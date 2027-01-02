@@ -36,7 +36,7 @@ Die Engine kennt am linken Rand diese Formen:
 | `@Java import`, Java-Block, `$`, `define`, `default`, `image`, `layeredimage`, `transform`, `screen`, `translate`, `label`, `config`, `startup`, `include`, `theme`, `macro` | dieser Seite |
 | `object3d`, `room3d` | [3D-Bühne](buehne-3d.md) |
 | `music_graph`, `dsp_bus`, `dsp_node`, `audio_zone` | [Audio](audio.md) |
-| `input_set`, `combo`, `trigger_profile`, `body` mit seinen Annotationen, `tilemap` mit seinen Annotationen, `behavior` | [Eingabe, Körper, Tilemap](eingabe-koerper-tilemap.md) |
+| `input_set`, `combo`, `trigger_profile`, `body` mit seinen Annotationen, `tilemap` mit seinen Annotationen, `behavior`, `goap_action` | [Eingabe, Körper, Tilemap](eingabe-koerper-tilemap.md) |
 | `module`, `import`, `from`, `export`, `pub`, `def`, `async`, `record`, `struct`, `enum`, `sealed`, `let`, `var`, `trait`, `impl`, `typealias`, `newtype`, `fn`, `gen`, `extend`, `defmacro` | [Kernsprache](kernsprache.md) |
 | `@tailrec`, `@inline`, `@pure`, `@serializable`, `@deprecated`, `@hot`, `@async_iter`, `@trace`, `@derive(...)` | [Kernsprache](kernsprache.md) |
 

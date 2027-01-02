@@ -197,8 +197,8 @@ HostCommandStatement     = "vfx" "." Ident "(" [ Expr { "," Expr } ] ")" ;
 ## 4. Weitere Deklarationsblöcke der Story-DSL
 
 `VJavaParser` gibt diese Blöcke an eigene Parser weiter (`VJavaAudioDslParser`, `VJavaInputDslParser`,
-`VJavaPhysicsDslParser`, `VJavaTilemapDslParser`). `behavior` wird nur erfasst; den Inhalt liest
-`de.swfdtf.ai.BehaviorDslCompiler`.
+`VJavaPhysicsDslParser`, `VJavaTilemapDslParser`). `behavior` und `goap_action` werden nur erfasst; den Inhalt
+lesen `de.swfdtf.ai.BehaviorDslCompiler` und `de.swfdtf.ai.GoapDslCompiler`.
 
 ```ebnf
 (* Adaptive Musik und DSP-Graph. Kommentarzeilen und Leerzeilen sind erlaubt. *)
@@ -260,8 +260,12 @@ BehaviorNode              = BehaviorKind [ "(" [ BehaviorArgument { "," Behavior
                             [ "{" { BehaviorNode } "}" ] ;
 BehaviorKind              = "sequence" | "selector" | "reactive_sequence" | "reactive_selector" | "parallel"
                           | "inverter" | "force_success" | "repeater" | "cooldown" | "timeout" | "blackboard"
-                          | "condition" Ident | "action" Ident | "subtree" Ident ;
+                          | "condition" Ident | "action" Ident | "subtree" Ident | "slot" Ident ;
 BehaviorArgument          = [ Ident ":" ] ( Number | String | Bool | Ident | "$" Ident ) ;
+
+(* GOAP-Aktion. Anweisungen dürfen zusätzlich durch Semikolon getrennt werden. *)
+GoapActionDeclaration     = "goap_action" Ident [ "(" "cost" ":" Number ")" ] "{" { GoapStatement } "}" ;
+GoapStatement             = ( "require" | "effect" ) [ "not" ] Ident | ( "check" | "cost" ) Ident ;
 ```
 
 ## 5. Typisierte Kernsprache
@@ -416,7 +420,7 @@ Keyword =
         | "despawn3d"
         | "bloom3d"
         | "reading" | "accel" | "acceleration" | "add" | "after" | "allow" | "always" | "ambient" | "amp" | "anim_state"
-        | "asset" | "at" | "attach" | "attract" | "attribute" | "auto" | "auto_flip" | "bar" | "behavior"
+        | "asset" | "at" | "attach" | "attract" | "attribute" | "auto" | "auto_flip" | "bar" | "behavior" | "goap_action"
         | "between" | "block" | "block_rollback" | "bounds" | "box" | "button" | "call" | "camera"
         | "camera3d" | "case" | "chapter" | "checkbox" | "choice" | "circle" | "clamp" | "clear"
         | "climb_zone" | "code" | "collider" | "collides_with" | "collision_mask" | "color" | "cols"

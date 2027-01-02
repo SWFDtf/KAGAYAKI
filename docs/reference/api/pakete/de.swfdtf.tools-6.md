@@ -1,8 +1,87 @@
-# `de.swfdtf.tools`: PortingEffortEstimator bis ShaderGraphDocument.PortType
+# `de.swfdtf.tools`: PortingAssistant bis ShaderGraphDocument.PortType
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PortingAssistant`
+
+```text
+final class PortingAssistant
+```
+
+Schrittmodell des Portierungsassistenten für eine neue Plattform (`#5569`). Die Schritte laufen in fester Reihenfolge: Zielwahl, Profil, Linterbefunde, Testbuild. Ein Schritt lässt sich nur abschließen, wenn er der nächste offene ist. Der Lint-Schritt gelingt nur ohne Fehler, der Testbuild nur bei erfolgreichem Lauf. Dieses Modell enthält keine Oberfläche und startet keinen Build; Studio-Dialog und Web-Build-Anbindung sind nicht umgesetzt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PortingAssistant()` | Erzeugt einen Assistenten ohne abgeschlossene Schritte. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Optional<PortingAssistant.Step> nextStep()` | Liefert den nächsten offenen Schritt. | – | nächster Schritt; leer, wenn alle Schritte abgeschlossen sind | – |
+| `void complete(PortingAssistant.Step step, String detail)` | Schließt den nächsten offenen Schritt ab. | `step`: Schritt, der erwartet wird<br>`detail`: Notiz | – | `IllegalStateException`: wenn `step` nicht der nächste offene Schritt ist |
+| `void reviewLint(int errorCount)` | Prüft die Linterbefunde und schließt den Lint-Schritt nur bei null Fehlern ab. | `errorCount`: Anzahl der Linterfehler | – | `IllegalStateException`: bei offenen Fehlern oder falschem Schritt |
+| `void reportTestBuild(boolean success)` | Meldet das Ergebnis des Testbuilds und schließt den Schritt nur bei Erfolg ab. | `success`: `true`, wenn der Testbuild gelungen ist | – | `IllegalStateException`: bei fehlgeschlagenem Build oder falschem Schritt |
+| `List<PortingAssistant.Completed> completedSteps()` | Liefert die abgeschlossenen Schritte in Reihenfolge. | – | unveränderliche Kopie der Liste | – |
+
+## `PortingAssistant.Completed`
+
+```text
+static final record PortingAssistant.Completed
+```
+
+Ein abgeschlossener Schritt mit Notiz.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `step` | `PortingAssistant.Step` | abgeschlossener Schritt |
+| `detail` | `String` | kurze Notiz, z. B. gewähltes Ziel |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Completed(PortingAssistant.Step step, String detail)` | Validiert den Eintrag. | `step`: Schritt<br>`detail`: Notiz | `NullPointerException`: bei `null`-Werten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `PortingAssistant.Step step()` | – | – | – | – |
+| `String detail()` | – | – | – | – |
+
+## `PortingAssistant.Step`
+
+```text
+static final enum PortingAssistant.Step
+```
+
+Schritte des Assistenten in ihrer festen Reihenfolge.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `TARGET` | Auswahl der Zielplattform. |
+| `PROFILE` | Auswahl des Build-Profils. |
+| `LINT_REVIEW` | Durchsicht der Linterbefunde. |
+| `TEST_BUILD` | Testbuild der Zielplattform. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PortingAssistant.Step[] values()` | – | – | – | – |
+| `static PortingAssistant.Step valueOf(String name)` | – | `name` | – | – |
 
 ## `PortingEffortEstimator`
 

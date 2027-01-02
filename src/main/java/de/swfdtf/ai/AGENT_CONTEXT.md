@@ -31,6 +31,10 @@ Spiel-KI-Kern (P0-Welle 14, `#4422`, `#4423`, `#4425`, `#4427`); die NavMesh-Pip
 - **Utility-AI (`#4432`)**: `UtilityScorer` (Rang, dann gewichtetes geometrisches Mittel der Kurvenantworten).
 - **GOAP-Replanning (`#4433`)**: `GoapReplanMonitor` mit Hysterese.
 
+- **Kapitel 18 (`#4452`–`#4460`)**: dynamische Plätze (`slot`, `BehaviorTreeRuntime.inject`), `BtWakeupQueue`,
+  `BlackboardSnapshot`, Momentum in `UtilityScorer`, `UtilityNormalizer`, `GoapActionBuilder`, `GoapDslCompiler`
+  (`goap_action`), `GoapGoalArbitrator`, `GoapTrace` (Anzeige: `de.swfdtf.tools.GoapPlanInspector`).
+
 Nicht thread-sicher (Ausnahme: `BlackboardRegistry`). Noch keine Anbindung an ECS, `JobSystem`, Skriptbefehle oder
 das NavMesh (ORCA kennt keine statischen Hindernisse).
 
@@ -69,6 +73,13 @@ das NavMesh (ORCA kennt keine statischen Hindernisse).
 | `GoapState` | `final class` | Teilbelegter Bit-Weltzustand (Maske + Werte, beliebig viele Wörter). |
 | `GoapAction` | `record` | Aktion mit Kosten, Vorbedingungen, Effekten. |
 | `GoapPlan` | `record` | Aktionsfolge, Gesamtkosten, expandierte Knoten. |
+| `BlackboardSnapshot` | `final class` | Binäre Sicherung von ENTITY-/GLOBAL-Tafeln (`#4455`). |
+| `BtWakeupQueue` | `final class` | Weckliste für schlafende Bäume (`#4454`). |
+| `UtilityNormalizer` | `record` | Normalisierer mit Clamping (`#4457`). |
+| `GoapActionBuilder` | `final class` | Fluenter Aufbau einer `GoapAction` (`#4458`). |
+| `GoapDslCompiler` | `final class` | `goap_action`-Blöcke aus `.vjava` (`#4458`). |
+| `GoapGoalArbitrator` | `final class` | Wählt das dringendste Ziel (`#4459`). |
+| `GoapTrace` | `final class` | Suchprotokoll für den Plan-Debugger (`#4460`). |
 | `GoapPlanner` | `final class` | A*-Planer vorwärts/rückwärts. |
 | `GoapPlanner.Direction` | `enum` | `FORWARD`, `BACKWARD`. |
 | `AgentKdTree` | `final class` | 2D-KD-Baum für k-nächste Nachbarn im Radius. |

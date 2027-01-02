@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: DubTimingRiskChecker.Row bis IrExplorerView.DiffLine
+# `de.swfdtf.tools`: DubTimingRiskChecker.Row bis IrBinaryFormat.IrFormatException
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -2342,6 +2342,61 @@ Codepoint-Bedarf je Sprache und geschätzte Ersparnis durch Subsetting als CSV (
 | :--- | :--- | :--- | :--- | :--- |
 | `static String csv(OpenTypeFontFile font, long fontBytes, Map<String, SortedSet<Integer>> required)` | Zählt die Abdeckung je Sprache als CSV. | `font`: Schrift<br>`fontBytes`: Größe der Schriftdatei<br>`required`: Codepoints je Sprache, z. B. aus `FontCoverage#requiredByLanguage` | CSV `language,codepoints,missing,used_glyphs,estimated_saving_bytes`, letzte Zeile über alle | – |
 
+## `GoapPlanInspector`
+
+```text
+final class GoapPlanInspector extends VBox
+```
+
+Suchbaum einer GOAP-Planung im Studio-Overlay (`#4460`): je Knoten eine Zeile mit g, h und f, der gewählte Minimalpfad hervorgehoben, verworfene Aktionen mit der fehlenden Vorbedingung.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GoapPlanInspector(GoapTrace trace, IntFunction<String> factName)` | Baut die Anzeige aus einem Suchprotokoll. | `trace`: Protokoll einer Suche<br>`factName`: Name eines Faktbits | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<GoapPlanInspector.Row> rows()` | Zeilen in Anzeigereihenfolge (Tiefensuche). | – | Zeilen | – |
+
+## `GoapPlanInspector.Row`
+
+```text
+static final record GoapPlanInspector.Row
+```
+
+Eine Zeile der Anzeige.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `depth` | `int` | Tiefe im Suchbaum |
+| `text` | `String` | Beschriftung |
+| `chosen` | `boolean` | Teil des gewählten Pfads |
+| `rejected` | `boolean` | verworfene Aktion |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Row(int depth, String text, boolean chosen, boolean rejected)` | – | `depth`<br>`text`<br>`chosen`<br>`rejected` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int depth()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+| `boolean chosen()` | – | – | – | – |
+| `boolean rejected()` | – | – | – | – |
+
 ## `GpuInfoInspector`
 
 ```text
@@ -3127,62 +3182,3 @@ Ungültige oder inkompatible Binärdaten.
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
 | `IrFormatException(String message)` | Erzeugt die Ausnahme. | `message`: Beschreibung | – |
-
-## `IrExplorerView`
-
-```text
-final class IrExplorerView extends VBox
-```
-
-Studio-Ansicht „KIR-Explorer“ (`#5305`): zeigt die KIR einer Funktion vor und nach dem gewählten Pass als zeilenweisen Diff. Entfernte Zeilen beginnen mit `-` und sind rot, neue beginnen mit `+` und sind grün; unveränderte Zeilen beginnen mit zwei Leerzeichen. Die Pipeline läuft einmal im Konstruktor; die Auswahl eines Passes zeigt nur dessen Zwischenstände.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IrExplorerView(IrPassManager manager, KagayakiIr.Module module)` | Führt die konfigurierte Pipeline aus und zeigt den ersten Pass der ersten Funktion. | `manager`: konfigurierter Passmanager<br>`module`: KIR-Modul | `IllegalArgumentException`: bei leerer Pipeline oder leerem Modul |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void selectPass(int index)` | Wählt einen Pass. | `index`: Position in der Pipeline | – | `IndexOutOfBoundsException`: bei ungültigem Index |
-| `void selectFunction(int index)` | Wählt eine Funktion. | `index`: Position im Modul | – | `IndexOutOfBoundsException`: bei ungültigem Index |
-| `List<IrExplorerView.DiffLine> lines()` | Liefert die angezeigten Diff-Zeilen. | – | Zeilen des gewählten Passes | – |
-| `List<TextButton> passButtons()` | Liefert die Pass-Knöpfe in Pipeline-Reihenfolge. | – | Knöpfe | – |
-| `List<UiNode> lineWidgets()` | Liefert die Zeilen-Widgets. | – | Widgets in Anzeigereihenfolge | – |
-| `static List<IrExplorerView.DiffLine> diff(List<String> before, List<String> after)` | Zeilenweiser Diff über die längste gemeinsame Teilfolge; bei Gleichstand stehen Entfernungen zuerst. | `before`: alte Zeilen<br>`after`: neue Zeilen | Diff, dessen `SAME`+`REMOVED` die alten und `SAME`+`ADDED` die neuen Zeilen sind | – |
-| `static List<String> printLines(String sourceFile, KagayakiIr.Function function)` | Liefert die KIR-Textzeilen einer einzelnen Funktion (ohne Modulkopf). | `sourceFile`: Quelldatei des Moduls<br>`function`: Funktion | Zeilen ab `fn` | – |
-| `static KagayakiIr.Module load(Path file, String source, Path projectRoot, int cursorLine)` | Senkt das Skript im Editor nach KIR. Beginnt es mit `module`, ist es vJava-Kernsprache und der Editorinhalt wird gesenkt. Sonst ist es ein Visual-Novel-Skript: Einstieg ist das Label dieser Datei unter dem Cursor (davor: das erste); weil Label aus dem Projekt gelesen werden, muss die Datei gespeichert sein. | `file`: aktive Datei<br>`source`: aktueller Editorinhalt<br>`projectRoot`: Projektwurzel<br>`cursorLine`: 1-basierte Cursorzeile | KIR-Modul | `IOException`: bei Lesefehlern<br>`RuntimeException`: wenn das Skript nicht gesenkt werden kann |
-| `static Screen overlay(String name, IrExplorerView view, Runnable close)` | Baut das modale Studio-Overlay um eine Ansicht. | `name`: Screen-Name<br>`view`: Explorer<br>`close`: Aktion für „Schließen“ | unsichtbarer Screen | – |
-
-## `IrExplorerView.DiffLine`
-
-```text
-static final record IrExplorerView.DiffLine
-```
-
-Eine Zeile des Diffs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `IrExplorerView.Kind` | Art |
-| `text` | `String` | KIR-Zeile ohne Präfix |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DiffLine(IrExplorerView.Kind kind, String text)` | – | `kind`<br>`text` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `IrExplorerView.Kind kind()` | – | – | – | – |
-| `String text()` | – | – | – | – |

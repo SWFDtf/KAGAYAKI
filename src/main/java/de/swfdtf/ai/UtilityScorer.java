@@ -10,6 +10,9 @@ import java.util.List;
  */
 public final class UtilityScorer {
 
+    private static final double MOMENTUM = 1.12;
+    private static final double MOMENTUM_SECONDS = 2.0;
+
     private final List<UtilityAction> actions;
     private final int[] offset;
     private final int[] input;
@@ -80,12 +83,30 @@ public final class UtilityScorer {
     }
 
     /**
+     * Wählt wie {@link #select(double[])}, gibt aber der laufenden Aktion in den ersten zwei Sekunden einen
+     * Trägheitsbonus ({@code #4456}): Ein anderer Kandidat gleichen Rangs muss ihren Score um mehr als 12 %
+     * übertreffen.
+     *
+     * @param inputs         Eingangswerte
+     * @param current        laufende Aktion oder {@code -1}
+     * @param runningSeconds wie lange sie schon läuft
+     * @return Index der gewählten Aktion oder {@code -1}
+     */
+    public int select(double[] inputs, int current, double runningSeconds) {
+        return choose(inputs, runningSeconds < MOMENTUM_SECONDS ? current : -1);
+    }
+
+    /**
      * Wählt die beste Aktion.
      *
      * @param inputs Eingabevektor
      * @return Aktionsindex oder {@code -1}, wenn alle ausgeschlossen sind
      */
     public int select(double[] inputs) {
+        return choose(inputs, -1);
+    }
+
+    private int choose(double[] inputs, int held) {
         int best = -1;
         int bestRank = 0;
         double bestScore = 0;
@@ -94,7 +115,7 @@ public final class UtilityScorer {
             if (best >= 0 && rank < bestRank) {
                 continue;
             }
-            double s = score(a, inputs);
+            double s = score(a, inputs) * (a == held ? MOMENTUM : 1.0);
             if (s > 0 && (best < 0 || rank > bestRank || s > bestScore)) {
                 best = a;
                 bestRank = rank;

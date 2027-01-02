@@ -26,6 +26,7 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
 | `TimelineDeadEndDetector` | `final class` | `#2350`: Speicherstände ohne passendes Label, Teil des Release-Audits. |
+| `GoapPlanInspector` | `final class` | `#4460`: Suchbaum einer GOAP-Planung mit g/h/f, gewähltem Pfad und fehlenden Vorbedingungen |
 | `AudioUnderrunMonitor` | `final class` | Stimmenpool, Puffer-Füllstand, Latenz und Underruns (`#1286`). |
 | `AssetLatencyHistogram` | `final class` | I/O-, STB- und Upload-Latenz getrennt (`#1287`). |
 | `KagProfile` | `final class` | `.kagprof`-Trace mit A/B-Vergleich (`#1288`). |

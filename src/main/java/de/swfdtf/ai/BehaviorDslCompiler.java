@@ -28,7 +28,8 @@ import java.util.regex.Pattern;
  * <p>Knoten: {@code sequence}, {@code selector}, {@code reactive_sequence}, {@code reactive_selector},
  * {@code parallel(require_one|require_all)}, {@code inverter}, {@code force_success}, {@code repeater(n)},
  * {@code cooldown(2s|500ms)}, {@code timeout(..)}, {@code blackboard(key:, equals:, abort:)},
- * {@code condition name(..)}, {@code action name(..)} und {@code subtree Name(..)} (wird eingesetzt).</p>
+ * {@code condition name(..)}, {@code action name(..)} und {@code subtree Name(..)} (wird eingesetzt), {@code slot
+ * Name} (zur Laufzeit belegbar).</p>
  */
 public final class BehaviorDslCompiler {
 
@@ -39,7 +40,7 @@ public final class BehaviorDslCompiler {
             Set.of("sequence", "selector", "reactive_sequence", "reactive_selector", "parallel");
     private static final Set<String> DECORATORS =
             Set.of("inverter", "force_success", "repeater", "cooldown", "timeout", "blackboard");
-    private static final Set<String> LEAVES = Set.of("condition", "action", "subtree");
+    private static final Set<String> LEAVES = Set.of("condition", "action", "subtree", "slot");
     private static final Pattern TOKEN = Pattern.compile(
             "\\s+|#[^\\n]*|\"(?:\\\\.|[^\"\\\\])*\"|-?\\d+(?:\\.\\d+)?(?:ms|s)?|[A-Za-z_]\\w*|[{}():,;$]|.");
 
@@ -165,6 +166,17 @@ public final class BehaviorDslCompiler {
                     builder.condition(leaves.size());
                 }
                 leaves.add(new BtCompiledTree.Leaf(node.name(), args, action));
+                return;
+            }
+            case "slot" -> {
+                if (!args.isEmpty()) {
+                    throw fail(node, "slot takes no arguments");
+                }
+                try {
+                    builder.dynamicSlot(node.name());
+                } catch (IllegalArgumentException e) {
+                    throw fail(node, e.getMessage());
+                }
                 return;
             }
             default -> {
