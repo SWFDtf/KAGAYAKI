@@ -1,8 +1,68 @@
-# `de.swfdtf.tools`: ImportProtocolPanel bis LqaAuditRunner.Issue
+# `de.swfdtf.tools`: ImportProtocolModel.Row bis LqaAuditRunner
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ImportProtocolModel.Row`
+
+```text
+static final record ImportProtocolModel.Row
+```
+
+Zeile der Ansicht.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `path` | `String` | relativer Quellpfad |
+| `severity` | `ImportProtocolModel.Severity` | Schweregrad |
+| `message` | `String` | Befundtext (leer bei `Severity#OK`) |
+| `durationNanos` | `long` | Importdauer des Assets in Nanosekunden |
+| `artifactBytes` | `long` | Artefaktgröße des Assets in Bytes |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Row(String path, ImportProtocolModel.Severity severity, String message, long durationNanos, long artifactBytes)` | – | `path`<br>`severity`<br>`message`<br>`durationNanos`<br>`artifactBytes` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String path()` | – | – | – | – |
+| `ImportProtocolModel.Severity severity()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+| `long durationNanos()` | – | – | – | – |
+| `long artifactBytes()` | – | – | – | – |
+
+## `ImportProtocolModel.Severity`
+
+```text
+static final enum ImportProtocolModel.Severity
+```
+
+Schweregrad einer Protokollzeile.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OK` | Asset ohne Befunde. |
+| `WARNING` | Warnung. |
+| `ERROR` | Fehler. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ImportProtocolModel.Severity[] values()` | – | – | – | – |
+| `static ImportProtocolModel.Severity valueOf(String name)` | – | `name` | – | – |
 
 ## `ImportProtocolPanel`
 
@@ -3142,64 +3202,3 @@ LQA-Audit nach MQM/DQF mit gewichtetem Release-Score (`#2650`). Automatische Che
 | `LqaAuditRunner.Report audit(List<LqaAuditRunner.Segment> segments)` | Prüft Segmente. | `segments`: Übersetzungen | Bericht | – |
 | `static LqaAuditRunner.Report auditProject(Path projectDir)` | Prüft die Übersetzungsblöcke eines Projekts mit dessen `{@value #CONFIG_FILE}`. | `projectDir`: Projektwurzel | Bericht | `IOException`: bei unlesbarer oder ungültiger Konfiguration |
 | `static LqaAuditRunner.Report enforceReleaseGate(Path projectDir, Path reportDir)` | Release-Gate: schreibt `lqa-report.json` und `lqa-report.html` und bricht unter der Schwelle ab. | `projectDir`: Projektwurzel<br>`reportDir`: Zielverzeichnis der Berichte | Bericht | `IOException`: bei Lese- oder Schreibfehlern<br>`IllegalStateException`: wenn der Score unter der Schwelle liegt |
-
-## `LqaAuditRunner.Category`
-
-```text
-static final enum LqaAuditRunner.Category
-```
-
-MQM-Kategorie.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ACCURACY` | Inhaltliche Treue. |
-| `FLUENCY` | Sprachfluss. |
-| `TERMINOLOGY` | Fachbegriffe. |
-| `DESIGN` | Markup und Layout. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static LqaAuditRunner.Category[] values()` | – | – | – | – |
-| `static LqaAuditRunner.Category valueOf(String name)` | – | `name` | – | – |
-
-## `LqaAuditRunner.Issue`
-
-```text
-static final record LqaAuditRunner.Issue
-```
-
-Ein Befund.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `segment` | `String` | Fundstelle |
-| `category` | `LqaAuditRunner.Category` | MQM-Kategorie |
-| `severity` | `LqaAuditRunner.Severity` | Schweregrad |
-| `check` | `String` | Kennung des Checks |
-| `message` | `String` | Beschreibung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Issue(String segment, LqaAuditRunner.Category category, LqaAuditRunner.Severity severity, String check, String message)` | – | `segment`<br>`category`<br>`severity`<br>`check`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String segment()` | – | – | – | – |
-| `LqaAuditRunner.Category category()` | – | – | – | – |
-| `LqaAuditRunner.Severity severity()` | – | – | – | – |
-| `String check()` | – | – | – | – |
-| `String message()` | – | – | – | – |

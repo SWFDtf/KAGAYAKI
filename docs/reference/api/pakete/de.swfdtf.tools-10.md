@@ -1,8 +1,87 @@
-# `de.swfdtf.tools`: VJavaLinterAutoFixer.AutoFixResult bis ZstdFrameCodec
+# `de.swfdtf.tools`: VJavaLinter.LintReport bis ZstdFrameCodec
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VJavaLinter.LintReport`
+
+```text
+static final record VJavaLinter.LintReport
+```
+
+Aggregated result of linting a KAGAYAKI project.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `issues` | `List<VJavaLinter.LintIssue>` | immutable list of all emitted lint issues |
+| `errorCount` | `int` | number of `Severity#ERROR` issues |
+| `warningCount` | `int` | number of `Severity#WARNING` issues |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LintReport(List<VJavaLinter.LintIssue> issues, int errorCount, int warningCount)` | Normalizes null issue lists to an empty immutable list. | `issues`<br>`errorCount`<br>`warningCount` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isClean()` | Returns `true` when neither errors nor warnings were reported. | – | `true` if completely clean | – |
+| `boolean hasErrors()` | Returns `true` if at least one `Severity#ERROR` issue was reported. | – | `true` when errors exist | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<VJavaLinter.LintIssue> issues()` | – | – | – | – |
+| `int errorCount()` | – | – | – | – |
+| `int warningCount()` | – | – | – | – |
+
+## `VJavaLinter.Severity`
+
+```text
+static final enum VJavaLinter.Severity
+```
+
+Diagnostic severity level emitted by `VJavaLinter`.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ERROR` | Fatal issue blocking standalone builds or safe execution. |
+| `WARNING` | Non-fatal diagnostic such as unreachable labels or undefined speaker IDs. |
+| `INFO` | Informational hint such as unused symbols that does not fail `LintReport#isClean()`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaLinter.Severity[] values()` | – | – | – | – |
+| `static VJavaLinter.Severity valueOf(String name)` | – | `name` | – | – |
+
+## `VJavaLinterAutoFixer`
+
+```text
+final class VJavaLinterAutoFixer
+```
+
+Automated safe fixer for selected `VJavaLinter` diagnostics. Resolves `UNDEFINED_SPEAKER` warnings by appending `Character(...)` definitions and `MISSING_JUMP_TARGET`/`MISSING_CALL_TARGET` errors by appending deterministic stub labels to the project's entry/main `.vjava` script (or first discovered script file). All fixes are deduplicated and idempotent across repeated invocations.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VJavaLinterAutoFixer()` | Creates a new `VJavaLinterAutoFixer`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VJavaLinterAutoFixer.AutoFixResult applySafeFixes(Path projectRoot)` | Runs `VJavaLinter#lint(Path)` on `projectRoot` and appends deduplicated, deterministic safe fixes for `UNDEFINED_SPEAKER`, `MISSING_JUMP_TARGET`, and `MISSING_CALL_TARGET` issues. | `projectRoot`: root directory of the KAGAYAKI project (must not be `null`) | `AutoFixResult` detailing the number and descriptions of applied fixes | `IOException`: if `projectRoot` is not a directory or reading/writing script files fails |
+| `Path createPlaceholderPngForMissingAsset(Path projectRoot, String assetRelativePath)` | Generates a readable 64x64 checkerboard RGBA placeholder PNG inside `projectRoot` for a missing `assets/...` image reference (`#0125`), eliminating `MISSING_ASSET`. | `projectRoot`: project root directory<br>`assetRelativePath`: relative target asset path (must resolve inside `projectRoot`) | normalized path of the written placeholder PNG file | `IOException`: if writing fails<br>`IllegalArgumentException`: if `assetRelativePath` escapes `projectRoot` or is blank |
 
 ## `VJavaLinterAutoFixer.AutoFixResult`
 

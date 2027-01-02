@@ -1,8 +1,67 @@
-# `de.swfdtf.tools`: SecretScanner bis Studio3DInspectorService.PropDragResult
+# `de.swfdtf.tools`: ScriptWordCountAnalyzer.SpeakerStats bis Studio3DInspectorService.PropDragResult
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ScriptWordCountAnalyzer.SpeakerStats`
+
+```text
+static final record ScriptWordCountAnalyzer.SpeakerStats
+```
+
+Aggregated dialogue statistics for a single speaker.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `speakerId` | `String` | speaker identifier (or `{@value #NARRATOR_SPEAKER_ID}` for narration) |
+| `lineCount` | `int` | number of spoken dialogue lines |
+| `wordCount` | `int` | total number of words across all lines |
+| `charCount` | `int` | total number of characters across all tag-stripped lines |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpeakerStats(String speakerId, int lineCount, int wordCount, int charCount)` | Validates speaker identifier and non-negative counters. | `speakerId`<br>`lineCount`<br>`wordCount`<br>`charCount` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String speakerId()` | – | – | – | – |
+| `int lineCount()` | – | – | – | – |
+| `int wordCount()` | – | – | – | – |
+| `int charCount()` | – | – | – | – |
+
+## `ScrubInputMapper`
+
+```text
+final class ScrubInputMapper
+```
+
+Abbildung von MIDI-CC- und Gamepad-Achsenwerten auf Timeline-Scrubbing (`#1365`). Eingehende Werte überschreiben einen einzigen Zielwert (`offer(double)`), damit sich bei schnellen Drehgebern keine Ereignisschlange staut; der Renderthread holt den jeweils neuesten Wert über `drain()` ab. Die Geräteanbindung (javax.sound.midi, SDL-Gamepad) liegt außerhalb dieser Klasse.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScrubInputMapper()` | Erzeugt einen Mapper ohne ausstehenden Zielwert. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double normalizeCc(int cc)` | Normalisiert einen MIDI-Controller-Wert. | `cc`: Controller-Wert 0–127 | Wert im Bereich 0 bis 1 | `IllegalArgumentException`: wenn `cc` außerhalb von 0–127 liegt |
+| `static double applyDeadZone(double axis, double dead)` | Wendet eine Totzone auf eine Achse im Bereich −1 bis 1 an. Innerhalb der Totzone ist das Ergebnis 0, außerhalb wird der Ausschlag auf −1 bis 1 gestreckt. | `axis`: Achsenwert −1 bis 1<br>`dead`: Totzone 0 bis 1 (exklusiv) | bereinigter Achsenwert | – |
+| `static long playheadMicros(double normalized, long durationMicros)` | Playhead-Position zu einem normalisierten Wert. | `normalized`: Wert 0 bis 1<br>`durationMicros`: Länge der Timeline in Mikrosekunden | Position in Mikrosekunden | – |
+| `void offer(double normalized)` | Übernimmt den neuesten Zielwert; ältere, noch nicht abgeholte Werte werden verworfen. | `normalized`: Wert 0 bis 1, wird auf den Bereich geklemmt | – | – |
+| `Optional<Double> drain()` | Holt den neuesten Zielwert seit dem letzten Abholen. | – | Zielwert, oder leer wenn seit dem letzten Abholen keiner eingegangen ist | – |
 
 ## `SecretScanner`
 

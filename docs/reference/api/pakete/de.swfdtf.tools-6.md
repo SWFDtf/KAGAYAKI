@@ -1,8 +1,31 @@
-# `de.swfdtf.tools`: PoPotBridge.PoEntry bis ScrubInputMapper
+# `de.swfdtf.tools`: PoPotBridge bis ScriptWordCountAnalyzer.ScriptStatsReport
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PoPotBridge`
+
+```text
+final class PoPotBridge
+```
+
+GNU-Gettext-PO/POT-Brücke mit `msgctxt`, `msgid_plural` und `msgstr[n]` (`#2645`). Schreibt und liest Einträge verlustfrei im PO-Format (UTF-8, Escapes `\\ \" \n \t \r`, mehrzeilige Strings als Fortsetzungszeilen). Der Header enthält die gettext-Formel für `Plural-Forms` je Sprache. Die Indizes der `msgstr[n]` folgen der gettext-Formel und nicht der CLDR-Kategorienreihenfolge. Unterstützt sind `de`, `en` (2 Formen), `pl`, `ru` (3 Formen) und `ar` (6 Formen).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PoPotBridge()` | Erstellt eine `PoPotBridge`; die Klasse besitzt nur statische Methoden. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int pluralFormCount(String language)` | Liefert die Anzahl der Pluralformen (`nplurals`) einer Sprache. | `language`: Sprachkürzel (z. B. `de`) | Anzahl der Pluralformen | `IllegalArgumentException`: wenn die Sprache nicht unterstützt wird |
+| `static String pluralFormsHeader(String language)` | Liefert die `Plural-Forms`-Kopfzeile einer Sprache. | `language`: Sprachkürzel | z. B. `nplurals=2; plural=(n != 1);` | `IllegalArgumentException`: wenn die Sprache nicht unterstützt wird |
+| `static String write(List<PoPotBridge.PoEntry> entries, String language)` | Schreibt eine PO-Datei (oder POT-Vorlage, wenn `language` `null` ist). | `entries`: Einträge in Ausgabereihenfolge<br>`language`: Sprachkürzel oder `null` für POT | PO-Text mit UTF-8-Header | `NullPointerException`: wenn `entries` `null` ist<br>`IllegalArgumentException`: wenn ein Pluraleintrag nicht `nplurals` Formen hat |
+| `static List<PoPotBridge.PoEntry> parse(String poText)` | Liest PO-Text in Einträge. Der Header-Eintrag (`msgid ""` ohne `msgctxt`) wird übersprungen. | `poText`: PO-Text | Einträge in Dateireihenfolge | `NullPointerException`: wenn `poText` `null` ist<br>`IllegalArgumentException`: bei Syntaxfehlern mit 1-basierter Zeilennummer |
 
 ## `PoPotBridge.PoEntry`
 
@@ -3148,62 +3171,3 @@ Immutable script word-count report across an entire project.
 | `int totalCharacters()` | – | – | – | – |
 | `double estimatedReadingMinutes()` | – | – | – | – |
 | `Map<String, ScriptWordCountAnalyzer.SpeakerStats> perSpeaker()` | – | – | – | – |
-
-## `ScriptWordCountAnalyzer.SpeakerStats`
-
-```text
-static final record ScriptWordCountAnalyzer.SpeakerStats
-```
-
-Aggregated dialogue statistics for a single speaker.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `speakerId` | `String` | speaker identifier (or `{@value #NARRATOR_SPEAKER_ID}` for narration) |
-| `lineCount` | `int` | number of spoken dialogue lines |
-| `wordCount` | `int` | total number of words across all lines |
-| `charCount` | `int` | total number of characters across all tag-stripped lines |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpeakerStats(String speakerId, int lineCount, int wordCount, int charCount)` | Validates speaker identifier and non-negative counters. | `speakerId`<br>`lineCount`<br>`wordCount`<br>`charCount` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String speakerId()` | – | – | – | – |
-| `int lineCount()` | – | – | – | – |
-| `int wordCount()` | – | – | – | – |
-| `int charCount()` | – | – | – | – |
-
-## `ScrubInputMapper`
-
-```text
-final class ScrubInputMapper
-```
-
-Abbildung von MIDI-CC- und Gamepad-Achsenwerten auf Timeline-Scrubbing (`#1365`). Eingehende Werte überschreiben einen einzigen Zielwert (`offer(double)`), damit sich bei schnellen Drehgebern keine Ereignisschlange staut; der Renderthread holt den jeweils neuesten Wert über `drain()` ab. Die Geräteanbindung (javax.sound.midi, SDL-Gamepad) liegt außerhalb dieser Klasse.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScrubInputMapper()` | Erzeugt einen Mapper ohne ausstehenden Zielwert. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double normalizeCc(int cc)` | Normalisiert einen MIDI-Controller-Wert. | `cc`: Controller-Wert 0–127 | Wert im Bereich 0 bis 1 | `IllegalArgumentException`: wenn `cc` außerhalb von 0–127 liegt |
-| `static double applyDeadZone(double axis, double dead)` | Wendet eine Totzone auf eine Achse im Bereich −1 bis 1 an. Innerhalb der Totzone ist das Ergebnis 0, außerhalb wird der Ausschlag auf −1 bis 1 gestreckt. | `axis`: Achsenwert −1 bis 1<br>`dead`: Totzone 0 bis 1 (exklusiv) | bereinigter Achsenwert | – |
-| `static long playheadMicros(double normalized, long durationMicros)` | Playhead-Position zu einem normalisierten Wert. | `normalized`: Wert 0 bis 1<br>`durationMicros`: Länge der Timeline in Mikrosekunden | Position in Mikrosekunden | – |
-| `void offer(double normalized)` | Übernimmt den neuesten Zielwert; ältere, noch nicht abgeholte Werte werden verworfen. | `normalized`: Wert 0 bis 1, wird auf den Bereich geklemmt | – | – |
-| `Optional<Double> drain()` | Holt den neuesten Zielwert seit dem letzten Abholen. | – | Zielwert, oder leer wenn seit dem letzten Abholen keiner eingegangen ist | – |

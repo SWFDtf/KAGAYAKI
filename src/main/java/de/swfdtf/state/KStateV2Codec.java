@@ -1,5 +1,6 @@
 package de.swfdtf.state;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -56,6 +57,7 @@ public final class KStateV2Codec {
     private static final int TAG_DOUBLE = 6;
     private static final int TAG_STRING = 7;
     private static final int TAG_BYTES = 8;
+    private static final int TAG_DECIMAL = 9;
 
     private static final long FNV_OFFSET = 0xCBF29CE484222325L;
     private static final long FNV_PRIME = 0x100000001B3L;
@@ -268,6 +270,10 @@ public final class KStateV2Codec {
             ensure(bytes.length);
             System.arraycopy(bytes, 0, buf, pos, bytes.length);
             pos += bytes.length;
+        } else if (value instanceof BigDecimal decimal) {
+            tag = TAG_DECIMAL;
+            buf[pos++] = (byte) tag;
+            writeString(decimal.toString());
         } else {
             throw new IllegalArgumentException("Nicht unterstützter KStateV2-Werttyp: " + value.getClass().getName());
         }
@@ -322,6 +328,15 @@ public final class KStateV2Codec {
                 byte[] out = Arrays.copyOfRange(data, cursor[0], cursor[0] + len);
                 cursor[0] += len;
                 return out;
+            }
+            case TAG_DECIMAL: {
+                int len = (int) readVarint(data, cursor);
+                if (len < 0 || len > end - cursor[0]) {
+                    throw new IllegalArgumentException("Dezimalzahl außerhalb der Payload: " + len);
+                }
+                String text = new String(data, cursor[0], len, StandardCharsets.UTF_8);
+                cursor[0] += len;
+                return new BigDecimal(text);
             }
             default:
                 throw new IllegalArgumentException("Unbekanntes Typ-Tag " + tag);

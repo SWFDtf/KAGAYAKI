@@ -45,6 +45,7 @@ public final class GoapPlanner {
         final long seq;
         final Node parent;
         final GoapAction action;
+        int id;
 
         Node(Key key, int g, int f, long seq, Node parent, GoapAction action) {
             this.key = key;
@@ -110,29 +111,44 @@ public final class GoapPlanner {
      * @return kostenminimaler Plan oder leer, wenn unerreichbar
      */
     public Optional<GoapPlan> plan(GoapState start, GoapState goal, Direction direction) {
+        return plan(start, goal, direction, null);
+    }
+
+    /**
+     * Wie {@link #plan(GoapState, GoapState, Direction)}, protokolliert aber die Suche ({@code #4460}).
+     *
+     * @param start     Weltzustand
+     * @param goal      Ziel
+     * @param direction Suchrichtung
+     * @param trace     leeres Protokoll oder {@code null}
+     * @return günstigster Plan, falls es einen gibt
+     */
+    public Optional<GoapPlan> plan(GoapState start, GoapState goal, Direction direction, GoapTrace trace) {
         int w = Math.max(words, Math.max(start.words(), goal.words()));
         long[] s = start.values(w);
         long[] gm = goal.mask(w);
         long[] gv = goal.values(w);
-        return direction == Direction.FORWARD ? forward(s, gm, gv, w) : backward(s, gm, gv, w);
+        return direction == Direction.FORWARD ? forward(s, gm, gv, w, trace) : backward(s, gm, gv, w, trace);
     }
 
-    private Optional<GoapPlan> forward(long[] start, long[] goalMask, long[] goalVal, int w) {
+    private Optional<GoapPlan> forward(long[] start, long[] goalMask, long[] goalVal, int w,
+                                     GoapTrace trace) {
         long[] full = new long[w];
         Arrays.fill(full, -1L);
-        return search(new Key(full, start), w, k -> unsatisfied(k.values(), goalMask, goalVal), true);
+        return search(new Key(full, start), w, k -> unsatisfied(k.values(), goalMask, goalVal), true, trace);
     }
 
-    private Optional<GoapPlan> backward(long[] start, long[] goalMask, long[] goalVal, int w) {
+    private Optional<GoapPlan> backward(long[] start, long[] goalMask, long[] goalVal, int w,
+                                      GoapTrace trace) {
         return search(new Key(goalMask.clone(), maskValues(goalVal, goalMask)), w,
-                k -> unsatisfied(start, k.mask(), k.values()), false);
+                k -> unsatisfied(start, k.mask(), k.values()), false, trace);
     }
 
     private interface Heuristic {
         int unsatisfiedBits(Key key);
     }
 
-    private Optional<GoapPlan> search(Key root, int w, Heuristic h, boolean forward) {
+    private Optional<GoapPlan> search(Key root, int w, Heuristic h, boolean forward, GoapTrace trace) {
         PriorityQueue<Node> open = new PriorityQueue<>((a, b) -> {
             if (a.f != b.f) {
                 return Integer.compare(a.f, b.f);
@@ -144,7 +160,11 @@ public final class GoapPlanner {
         });
         Map<Key, Integer> best = new HashMap<>();
         long seq = 0;
-        open.add(new Node(root, 0, estimate(h.unsatisfiedBits(root)), seq++, null, null));
+        Node first = new Node(root, 0, estimate(h.unsatisfiedBits(root)), seq++, null, null);
+        if (trace != null) {
+            first.id = trace.add(-1, "", 0, first.f);
+        }
+        open.add(first);
         best.put(root, 0);
         int expanded = 0;
         while (!open.isEmpty()) {
@@ -154,24 +174,82 @@ public final class GoapPlanner {
             }
             int open0 = h.unsatisfiedBits(node.key);
             if (open0 == 0) {
+                if (trace != null) {
+                    trace.choose(node.id);
+                }
                 return Optional.of(toPlan(node, forward, expanded));
             }
             expanded++;
             for (int i = 0; i < actions.size(); i++) {
+                GoapAction action = actions.get(i);
                 Key next = forward ? progress(node.key, i, w) : regress(node.key, i, w);
                 if (next == null) {
+                    if (trace != null) {
+                        List<Integer> missing = forward ? unmet(node.key, i) : conflicts(node.key, i);
+                        if (!missing.isEmpty()) {
+                            trace.reject(node.id, action.name(), missing, false);
+                        }
+                    }
                     continue;
                 }
-                int g = node.g + actions.get(i).cost();
+                Key before = forward ? node.key : next;
+                if (action.check() != null && !action.check().test(view(before))) {
+                    if (trace != null) {
+                        trace.reject(node.id, action.name(), List.of(), true);
+                    }
+                    continue;
+                }
+                int cost = action.dynamicCost() == null ? action.cost()
+                        : Math.max(action.cost(), action.dynamicCost().applyAsInt(view(before)));
+                int g = node.g + cost;
                 Integer known = best.get(next);
                 if (known != null && known <= g) {
                     continue;
                 }
                 best.put(next, g);
-                open.add(new Node(next, g, g + estimate(h.unsatisfiedBits(next)), seq++, node, actions.get(i)));
+                int estimate = estimate(h.unsatisfiedBits(next));
+                Node child = new Node(next, g, g + estimate, seq++, node, action);
+                if (trace != null) {
+                    child.id = trace.add(node.id, action.name(), g, estimate);
+                }
+                open.add(child);
             }
         }
         return Optional.empty();
+    }
+
+    private static GoapState view(Key key) {
+        GoapState state = new GoapState();
+        for (int i = 0; i < key.mask().length * 64; i++) {
+            if ((key.mask()[i >>> 6] & 1L << (i & 63)) != 0) {
+                state.set(i, (key.values()[i >>> 6] & 1L << (i & 63)) != 0);
+            }
+        }
+        return state;
+    }
+
+    private List<Integer> unmet(Key key, int a) {
+        List<Integer> bits = new ArrayList<>();
+        for (int i = 0; i < preMask[a].length; i++) {
+            addBits(bits, i, (key.values()[i] ^ preVal[a][i]) & preMask[a][i]);
+        }
+        return bits;
+    }
+
+    private List<Integer> conflicts(Key key, int a) {
+        List<Integer> bits = new ArrayList<>();
+        for (int i = 0; i < effMask[a].length; i++) {
+            long kept = key.mask()[i] & ~effMask[a][i];
+            addBits(bits, i, (key.values()[i] ^ effVal[a][i]) & key.mask()[i] & effMask[a][i]
+                    | (key.values()[i] ^ preVal[a][i]) & kept & preMask[a][i]);
+        }
+        return bits;
+    }
+
+    private static void addBits(List<Integer> bits, int word, long set) {
+        for (long rest = set; rest != 0; rest &= rest - 1) {
+            bits.add(word * 64 + Long.numberOfTrailingZeros(rest));
+        }
     }
 
     private int estimate(int unsatisfiedBits) {

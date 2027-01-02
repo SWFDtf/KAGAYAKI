@@ -75,6 +75,38 @@ public final class DotGraphTimelineExporter {
     }
 
     /**
+     * Graphviz graph whose node colours show how often the community took a path ({@code #2383}).
+     *
+     * @param nodes   tree
+     * @param counts  visits per node id from opt-in telemetry, missing means none
+     * @param rare    colour for the least visited, {@code #rrggbb}
+     * @param popular colour for the most visited
+     * @return {@code .dot} content
+     */
+    public static String dot(List<Node> nodes, Map<String, Long> counts, String rare, String popular) {
+        long max = Math.max(1, counts.values().stream().mapToLong(Long::longValue).max().orElse(1));
+        StringBuilder out = new StringBuilder(dot(nodes));
+        out.setLength(out.length() - 2);
+        for (int i = 0; i < nodes.size(); i++) {
+            double weight = counts.getOrDefault(nodes.get(i).id(), 0L) / (double) max;
+            out.append("    n").append(i).append(" [style=filled, fillcolor=\"").append(mix(rare, popular, weight))
+                    .append("\"];\n");
+        }
+        return out.append("}\n").toString();
+    }
+
+    private static String mix(String from, String to, double weight) {
+        StringBuilder colour = new StringBuilder("#");
+        for (int at = 1; at < 7; at += 2) {
+            int a = Integer.parseInt(from.substring(at, at + 2), 16);
+            int b = Integer.parseInt(to.substring(at, at + 2), 16);
+            int mixed = (int) Math.round(a + (b - a) * weight);
+            colour.append(Character.forDigit(mixed / 16, 16)).append(Character.forDigit(mixed % 16, 16));
+        }
+        return colour.toString();
+    }
+
+    /**
      * Command line entry without {@code System.exit}.
      *
      * @param args input and output path

@@ -25,6 +25,8 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
+| `TimelineDeadEndDetector` | `final class` | `#2350`: Speicherstände ohne passendes Label, Teil des Release-Audits. |
+| `GoapPlanInspector` | `final class` | `#4460`: Suchbaum einer GOAP-Planung mit g/h/f, gewähltem Pfad und fehlenden Vorbedingungen |
 | `AudioUnderrunMonitor` | `final class` | Stimmenpool, Puffer-Füllstand, Latenz und Underruns (`#1286`). |
 | `AssetLatencyHistogram` | `final class` | I/O-, STB- und Upload-Latenz getrennt (`#1287`). |
 | `KagProfile` | `final class` | `.kagprof`-Trace mit A/B-Vergleich (`#1288`). |
@@ -478,6 +480,8 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `FontAtlasBenchmark` (+ `Report`) | `final class` / `record` | Kapitel 12 (`#3255`): Font-Atlas-Glyph-Cache-Benchmark unter Multi-Script-Last (`> 98 %` Trefferrate; Gradle-Task `fontAtlasBenchmark`). |
 | `ColdBootTimerGate` (+ `Report`) | `final class` / `record` | Kapitel 12 (`#3260`): Cold-Boot- und Time-to-First-Frame-Timer-Gate (`< 1.200 ms`; Gradle-Task `coldBootGate`). |
 | `UiLayoutAuditGate` (+ `Resolution`, `FindingKind`, `Finding`, `Report`) | `final class` / `record`s / `enum` | Kapitel 12 (`#3261`): UI-Layout-Overlap- und Text-Truncation-Detektor über 720p/1080p/4K/Ultrawide und 5 Sprachen (Gradle-Task `uiLayoutAudit`). |
+| `TimelineMemoryProfiler` | `final class` | Memory per save and variable in folded-stack format (`#2324`). |
+| `TimelinePosterExporter` | `final class` | Save tree as SVG and PDF poster (`#2366`). |
 
 ## Öffentliche API-Signaturen
 

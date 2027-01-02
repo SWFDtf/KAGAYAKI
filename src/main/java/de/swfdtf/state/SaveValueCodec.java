@@ -11,6 +11,7 @@ import com.google.gson.TypeAdapter;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import com.google.gson.stream.JsonWriter;
+import de.swfdtf.graphics.TransientVisual;
 import de.swfdtf.math.ColorMatrix4f;
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.math.Transform2D;
@@ -1001,7 +1002,8 @@ public final class SaveValueCodec {
         for (Class<?> c : hierarchy) {
             for (Field f : c.getDeclaredFields()) {
                 int mod = f.getModifiers();
-                if (Modifier.isStatic(mod) || Modifier.isTransient(mod) || f.isSynthetic()) {
+                if (Modifier.isStatic(mod) || Modifier.isTransient(mod) || f.isSynthetic()
+                        || f.isAnnotationPresent(TransientVisual.class) && !c.isRecord()) {
                     continue;
                 }
                 fields.add(f);

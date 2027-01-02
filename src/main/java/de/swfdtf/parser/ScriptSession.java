@@ -7,6 +7,7 @@ import de.swfdtf.graphics.SceneController;
 import de.swfdtf.graphics.SceneGraph;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.state.AchievementManager;
+import de.swfdtf.state.DemoSaveCarrier;
 import de.swfdtf.state.EndingsManager;
 import de.swfdtf.state.GalleryManager;
 import de.swfdtf.state.HistoryLog;
@@ -127,6 +128,7 @@ public final class ScriptSession {
         Path resolvedSavesDir = Objects.requireNonNull(savesDir, "savesDir must not be null");
 
         this.stateStore = new RevertableStateStore();
+        DemoSaveCarrier.carry(resolvedSavesDir);
         this.persistentState = PersistentState.load(resolvedSavesDir);
         this.preferencesState = PreferencesState.load(resolvedSavesDir);
         if (Files.notExists(resolvedSavesDir.resolve(PreferencesState.FILE_NAME))) {
@@ -282,6 +284,16 @@ public final class ScriptSession {
      */
     public void choose(int optionIndex) {
         runtime.choose(optionIndex);
+    }
+
+    /**
+     * Fast-forward to the next new decision ({@code #2264}): takes the last pick at a menu whose options have all
+     * been chosen before.
+     *
+     * @return {@code true} if the menu was passed, {@code false} at a menu with an untried option or without a menu
+     */
+    public boolean passSeenMenu() {
+        return runtime.passSeenMenu();
     }
 
     /**

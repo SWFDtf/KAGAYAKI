@@ -1,8 +1,69 @@
-# `de.swfdtf.tools`: LqaAuditRunner.Report bis PoPotBridge
+# `de.swfdtf.tools`: LqaAuditRunner.Category bis PngImageCodec.Image
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `LqaAuditRunner.Category`
+
+```text
+static final enum LqaAuditRunner.Category
+```
+
+MQM-Kategorie.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ACCURACY` | Inhaltliche Treue. |
+| `FLUENCY` | Sprachfluss. |
+| `TERMINOLOGY` | Fachbegriffe. |
+| `DESIGN` | Markup und Layout. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static LqaAuditRunner.Category[] values()` | – | – | – | – |
+| `static LqaAuditRunner.Category valueOf(String name)` | – | `name` | – | – |
+
+## `LqaAuditRunner.Issue`
+
+```text
+static final record LqaAuditRunner.Issue
+```
+
+Ein Befund.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `segment` | `String` | Fundstelle |
+| `category` | `LqaAuditRunner.Category` | MQM-Kategorie |
+| `severity` | `LqaAuditRunner.Severity` | Schweregrad |
+| `check` | `String` | Kennung des Checks |
+| `message` | `String` | Beschreibung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Issue(String segment, LqaAuditRunner.Category category, LqaAuditRunner.Severity severity, String check, String message)` | – | `segment`<br>`category`<br>`severity`<br>`check`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String segment()` | – | – | – | – |
+| `LqaAuditRunner.Category category()` | – | – | – | – |
+| `LqaAuditRunner.Severity severity()` | – | – | – | – |
+| `String check()` | – | – | – | – |
+| `String message()` | – | – | – | – |
 
 ## `LqaAuditRunner.Report`
 
@@ -3064,26 +3125,3 @@ Ein RGBA8-Bild, Zeile 0 = oben.
 | `String toString()` | – | – | – | – |
 | `int width()` | – | – | – | – |
 | `int height()` | – | – | – | – |
-
-## `PoPotBridge`
-
-```text
-final class PoPotBridge
-```
-
-GNU-Gettext-PO/POT-Brücke mit `msgctxt`, `msgid_plural` und `msgstr[n]` (`#2645`). Schreibt und liest Einträge verlustfrei im PO-Format (UTF-8, Escapes `\\ \" \n \t \r`, mehrzeilige Strings als Fortsetzungszeilen). Der Header enthält die gettext-Formel für `Plural-Forms` je Sprache. Die Indizes der `msgstr[n]` folgen der gettext-Formel und nicht der CLDR-Kategorienreihenfolge. Unterstützt sind `de`, `en` (2 Formen), `pl`, `ru` (3 Formen) und `ar` (6 Formen).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PoPotBridge()` | Erstellt eine `PoPotBridge`; die Klasse besitzt nur statische Methoden. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int pluralFormCount(String language)` | Liefert die Anzahl der Pluralformen (`nplurals`) einer Sprache. | `language`: Sprachkürzel (z. B. `de`) | Anzahl der Pluralformen | `IllegalArgumentException`: wenn die Sprache nicht unterstützt wird |
-| `static String pluralFormsHeader(String language)` | Liefert die `Plural-Forms`-Kopfzeile einer Sprache. | `language`: Sprachkürzel | z. B. `nplurals=2; plural=(n != 1);` | `IllegalArgumentException`: wenn die Sprache nicht unterstützt wird |
-| `static String write(List<PoPotBridge.PoEntry> entries, String language)` | Schreibt eine PO-Datei (oder POT-Vorlage, wenn `language` `null` ist). | `entries`: Einträge in Ausgabereihenfolge<br>`language`: Sprachkürzel oder `null` für POT | PO-Text mit UTF-8-Header | `NullPointerException`: wenn `entries` `null` ist<br>`IllegalArgumentException`: wenn ein Pluraleintrag nicht `nplurals` Formen hat |
-| `static List<PoPotBridge.PoEntry> parse(String poText)` | Liest PO-Text in Einträge. Der Header-Eintrag (`msgid ""` ohne `msgctxt`) wird übersprungen. | `poText`: PO-Text | Einträge in Dateireihenfolge | `NullPointerException`: wenn `poText` `null` ist<br>`IllegalArgumentException`: bei Syntaxfehlern mit 1-basierter Zeilennummer |
