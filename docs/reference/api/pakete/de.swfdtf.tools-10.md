@@ -1,8 +1,82 @@
-# `de.swfdtf.tools`: VoiceCueSheet bis ZstdFrameCodec
+# `de.swfdtf.tools`: VoiceCodingCommands bis ZstdFrameCodec
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VoiceCodingCommands`
+
+```text
+final class VoiceCodingCommands
+```
+
+Sprachbefehle zum Navigieren im vJava-Quelltext (`#5420`). Die Klasse wertet bereits erkannten Text eines Sprachbefehls aus; die Spracherkennung selbst ist nicht enthalten. Unterstützt wird der Befehl `gehe zu Label <Name>`, der die Zeile der Label-Definition liefert. Die Definition wird über den echten vJava-Parser ermittelt, nicht über Textsuche. Das Schreiben von Code per Sprache ist noch nicht umgesetzt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Optional<String> parseGoToLabel(String utterance)` | Liest den Label-Namen aus einem erkannten Befehl `gehe zu Label <Name>`. | `utterance`: erkannter Text des Sprachbefehls | Label-Name in der geschriebenen Schreibweise oder leer, wenn der Befehl nicht passt | – |
+| `static VoiceCodingCommands.Result execute(String utterance, Path filePath, String source)` | Führt einen erkannten Sprachbefehl gegen einen Quelltext aus. | `utterance`: erkannter Text des Sprachbefehls<br>`filePath`: logischer Pfad der Datei, für Parsefehler und Zeilenangaben<br>`source`: Quelltext der Datei | Ergebnis mit Status, Zeile und Rückmeldung | – |
+
+## `VoiceCodingCommands.Result`
+
+```text
+static final record VoiceCodingCommands.Result
+```
+
+Ergebnis der Befehlsauswertung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `status` | `VoiceCodingCommands.Status` | Ausgang des Befehls |
+| `label` | `String` | Name des Labels, leer wenn kein Label erkannt wurde |
+| `line` | `int` | 1-basierte Zeile der Label-Definition, 0 wenn nicht gesprungen wurde |
+| `message` | `String` | menschenlesbare Rückmeldung für den Nutzer |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(VoiceCodingCommands.Status status, String label, int line, String message)` | – | `status`<br>`label`<br>`line`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `VoiceCodingCommands.Status status()` | – | – | – | – |
+| `String label()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `VoiceCodingCommands.Status`
+
+```text
+static final enum VoiceCodingCommands.Status
+```
+
+Ergebnis-Status eines Sprachbefehls.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `JUMPED` | Der Befehl ist erkannt und das Label wurde gefunden. |
+| `LABEL_NOT_FOUND` | Der Befehl ist erkannt, aber das Label existiert nicht in der Datei. |
+| `PARSE_FAILED` | Die Datei konnte nicht geparst werden, daher gibt es keine Sprungziele. |
+| `NOT_RECOGNIZED` | Der Text entspricht keinem unterstützten Befehl. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VoiceCodingCommands.Status[] values()` | – | – | – | – |
+| `static VoiceCodingCommands.Status valueOf(String name)` | – | `name` | – | – |
 
 ## `VoiceCueSheet`
 

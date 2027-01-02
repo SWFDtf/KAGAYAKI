@@ -4,6 +4,32 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Speicherprofil, Routen-Poster und Kosmetik-Felder
+
+- Abgehakt: #2317, #2324, #2366. Beleg: `ProfilerPosterVisualTest`.
+- Neu: Felder mit `@TransientVisual` werden weder gespeichert noch in Zustandsvergleiche einbezogen.
+  `TimelineMemoryProfiler` listet den Speicherbedarf je Spielstand und Variable (Flamegraph-Format).
+  `TimelinePosterExporter` zeichnet einen Save-Baum als SVG und PDF.
+- Noch ohne Oberfläche im Studio: Profil nur über die Kommandozeile, Poster nur über die Java-Schnittstelle.
+
+## [Kapitel 7] Zur nächsten neuen Wahl spulen, Demo-Übernahme, Altdaten-Upgrade
+
+- Abgehakt: #2264, #2311, #2372. Beleg: `BranchSkipAndDemoCarryTest`.
+- Eingebaut: Taste `N` spult bis zum nächsten Menü mit einer noch nie gewählten Antwort und nimmt an bekannten
+  Menüs die letzte Wahl. Beim ersten Start übernimmt das Spiel Speicherstände und Freischaltungen aus
+  `<Spielordner>-demo/saves`.
+- Nicht eingebaut: `LegacyV1SaveUpgrader` läuft nicht beim Spielstart, weil das Spiel `.ksav` liest, nicht `.kstate`.
+
+## [Kapitel 7] Einbau in Sync und Release-Audit, Diagnose-Export, NDJSON und Importe
+
+- Abgehakt: #2281, #2289, #2326, #2350, #2381, #2383. Belege: `WiringBlocksTest`, `SaveAuditWiringTest`.
+- Eingebaut: Als geschummelt oder flüchtig markierte Slots fehlen im Cloud-Manifest. Das Release-Audit meldet
+  Spielstände unter `saves/`, deren Label es nicht mehr gibt. `KStateV2` kann `BigDecimal`. Ein Hot-Reload legt
+  neue `default`-Variablen an.
+- Gebaut, nicht abgehakt: #2375 (der `git diff`-Treiber ist eingerichtet und der Konverter geprüft, aber nicht mit
+  einem echten `git diff` im Test), #2349 (noch nicht mit einem Studio-Playtest verbunden).
+- Offen: #2365 verlangt ausgeblendete Slot-Notizen, Kapitel 5 verlangt sie mit maskierten Pfaden sichtbar. Das
+  bisherige Verhalten bleibt.
 ## [Kapitel 18] Block 1: Behavior-Trees, Utility-AI und GOAP
 
 - Subtrees mit eigenen Blackboard-Schlüsseln, zur Laufzeit belegbare Plätze (`slot`, `inject`), Weckliste für

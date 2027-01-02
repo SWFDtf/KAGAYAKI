@@ -159,6 +159,9 @@ public final class CloudSyncManifest {
 
         List<SaveFileEntry> entries = new ArrayList<>(files.size());
         for (Path file : files) {
+            if (staysLocal(file)) {
+                continue;
+            }
             byte[] bytes = Files.readAllBytes(file);
             String rel = toManifestRelativePath(root, file);
             String hash = sha256Hex(bytes);
@@ -253,6 +256,18 @@ public final class CloudSyncManifest {
             }
         }
         return new VerificationResult(missing.isEmpty() && corrupted.isEmpty(), missing, corrupted);
+    }
+
+    /** Cheated and ephemeral slots never reach the cloud; an unreadable slot is synced as before. */
+    private static boolean staysLocal(Path file) {
+        if (!file.getFileName().toString().endsWith(SaveManager.SAVE_EXTENSION)) {
+            return false;
+        }
+        try {
+            return SaveManager.isLocalOnly(file);
+        } catch (IOException | RuntimeException unreadable) {
+            return false;
+        }
     }
 
     private static boolean isSyncRelevantFile(String fileName) {
