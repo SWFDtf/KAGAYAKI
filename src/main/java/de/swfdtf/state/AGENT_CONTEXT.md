@@ -194,6 +194,7 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `ErrorSmoother` | `final class` | Kapitel 21 (`#5058`): Visuelle Fehlerglättung nach Reconciliation über exponentielles Abklingen mit Teleport-Snap ohne Veränderung der Simulationsposition (`Config`, `onReconciliation`, `update`). |
 | `RollbackPhysicsAdapter` | `final class` | Kapitel 21 (`#5059`): Deterministischer 2D-Physikkern (Kreise/AABBs, Spatial-Hash-Broadphase, Kontakte + Warm-Start-Cache) mit bitidentischem `KP2D`-Snapshot/Restore und `RollbackStateRing`-Anbindung (`ShapeKind`, `ContactState`). |
 | `RollbackEventFilter` | `final class` | Kapitel 21 (`#5060`): Rollback-sicherer Audio-/VFX-Ereignisfilter zur Duplikat-Unterdrückung bei Resimulation und Stornierung entfallener Vorhersage-Ereignisse (`Kind`, `EventKey`, `Listener`). |
+| `NetReplayRecorder` | `final class` | Kapitel 21 (`#5064`): Deterministische `.kagreplay`-Aufzeichnung (`KRPL`, RLE + CRC32) bestätigter Mehrspieler-Eingaben samt Seed und End-Hash mit allokationsfreier Wiedergabe (`Header`, `ReplaySimulation`, `ReplayData`). |
 
 ## Öffentliche API-Signaturen
 

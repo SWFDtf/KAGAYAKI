@@ -4,6 +4,23 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 21] Time-Sync, Spectator, Replays, Matchmaking, Social und Resilienz
+
+- Abgehakt: #5062, #5063, #5064, #5065, #5066, #5067, #5068, #5069, #5071, #5072.
+- Neu in `de.swfdtf.net`: `TimeSyncNegotiator` (`TimeSyncNegotiatorTest`), `SpectatorBroadcaster`
+  (`SpectatorBroadcasterTest`), `Glicko2Rating` (`Glicko2RatingTest`), `MatchmakingQueue` (`MatchmakingQueueTest`),
+  `PartyService` (`PartyServiceTest`), `PresenceService` (`PresenceServiceTest`), `ChatService` (`ChatServiceTest`),
+  `HostMigrator` (`HostMigratorTest`), `ReconnectService` (`ReconnectServiceTest`).
+- Neu in `de.swfdtf.state`: `NetReplayRecorder` (`NetReplayRecorderTest`).
+- Offen: #5070 (`VoiceChannel`) übersprungen — OpenAL-Positionsaudio und `de.swfdtf.audio`/LWJGL sind in
+  `de.swfdtf.net` laut Architekturmatrix (`ArchitectureGuardTest`/`ArchitectureFitnessTest`) verboten und erfordern
+  zusätzlich ein echtes Audio-/LAN-Setup.
+- Grenzen: Eigenständige In-Memory-/Protokoll-Bausteine ohne Verdrahtung in `RollbackSession`, `AuthoritativeGameLoop`
+  oder Studio-UI; Zeit- und Netzwerkläufe wurden über virtuelle Zeit bzw. `MessageFragmenter` + `SimulatedNetworkLink`
+  geprüft. Build/Tests wurden in dieser reinen Dateisitzung nicht ausgeführt und werden lokal verifiziert.
+
+---
+
 ## [Kapitel 21] Replikation, Kompression, Lag-Kompensation und Rollback-Bausteine
 
 - Abgehakt: #5052, #5053, #5054, #5055, #5056, #5057, #5058, #5059, #5060, #5061.

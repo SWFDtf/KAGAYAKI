@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.860** offene Ziele (`[ ]`) (**1.344** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.850** offene Ziele (`[ ]`) (**1.354** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 155 | 21 | 176 |
 | `[P1]` | 645 | 107 | 752 |
-| `[P2]` | 1.172 | 1.241 | 2.413 |
+| `[P2]` | 1.182 | 1.231 | 2.413 |
 | `[P3]` | 236 | 1.088 | 1.324 |
 | `[P4]` | 122 | 918 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.365** | **3.860** | **6.225** |
+| **Summe** | **2.375** | **3.850** | **6.225** |
 
 ## Legende
 
@@ -5258,17 +5258,17 @@
 - [x] **#5059** `[P2]` `de.swfdtf.state` — **Rollback-fähige Physik-Integration (`RollbackPhysicsAdapter`):** Kapselt den deterministischen 2D-Physikzustand inklusive Broadphase und Contacts für Snapshot und Restore. *Akzeptanz:* Resimulation nach Restore ergibt bitidentische Physikzustände.
 - [x] **#5060** `[P2]` `de.swfdtf.state` — **Rollback-sichere Audio- und VFX-Ereignisse (`RollbackEventFilter`):** Unterdrückt doppelte Sounds und Effekte bei Resimulation und storniert vorhergesagte Ereignisse, die nach Rollback entfallen. *Akzeptanz:* Treffer-Sound wird bei 5 Rollbacks in Folge genau einmal abgespielt.
 - [x] **#5061** `[P2]` `de.swfdtf.net` — **Input-Delay-Autotuning (`AdaptiveInputDelay`):** Passt den Input-Delay dynamisch an gemessene RTT an, um Rollback-Häufigkeit und gefühlte Latenz auszubalancieren. *Akzeptanz:* Bei steigender RTT wird Delay erhöht, sodass Rollbacks über 6 Ticks unter 1 % bleiben.
-- [ ] **#5062** `[P2]` `de.swfdtf.net` — **Frame-Advantage-Ausgleich (`TimeSyncNegotiator`):** Peers verlangsamen sich minimal, wenn sie dem Gegner voraus sind, um einseitige Rollbacks zu vermeiden. *Akzeptanz:* Frame-Advantage-Differenz bleibt im Mittel unter 1 Tick.
-- [ ] **#5063** `[P2]` `de.swfdtf.net` — **Spectator-Modus mit Verzögerung (`SpectatorBroadcaster`):** Zuschauer erhalten bestätigte Eingaben mit Verzögerung und simulieren lokal ohne Rollback. *Akzeptanz:* 100 Zuschauer erzeugen auf dem Host höchstens 5 % zusätzliche CPU-Last.
-- [ ] **#5064** `[P2]` `de.swfdtf.state` — **Replay-Aufzeichnung aus Netzwerk-Inputs (`NetReplayRecorder`):** Speichert bestätigte Eingaben aller Spieler plus Seed als `.kagreplay` zur deterministischen Wiedergabe. *Akzeptanz:* Replay einer 20-minütigen Partie endet mit identischem Zustands-Hash.
-- [ ] **#5065** `[P2]` `de.swfdtf.net` — **Matchmaking nach Skill-Rating (`MatchmakingQueue`):** Warteschlangen mit Glicko-2-Rating, Regionen, Latenzgrenzen und wachsender Toleranz über Wartezeit. *Akzeptanz:* Simulation mit 10 000 Spielern bildet Matches mit mittlerer Rating-Differenz unter 100.
-- [ ] **#5066** `[P2]` `de.swfdtf.net` — **Glicko-2-Bewertungssystem (`Glicko2Rating`):** Implementiert Rating, Rating-Deviation und Volatilität mit Perioden-Updates. *Akzeptanz:* Ergebnisse stimmen mit dem Beispiel aus Glickmans Paper auf 4 Nachkommastellen überein.
-- [ ] **#5067** `[P2]` `de.swfdtf.net` — **Party- und Gruppensystem (`PartyService`):** Spieler bilden Gruppen, die gemeinsam in Matchmaking und Lobbies beitreten, mit Party-Leader-Rechten. *Akzeptanz:* Party aus vier Spielern landet stets im selben Match und Team.
-- [ ] **#5068** `[P2]` `de.swfdtf.net` — **Freundesliste und Präsenzstatus (`PresenceService`):** Freundschaftsanfragen, Online-Status, aktuelle Aktivität und Einladungen in Lobbies. *Akzeptanz:* Statuswechsel erreicht Freunde in unter 1 s.
-- [ ] **#5069** `[P2]` `de.swfdtf.net` — **Text-Chat mit Kanälen und Moderation (`ChatService`):** Lobby-, Team- und Privat-Kanäle mit Rate-Limit, Blockliste und Wortfilter. *Akzeptanz:* Spammer wird nach Überschreitung des Rate-Limits für 30 s stummgeschaltet.
+- [x] **#5062** `[P2]` `de.swfdtf.net` — **Frame-Advantage-Ausgleich (`TimeSyncNegotiator`):** Peers verlangsamen sich minimal, wenn sie dem Gegner voraus sind, um einseitige Rollbacks zu vermeiden. *Akzeptanz:* Frame-Advantage-Differenz bleibt im Mittel unter 1 Tick.
+- [x] **#5063** `[P2]` `de.swfdtf.net` — **Spectator-Modus mit Verzögerung (`SpectatorBroadcaster`):** Zuschauer erhalten bestätigte Eingaben mit Verzögerung und simulieren lokal ohne Rollback. *Akzeptanz:* 100 Zuschauer erzeugen auf dem Host höchstens 5 % zusätzliche CPU-Last.
+- [x] **#5064** `[P2]` `de.swfdtf.state` — **Replay-Aufzeichnung aus Netzwerk-Inputs (`NetReplayRecorder`):** Speichert bestätigte Eingaben aller Spieler plus Seed als `.kagreplay` zur deterministischen Wiedergabe. *Akzeptanz:* Replay einer 20-minütigen Partie endet mit identischem Zustands-Hash.
+- [x] **#5065** `[P2]` `de.swfdtf.net` — **Matchmaking nach Skill-Rating (`MatchmakingQueue`):** Warteschlangen mit Glicko-2-Rating, Regionen, Latenzgrenzen und wachsender Toleranz über Wartezeit. *Akzeptanz:* Simulation mit 10 000 Spielern bildet Matches mit mittlerer Rating-Differenz unter 100.
+- [x] **#5066** `[P2]` `de.swfdtf.net` — **Glicko-2-Bewertungssystem (`Glicko2Rating`):** Implementiert Rating, Rating-Deviation und Volatilität mit Perioden-Updates. *Akzeptanz:* Ergebnisse stimmen mit dem Beispiel aus Glickmans Paper auf 4 Nachkommastellen überein.
+- [x] **#5067** `[P2]` `de.swfdtf.net` — **Party- und Gruppensystem (`PartyService`):** Spieler bilden Gruppen, die gemeinsam in Matchmaking und Lobbies beitreten, mit Party-Leader-Rechten. *Akzeptanz:* Party aus vier Spielern landet stets im selben Match und Team.
+- [x] **#5068** `[P2]` `de.swfdtf.net` — **Freundesliste und Präsenzstatus (`PresenceService`):** Freundschaftsanfragen, Online-Status, aktuelle Aktivität und Einladungen in Lobbies. *Akzeptanz:* Statuswechsel erreicht Freunde in unter 1 s.
+- [x] **#5069** `[P2]` `de.swfdtf.net` — **Text-Chat mit Kanälen und Moderation (`ChatService`):** Lobby-, Team- und Privat-Kanäle mit Rate-Limit, Blockliste und Wortfilter. *Akzeptanz:* Spammer wird nach Überschreitung des Rate-Limits für 30 s stummgeschaltet.
 - [ ] **#5070** `[P2]` `de.swfdtf.net` — **Sprachchat mit Opus über UDP (`VoiceChannel`):** Opus-kodierte Sprachpakete mit Jitter-Buffer, Voice-Activity-Detection und Positionsaudio in OpenAL. *Akzeptanz:* Mund-zu-Ohr-Latenz bleibt im LAN unter 150 ms.
-- [ ] **#5071** `[P2]` `de.swfdtf.net` — **Host-Migration ohne Spielabbruch (`HostMigrator`):** Bei Host-Ausfall wählt die Session per deterministischer Regel einen neuen Host und überträgt den letzten bestätigten Zustand. *Akzeptanz:* Ausfall des Hosts führt innerhalb von 3 s zur Fortsetzung mit allen anderen Spielern.
-- [ ] **#5072** `[P2]` `de.swfdtf.net` — **Wiederverbindung mit Zustandsnachholung (`ReconnectService`):** Getrennte Clients verbinden sich mit Sitzungs-Token neu und erhalten einen Vollsnapshot plus fehlende Ereignisse. *Akzeptanz:* Nach 20 s Trennung ist der Client in unter 2 s wieder synchron.
+- [x] **#5071** `[P2]` `de.swfdtf.net` — **Host-Migration ohne Spielabbruch (`HostMigrator`):** Bei Host-Ausfall wählt die Session per deterministischer Regel einen neuen Host und überträgt den letzten bestätigten Zustand. *Akzeptanz:* Ausfall des Hosts führt innerhalb von 3 s zur Fortsetzung mit allen anderen Spielern.
+- [x] **#5072** `[P2]` `de.swfdtf.net` — **Wiederverbindung mit Zustandsnachholung (`ReconnectService`):** Getrennte Clients verbinden sich mit Sitzungs-Token neu und erhalten einen Vollsnapshot plus fehlende Ereignisse. *Akzeptanz:* Nach 20 s Trennung ist der Client in unter 2 s wieder synchron.
 - [ ] **#5073** `[P2]` `de.swfdtf.net` — **Late-Join in laufende Partien (`LateJoinSync`):** Neue Spieler erhalten einen komprimierten Weltzustand per Chunk-Stream und steigen beim nächsten Tick ein. *Akzeptanz:* Late-Join in eine 30-minütige Partie dauert unter 3 s.
 - [ ] **#5074** `[P2]` `de.swfdtf.core` — **Dedicated-Server-Build und Headless-Modus (`HeadlessServerLauncher`):** Startet die Engine ohne Fenster, Audio und GPU mit CLI-Parametern und Konfigurationsdatei. *Akzeptanz:* Server-JAR läuft in einem Docker-Container ohne X11 und GPU.
 - [ ] **#5075** `[P2]` `de.swfdtf.core` — **Server-Konfiguration und Admin-Konsole (`ServerAdminConsole`):** RCON-artige authentifizierte Konsole für Kick, Ban, Map-Wechsel und Live-Statistiken. *Akzeptanz:* Admin-Befehl `kick <id>` trennt den Spieler mit Grund-Code sofort.
