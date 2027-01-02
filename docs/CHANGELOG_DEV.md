@@ -4,6 +4,25 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 24] Cache-Schlüssel, Determinismus, Resumable Import, Referenzen, Migration und Berichte
+
+- Abgehakt: #5684, #5685, #5687, #5688, #5689, #5690, #5696, #5698, #5705, #5707.
+  Belege: `CompositeCacheKeyTest`, `ImporterDeterminismCheckerTest`, `ResumableImportRunnerTest`,
+  `ImportCycleDetectorTest`, `AssetReferenceRegistryTest`, `ChunkAssignmentRulesTest`,
+  `ByteLoadProgressEstimatorTest`, `AssetMetaMigratorTest`, `AssetRuleValidatorTest`, `ChapterSizeReportTest`.
+- Neu in `de.swfdtf.assets`: `CompositeCacheKey`, `ImporterDeterminismChecker`, `ResumableImportRunner`,
+  `ImportCycleDetector`, `AssetReferenceRegistry`, `ChunkAssignmentRules`, `ByteLoadProgressEstimator`,
+  `AssetMetaMigrator`, `AssetRuleValidator`, `ChapterSizeReport`.
+- Übersprungen (Benchmarks/Archiv-Streaming/Live-UI/Studio): #5686 (8-Kern-Work-Stealing-Benchmark),
+  #5691 (Skriptgraph-Prefetch), #5692–#5695 (`.vpak`/Video-Streaming, Memory-Mapping-/Dekompressions-Benchmarks),
+  #5697 (Live-Game-Fenster-B-Austausch), #5699–#5703 (Studio-UI/externe Editoren), #5704 (In-Game-Schachbrett-
+  Anbindung), #5706 (In-Game-Sprachwechsel-Titelbild).
+- Offen: weiterhin #5668 (OpenAL-Streaming-Anbindung in `AudioEngine` fehlt).
+- Hinweis: Änderungen wurden ohne Build-/Testlauf erstellt; Kompilierung, Checkstyle, Javadoc und JUnit-Tests stehen
+  für die Prüfung durch den Nutzer aus.
+
+---
+
 ## [Kapitel 24] Tiled-Erweiterungen, Audio-Metadaten, Remote-Cache und Cache-GC
 
 - Abgehakt: #5658, #5659, #5660, #5661, #5669, #5670, #5671, #5682, #5683.

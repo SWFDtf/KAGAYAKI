@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.861** offene Ziele (`[ ]`) (**1.343** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.851** offene Ziele (`[ ]`) (**1.353** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 155 | 21 | 176 |
 | `[P1]` | 645 | 107 | 752 |
-| `[P2]` | 1.171 | 1.242 | 2.413 |
+| `[P2]` | 1.181 | 1.232 | 2.413 |
 | `[P3]` | 236 | 1.088 | 1.324 |
 | `[P4]` | 122 | 918 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.364** | **3.861** | **6.225** |
+| **Summe** | **2.374** | **3.851** | **6.225** |
 
 ## Legende
 
@@ -5898,30 +5898,30 @@
 - [ ] **#5681** `[P2]` `de.swfdtf.assets` — **Schrift-Teilmengenbildung nach Skripttext:** Reduziert Schriftdateien auf die tatsächlich in Skripten und Übersetzungen vorkommenden Glyphen. *Akzeptanz:* CJK-Schrift schrumpft für ein Testprojekt um mindestens 80 %.
 - [x] **#5682** `[P2]` `de.swfdtf.assets` — **Team-Remote-Cache `RemoteArtifactCache`:** Teilt Artefakte über einen HTTP-Cache-Server, sodass Teammitglieder Ergebnisse anderer Rechner wiederverwenden. *Akzeptanz:* Frischer Checkout lädt 95 % der Artefakte aus dem Remote-Cache statt sie zu importieren.
 - [x] **#5683** `[P2]` `de.swfdtf.assets` — **Größenbasierte Cache-Bereinigung:** `kagayaki cache gc --max 10G` entfernt die am längsten ungenutzten Artefakte bis zum Limit. *Akzeptanz:* Nach GC liegt der Cache unter dem Limit und aktuelle Artefakte bleiben erhalten.
-- [ ] **#5684** `[P2]` `de.swfdtf.assets` — **Zusammengesetzter Cache-Schlüssel:** Bildet Schlüssel aus Quell-Hash, Einstellungs-Hash, Importer-Version, Zielplattform und Abhängigkeits-Hashes. *Akzeptanz:* Änderung nur der Zielplattform erzeugt einen neuen Schlüssel, andere Faktoren bleiben getrennt prüfbar.
-- [ ] **#5685** `[P2]` `de.swfdtf.assets` — **Reproduzierbarkeitsprüfung für Importer:** Führt Importe doppelt aus und vergleicht Ausgaben, um nicht-deterministische Importer zu entlarven. *Akzeptanz:* Test-Importer mit Zeitstempel im Output wird als nicht deterministisch markiert.
+- [x] **#5684** `[P2]` `de.swfdtf.assets` — **Zusammengesetzter Cache-Schlüssel:** Bildet Schlüssel aus Quell-Hash, Einstellungs-Hash, Importer-Version, Zielplattform und Abhängigkeits-Hashes. *Akzeptanz:* Änderung nur der Zielplattform erzeugt einen neuen Schlüssel, andere Faktoren bleiben getrennt prüfbar.
+- [x] **#5685** `[P2]` `de.swfdtf.assets` — **Reproduzierbarkeitsprüfung für Importer:** Führt Importe doppelt aus und vergleicht Ausgaben, um nicht-deterministische Importer zu entlarven. *Akzeptanz:* Test-Importer mit Zeitstempel im Output wird als nicht deterministisch markiert.
 - [ ] **#5686** `[P2]` `de.swfdtf.assets` — **Paralleler Import mit Work-Stealing:** Verteilt Importaufträge auf einen Work-Stealing-Pool unter Beachtung der Abhängigkeitsreihenfolge. *Akzeptanz:* Vollimport von 5.000 Assets skaliert auf 8 Kernen mindestens 5-fach.
-- [ ] **#5687** `[P2]` `de.swfdtf.assets` — **Abbrechbarer und fortsetzbarer Import:** Erlaubt das Abbrechen langer Importläufe und setzt beim nächsten Start bei unerledigten Aufträgen fort. *Akzeptanz:* Abbruch bei 50 % und Neustart importiert nur die verbleibende Hälfte.
-- [ ] **#5688** `[P2]` `de.swfdtf.assets` — **Zykluserkennung in Importketten:** Erkennt zyklische Abhängigkeiten zwischen Assets und bricht mit verständlicher Pfadangabe ab. *Akzeptanz:* Zwei sich gegenseitig referenzierende Prefabs erzeugen Fehler mit vollständigem Zyklus.
-- [ ] **#5689** `[P2]` `de.swfdtf.assets` — **Schwache und harte Asset-Referenzen:** Unterscheidet zwingend mitgeladene Abhängigkeiten von weichen Referenzen, die erst bei Bedarf geladen werden. *Akzeptanz:* Weiche Referenz auf ein Bonus-Video lädt dieses nicht beim Szenenstart.
-- [ ] **#5690** `[P2]` `de.swfdtf.assets` — **Chunk-Zuordnungsregeln `ChunkAssignmentRules`:** Ordnet Assets per Regel Download- bzw. Archiv-Chunks zu, etwa pro Kapitel oder Sprache. *Akzeptanz:* Japanische Voice-Dateien landen ausschließlich im Chunk `voice-ja`.
+- [x] **#5687** `[P2]` `de.swfdtf.assets` — **Abbrechbarer und fortsetzbarer Import:** Erlaubt das Abbrechen langer Importläufe und setzt beim nächsten Start bei unerledigten Aufträgen fort. *Akzeptanz:* Abbruch bei 50 % und Neustart importiert nur die verbleibende Hälfte.
+- [x] **#5688** `[P2]` `de.swfdtf.assets` — **Zykluserkennung in Importketten:** Erkennt zyklische Abhängigkeiten zwischen Assets und bricht mit verständlicher Pfadangabe ab. *Akzeptanz:* Zwei sich gegenseitig referenzierende Prefabs erzeugen Fehler mit vollständigem Zyklus.
+- [x] **#5689** `[P2]` `de.swfdtf.assets` — **Schwache und harte Asset-Referenzen:** Unterscheidet zwingend mitgeladene Abhängigkeiten von weichen Referenzen, die erst bei Bedarf geladen werden. *Akzeptanz:* Weiche Referenz auf ein Bonus-Video lädt dieses nicht beim Szenenstart.
+- [x] **#5690** `[P2]` `de.swfdtf.assets` — **Chunk-Zuordnungsregeln `ChunkAssignmentRules`:** Ordnet Assets per Regel Download- bzw. Archiv-Chunks zu, etwa pro Kapitel oder Sprache. *Akzeptanz:* Japanische Voice-Dateien landen ausschließlich im Chunk `voice-ja`.
 - [ ] **#5691** `[P2]` `de.swfdtf.assets` — **Verzweigungsbasiertes Vorausladen:** Analysiert den Skriptgraphen und lädt Assets der wahrscheinlich nächsten Verzweigungen vorab. *Akzeptanz:* Bei Auswahlmenüs sind Assets aller Zweige vor der Entscheidung geladen.
 - [ ] **#5692** `[P2]` `de.swfdtf.assets` — **Doppelgepuffertes Audio-Streaming aus `.vpak`:** Streamt lange Tracks direkt aus dem Archiv mit Doppelpuffer, ohne sie vollständig zu dekodieren. *Akzeptanz:* Ein 10-minütiger Track benötigt weniger als 1 MB Dekodierpuffer.
 - [ ] **#5693** `[P2]` `de.swfdtf.assets` — **Video-Streaming aus dem Archiv:** Liest Videos über einen `SeekableByteChannel` direkt aus dem `.vpak`, ohne Extraktion auf die Platte. *Akzeptanz:* Videowiedergabe erzeugt keine temporären Dateien.
 - [ ] **#5694** `[P2]` `de.swfdtf.assets` — **Speicher-gemappter Archivleser `MappedVpakReader`:** Greift per Memory-Mapping auf unkomprimierte Archiveinträge zu und vermeidet Kopien. *Akzeptanz:* Zugriff auf 1.000 kleine Einträge ist mindestens 3-mal schneller als über Streams.
 - [ ] **#5695** `[P2]` `de.swfdtf.assets` — **Hintergrund-Dekompression auf Worker-Threads:** Dekomprimiert Zstd- und LZ4-Einträge parallel auf Worker-Threads und übergibt fertige Puffer. *Akzeptanz:* Ladezeit eines Kapitels sinkt gegenüber Einzelthread-Dekompression um mindestens 50 %.
-- [ ] **#5696** `[P2]` `de.swfdtf.assets` — **Bytebasierte Ladefortschrittsschätzung:** Berechnet Ladefortschritt anhand erwarteter Bytes und Dekodierkosten statt Assetanzahl. *Akzeptanz:* Fortschrittsbalken verläuft im Test annähernd linear zur Ladezeit.
+- [x] **#5696** `[P2]` `de.swfdtf.assets` — **Bytebasierte Ladefortschrittsschätzung:** Berechnet Ladefortschritt anhand erwarteter Bytes und Dekodierkosten statt Assetanzahl. *Akzeptanz:* Fortschrittsbalken verläuft im Test annähernd linear zur Ladezeit.
 - [ ] **#5697** `[P2]` `de.swfdtf.assets` — **Asset-Austausch im laufenden Live-Game:** Tauscht reimportierte Artefakte in Fenster B ohne Neustart aus und aktualisiert alle Handles. *Akzeptanz:* Geänderter Hintergrund erscheint im laufenden Spiel binnen einer Sekunde.
-- [ ] **#5698** `[P2]` `de.swfdtf.assets` — **Schema-Migration für `.vmeta`:** Migriert ältere `.vmeta`-Schemata automatisch und protokolliert Änderungen. *Akzeptanz:* Projekt mit `.vmeta` v1 öffnet nach Migration ohne Warnungen.
+- [x] **#5698** `[P2]` `de.swfdtf.assets` — **Schema-Migration für `.vmeta`:** Migriert ältere `.vmeta`-Schemata automatisch und protokolliert Änderungen. *Akzeptanz:* Projekt mit `.vmeta` v1 öffnet nach Migration ohne Warnungen.
 - [ ] **#5699** `[P2]` `de.swfdtf.tools` — **Import-Einstellungs-Inspector:** Bearbeitet Importeinstellungen ausgewählter Assets mit Vorschau, Mehrfachauswahl und Übernehmen-Schaltfläche. *Akzeptanz:* Änderung der Kompression bei 20 Assets löst genau 20 Reimports aus.
 - [ ] **#5700** `[P2]` `de.swfdtf.tools` — **Gefilterter Massen-Reimport-Dialog:** Ermöglicht Reimport nach Typ, Ordner, Importer oder Fehlerstatus. *Akzeptanz:* Filter „nur fehlerhafte“ reimportiert ausschließlich zuvor gescheiterte Assets.
 - [ ] **#5701** `[P2]` `de.swfdtf.tools` — **Vorher-nachher-Ansicht bei Reimport:** Vergleicht Größe, Format und Bild alter und neuer Artefakte nach einem Reimport. *Akzeptanz:* Ansicht zeigt für einen Hintergrund beide Versionen nebeneinander mit Größenangabe.
 - [ ] **#5702** `[P2]` `de.swfdtf.tools` — **Rundreise mit externen Editoren:** „Extern bearbeiten“ öffnet Assets im konfigurierten Programm und reimportiert automatisch beim Speichern. *Akzeptanz:* Speichern in Krita aktualisiert das Asset im Studio ohne manuelle Aktion.
 - [ ] **#5703** `[P2]` `de.swfdtf.tools` — **Synchronisation aus externem Grafik-Repository:** Spiegelt einen externen Quellordner der Grafikabteilung mit Zuordnungsregeln in das Projekt. *Akzeptanz:* Neue Datei im Quellordner erscheint nach Sync im richtigen Projektordner.
 - [ ] **#5704** `[P2]` `de.swfdtf.assets` — **Platzhalter für fehlgeschlagene Imports:** Liefert bei Importfehlern Schachbrett-Texturen, Stille oder Platzhalter-Meshes, damit das Spiel lauffähig bleibt. *Akzeptanz:* Fehlerhaftes PNG zeigt im Spiel eine Schachbrett-Textur statt Absturz.
-- [ ] **#5705** `[P2]` `de.swfdtf.assets` — **Asset-Validierungsregeln `AssetRule`:** Prüft konfigurierbare Regeln wie Maximalgröße, Seitenverhältnis und Namensschema beim Import. *Akzeptanz:* Hintergrund über 8K löst die Regel `max-size` als Fehler aus.
+- [x] **#5705** `[P2]` `de.swfdtf.assets` — **Asset-Validierungsregeln `AssetRule`:** Prüft konfigurierbare Regeln wie Maximalgröße, Seitenverhältnis und Namensschema beim Import. *Akzeptanz:* Hintergrund über 8K löst die Regel `max-size` als Fehler aus.
 - [ ] **#5706** `[P2]` `de.swfdtf.assets` — **Lokalisierte Asset-Varianten:** Löst `title.png` je nach Sprache auf `title.ja.png` oder `title.de.png` auf und importiert Varianten gemeinsam. *Akzeptanz:* Sprachwechsel auf Japanisch zeigt das japanische Titelbild.
-- [ ] **#5707** `[P2]` `de.swfdtf.assets` — **Größenbericht pro Kapitel:** Summiert Artefaktgrößen nach Kapitel, Typ und Sprache und zeigt Größenänderungen gegenüber dem letzten Build. *Akzeptanz:* Bericht weist eine neu hinzugefügte 40-MB-Datei im richtigen Kapitel aus.
+- [x] **#5707** `[P2]` `de.swfdtf.assets` — **Größenbericht pro Kapitel:** Summiert Artefaktgrößen nach Kapitel, Typ und Sprache und zeigt Größenänderungen gegenüber dem letzten Build. *Akzeptanz:* Bericht weist eine neu hinzugefügte 40-MB-Datei im richtigen Kapitel aus.
 - [ ] **#5708** `[P2]` `de.swfdtf.graphics` — **Qualitätsmetriken im Import-Log:** Berechnet SSIM und PSNR zwischen Quelle und komprimiertem Artefakt und protokolliert sie. *Akzeptanz:* Import-Log enthält für jede Textur SSIM und PSNR.
 - [ ] **#5709** `[P2]` `de.swfdtf.graphics` — **Automatische ASTC-Blockgrößenwahl:** Wählt die größte ASTC-Blockgröße, die ein konfiguriertes SSIM-Ziel noch erreicht. *Akzeptanz:* Bei SSIM-Ziel 0,98 sinkt die Gesamtgröße gegenüber festem 4×4 um mindestens 30 %.
 - [ ] **#5710** `[P2]` `de.swfdtf.assets` — **Audio-Kompressions-Voreinstellungen:** Liefert Presets wie Voice Opus 48 kbit/s mono und BGM Vorbis q6 stereo mit Projektüberschreibung. *Akzeptanz:* Voice-Assets werden automatisch als Mono-Opus importiert.
