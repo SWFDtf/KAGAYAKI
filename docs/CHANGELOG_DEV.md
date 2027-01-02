@@ -4,6 +4,25 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 20, Block 4] Control-Rig, Kompressionsvorschau, VFX-Laufzeit & Lokomotions-Steuerung
+
+- Implementiert & mit JUnit-Tests belegt (noch nicht lokal kompiliert/getestet, da in dieser Umgebung keine
+  Befehle ausgeführt wurden): `#4883` (`ControlRigBuilder` / `ControlRigBuilderTest`), `#4887`
+  (`CompressionErrorView` / `CompressionErrorViewTest`), `#4889` (`VectorFieldModule` / `VectorFieldModuleTest`),
+  `#4900` (`PrewarmModule` / `PrewarmModuleTest`), `#4904` (`VfxParameterBinding` / `VfxParameterBindingTest`),
+  `#4905` (`VfxPreviewTransport` / `VfxPreviewTransportTest`), `#4908` (`CurvePresetShelf` /
+  `CurvePresetShelfTest`), `#4911` (`AnimSetSelector` / `AnimSetSelectorTest`), `#4912` (`PlayRateWarp` /
+  `PlayRateWarpTest`), `#4913` (`TurnInPlaceController` / `TurnInPlaceControllerTest`).
+- Grenzen: Reine Java-Bausteine ohne Einbindung in `StudioWindowController`, den Shader-Graph oder die
+  `VfxScriptApi`. `#4889` deckt analytische Felder und trilineare Gitterabtastung ab (ohne `.fga`/VDB-Datei-Parser).
+  `#4908` nutzt Gson-JSON-Persistenz auf Disk.
+- Offen: `#4888`, `#4891`–`#4896`, `#4898`, `#4899`, `#4901`–`#4903`, `#4906`, `#4907`, `#4909`
+  (GPU-Rendering, Shader-/Depth-Puffer-Kopplung, Flipbook-Bake oder UI-Overlay-Messung erforderlich), sowie weiterhin
+  `#4827`, `#4833`, `#4837`, `#4842`, `#4843`, `#4854`, `#4865`, `#4873`, `#4875`, `#4878`, `#4882`, `#4885`,
+  `#4886` (Gründe siehe vorherige Blöcke).
+
+---
+
 ## [Kapitel 20, Block 3] Montagen, XPBD-Sekundärphysik, Rigging-Werkzeuge, VFX-Module & Sequencer
 
 - Implementiert & mit JUnit-Tests belegt (lokaler Build-/Testlauf durch Auftraggeber): `#4872` (`AnimMontage` /

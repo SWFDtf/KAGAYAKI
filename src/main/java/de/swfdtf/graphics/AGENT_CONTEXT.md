@@ -463,6 +463,9 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `XpbdBoneChain` (+ `CapsuleCollider`) | `final class` | Kapitel 20 (`#4876`): XPBD-Sekundärphysik für 3D-Ketten mit Substepping und Kapsel-Kollidern. |
 | `SkinnedClothSolver` | `final class` | Kapitel 20 (`#4877`): XPBD-Stoffgitter mit Max-Distance-Skin-Constraints, Biegung, Selbstkollision, Wind und Kapseln. |
 | `SequencerAnimTrack` (+ `Segment`) | `final class` | Kapitel 20 (`#4910`): Deterministische Cutscene-Animations-Spur mit Blend-Kurven und Root-Offsets. |
+| `AnimSetSelector` (+ `Variant`) | `final class` | Kapitel 20 (`#4911`): Gameplay-Tag-basierte Auswahl und Überblendung von Clip-Varianten ohne Graph-Duplikation. |
+| `PlayRateWarp` (+ `Result`) | `final class` | Kapitel 20 (`#4912`): Geklemmte Playrate-Skalierung kombiniert mit `StrideWarper` gegen Fußrutschen. |
+| `TurnInPlaceController` (+ `TurnDirection`, `RootRotationCurve`) | `final class` | Kapitel 20 (`#4913`): Standdrehung bei Winkeldifferenz über Schwelle entlang einer Root-Rotation-Kurve. |
 | `NurbsCurve2D` | `final class` | #1132: rationale B-Spline-Kurven, exakte Kreise/Ellipsen/Parabeln. |
 | `ClothoidTransition2D` | `final class` | #1133: Gerade–Klothoide–Bogen mit stetiger Krümmung. |
 | `OffsetSpline2D` | `final class` | #1134: Parallelkurven mit Schleifenbereinigung. |

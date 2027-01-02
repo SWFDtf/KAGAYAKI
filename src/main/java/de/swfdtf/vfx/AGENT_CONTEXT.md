@@ -90,6 +90,9 @@ eine Laufzeit mit globalem Partikelbudget, Prioritäts-Drosselung, CPU-/GPU-Plan
 | `AcousticRippleField` | `final class` | Druckwellenfeld aus Quellen mit Pegeln, Interferenz; ohne OpenAL-Anbindung (`#1620`). |
 | `ParticleLightModule` (+ `ParticleLight`) | `final class` | Kapitel 20 (`#4890`): Budgetbegrenzte Min-Heap-Auswahl der hellsten Partikel-Punktlichter (Standard 64). |
 | `DecalSpawnModule` (+ `Decal`) | `final class` | Kapitel 20 (`#4897`): Ringpuffer-Decal-Spawner mit Ausblendung und Recycling ab Kapazität (Standard 500). |
+| `VectorFieldModule` | `final class` | Kapitel 20 (`#4889`): Analytische Kraftfelder (Wirbel mit RK4, Attraktor, Drag) und trilineare 3D-Gitterabtastung. |
+| `PrewarmModule` | `final class` | Kapitel 20 (`#4900`): Deterministische Vorsimulation (Warm-Up) für `VfxWorld` in festen Zeitschritten. |
+| `VfxParameterBinding` (+ `Target`, `ColorRgba`, `Binding`) | `final class` | Kapitel 20 (`#4904`): Direkte State-Key-Bindung für Rate, Größenskalierung und RGBA-Tönung einer CPU-Effekt-Instanz. |
 | `VfxNoise` | `final class` (paketintern) | Wert-Rauschen und fBm für die prozeduralen Effekte (`#1577`, `#1578`, `#1592`, `#1547`). |
 
 Erweiterung `FluidSim2D#velocity(float, float, float[])` für die Geschwindigkeitsabtastung (`#1546`, `#1612`).
