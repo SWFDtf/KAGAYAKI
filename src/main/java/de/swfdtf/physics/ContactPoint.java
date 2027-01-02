@@ -39,6 +39,8 @@ public final class ContactPoint {
     double preSolveNormalVelocity;
     boolean bounce;
     double gravityNormalDelta;
+    /** Kennzeichnet einen per Sweep-Margin erzeugten spekulativen Kontakt ({@code #3654}). */
+    boolean speculativeSweep;
 
     /**
      * Erzeugt einen Kontaktpunkt.

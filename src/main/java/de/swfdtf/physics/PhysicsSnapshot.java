@@ -158,7 +158,13 @@ final class PhysicsSnapshot {
         if (joint instanceof HingeJoint) {
             return 0;
         }
-        return (byte) (joint instanceof BallSocketJoint ? 1 : 2);
+        if (joint instanceof BallSocketJoint) {
+            return 1;
+        }
+        if (joint instanceof SliderJoint) {
+            return 2;
+        }
+        return (byte) (joint instanceof FixedJoint ? 3 : 4);
     }
 
     static void putVec(ByteBuffer out, Vec3 v) {

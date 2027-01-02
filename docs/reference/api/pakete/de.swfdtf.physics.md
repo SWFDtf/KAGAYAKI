@@ -246,6 +246,30 @@ Quader mit halben Ausdehnungen um den Körperursprung (`#3624`, `#3626`). Fläch
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `Vec3 halfExtents()` | – | – | – | – |
 
+## `BroadphaseMode`
+
+```text
+final enum BroadphaseMode
+```
+
+Auswahl des Broadphase-Algorithmus der `PhysicsWorld` (`#3623`, `#3652`, `#3653`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `BVH` | Inkrementeller Dynamic-AABB-Tree mit Pair-Cache (Standard). |
+| `SAP_3D` | Zeitkohärentes 3-Achsen-Sweep-and-Prune mit Insertion-Sort auf Endpunkt-Listen. |
+| `SAP_1D` | 1-Achsen-Sweep-and-Prune (X-Achse sortiert, Y/Z beim Sweep geprüft). |
+| `SPATIAL_HASH` | Deterministisches Spatial-Hashing-Gitter mit fester Zellgröße. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static BroadphaseMode[] values()` | – | – | – | – |
+| `static BroadphaseMode valueOf(String name)` | – | `name` | – | – |
+
 ## `BroadphasePairCache`
 
 ```text
@@ -727,6 +751,36 @@ Konvexe Kollisionsform, definiert über ihre lokale Stützfunktion (`#3624`).
 | `SupportFunction transformed(Vec3 position, Quat orientation)` | Welt-Stützfunktion für eine Pose. | `position`: Weltposition des Körperursprungs<br>`orientation`: Weltorientierung | Stützfunktion im Weltraum | – |
 | `Aabb worldBounds(Vec3 position, Quat orientation)` | Exakte Welt-AABB über sechs Stützabfragen entlang der Koordinatenachsen. | `position`: Weltposition<br>`orientation`: Weltorientierung | Welt-AABB | – |
 
+## `DistanceJoint`
+
+```text
+final class DistanceJoint extends Joint
+```
+
+Abstands-, Feder-Dämpfer- und Seil-Gelenk (`#3656`). Modi: • Starrer Stab (`frequencyHz == 0`, `minDistance == maxDistance == length`): hält den Ankerabstand exakt. • Feder-Dämpfer (`frequencyHz > 0`): konfigurierbare Eigenfrequenz `f` (Hz) und Dämpfungsverhältnis `ζ`. Im Standardbereich (`ω·dt < 1.5` und `ζ·ω·dt < 0.8`) arbeitet der Löser mit mittelpunktgedämpftem semi-implizitem Euler (exakte Amplitude bei `ζ = 0`, O((ζ·ω·dt)²) Dämpfungsfehler &lt; 0,01 % bei 1 Hz / 60 Hz); für sehr steife oder stark überdämpfte Federn fällt er stabil auf die implizite Form zurück. • Seil-Modus (`setRopeMode(double)` bzw. `minDistance = 0`): wirkt nur als Zugkraft bei Überschreiten von `maxDistance`; darunter ist das Seil schlaff.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DistanceJoint(RigidBody a, RigidBody b, Vec3 localAnchorA, Vec3 localAnchorB)` | Erzeugt einen Abstands-Joint mit der aktuellen Welt-Ankerdistanz als Ruhelänge. | `a`: Körper A (statisch erlaubt)<br>`b`: Körper B<br>`localAnchorA`: Anker im Körperraum von A<br>`localAnchorB`: Anker im Körperraum von B | – |
+| `DistanceJoint(RigidBody a, RigidBody b, Vec3 localAnchorA, Vec3 localAnchorB, double length)` | Erzeugt einen Abstands-Joint mit expliziter Ruhelänge. | `a`: Körper A (statisch erlaubt)<br>`b`: Körper B<br>`localAnchorA`: Anker im Körperraum von A<br>`localAnchorB`: Anker im Körperraum von B<br>`length`: Ruhelänge in Metern (`>= 0`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double length()` | Ruhelänge in Metern. | – | Ruhelänge | – |
+| `void setLength(double length)` | Setzt die Ruhelänge (und zieht bei gleichem `min == max` beide Grenzen nach). | `length`: Ruhelänge in Metern (`>= 0`) | – | – |
+| `double minDistance()` | Untere Abstandsgrenze (`0` im Seil-Modus). | – | Mindestabstand in m | – |
+| `double maxDistance()` | Obere Abstandsgrenze. | – | Höchstabstand in m | – |
+| `void setLimits(double minDistance, double maxDistance)` | Setzt die Abstandsgrenzen `[minDistance, maxDistance]`. Mit `minDistance = 0` arbeitet das Gelenk als reines Zugseil. | `minDistance`: untere Grenze (`>= 0`)<br>`maxDistance`: obere Grenze (`>= minDistance`) | – | – |
+| `void setRopeMode(double maxLength)` | Schaltet in den reinen Seil-Modus (`minDistance = 0`, `maxDistance = maxLength`). | `maxLength`: maximale Seillänge in Metern (`>= 0`) | – | – |
+| `double frequencyHz()` | Konfigurierte Eigenfrequenz in Hz (`0` = starrer Stab/Seil). | – | Frequenz in Hz | – |
+| `double dampingRatio()` | Konfiguriertes Dämpfungsverhältnis `ζ` (`0` = ungedämpft, `1` = kritisch gedämpft). | – | Dämpfungsverhältnis | – |
+| `void setSpring(double frequencyHz, double dampingRatio)` | Konfiguriert den Feder-Dämpfer. | `frequencyHz`: Eigenfrequenz in Hz (`>= 0`; `0` = starr)<br>`dampingRatio`: Dämpfungsverhältnis `ζ >= 0` | – | – |
+| `double currentDistance()` | Aktueller Weltabstand der beiden Ankerpunkte. | – | Abstand in Metern | – |
+
 ## `DynamicAabbTree`
 
 ```text
@@ -809,6 +863,39 @@ Veränderlicher Arbeitsspeicher einer Strahlabfrage (Strahlparameter und Travers
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
 | `RayCursor()` | Erzeugt einen Cursor. | – | – |
+
+## `FixedJoint`
+
+```text
+final class FixedJoint extends Joint
+```
+
+Starres 6-DOF-Weld-Gelenk mit optionaler Compliance sowie `breakForce` und `breakTorque` (`#3655`). Sperrt alle drei translatorischen und drei rotatorischen Freiheitsgrade zwischen zwei Körpern. Optionale Nachgiebigkeiten (`setLinearCompliance(double)`, `setAngularCompliance(double)`) machen die Verbindung federnd weich (skaliert über `α / dt²`, wie bei XPBD). Überschreitet die gemessene Reaktionskraft `|λ_lin| / dt` oder das Reaktionsmoment `|λ_ang| / dt` die konfigurierte Schwelle, wird das Gelenk deterministisch am Ende der Geschwindigkeitsphase entfernt und löst `JointBreakListener#onJointBreak` aus.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FixedJoint(RigidBody a, RigidBody b, Vec3 worldAnchor)` | Erzeugt ein starres Gelenk an einem gemeinsamen Weltanker. | `a`: Körper A (statisch erlaubt)<br>`b`: Körper B<br>`worldAnchor`: Verbindungspunkt im Weltraum | – |
+| `FixedJoint(RigidBody a, RigidBody b, Vec3 localAnchorA, Vec3 localAnchorB)` | Erzeugt ein starres Gelenk mit lokalen Ankerpunkten. | `a`: Körper A (statisch erlaubt)<br>`b`: Körper B<br>`localAnchorA`: Anker im Körperraum von A<br>`localAnchorB`: Anker im Körperraum von B | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double linearCompliance()` | Lineare Nachgiebigkeit `α` (m/N); `0` = starr. | – | Compliance in m/N | – |
+| `void setLinearCompliance(double compliance)` | Setzt die lineare Nachgiebigkeit (`0` = starr). | `compliance`: nicht negativer, endlicher Wert in m/N | – | – |
+| `double angularCompliance()` | Rotatorische Nachgiebigkeit `α` (rad/(N·m)); `0` = starr. | – | Compliance in rad/(N·m) | – |
+| `void setAngularCompliance(double compliance)` | Setzt die rotatorische Nachgiebigkeit (`0` = starr). | `compliance`: nicht negativer, endlicher Wert in rad/(N·m) | – | – |
+| `double breakForce()` | Konfigurierte Bruchkraft in Newton (`Double#POSITIVE_INFINITY` = unzerbrechlich). | – | Bruchkraft in N | – |
+| `void setBreakForce(double breakForce)` | Setzt die Bruchkraft in Newton (`Double#POSITIVE_INFINITY` zum Deaktivieren). | `breakForce`: Schwelle `>= 0` | – | – |
+| `double breakTorque()` | Konfiguriertes Bruchmoment in N·m (`Double#POSITIVE_INFINITY` = unzerbrechlich). | – | Bruchmoment in N·m | – |
+| `void setBreakTorque(double breakTorque)` | Setzt das Bruchmoment in N·m (`Double#POSITIVE_INFINITY` zum Deaktivieren). | `breakTorque`: Schwelle `>= 0` | – | – |
+| `boolean isBroken()` | Gibt an, ob das Gelenk gebrochen ist. | – | `true` nach Bruch | – |
+| `double lastForce()` | Reaktionskraft des letzten gelösten Schritts in Newton. | – | Betrag der Kraft in N | – |
+| `double lastTorque()` | Reaktionsmoment des letzten gelösten Schritts in N·m. | – | Betrag des Moments in N·m | – |
+| `double linearError()` | Aktueller Ankerabstand in Metern (Soll: 0). | – | Positionsfehler in m | – |
+| `double angularError()` | Aktueller Winkelfehler gegenüber der Anfangsorientierung in rad (Soll: 0). | – | Rotationsfehler in rad | – |
 
 ## `FixedStepLoop`
 
@@ -1042,6 +1129,20 @@ Basis aller Gelenke (`#3639`–`#3641`): Sequential-Impulse-Gelenke zwischen zwe
 | `final RigidBody bodyB()` | Zweiter Körper. | – | Körper B | – |
 | `final boolean isCollideConnected()` | Gibt an, ob die verbundenen Körper miteinander kollidieren (Standard `false`). | – | `true`, wenn Kontakte zwischen A und B erzeugt werden | – |
 | `final void setCollideConnected(boolean collideConnected)` | Legt fest, ob die verbundenen Körper kollidieren. Muss vor `PhysicsWorld#addJoint(Joint)` gesetzt werden. | `collideConnected`: `true` = Kontakte zwischen A und B zulassen | – | – |
+
+## `JointBreakListener`
+
+```text
+interface JointBreakListener
+```
+
+Callback für gebrochene Gelenke (`#3655`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onJointBreak(Joint joint, double force, double torque)` | Wird deterministisch nach dem Lösen der Geschwindigkeiten aufgerufen, sobald ein Gelenk seine konfigurierte Bruchschwelle (`breakForce` oder `breakTorque`) überschritten hat. | `joint`: das gebrochene Gelenk (bereits aus der Welt entfernt)<br>`force`: gemessene Reaktionskraft in Newton<br>`torque`: gemessenes Reaktionsmoment in N·m | – | – |
 
 ## `LayerMatrix`
 
@@ -1326,6 +1427,12 @@ Deterministische 3D-Starrkörperwelt (`#3622`–`#3626`). Ein `step(double)` fü
 | `int xpbdSubsteps()` | Substep-Zahl des XPBD-Modus. | – | Substeps je Schritt | – |
 | `void setLayerMatrix(LayerMatrix matrix)` | Setzt die Ebenen-Matrix (`#3633`); `null` = alle Ebenen kollidieren. Wirkt auf neu entstehende Paare, bestehende Paare werden sofort neu bewertet. | `matrix`: Matrix oder `null` | – | – |
 | `void setPairFilter(CollisionPairFilter filter)` | Setzt den optionalen Filter-Callback pro Welt (`#3633`); `null` = kein Filter. | `filter`: Callback oder `null` | – | – |
+| `BroadphaseMode broadphaseMode()` | Aktiver Broadphase-Algorithmus (`#3623`, `#3652`, `#3653`). | – | Modus | – |
+| `void setBroadphaseMode(BroadphaseMode mode)` | Wechselt den Broadphase-Algorithmus und übernimmt alle vorhandenen Körper in die neue Struktur. `SceneQuery` und `TriggerSystem` arbeiten weiterhin auf dem BVH-Baum (`BroadphaseMode#BVH`). | `mode`: neuer Modus | – | – |
+| `void setSpatialHashCellSize(double cellSize)` | Setzt die feste Zellgröße für `BroadphaseMode#SPATIAL_HASH` (Standard `1.0`). | `cellSize`: positive Zellgröße in Metern | – | – |
+| `boolean isSpeculativeContactsEnabled()` | Gibt an, ob geschwindigkeits- und rotationsabhängige spekulative Kontakte (`#3654`) aktiv sind. | – | `true`, wenn aktiv | – |
+| `void setSpeculativeContactsEnabled(boolean enabled)` | Aktiviert oder deaktiviert geschwindigkeits- und rotationsabhängige spekulative Kontakte (`#3654`; Standard `false`). | `enabled`: `true` = aktiv | – | – |
+| `void setJointBreakListener(JointBreakListener listener)` | Setzt den Listener für gebrochene Gelenke (`#3655`). | `listener`: Callback oder `null` | – | – |
 | `void refreshCollisionFilter()` | Bewertet alle Paare nach Änderung von Kategorie-/Masken-Bits, Matrix oder Callback neu: nicht mehr erlaubte Paare verschwinden aus der Broadphase, neu erlaubte entstehen im nächsten Schritt. | – | – | – |
 | `RigidBody createBody(ConvexShape shape, double mass, Vec3 position, Quat orientation)` | Legt einen Körper an; die ID wird aufsteigend vergeben. | `shape`: konvexe Form<br>`mass`: Masse in kg (`0` = statisch)<br>`position`: Startposition<br>`orientation`: Startorientierung | neuer Körper | – |
 | `void removeBody(RigidBody body)` | Entfernt einen Körper samt Broadphase-Proxy und Manifolds. | `body`: zu entfernender Körper | – | – |
@@ -1614,6 +1721,62 @@ Wählbarer Löser-Modus einer `PhysicsWorld` (`#3642`).
 | `static SolverMode[] values()` | – | – | – | – |
 | `static SolverMode valueOf(String name)` | – | `name` | – | – |
 
+## `SpatialHashBroadphase`
+
+```text
+final class SpatialHashBroadphase
+```
+
+Deterministische Spatial-Hash-Grid-Broadphase mit fester Zellgröße (`#3653`). Einheitliche Proxies (Ausdehnung auf jeder Achse &le; `cellSize`) werden über ihren Mittelpunkt genau einmal in das Hash-Gitter eingetragen; die Halb-Nachbarschaft (5 Zellen in 2D, 14 in 3D) liefert jedes überlappende Paar exakt einmal ohne Deduplizierungs-Hashmenge. Jede Kette speichert die exakten ganzzahligen Zellkoordinaten `(cx, cy, cz)`, sodass Hash-Kollisionen niemals Objekte oder Paare verlieren. Übergroße Proxies (z. B. große Böden/Wände) werden separat gegen alle aktiven Proxies geprüft. Deterministisch und allokationsfrei im eingeschwungenen Zustand. Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpatialHashBroadphase()` | Erzeugt eine Spatial-Hash-Broadphase mit fester Zellgröße `1.0`. | – | – |
+| `SpatialHashBroadphase(double cellSize)` | Erzeugt eine Spatial-Hash-Broadphase mit der angegebenen Zellgröße. | `cellSize`: feste Zellgröße in Metern (positiv) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double cellSize()` | Feste Zellgröße. | – | Zellgröße in Metern | – |
+| `int proxyCount()` | Anzahl aktiver Proxies. | – | Proxy-Anzahl | – |
+| `void setPairFilter(BroadphasePairCache.ProxyPairFilter filter)` | Setzt den Paarfilter (wirkt ab dem nächsten `updatePairs()`). | `filter`: Filter oder `null` (alles zulassen) | – | – |
+| `int createProxy(Aabb aabb, int data)` | Legt einen neuen Proxy an. | `aabb`: AABB des Objekts<br>`data`: Nutzerwert (z. B. Körper-ID) | Proxy-ID | – |
+| `void destroyProxy(int proxyId)` | Entfernt einen Proxy. | `proxyId`: Proxy-ID | – | – |
+| `boolean moveProxy(int proxyId, Aabb aabb, Vec3 displacement)` | Aktualisiert die AABB eines Proxys. | `proxyId`: Proxy-ID<br>`aabb`: neue AABB<br>`displacement`: Verschiebung (ungenutzt) | `true`, wenn sich die Box geändert hat | – |
+| `int userData(int proxyId)` | Liefert den Nutzerwert eines Proxys. | `proxyId`: Proxy-ID | Nutzerwert | – |
+| `int updatePairs()` | Baut das Hash-Gitter neu auf und erzeugt die Liste aller überlappenden Paare. | – | Paaranzahl | – |
+| `int pairCount()` | Anzahl der Paare des letzten `updatePairs()`. | – | Paaranzahl | – |
+| `long pairAt(int index)` | Liefert ein Paar per Index. | `index`: Index `0..pairCount()-1` | Paarschlüssel | – |
+| `boolean containsPair(int proxyA, int proxyB)` | Prüft, ob ein Paar in der aktuellen Paarliste enthalten ist. | `proxyA`: erste Proxy-ID<br>`proxyB`: zweite Proxy-ID | `true`, wenn vorhanden | – |
+
+## `SpeculativeContacts`
+
+```text
+final class SpeculativeContacts
+```
+
+Generator für geschwindigkeits- und rotationsabhängige spekulative Kontakte (`#3654`). Schnell bewegte oder stark rotierende Körper (z. B. ein Propeller mit 120 rad/s) überschreiten innerhalb eines einzelnen Zeitschritts `dt` die feste Basis-Margin (`PhysicsWorld#SPECULATIVE_MARGIN`). Diese Klasse berechnet die konservative Sweep-Margin `(|v| + |ω|·R)·dt` für Broadphase und Narrowphase. Liegt ein Körperpaar außerhalb der Basis-Margin, aber innerhalb der kombinierten Sweep-Margin, bestimmt ein Conservative-Advancement-Pass den ersten Berührungsbruchteil `toi ∈ [0, 1)` und erzeugt einen spekulativen Kontaktpunkt mit exakter Abstands-/Geschwindigkeitsgrenze für den `ContactSolver` – ganz ohne teures Substepping.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TARGET_DISTANCE` | `double` | `0.005` | Abstand (m), auf dem ein spekulativer Kontakt vor der Oberfläche anhält. |
+| `DEFAULT_MAX_MARGIN` | `double` | `10.0` | Standard-Obergrenze für die erzeugte Sweep-Margin pro Körper (m). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double boundingRadius(RigidBody body)` | Berechnet den Hüllradius eines Körpers um seinen lokalen Ursprung. | `body`: Körper | Radius in Metern | – |
+| `static double rotationMargin(RigidBody body, double dt)` | Konservative zusätzliche Broadphase-Margin aus der Winkelgeschwindigkeit eines Körpers über `dt`. | `body`: Körper<br>`dt`: Zeitschritt in Sekunden | zusätzliche Margin `min(\|ω\|·R·dt, DEFAULT_MAX_MARGIN)` | – |
+| `static double pairMargin(RigidBody a, RigidBody b, double dt, double baseMargin)` | Geschwindigkeitsabhängige spekulative Margin für ein Körperpaar über `dt`. | `a`: Körper A<br>`b`: Körper B<br>`dt`: Zeitschritt in Sekunden<br>`baseMargin`: feste Mindest-Margin (z. B. `PhysicsWorld#SPECULATIVE_MARGIN`) | kombinierte Margin in Metern | – |
+| `static Aabb sweepBounds(RigidBody body, double dt)` | Erweiterte Broadphase-Box eines Körpers für spekulative Kontakte (berücksichtigt Translation und Rotation). | `body`: Körper<br>`dt`: Zeitschritt in Sekunden | umschließende AABB für die Broadphase | – |
+| `static ContactGenerator.Result generate(RigidBody a, RigidBody b, double dt, double baseMargin)` | Erzeugt Kontakte für `(a, b)` inklusive geschwindigkeits- und rotationsabhängiger spekulativer Kontakte. Liegt das Paar bereits innerhalb von `baseMargin`, wird direkt an `ContactGenerator#generate(RigidBody, RigidBody, double)` delegiert. | `a`: Körper A<br>`b`: Körper B<br>`dt`: Zeitschritt in Sekunden<br>`baseMargin`: Basis-Margin in Metern | Kontakte (inkl. spekulativer Punkte, sofern ein Treffer innerhalb `[0, dt)` droht) | – |
+
 ## `SphereShape`
 
 ```text
@@ -1658,6 +1821,61 @@ Stützfunktion einer konvexen Menge im Weltraum (`#3624`).
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `Vec3 support(Vec3 direction)` | Liefert den am weitesten in Richtung `direction` liegenden Punkt der Menge. | `direction`: Suchrichtung (muss nicht normiert sein) | Stützpunkt im Weltraum | – |
+
+## `SweepAndPruneBroadphase`
+
+```text
+final class SweepAndPruneBroadphase
+```
+
+Zeitkohärente Sweep-and-Prune-Broadphase in 1D- und 3D-Variante (`#3652`). Jeder Proxy trägt zwei Endpunkte pro Achse (`min`, `max`); Gleichstände werden so aufgelöst, dass `min` vor `max` liegt, sodass Berührungen wie in `Aabb#overlaps(Aabb)` als Überlappung zählen. Im Modus `Mode#SAP_3D` sortiert ein Insertion-Sort alle drei Achsen inkrementell und pflegt die Paarliste direkt beim Überkreuzen zweier Endpunkte (O(1)-Entfernen per Swap-Remove). Im Modus `Mode#SAP_1D` wird nur die X-Achse sortiert und anschließend per Sweep über aktive Intervalle auf Y/Z-Überlappung geprüft. Deterministisch (stabile Reihenfolge bei Sortierung und Paarprüfung), allokationsfrei im eingeschwungenen Zustand. Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SweepAndPruneBroadphase()` | Erzeugt eine 3D-SAP-Broadphase ohne zusätzlichen Rand (exakte AABBs). | – | – |
+| `SweepAndPruneBroadphase(SweepAndPruneBroadphase.Mode mode)` | Erzeugt eine SAP-Broadphase im gewählten Modus ohne zusätzlichen Rand. | `mode`: `Mode#SAP_1D` oder `Mode#SAP_3D` | – |
+| `SweepAndPruneBroadphase(SweepAndPruneBroadphase.Mode mode, double margin)` | Erzeugt eine SAP-Broadphase. | `mode`: `Mode#SAP_1D` oder `Mode#SAP_3D`<br>`margin`: zusätzlicher Rand für fette AABBs (nicht negativ) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SweepAndPruneBroadphase.Mode mode()` | Aktiver Betriebsmodus. | – | SAP-Modus | – |
+| `int proxyCount()` | Anzahl aktiver Proxies. | – | Proxy-Anzahl | – |
+| `void setPairFilter(BroadphasePairCache.ProxyPairFilter filter)` | Setzt den Paarfilter und entfernt nicht mehr zugelassene Paare. Neu zugelassene Paare werden beim nächsten `updatePairs()` nach `requeue(int)` wieder aufgenommen. | `filter`: Filter oder `null` (alles zulassen) | – | – |
+| `void requeue(int proxyId)` | Merkt einen erneuten Filterabgleich für das nächste `updatePairs()` vor. | `proxyId`: Proxy-ID | – | – |
+| `int createProxy(Aabb aabb, int data)` | Legt einen neuen Proxy an. | `aabb`: enge Box<br>`data`: Nutzerwert (z. B. Körper-ID) | Proxy-ID | – |
+| `void destroyProxy(int proxyId)` | Entfernt einen Proxy samt seiner Endpunkte und Paare. | `proxyId`: Proxy-ID | – | – |
+| `boolean moveProxy(int proxyId, Aabb aabb, Vec3 displacement)` | Aktualisiert einen Proxy. Liegt die neue Box innerhalb der fetten Box, passiert nichts. | `proxyId`: Proxy-ID<br>`aabb`: neue enge Box<br>`displacement`: Verschiebung (für Schnittstellenkompatibilität; ungenutzt) | `true`, wenn die gespeicherten Schranken geändert wurden | – |
+| `int userData(int proxyId)` | Liefert den Nutzerwert eines Proxys. | `proxyId`: Proxy-ID | Nutzerwert | – |
+| `int updatePairs()` | Sortiert die Endpunkte inkrementell nach und aktualisiert die Paarliste. | – | Anzahl der überlappenden Paare | – |
+| `int pairCount()` | Anzahl der aktuell gefundenen Paare. | – | Paaranzahl | – |
+| `long pairAt(int index)` | Liefert ein Paar per Index. | `index`: Index `0..pairCount()-1` | Paarschlüssel (`BroadphasePairCache#pairKey(int, int)`) | – |
+| `boolean containsPair(int proxyA, int proxyB)` | Prüft, ob ein Paar in der aktuellen Paarliste liegt. | `proxyA`: erste Proxy-ID<br>`proxyB`: zweite Proxy-ID | `true`, wenn vorhanden | – |
+
+## `SweepAndPruneBroadphase.Mode`
+
+```text
+static final enum SweepAndPruneBroadphase.Mode
+```
+
+Betriebsmodus der Endpunkt-Sortierung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SAP_1D` | 1D-Sortierung entlang X mit anschließendem Sweep und Y/Z-Prüfung. |
+| `SAP_3D` | Inkrementelle 3-Achsen-Sortierung (X, Y, Z) mit persistenter Paarmenge. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SweepAndPruneBroadphase.Mode[] values()` | – | – | – | – |
+| `static SweepAndPruneBroadphase.Mode valueOf(String name)` | – | `name` | – | – |
 
 ## `TerrainShape`
 

@@ -47,9 +47,17 @@ public final class PhysicsWorld implements FixedStepSimulation {
     /** Mindest-Kosinus zwischen Kontaktnormale und Gegenschwerkraft, ab dem ein Kontakt als Auflage gilt (45°). */
     private static final double SUPPORT_COSINE = Math.sqrt(0.5);
 
+    /** Standardanzahl der gekoppelten Runden zwischen spekulativen Kontakten und Gelenken ({@code #3654}). */
+    private static final int COUPLED_SPECULATIVE_PASSES = 6;
+
     private final List<RigidBody> bodies = new ArrayList<>();
     private final Map<Integer, RigidBody> bodiesById = new HashMap<>();
     private BroadphasePairCache broadphase = new BroadphasePairCache();
+    private BroadphaseMode broadphaseMode = BroadphaseMode.BVH;
+    private SweepAndPruneBroadphase sap;
+    private SpatialHashBroadphase spatialHash;
+    private double spatialHashCellSize = 1.0;
+    private boolean speculativeContactsEnabled;
     private final TreeMap<Long, ContactManifold> manifolds = new TreeMap<>();
     private final ContactSolver solver;
     private Vec3 gravity = DEFAULT_GRAVITY;
@@ -162,19 +170,191 @@ public final class PhysicsWorld implements FixedStepSimulation {
     }
 
     /**
+     * Aktiver Broadphase-Algorithmus ({@code #3623}, {@code #3652}, {@code #3653}).
+     *
+     * @return Modus
+     */
+    public BroadphaseMode broadphaseMode() {
+        return broadphaseMode;
+    }
+
+    /**
+     * Wechselt den Broadphase-Algorithmus und übernimmt alle vorhandenen Körper in die neue Struktur.
+     * {@link SceneQuery} und {@link TriggerSystem} arbeiten weiterhin auf dem BVH-Baum ({@link BroadphaseMode#BVH}).
+     *
+     * @param mode neuer Modus
+     */
+    public void setBroadphaseMode(BroadphaseMode mode) {
+        if (mode == null) {
+            throw new IllegalArgumentException("mode must not be null");
+        }
+        if (mode == broadphaseMode) {
+            return;
+        }
+        broadphaseMode = mode;
+        initBroadphase();
+    }
+
+    /**
+     * Setzt die feste Zellgröße für {@link BroadphaseMode#SPATIAL_HASH} (Standard {@code 1.0}).
+     *
+     * @param cellSize positive Zellgröße in Metern
+     */
+    public void setSpatialHashCellSize(double cellSize) {
+        if (!(cellSize > 0.0) || !Double.isFinite(cellSize)) {
+            throw new IllegalArgumentException("cellSize must be finite and > 0");
+        }
+        this.spatialHashCellSize = cellSize;
+        if (broadphaseMode == BroadphaseMode.SPATIAL_HASH) {
+            initBroadphase();
+        }
+    }
+
+    /**
+     * Gibt an, ob geschwindigkeits- und rotationsabhängige spekulative Kontakte ({@code #3654}) aktiv sind.
+     *
+     * @return {@code true}, wenn aktiv
+     */
+    public boolean isSpeculativeContactsEnabled() {
+        return speculativeContactsEnabled;
+    }
+
+    /**
+     * Aktiviert oder deaktiviert geschwindigkeits- und rotationsabhängige spekulative Kontakte ({@code #3654};
+     * Standard {@code false}).
+     *
+     * @param enabled {@code true} = aktiv
+     */
+    public void setSpeculativeContactsEnabled(boolean enabled) {
+        this.speculativeContactsEnabled = enabled;
+    }
+
+    /**
+     * Setzt den Listener für gebrochene Gelenke ({@code #3655}).
+     *
+     * @param listener Callback oder {@code null}
+     */
+    public void setJointBreakListener(JointBreakListener listener) {
+        joints.setBreakListener(listener);
+    }
+
+    private void initBroadphase() {
+        sap = null;
+        spatialHash = null;
+        switch (broadphaseMode) {
+            case BVH -> {
+                broadphase = new BroadphasePairCache();
+                broadphase.setPairFilter(this::pairAllowed);
+                for (RigidBody b : bodies) {
+                    b.setProxyId(broadphase.createProxy(b.worldBounds(), b.id()));
+                }
+            }
+            case SAP_3D -> {
+                sap = new SweepAndPruneBroadphase(SweepAndPruneBroadphase.Mode.SAP_3D);
+                sap.setPairFilter(this::pairAllowed);
+                for (RigidBody b : bodies) {
+                    b.setProxyId(sap.createProxy(b.worldBounds(), b.id()));
+                }
+            }
+            case SAP_1D -> {
+                sap = new SweepAndPruneBroadphase(SweepAndPruneBroadphase.Mode.SAP_1D);
+                sap.setPairFilter(this::pairAllowed);
+                for (RigidBody b : bodies) {
+                    b.setProxyId(sap.createProxy(b.worldBounds(), b.id()));
+                }
+            }
+            case SPATIAL_HASH -> {
+                spatialHash = new SpatialHashBroadphase(spatialHashCellSize);
+                spatialHash.setPairFilter(this::pairAllowed);
+                for (RigidBody b : bodies) {
+                    b.setProxyId(spatialHash.createProxy(b.worldBounds(), b.id()));
+                }
+            }
+        }
+        structureVersion++;
+    }
+
+    private int bpCreateProxy(Aabb bounds, int id) {
+        return switch (broadphaseMode) {
+            case BVH -> broadphase.createProxy(bounds, id);
+            case SAP_3D, SAP_1D -> sap.createProxy(bounds, id);
+            case SPATIAL_HASH -> spatialHash.createProxy(bounds, id);
+        };
+    }
+
+    private void bpDestroyProxy(int proxyId) {
+        switch (broadphaseMode) {
+            case BVH -> broadphase.destroyProxy(proxyId);
+            case SAP_3D, SAP_1D -> sap.destroyProxy(proxyId);
+            case SPATIAL_HASH -> spatialHash.destroyProxy(proxyId);
+        }
+    }
+
+    private boolean bpMoveProxy(int proxyId, Aabb bounds, Vec3 displacement) {
+        return switch (broadphaseMode) {
+            case BVH -> broadphase.moveProxy(proxyId, bounds, displacement);
+            case SAP_3D, SAP_1D -> sap.moveProxy(proxyId, bounds, displacement);
+            case SPATIAL_HASH -> spatialHash.moveProxy(proxyId, bounds, displacement);
+        };
+    }
+
+    private int bpUpdatePairs() {
+        return switch (broadphaseMode) {
+            case BVH -> broadphase.updatePairs();
+            case SAP_3D, SAP_1D -> sap.updatePairs();
+            case SPATIAL_HASH -> spatialHash.updatePairs();
+        };
+    }
+
+    private int bpPairCount() {
+        return switch (broadphaseMode) {
+            case BVH -> broadphase.pairCount();
+            case SAP_3D, SAP_1D -> sap.pairCount();
+            case SPATIAL_HASH -> spatialHash.pairCount();
+        };
+    }
+
+    private long bpPairAt(int index) {
+        return switch (broadphaseMode) {
+            case BVH -> broadphase.pairAt(index);
+            case SAP_3D, SAP_1D -> sap.pairAt(index);
+            case SPATIAL_HASH -> spatialHash.pairAt(index);
+        };
+    }
+
+    private int bpUserData(int proxyId) {
+        return switch (broadphaseMode) {
+            case BVH -> broadphase.tree().userData(proxyId);
+            case SAP_3D, SAP_1D -> sap.userData(proxyId);
+            case SPATIAL_HASH -> spatialHash.userData(proxyId);
+        };
+    }
+
+    /**
      * Bewertet alle Paare nach Änderung von Kategorie-/Masken-Bits, Matrix oder Callback neu: nicht mehr erlaubte
      * Paare verschwinden aus der Broadphase, neu erlaubte entstehen im nächsten Schritt.
      */
     public void refreshCollisionFilter() {
-        broadphase.setPairFilter(this::pairAllowed);
-        for (RigidBody b : bodies) {
-            broadphase.requeue(b.proxyId());
+        switch (broadphaseMode) {
+            case BVH -> {
+                broadphase.setPairFilter(this::pairAllowed);
+                for (RigidBody b : bodies) {
+                    broadphase.requeue(b.proxyId());
+                }
+            }
+            case SAP_3D, SAP_1D -> {
+                sap.setPairFilter(this::pairAllowed);
+                for (RigidBody b : bodies) {
+                    sap.requeue(b.proxyId());
+                }
+            }
+            case SPATIAL_HASH -> spatialHash.setPairFilter(this::pairAllowed);
         }
     }
 
     /** Anzahl der Broadphase-Paare (für Tests der Filterstufen). */
     int broadphasePairCount() {
-        return broadphase.pairCount();
+        return bpPairCount();
     }
 
     /** Filterstufen der Broadphase: Bits (beidseitig), Ebenen-Matrix, Callback. */
@@ -205,7 +385,7 @@ public final class PhysicsWorld implements FixedStepSimulation {
     public RigidBody createBody(ConvexShape shape, double mass, Vec3 position, Quat orientation) {
         RigidBody body = new RigidBody(nextId++, shape, mass, position, orientation);
         structureVersion++;
-        body.setProxyId(broadphase.createProxy(body.worldBounds(), body.id()));
+        body.setProxyId(bpCreateProxy(body.worldBounds(), body.id()));
         bodies.add(body);
         bodiesById.put(body.id(), body);
         return body;
@@ -224,7 +404,7 @@ public final class PhysicsWorld implements FixedStepSimulation {
         structureVersion++;
         joints.removeBody(body);
         bodies.remove(body);
-        broadphase.destroyProxy(body.proxyId());
+        bpDestroyProxy(body.proxyId());
         manifolds.values().removeIf(m -> {
             boolean involved = m.bodyA() == body || m.bodyB() == body;
             if (involved) {
@@ -283,7 +463,9 @@ public final class PhysicsWorld implements FixedStepSimulation {
      * unverändert, Strahl- und Überlappungsabfragen werden schneller.
      */
     public void rebuildBroadphase() {
-        broadphase.tree().rebuild();
+        if (broadphaseMode == BroadphaseMode.BVH) {
+            broadphase.tree().rebuild();
+        }
     }
 
     /** Broadphase-Tree (paketintern für {@link SceneQuery} und {@link TriggerSystem}). */
@@ -360,7 +542,7 @@ public final class PhysicsWorld implements FixedStepSimulation {
         Vec3 delta = offset.negate();
         for (RigidBody b : bodies) {
             b.translate(delta);
-            broadphase.moveProxy(b.proxyId(), b.worldBounds(), Vec3.ZERO);
+            bpMoveProxy(b.proxyId(), b.worldBounds(), Vec3.ZERO);
         }
     }
 
@@ -397,12 +579,7 @@ public final class PhysicsWorld implements FixedStepSimulation {
         for (ContactManifold m : restored) {
             manifolds.put(key(m.bodyA().id(), m.bodyB().id()), m);
         }
-        broadphase = new BroadphasePairCache();
-        broadphase.setPairFilter(this::pairAllowed);
-        for (RigidBody b : bodies) {
-            b.setProxyId(broadphase.createProxy(b.worldBounds(), b.id()));
-        }
-        structureVersion++;
+        initBroadphase();
     }
 
     /**
@@ -501,8 +678,19 @@ public final class PhysicsWorld implements FixedStepSimulation {
                 active.add(m);
             }
         }
-        solver.solve(active, dt);
-        joints.solveVelocities(dt);
+        if (speculativeContactsEnabled && !active.isEmpty() && !joints.isEmpty()) {
+            solver.solveVelocities(active, dt);
+            joints.solveVelocities(dt);
+            for (int pass = 0; pass < COUPLED_SPECULATIVE_PASSES; pass++) {
+                solver.iterateAll(active);
+                joints.solveCoupledVelocities(dt);
+            }
+            solver.finalizeSolve(active);
+        } else {
+            solver.solve(active, dt);
+            joints.solveVelocities(dt);
+        }
+        joints.checkBreaks(dt);
         double[] sweep = sweptFractions(dt);
         for (int i = 0; i < bodies.size(); i++) {
             RigidBody b = bodies.get(i);
@@ -523,16 +711,16 @@ public final class PhysicsWorld implements FixedStepSimulation {
             if (!b.isStatic()) {
                 b.wakeUp();
                 b.storePreviousPose();
-                broadphase.moveProxy(b.proxyId(), b.worldBounds(), b.linearVelocity().scale(dt));
+                bpMoveProxy(b.proxyId(), b.worldBounds(), b.linearVelocity().scale(dt));
             }
         }
-        int count = broadphase.updatePairs();
+        int count = bpUpdatePairs();
         long[] keys = new long[count];
         int n = 0;
         for (int i = 0; i < count; i++) {
-            long pair = broadphase.pairAt(i);
-            int idA = broadphase.tree().userData(BroadphasePairCache.proxyA(pair));
-            int idB = broadphase.tree().userData(BroadphasePairCache.proxyB(pair));
+            long pair = bpPairAt(i);
+            int idA = bpUserData(BroadphasePairCache.proxyA(pair));
+            int idB = bpUserData(BroadphasePairCache.proxyB(pair));
             RigidBody a = bodiesById.get(Math.min(idA, idB));
             RigidBody b = bodiesById.get(Math.max(idA, idB));
             if ((a.isStatic() && b.isStatic()) || a.isTrigger() || b.isTrigger() || joints.suppressesContact(a, b)) {
@@ -570,13 +758,23 @@ public final class PhysicsWorld implements FixedStepSimulation {
             Aabb end = new Aabb(start.minX() + move.x(), start.minY() + move.y(), start.minZ() + move.z(),
                     start.maxX() + move.x(), start.maxY() + move.y(), start.maxZ() + move.z());
             double[] earliest = {1.0};
-            broadphase.tree().query(start.union(end), proxy -> {
-                RigidBody other = bodiesById.get(broadphase.tree().userData(proxy));
-                if (other != null && other != body && pairAllowed(body.id(), other.id())) {
-                    earliest[0] = Math.min(earliest[0], ContinuousCollision.timeOfImpact(body, other, dt));
+            if (broadphaseMode == BroadphaseMode.BVH) {
+                broadphase.tree().query(start.union(end), proxy -> {
+                    RigidBody other = bodiesById.get(broadphase.tree().userData(proxy));
+                    if (other != null && other != body && pairAllowed(body.id(), other.id())) {
+                        earliest[0] = Math.min(earliest[0], ContinuousCollision.timeOfImpact(body, other, dt));
+                    }
+                    return true;
+                });
+            } else {
+                Aabb sweepBox = start.union(end);
+                for (RigidBody other : bodies) {
+                    if (other != body && pairAllowed(body.id(), other.id())
+                            && sweepBox.overlaps(other.worldBounds())) {
+                        earliest[0] = Math.min(earliest[0], ContinuousCollision.timeOfImpact(body, other, dt));
+                    }
                 }
-                return true;
-            });
+            }
             fractions[i] = earliest[0];
         }
         return fractions;
@@ -609,18 +807,18 @@ public final class PhysicsWorld implements FixedStepSimulation {
         List<ContactManifold> created = new ArrayList<>();
         for (RigidBody b : bodies) {
             if (b.isActive()) {
+                Aabb bounds = speculativeContactsEnabled ? SpeculativeContacts.sweepBounds(b, dt) : b.worldBounds();
                 Vec3 displacement = b.linearVelocity().scale(dt);
-                broadphase.moveProxy(b.proxyId(), b.worldBounds(), displacement);
+                bpMoveProxy(b.proxyId(), bounds, displacement);
             }
         }
-        DynamicAabbTree tree = broadphase.tree();
-        int count = broadphase.updatePairs();
+        int count = bpUpdatePairs();
         long[] keys = new long[count];
         int n = 0;
         for (int i = 0; i < count; i++) {
-            long pair = broadphase.pairAt(i);
-            int idA = tree.userData(BroadphasePairCache.proxyA(pair));
-            int idB = tree.userData(BroadphasePairCache.proxyB(pair));
+            long pair = bpPairAt(i);
+            int idA = bpUserData(BroadphasePairCache.proxyA(pair));
+            int idB = bpUserData(BroadphasePairCache.proxyB(pair));
             RigidBody a = bodiesById.get(Math.min(idA, idB));
             RigidBody b = bodiesById.get(Math.max(idA, idB));
             if ((a.isStatic() && b.isStatic()) || a.isTrigger() || b.isTrigger() || joints.suppressesContact(a, b)) {
@@ -643,7 +841,9 @@ public final class PhysicsWorld implements FixedStepSimulation {
             if (!a.isActive() && !b.isActive()) {
                 continue; // beide statisch/schlafend: Manifold bleibt eingefroren erhalten
             }
-            ContactGenerator.Result result = ContactGenerator.generate(a, b, SPECULATIVE_MARGIN);
+            ContactGenerator.Result result = speculativeContactsEnabled
+                    ? SpeculativeContacts.generate(a, b, dt, SPECULATIVE_MARGIN)
+                    : ContactGenerator.generate(a, b, SPECULATIVE_MARGIN);
             if (!result.points().isEmpty() && (a.isSleeping() || b.isSleeping())) {
                 a.wakeUp();
                 b.wakeUp();

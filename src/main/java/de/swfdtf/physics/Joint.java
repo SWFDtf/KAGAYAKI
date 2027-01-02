@@ -16,7 +16,7 @@ import java.nio.ByteBuffer;
  * ({@link #solvePosition()}) direkt an der Pose, ohne Energie einzubringen. Gelenke zwischen zwei dynamischen
  * Körpern halten diese wach; verbundene Körper kollidieren standardmäßig nicht miteinander.</p>
  */
-public abstract sealed class Joint permits HingeJoint, BallSocketJoint, SliderJoint {
+public abstract sealed class Joint permits HingeJoint, BallSocketJoint, SliderJoint, FixedJoint, DistanceJoint {
 
     /** Größte Positionskorrektur pro Iteration (m), verhindert Explosionen bei großen Anfangsfehlern. */
     static final double MAX_LINEAR_CORRECTION = 0.2;
@@ -88,6 +88,26 @@ public abstract sealed class Joint permits HingeJoint, BallSocketJoint, SliderJo
 
     /** Eine Positionsiteration (direkte Posenkorrektur). */
     abstract void solvePosition();
+
+    /** Gibt an, ob dieses Gelenk seine Körper vor dem Einschlafen schützt. */
+    boolean keepsBodiesAwake() {
+        return !a.isStatic() && !b.isStatic();
+    }
+
+    /** Prüft nach der Geschwindigkeitsphase, ob das Gelenk bricht ({@code #3655}). */
+    boolean checkBreak(double dt) {
+        return false;
+    }
+
+    /** Gemessene Reaktionskraft beim Bruch (N). */
+    double reportedForce() {
+        return 0.0;
+    }
+
+    /** Gemessenes Reaktionsmoment beim Bruch (N·m). */
+    double reportedTorque() {
+        return 0.0;
+    }
 
     /** Schreibt die akkumulierten Impulse (Warm-Start-Zustand) in einen Snapshot ({@code #3648}). */
     void writeState(ByteBuffer out) {

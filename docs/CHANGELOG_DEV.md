@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 14] Physik: vorausschauende Kontakte, Schweiß-, Abstands- und Federgelenk
+
+- Abgehakt: #3654, #3655, #3656. Beleg: `SpeculativeContactsTest`, `FixedJointTest`, `DistanceJointTest`.
+- Neu: wählbare Broadphasen Sweep-and-Prune und Spatial-Hash (Standard bleibt der Baum). Die vorausschauenden
+  Kontakte sind standardmäßig aus.
+- Gebaut, aber offen: #3652 und #3653 (Zeitziele hier nicht gemessen).
+
 ## [Kapitel 8] Stick-Kalibrierung und Aktionsleiste
 
 - Abgehakt: #2458, #2489. Beleg: `Ch08WiringTest`.

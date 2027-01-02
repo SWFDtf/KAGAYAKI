@@ -73,12 +73,23 @@ public final class ContactSolver {
      * @param dt        Zeitschritt in Sekunden
      */
     public void solve(List<ContactManifold> manifolds, double dt) {
+        solveVelocities(manifolds, dt);
+        finalizeSolve(manifolds);
+    }
+
+    /** Vorbereitung, Warm-Start und PGS-Iterationen ohne abschließende Restitution/Reibungs-Umschaltung. */
+    void solveVelocities(List<ContactManifold> manifolds, double dt) {
         for (ContactManifold m : manifolds) {
             prepare(m, dt);
         }
         for (ContactManifold m : manifolds) {
             warmStart(m);
         }
+        iterateAll(manifolds);
+    }
+
+    /** Führt alle PGS-Iterationen ohne erneutes Prepare/Warm-Start aus (für gekoppelte Spekulativ-/Gelenk-Pässe). */
+    void iterateAll(List<ContactManifold> manifolds) {
         int count = manifolds.size();
         for (int it = 0; it < velocityIterations; it++) {
             // Symmetrischer Gauss-Seidel: abwechselnd vorwärts und rückwärts, um Reihenfolge-Bias auszugleichen.
@@ -87,6 +98,10 @@ public final class ContactSolver {
                 iterate(manifolds.get(forward ? k : count - 1 - k), forward);
             }
         }
+    }
+
+    /** Restitutions-Impuls und Haft-/Gleit-Umschaltung nach Abschluss der Geschwindigkeitsiterationen. */
+    void finalizeSolve(List<ContactManifold> manifolds) {
         for (ContactManifold m : manifolds) {
             applyRestitution(m);
             updateFrictionRegime(m);
@@ -113,7 +128,7 @@ public final class ContactSolver {
         double slip = 0.0;
         for (int i = 0; i < m.pointCount(); i++) {
             ContactPoint p = m.point(i);
-            if (p.normalImpulse <= 0.0) {
+            if (p.normalImpulse <= 0.0 || p.speculativeSweep) {
                 continue;
             }
             Vec3 v = relativeVelocity(m.bodyA(), m.bodyB(), p);
@@ -190,7 +205,13 @@ public final class ContactSolver {
             p.restitutionThreshold = values.restitutionThreshold();
             p.preSolveNormalVelocity = relativeVelocity(a, b, p).dot(n);
             p.gravityNormalDelta = b.gravityDelta().sub(a.gravityDelta()).dot(n);
-            p.bounce = p.restitution > 0.0 && p.preSolveNormalVelocity < -p.restitutionThreshold;
+            if (p.speculativeSweep) {
+                // Spekulative Sweep-Kontakte liegen noch vor der Berührung und übertragen keine Reibung.
+                p.tangentImpulse1 = 0.0;
+                p.tangentImpulse2 = 0.0;
+            }
+            p.bounce = !p.speculativeSweep && p.restitution > 0.0
+                    && p.preSolveNormalVelocity < -p.restitutionThreshold;
             if (p.bounce) {
                 // Elastischer Aufprall: kein spekulatives Abbremsen und keine Positionskorrektur, damit die
                 // Rückprallenergie nicht durch Teleportieren verfälscht wird (Energieerhaltung bei e = 1).
@@ -265,6 +286,9 @@ public final class ContactSolver {
         // Reibungskegel pro Punkt: |Ft| <= mu * lambda_n, mu = mu_s (haftend) bzw. mu_d (gleitend, Manifold-Regime).
         for (int k = 0; k < n; k++) {
             ContactPoint p = m.point(forward ? k : n - 1 - k);
+            if (p.speculativeSweep) {
+                continue;
+            }
             Vec3 v = relativeVelocity(a, b, p);
             double c1 = p.tangentImpulse1 - v.dot(p.tangent1) * p.tangentMass1;
             double c2 = p.tangentImpulse2 - v.dot(p.tangent2) * p.tangentMass2;

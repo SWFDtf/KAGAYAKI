@@ -5892,6 +5892,19 @@ Paket `de.swfdtf.physics`. Form eines 2D-Körpers.
 | `CIRCLE` | Kreis um den Ursprung. |
 | `BOX` | Achsenparalleler Quader im Körperraum (rotiert mit `angle`). |
 
+## `BroadphaseMode`
+
+Paket `de.swfdtf.physics`. Auswahl des Broadphase-Algorithmus der `PhysicsWorld` (`#3623`, `#3652`, `#3653`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `BVH` | Inkrementeller Dynamic-AABB-Tree mit Pair-Cache (Standard). |
+| `SAP_3D` | Zeitkohärentes 3-Achsen-Sweep-and-Prune mit Insertion-Sort auf Endpunkt-Listen. |
+| `SAP_1D` | 1-Achsen-Sweep-and-Prune (X-Achse sortiert, Y/Z beim Sweep geprüft). |
+| `SPATIAL_HASH` | Deterministisches Spatial-Hashing-Gitter mit fester Zellgröße. |
+
 ## `CcdMode`
 
 Paket `de.swfdtf.physics`. Modus der kontinuierlichen Kollisionserkennung eines `RigidBody` (`#3634`).
@@ -5926,6 +5939,17 @@ Paket `de.swfdtf.physics`. Wählbarer Löser-Modus einer `PhysicsWorld` (`#3642`
 | :--- | :--- |
 | `SEQUENTIAL_IMPULSE` | Sequential Impulses / PGS mit persistenten Manifolds (Standard). |
 | `XPBD` | Extended Position-Based Dynamics: Substepping, positionsbasierte Kontakte und Kugelgelenke mit physikalisch skalierter Nachgiebigkeit `alpha / h²`, Geschwindigkeiten aus Positionsdifferenzen. Sehr stabil bei hohen Massenverhältnissen und langen Ketten. Scharnier- und Schubgelenke werden positionsbasiert (hart) projiziert, Motoren und Geschwindigkeits-Limits dieser Gelenke entfallen. |
+
+## `SweepAndPruneBroadphase.Mode`
+
+Paket `de.swfdtf.physics`. Betriebsmodus der Endpunkt-Sortierung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SAP_1D` | 1D-Sortierung entlang X mit anschließendem Sweep und Y/Z-Prüfung. |
+| `SAP_3D` | Inkrementelle 3-Achsen-Sortierung (X, Y, Z) mit persistenter Paarmenge. |
 
 ## `AudioSessionPolicy.Category`
 

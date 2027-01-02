@@ -19,6 +19,15 @@ final class JointSet {
     private final Map<Long, Integer> noCollide = new HashMap<>();
     private int velocityIterations = 30;
     private int positionIterations = 10;
+    private JointBreakListener breakListener;
+
+    void setBreakListener(JointBreakListener listener) {
+        this.breakListener = listener;
+    }
+
+    boolean isEmpty() {
+        return joints.isEmpty();
+    }
 
     void setIterations(int velocity, int position) {
         if (velocity < 1 || position < 0) {
@@ -57,10 +66,10 @@ final class JointSet {
         return !noCollide.isEmpty() && noCollide.containsKey(key(x, y));
     }
 
-    /** Verhindert, dass Körper dynamisch verbundener Gelenke einschlafen. */
+    /** Verhindert, dass Körper dynamisch verbundener oder nachgiebiger Gelenke einschlafen. */
     void keepAwake() {
         for (Joint joint : joints) {
-            if (!joint.a.isStatic() && !joint.b.isStatic()) {
+            if (joint.keepsBodiesAwake()) {
                 joint.a.resetSleepTimer();
                 joint.b.resetSleepTimer();
             }
@@ -83,6 +92,16 @@ final class JointSet {
         for (int i = 0; i < n; i++) {
             activeJoints.get(i).prepare(dt);
         }
+        solveVelocityIterations(dt);
+    }
+
+    /** Zusätzliche Geschwindigkeitsiterationen ohne erneutes Prepare (für gekoppelte Spekulativ-Pässe). */
+    void solveCoupledVelocities(double dt) {
+        solveVelocityIterations(dt);
+    }
+
+    private void solveVelocityIterations(double dt) {
+        int n = activeJoints.size();
         for (int iteration = 0; iteration < velocityIterations; iteration++) {
             if ((iteration & 1) == 0) {
                 for (int i = 0; i < n; i++) {
@@ -92,6 +111,38 @@ final class JointSet {
                 for (int i = n - 1; i >= 0; i--) {
                     activeJoints.get(i).solveVelocity(dt);
                 }
+            }
+        }
+    }
+
+    /** Entfernt alle in diesem Schritt gebrochenen Gelenke und benachrichtigt den Listener deterministisch. */
+    void checkBreaks(double dt) {
+        int n = activeJoints.size();
+        if (n == 0) {
+            return;
+        }
+        List<Joint> broken = null;
+        for (int i = 0; i < n; i++) {
+            Joint joint = activeJoints.get(i);
+            if (joint.checkBreak(dt)) {
+                if (broken == null) {
+                    broken = new ArrayList<>();
+                }
+                broken.add(joint);
+            }
+        }
+        if (broken == null) {
+            return;
+        }
+        for (Joint joint : broken) {
+            activeJoints.remove(joint);
+            remove(joint);
+            joint.a.wakeUp();
+            joint.b.wakeUp();
+            joint.a.resetSleepTimer();
+            joint.b.resetSleepTimer();
+            if (breakListener != null) {
+                breakListener.onJointBreak(joint, joint.reportedForce(), joint.reportedTorque());
             }
         }
     }

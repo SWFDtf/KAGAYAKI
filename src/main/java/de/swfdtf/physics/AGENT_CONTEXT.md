@@ -27,6 +27,11 @@ bitidentisch reproduzierbar (feste Iterationsreihenfolge über stabile Body-IDs,
 | `DynamicAabbTree` | `final class` | Inkrementeller BVH in Struct-of-Arrays mit Fat-Margin, Bewegungsvorhersage, SAH-Einfügen, Rotationen, allokationsfreien Abfragen (`#3623`). |
 | `DynamicAabbTree.ProxyCallback` | `@FunctionalInterface` | Treffer-Callback für Baumabfragen (`#3623`). |
 | `BroadphasePairCache` | `final class` | Broadphase mit Move-Buffer und persistentem Pair-Cache (primitive Hashmenge + deterministische Paarliste) (`#3623`). |
+| `BroadphaseMode` | `enum` | Auswahl des Broadphase-Algorithmus der `PhysicsWorld` (`BVH`, `SAP_3D`, `SAP_1D`, `SPATIAL_HASH`) (`#3623`, `#3652`, `#3653`). |
+| `SweepAndPruneBroadphase` | `final class` | Zeitkohärente 1D-/3D-Sweep-and-Prune-Broadphase mit Insertion-Sort auf Endpunkt-Listen und O(1)-Paarmenge (`#3652`). |
+| `SweepAndPruneBroadphase.Mode` | `enum` | `SAP_1D` / `SAP_3D`. |
+| `SpatialHashBroadphase` | `final class` | Deterministisches Spatial-Hashing-Gitter mit fester Zellgröße, exakter Zellprüfung gegen Hash-Kollisions-Verluste (5 Nachbarn 2D / 14 in 3D) und separater Behandlung übergroßer Proxies (`#3653`). |
+| `SpeculativeContacts` | `final class` | Geschwindigkeits- und rotationsabhängige spekulative Margin sowie Conservative-Advancement-Kontaktgenerator (z. B. 120-rad/s-Propeller gegen 5-cm-Stab ohne Substepping) (`#3654`). |
 | `SupportFunction` | `@FunctionalInterface` | Welt-Stützfunktion einer konvexen Menge (`#3624`). |
 | `ConvexShape` | `interface` | Konvexe Form über lokale Stützfunktion, Trägheit, Welt-Transformation und exakte Welt-AABB (`#3624`). |
 | `BoxShape` | `record` | Quader mit Flächen-Indizes/-Ecken für Clipping und Feature-IDs (`#3624`, `#3626`). |
@@ -53,11 +58,14 @@ bitidentisch reproduzierbar (feste Iterationsreihenfolge über stabile Body-IDs,
 | `GjkRay` | `final class` (paketintern) | `#3636`/`#3637`: allokationsfreier GJK-Strahl-/Sweep-Test (van den Bergen) gegen die Minkowski-Differenz; liefert TOI, Normale, Kontaktpunkt. |
 | `TriggerSystem` | `final class` | `#3638`: Trigger-Lebenszyklus (`Enter → Stay* → Exit`) über Double-Buffer-Paarmengen; Body-/Trigger-Despawn feuert genau ein `Exit`. |
 | `TriggerListener` | `interface` | `#3638`: `onTriggerEnter/Stay/Exit(trigger, other)` (Default-Methoden). |
-| `Joint` | `sealed abstract class` | `#3639`–`#3641`: Basis der Gelenke (Punktbedingung, Warm-Start, Positionskorrektur, `collideConnected`). |
+| `Joint` | `sealed abstract class` | `#3639`–`#3641`, `#3655`, `#3656`: Basis der Gelenke (Punktbedingung, Warm-Start, Positionskorrektur, `collideConnected`, Bruch-Hook). |
+| `JointBreakListener` | `@FunctionalInterface` | `#3655`: `onJointBreak(joint, force, torque)` beim Überschreiten der Bruchschwelle. |
 | `HingeJoint` | `final class` | `#3639`: Scharnier mit Winkel-Limits (spekulativ + NGS), Restitution und Motor (`targetVelocity`, `maxMotorTorque`). |
 | `BallSocketJoint` | `final class` | `#3640`: Kugelgelenk (3 DOF) mit optionalem Swing-Kegel-Limit. |
 | `SliderJoint` | `final class` | `#3641`: Schubgelenk entlang lokaler Achse (Standard X) mit Linear-Limits und Linear-Motor, sperrt Rotation und Quer-Translation. |
-| `JointSet` | `final class` (paketintern) | `#3639`–`#3641`: Gelenkverwaltung der `PhysicsWorld` (Iterationen, kollisionsfreie Paare, Schlaf-Sperre). |
+| `FixedJoint` | `final class` | `#3655`: 6-DOF-Weld-Gelenk mit optionaler `linearCompliance`/`angularCompliance` sowie `breakForce`/`breakTorque` und Bruch-Event über `JointBreakListener`. |
+| `DistanceJoint` | `final class` | `#3656`: Abstands-, Feder-Dämpfer- (mittelpunktgedämpfter semi-impliziter Euler mit implizitem Fallback für steife/überdämpfte Federn) und reiner Seil-Modus (`minDistance = 0`). |
+| `JointSet` | `final class` (paketintern) | `#3639`–`#3641`, `#3655`, `#3656`: Gelenkverwaltung der `PhysicsWorld` (Iterationen, kollisionsfreie Paare, Schlaf-Sperre, gekoppelte Spekulativ-Runden, Bruchprüfung). |
 | `CapsuleShape` | `record` | `#3632`: Kapsel entlang lokal Y (`halfHeight`, `radius`), Stützfunktion und Zylinder-/Halbkugel-Trägheit; `halfHeight 0` = Kugel. |
 | `AnalyticCollision` | `final class` | `#3632`: geschlossene Narrowphase `sphereSphere`, `sphereCapsule`, `capsuleCapsule`, `sphereBox`, `capsuleBox` (exakter Segment-Segment- und Strecke-OBB-Abstand, parallel/kollinear/entartet ohne Singularität) → `ContactInfo`; `closestSegmentSegment` → `SegmentPoints`. Eigenständig, nicht in `ContactGenerator` verdrahtet. |
 | `LayerMatrix` | `final class` | `#3633`: symmetrische 32×32-Ebenenmatrix (`setCollides`, `collides`, `collidesMasks`). |
@@ -124,6 +132,12 @@ public final class PhysicsWorld implements FixedStepSimulation {
     public void resetStatistics()
     public void step(double dt)
     public void shiftOrigin(Vec3 offset)            // P0-Welle 15 (#3823): Floating-Origin-Rebasing aller Körper
+    public BroadphaseMode broadphaseMode()          // #3652/#3653: aktiver Broadphase-Modus
+    public void setBroadphaseMode(BroadphaseMode mode)
+    public void setSpatialHashCellSize(double cellSize)
+    public boolean isSpeculativeContactsEnabled()   // #3654: geschwindigkeits-/rotationsabhängige Margin
+    public void setSpeculativeContactsEnabled(boolean enabled)
+    public void setJointBreakListener(JointBreakListener listener)  // #3655
     public ByteBuffer snapshot()                    // #3648: Zustand (Posen, Geschwindigkeiten, Schlaf, Manifolds, Gelenk-Lambdas)
     public void restore(ByteBuffer snapshot)        // #3648: bitidentische Wiederherstellung in dieselbe/gleich aufgebaute Welt
 }
@@ -332,10 +346,12 @@ public interface TriggerListener { default void onTriggerEnter/onTriggerStay/onT
 // RigidBody: boolean isTrigger(); void setTrigger(boolean)  – Trigger erzeugen keine Kontakte.
 ```
 
-### Gelenke (Hinge, Ball-Socket, Slider)
+### Gelenke (Hinge, Ball-Socket, Slider, Fixed, Distance)
 ```java
 // PhysicsWorld: addJoint(Joint) / removeJoint(Joint) / joints() / setJointIterations(int velocity, int position)  (Standard 30/10)
 public abstract sealed class Joint { RigidBody bodyA(); RigidBody bodyB(); boolean isCollideConnected(); void setCollideConnected(boolean) }
+@FunctionalInterface
+public interface JointBreakListener { void onJointBreak(Joint joint, double force, double torque); }
 public final class HingeJoint extends Joint {
     HingeJoint(RigidBody a, RigidBody b, Vec3 pivotA, Vec3 pivotB, Vec3 axisA, Vec3 axisB)
     void setLimits(double minAngle, double maxAngle); void disableLimit(); void setLimitRestitution(double e)
@@ -353,6 +369,20 @@ public final class SliderJoint extends Joint {
     void setLimits(double minDistance, double maxDistance); void disableLimit()
     void setMotor(double targetSpeed, double maxMotorForce); void disableMotor()
     double translation(); double speed(); double lateralError(); double rotationError()
+}
+public final class FixedJoint extends Joint {
+    FixedJoint(RigidBody a, RigidBody b, Vec3 worldAnchor)
+    FixedJoint(RigidBody a, RigidBody b, Vec3 localAnchorA, Vec3 localAnchorB)
+    void setLinearCompliance(double compliance); void setAngularCompliance(double compliance)
+    void setBreakForce(double breakForce); void setBreakTorque(double breakTorque)
+    boolean isBroken(); double lastForce(); double lastTorque(); double linearError(); double angularError()
+}
+public final class DistanceJoint extends Joint {
+    DistanceJoint(RigidBody a, RigidBody b, Vec3 localAnchorA, Vec3 localAnchorB)
+    DistanceJoint(RigidBody a, RigidBody b, Vec3 localAnchorA, Vec3 localAnchorB, double length)
+    void setLength(double length); void setLimits(double minDistance, double maxDistance); void setRopeMode(double maxLength)
+    void setSpring(double frequencyHz, double dampingRatio)
+    double length(); double minDistance(); double maxDistance(); double currentDistance()
 }
 ```
 
