@@ -1,8 +1,29 @@
-# `de.swfdtf.audio`: ResonatorBank bis ZeroLatencyConvolver
+# `de.swfdtf.audio`: RadioTuner bis ZeroLatencyConvolver
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `RadioTuner`
+
+```text
+final class RadioTuner
+```
+
+Analoges Sendersuchen (`#2187`): zwischen Sendern Rauschen, knapp daneben ein Überlagerungspfeifen, auf dem Sender klar.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RadioTuner(float sampleRate)` | Erzeugt den Empfänger. | `sampleRate`: Abtastrate in Hz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double reception(double tunedMhz, double stationMhz)` | Empfangsstärke eines Senders. | `tunedMhz`: eingestellt<br>`stationMhz`: Sender | `0..1` | – |
+| `void render(double tunedMhz, double[] stationMhz, float[][] programmes, float[] out, int frames)` | Mischt Sender, Rauschen und Pfeifen. | `tunedMhz`: eingestellt<br>`stationMhz`: Frequenzen der Sender<br>`programmes`: Programm je Sender<br>`out`: Ausgang<br>`frames`: Anzahl Frames | – | – |
 
 ## `ResonatorBank`
 

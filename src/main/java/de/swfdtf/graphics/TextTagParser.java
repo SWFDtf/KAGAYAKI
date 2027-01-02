@@ -66,6 +66,9 @@ public final class TextTagParser {
     /** Zähler eines {@code {frac}}, vom Layout aus {@link #FRACTION_FEATURE} abgeleitet. */
     static final String NUMERATOR_FEATURE = "numr";
 
+    /** Kennzeichnet in der Lesung eine Lesemarke ({@code {kunten=レ}}, {@code #2712}). */
+    public static final String KUNTEN_MARK = "\uE001";
+
     /** Lesungs-Marke für {@code {warichu}}: zwei halbhohe Zeilen statt Ruby ({@code #2658}). */
     static final String WARICHU_MARK = "\uFFF9warichu";
 
@@ -796,6 +799,8 @@ public final class TextTagParser {
                 case "/underline" -> arg == null && handleWavyEnd();
                 case "frac" -> arg == null && handleNonBlankPush(otStack, FRACTION_FEATURE);
                 case "/frac" -> popStack(otStack, arg);
+                case "kunten" -> arg != null && !arg.isBlank() && handleRubyShorthandStart(KUNTEN_MARK + arg);
+                case "/kunten" -> handleRubyShorthandEnd(arg);
                 case "warichu" -> arg == null && handleRubyShorthandStart(WARICHU_MARK);
                 case "/warichu" -> handleRubyShorthandEnd(arg);
                 case "dropcap" -> handleDropCap(arg);

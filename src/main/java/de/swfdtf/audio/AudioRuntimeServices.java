@@ -222,6 +222,56 @@ public final class AudioRuntimeServices {
         private LocalizedVoiceResolver() {
         }
 
+        private static final String VO_ROOT = "assets/audio/vo/";
+
+        /**
+         * Aufgelöste Tonspur ({@code #2691}).
+         *
+         * @param path     zu spielende Datei
+         * @param fallback Originalsprache statt der Spielersprache; Untertitel sind dann Pflicht
+         */
+        public record Dub(String path, boolean fallback) {
+        }
+
+        /**
+         * Löst eine Zeile unter {@code assets/audio/vo/<lang>/} auf: erst die Spielersprache, sonst das Original.
+         *
+         * @param projectRoot project root directory (nullable)
+         * @param asset       Pfad aus dem Skript: Dateiname, {@code vo/…} oder {@code assets/audio/vo/…}
+         * @param language    Sprache des Spielers (nullable)
+         * @param original    Originalsprache des Spiels, {@code config voiceLanguage}
+         * @return Tonspur; Pfade außerhalb der Ordnerstruktur bleiben, wie sie sind
+         */
+        public static Dub resolveDub(Path projectRoot, String asset, String language, String original) {
+            String clean = asset == null ? "" : asset.trim().replace('\\', '/');
+            if (projectRoot == null || original == null || original.isBlank() || clean.isEmpty()) {
+                return new Dub(clean, false);
+            }
+            String source = original.trim().toLowerCase(Locale.ROOT);
+            String name = clean.startsWith("assets/audio/") ? clean.substring("assets/audio/".length()) : clean;
+            if (name.startsWith("vo/")) {
+                name = name.substring(3);
+            } else if (name.indexOf('/') >= 0) {
+                return new Dub(clean, false);
+            }
+            String wanted = language == null || language.isBlank() || "none".equalsIgnoreCase(language.trim())
+                    ? source : language.trim().toLowerCase(Locale.ROOT);
+            for (String folder : List.of(source, wanted)) {
+                if (name.startsWith(folder + "/")) {
+                    name = name.substring(folder.length() + 1);
+                }
+            }
+            String dubbed = VO_ROOT + wanted + "/" + name;
+            if (Files.isRegularFile(projectRoot.resolve(dubbed))) {
+                return new Dub(dubbed, false);
+            }
+            String spoken = VO_ROOT + source + "/" + name;
+            if (Files.isRegularFile(projectRoot.resolve(spoken))) {
+                return new Dub(spoken, !wanted.equals(source));
+            }
+            return new Dub(clean, false);
+        }
+
         /**
          * Resolves voice asset path against active language in {@code localization} if present on disk.
          *

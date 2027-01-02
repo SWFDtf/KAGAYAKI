@@ -110,6 +110,62 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
   (Klassenname `de.swfdtf.graphics.TrajectoryPredictor` ist bereits durch `#1151` belegt).
 
 ---
+## [Kapitel 9] Sehr viele verschiedene Zeichen
+
+- Behoben: Wuchs der Glyph-Atlas (ab einigen hundert verschiedenen Zeichen), zeigten schon gesetzte Texte falsche
+  Zeichen. Ein Verlauf mit 2.500 Kanji braucht einen Draw-Call (über die acht Textur-Einheiten des Batches, ohne
+  Texture-Array).
+
+## [Kapitel 9] Kapitälchen und Schrägschrift
+
+- Nachgebildete Kapitälchen (`{sc}`) sind so kräftig wie Großbuchstaben; die schräge Kante von `{i}` zeigt bei
+  großer Schrift keine Stufen mehr.
+
+## [Kapitel 9] Große Schrift in Menüs
+
+- Wechselt die Schriftgröße im laufenden Spiel, wachsen die Auswahlknöpfe mit; passen sie nicht mehr, rollt die Liste.
+
+## [Kapitel 9] Textstile
+
+- `textstyle dialogue:` legt Schatten, Kontur, inneren Schein und Verlauf des Dialogtexts fest; ein Neuladen der
+  Skripte genügt.
+
+## [Kapitel 9] Einblende-Effekte
+
+- `textReveal = ink`, `stamp` oder `sparks` im `config:`-Block: neue Buchstaben erscheinen als Tinte, Anschlag oder
+  Funken, ohne zusätzliche Draw-Calls. „Bewegung reduzieren“ schaltet das ab.
+
+## [Kapitel 9] Bilder für die Übersetzung
+
+- `ContextCardBuilder` baut einen Übersetzer-Ordner: XLIFF 2.1 mit einem Kontextbild je Label.
+- `TitleCardBatch` rendert Titelkarten je Sprache aus einer SVG-Vorlage (`rect`, `text`), Arabisch geformt, zu lange
+  Texte verkleinert. Fehlende Zeichen brechen mit Meldung ab.
+
+## [Kapitel 9] Vorgebackene Schriften
+
+- `./gradlew bakeFontPack -PkagayakiProject=<Ordner>` legt `assets/fonts/prebaked.msdfpack` an; beim Start wird
+  nicht mehr gerastert. Das Paket enthält die Atlanten, die das Spiel zeichnet (Deckungswerte, nicht MSDF).
+
+## [Kapitel 9] Sprachvergleich in der Vorschau
+
+- `Shift+F7` legt einen verschiebbaren Vorhang über das Spiel: links die Quellsprache, rechts die Zielsprache.
+
+## [Kapitel 9] Übersetzungen im Spiel prüfen
+
+- `Shift+F8` in der Live-Vorschau zeigt je Textfeld Fundstelle, Status, Auslastung und Schrift; ein Klick öffnet die
+  Zeile im Studio.
+
+## [Kapitel 9] Vertonung je Sprache
+
+- Liegen Zeilen unter `assets/audio/vo/<lang>/` und ist `voiceLanguage = "ja"` im `config:`-Block gesetzt, spielt
+  die Sprache des Spielers; fehlt ein Dub, läuft das Original.
+- Wer den Text vertonter Zeilen abschaltet (Einstellungen), bekommt ihn bei fehlendem Dub trotzdem.
+
+## [Kapitel 9] Senkrechter Satz
+
+- In den Einstellungen wählbar (nur Japanisch und Chinesisch): Tategaki für Dialog, NVL und Verlauf.
+- Im Verlauf rollt das Mausrad spaltenweise, Bild auf und ab ebenso.
+- Doppellesungen, Zhuyin mit Tonzeichen und Kanbun-Marken (`{kunten=レ}読{/kunten}`) sitzen neben den Zeichen.
 ## [Kapitel 8] Stick-Kalibrierung und Aktionsleiste
 
 - Abgehakt: #2458, #2489. Beleg: `Ch08WiringTest`.

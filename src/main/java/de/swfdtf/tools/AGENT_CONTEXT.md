@@ -440,6 +440,10 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `IosProjectGenerator` | `final class` | Erzeugt aus dem Web-Build das Xcode-Projekt der iOS-WKWebView-Hülle (`generate(web, projekt, out)`, Gradle `buildIos`, Vorlagen `ios/`); liest `[ios] application_id`, `orientation`, `audio_session` (`#5475`) aus `kagayaki.toml`. `--plist` fuellt damit die `Info.plist` des nativen Baus (`buildIosNative`). Beleg: `IosProjectGeneratorTest`. |
 | `MotionDatabaseBuilder` (+ `TagRange`, `ExclusionRange`, `MotionDatabase`) | `final class` | `#4853`: Extrahiert 24D-Features (Zukunftstrajektorie, Fußposition/-geschwindigkeit) aus `ClipAsset`-Takes, normalisiert über Mittelwert/Standardabweichung, kodiert Tag-Bitmasken und Ausschlussbereiche und serialisiert `.kagmotion` (Magic `KAGM`). |
 | `VJavaLocMergeDriver` | `final class` | `#2682`: Git-Merge-Treiber für `tl/`. |
+| `ContextCardBuilder` | `final class` | `#2732`: Kontextbilder im XLIFF-Paket. |
+| `TitleCardBatch` | `final class` | `#2761`: Titelkarten je Sprache aus SVG. |
+| `SoftCanvas` | `final class` | CPU-Leinwand für Build-Bilder. |
+| `FontPackBaker` | `final class` | `#2721`: Gradle-Task `bakeFontPack`. |
 | `HotFontWatcher` | `final class` | `#2795`: Projektschriften im Studio neu laden. |
 | `LocSnapshotSuite` | `final class` | `#2710`: Text-Schnappschüsse. |
 | `VisualLocDiff` | `final class` | `#2697`: Screenshot-Vergleich. |
