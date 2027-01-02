@@ -4,6 +4,10 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Devanagari-Kopflinie
+
+- Sperrung und Kerning reißen die Kopflinie von Devanagari, Bengali und Gurmukhi nicht mehr auf.
+
 ## [Kapitel 9] Text-Messwerte
 
 - `Shift+P` im Studio zeigt Zeiten für Shaping, Umbruch, Atlas-Upload und Zeichnen (CPU) und warnt über 50 Uploads je Sekunde.

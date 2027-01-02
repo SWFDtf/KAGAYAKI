@@ -2687,10 +2687,18 @@ public final class StyledTextLayout {
             if (prevCp == -1) {
                 return squeeze;
             }
+            // Shirorekha (#2660): Sperrung und Kerning würden die durchgehende Kopflinie aufreißen.
+            if (hasHeadline(prevCp) && hasHeadline(current.renderCp())) {
+                return 0.0f;
+            }
             float kern = (prevAtlas == current.atlas() && !tabularPair(style, prevCp, current.renderCp()))
                     ? current.atlas().getKerning(prevCp, current.renderCp(), current.effectiveSizePx())
                     : 0.0f;
             return squeeze + kern + style.kerning() + fontManager.getAccessibilityExtraKerning();
+        }
+
+        private static boolean hasHeadline(int cp) {
+            return cp >= 0x0900 && cp <= 0x09FF || cp >= 0x0A00 && cp <= 0x0A7F;
         }
 
         private static boolean isFullwidthOpening(int cp) {
