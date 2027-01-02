@@ -4,6 +4,20 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 11] Kampf- und Bewegungsmodule für drei Vorlagen
+
+- Abgehakt: #3052, #3053, #3056, #3057, #3061, #3062, #3063. Belege: die gleichnamigen Tests in `de.swfdtf.gameplay`.
+- Neu: Rundenkämpfe und dauerhafte Truhen im RPG, Deckung und Gegner-KI in der Taktik, Wandsprung, Dash,
+  Einweg-Plattformen und Trefferreaktion im Plattformer.
+- Gebaut, nicht abgehakt: #3055 (Zug-Rücknahme ist noch nicht im Menü der Vorlage).
+
+## [Kapitel 12] Ausführbare Doku, Spielstand-Fuzzing und Prüfungen
+
+- Abgehakt: #3239, #3262, #3263, #3264, #3265. Belege: `DocSandboxRunnerTest`, `LocalizationAuditTest`,
+  `SavegameFuzzCorpusTest`, `AssetBudgetLinterTest`, `CliContractTest`.
+- Neu: `auditLocalization` läuft mit `check`. Das `KST2`-Format weist jetzt veränderte Füllbytes ab.
+- Grenzen: Die Szenenvorschau der Doku zeichnet vereinfacht, ohne Grafikkarte.
+
 ## [Kapitel 8] Einbindung ins Spiel
 
 - Abgehakt: #2442, #2509, #2592. Beleg: `Ch08WiringTest`.
