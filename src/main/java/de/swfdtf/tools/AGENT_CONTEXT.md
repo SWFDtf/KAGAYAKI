@@ -474,6 +474,8 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `PseudoLocScreenCheck` | `final class` | `#2644`: Gradle-Task `pseudoLocScreenCheck`, alle Screens mit Pseudotext gegen eine Basisliste. |
 | `PoProjectExchange` | `final class` | `#2645`: `.vjava`-Projekt ↔ PO-Einträge mit `msgctxt` und Pluralformen. |
 | `LocalizationTextChecks` | `final class` | `#2675`–`#2678`, `#2711`: Lokalisierungs-Lints, von `VJavaLinter` aufgerufen. |
+| `TimelineMemoryProfiler` | Memory per save and variable in folded-stack format (`#2324`). |
+| `TimelinePosterExporter` | Save tree as SVG and PDF poster (`#2366`). |
 
 ## Öffentliche API-Signaturen
 

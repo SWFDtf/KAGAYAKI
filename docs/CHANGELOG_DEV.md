@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Speicherprofil, Routen-Poster und Kosmetik-Felder
+
+- Abgehakt: #2317, #2324, #2366. Beleg: `ProfilerPosterVisualTest`.
+- Neu: Felder mit `@TransientVisual` werden weder gespeichert noch in Zustandsvergleiche einbezogen.
+  `TimelineMemoryProfiler` listet den Speicherbedarf je Spielstand und Variable (Flamegraph-Format).
+  `TimelinePosterExporter` zeichnet einen Save-Baum als SVG und PDF.
+- Noch ohne Oberfläche im Studio: Profil nur über die Kommandozeile, Poster nur über die Java-Schnittstelle.
+
 ## [Kapitel 7] Zur nächsten neuen Wahl spulen, Demo-Übernahme, Altdaten-Upgrade
 
 - Abgehakt: #2264, #2311, #2372. Beleg: `BranchSkipAndDemoCarryTest`.

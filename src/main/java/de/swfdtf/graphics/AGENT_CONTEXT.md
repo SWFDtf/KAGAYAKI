@@ -2734,6 +2734,7 @@ Reine CPU-Kerne ohne GL-Pipeline. Die Ziele sind nur teilweise verdrahtet; Detai
 | `LensDropController` | `final class` | Linsentropfen mit Spawn-Sperre unter Dach und 2-s-Ausblendung (`#1797`). Ohne Shader. |
 | `ShadowCatcherAlpha` | `final class` | Schatten-Catcher-Alpha, endlicher AO-Radius (`#1798`). Ohne Renderpass. |
 | `CameraAnimationGltf` | `final class` | glTF-Kamera-Export und Import mit Elternknoten-Auswertung (`#1800`). Kein animiertes FOV. |
+| `TransientVisual` | Field is looks only: not saved, not part of state checksums (`#2317`). |
 
 ```java
 public final class ExposureMonitor { public static final float CLIP_LEVEL = 1.0f; public static final int CLIP_ARGB = 0xFFFF1F1F; public static int falseColor(float linearLuminance); public static int[] histogram(float[] luminance); public static int clippedCount(float[] luminance) }

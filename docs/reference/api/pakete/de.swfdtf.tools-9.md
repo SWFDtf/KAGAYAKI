@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: TerrainSculptor.Brush bis VoiceCodingCommands.Status
+# `de.swfdtf.tools`: TerrainSculptor.Brush bis VjbcScriptImage
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -276,6 +276,71 @@ Deterministischer Bildplan für den Timeline-Batch-Export (`#1358`): ein Interva
 | `static long frameCount(long startMicros, long endMicros, int fps)` | Anzahl der Frames im Intervall `[startMicros, endMicros)`. | `startMicros`: Intervallbeginn in Mikrosekunden<br>`endMicros`: Intervallende in Mikrosekunden, exklusiv<br>`fps`: feste Bildrate | Zahl der Frames | – |
 | `static long frameTimeMicros(long startMicros, long index, int fps)` | Zeitpunkt des Frames mit dem Index innerhalb des Intervalls. | `startMicros`: Intervallbeginn in Mikrosekunden<br>`index`: Frame-Index ab 0<br>`fps`: feste Bildrate | Zeitpunkt in Mikrosekunden | – |
 | `static String frameFileName(String prefix, long index, String ext)` | Dateiname eines Frames, fünfstellig nullgefüllt. | `prefix`: Präfix, z. B. `cutscene`<br>`index`: Frame-Index ab 0<br>`ext`: Dateiendung ohne Punkt, z. B. `png` | Dateiname | – |
+
+## `TimelineMemoryProfiler`
+
+```text
+final class TimelineMemoryProfiler
+```
+
+Shows which variable takes how much room in which save (`#2324`). The output is in the folded-stack format that flame graph viewers read: `slot;namespace;key bytes`. The namespace is the part of the name before the first dot.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<TimelineMemoryProfiler.Entry> profile(Path savesDir)` | Measures all variables of all saves. | `savesDir`: save directory | entries, largest first | `IOException`: if a save cannot be read |
+| `static void main(String[] args)` | Command line: `<saves directory>` prints the folded stacks. | `args`: save directory | – | `IOException`: if a save cannot be read |
+
+## `TimelineMemoryProfiler.Entry`
+
+```text
+static final record TimelineMemoryProfiler.Entry
+```
+
+One variable of one save.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `slot` | `String` | save slot |
+| `namespace` | `String` | namespace, `core` without a dot |
+| `key` | `String` | variable name |
+| `bytes` | `long` | encoded size |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(String slot, String namespace, String key, long bytes)` | – | `slot`<br>`namespace`<br>`key`<br>`bytes` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String slot()` | – | – | – | – |
+| `String namespace()` | – | – | – | – |
+| `String key()` | – | – | – | – |
+| `long bytes()` | – | – | – | – |
+
+## `TimelinePosterExporter`
+
+```text
+final class TimelinePosterExporter
+```
+
+Draws a finished save tree as a vector poster in SVG and PDF, with CG thumbnails where given (`#2366`). The PDF uses the built-in Helvetica, so characters outside Windows-1252 appear as `?` there.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String svg(MerkleTimelineDag dag, Map<ContentHash, byte[]> thumbnails)` | SVG poster. | `dag`: save tree<br>`thumbnails`: PNG per node, may be empty | SVG document | – |
+| `static byte[] pdf(MerkleTimelineDag dag, Map<ContentHash, byte[]> thumbnails)` | One-page PDF poster. | `dag`: save tree<br>`thumbnails`: PNG per node, may be empty | PDF file | `IllegalArgumentException`: if a thumbnail is not a readable image |
 
 ## `TimelineScriptSync`
 
@@ -3150,77 +3215,3 @@ Plattformneutrales Skript-Bytecodeformat `.vjbc` (`#5549`). Ein `.vjbc` ist ein 
 | :--- | :--- | :--- | :--- | :--- |
 | `static byte[] compile(String sourceFile, String source)` | Übersetzt einen vJava-Quelltext in ein `.vjbc`-Abbild. | `sourceFile`: Dateiname für Diagnosen, z. B. `"main.vjava"`<br>`source`: vJava-Quelltext mit einem Modul | Bytes des Abbilds | `IrVerifier.IrVerificationException`: wenn die erzeugte KIR die Verifikation nicht besteht |
 | `static KagayakiIr.Module load(byte[] image)` | Lädt ein `.vjbc`-Abbild und liefert das geprüfte KIR-Modul. | `image`: Bytes eines Abbilds | KIR-Modul | `IllegalArgumentException`: wenn Schema, Schemaversion oder KIR-Version nicht passen<br>`SaveCorruptionException`: bei Prüfsummenfehler oder beschädigtem Datensatz<br>`IrVerifier.IrVerificationException`: wenn das geladene Modul die Verifikation nicht besteht |
-
-## `VoiceCodingCommands`
-
-```text
-final class VoiceCodingCommands
-```
-
-Sprachbefehle zum Navigieren im vJava-Quelltext (`#5420`). Die Klasse wertet bereits erkannten Text eines Sprachbefehls aus; die Spracherkennung selbst ist nicht enthalten. Unterstützt wird der Befehl `gehe zu Label <Name>`, der die Zeile der Label-Definition liefert. Die Definition wird über den echten vJava-Parser ermittelt, nicht über Textsuche. Das Schreiben von Code per Sprache ist noch nicht umgesetzt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Optional<String> parseGoToLabel(String utterance)` | Liest den Label-Namen aus einem erkannten Befehl `gehe zu Label <Name>`. | `utterance`: erkannter Text des Sprachbefehls | Label-Name in der geschriebenen Schreibweise oder leer, wenn der Befehl nicht passt | – |
-| `static VoiceCodingCommands.Result execute(String utterance, Path filePath, String source)` | Führt einen erkannten Sprachbefehl gegen einen Quelltext aus. | `utterance`: erkannter Text des Sprachbefehls<br>`filePath`: logischer Pfad der Datei, für Parsefehler und Zeilenangaben<br>`source`: Quelltext der Datei | Ergebnis mit Status, Zeile und Rückmeldung | – |
-
-## `VoiceCodingCommands.Result`
-
-```text
-static final record VoiceCodingCommands.Result
-```
-
-Ergebnis der Befehlsauswertung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `status` | `VoiceCodingCommands.Status` | Ausgang des Befehls |
-| `label` | `String` | Name des Labels, leer wenn kein Label erkannt wurde |
-| `line` | `int` | 1-basierte Zeile der Label-Definition, 0 wenn nicht gesprungen wurde |
-| `message` | `String` | menschenlesbare Rückmeldung für den Nutzer |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(VoiceCodingCommands.Status status, String label, int line, String message)` | – | `status`<br>`label`<br>`line`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `VoiceCodingCommands.Status status()` | – | – | – | – |
-| `String label()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `VoiceCodingCommands.Status`
-
-```text
-static final enum VoiceCodingCommands.Status
-```
-
-Ergebnis-Status eines Sprachbefehls.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `JUMPED` | Der Befehl ist erkannt und das Label wurde gefunden. |
-| `LABEL_NOT_FOUND` | Der Befehl ist erkannt, aber das Label existiert nicht in der Datei. |
-| `PARSE_FAILED` | Die Datei konnte nicht geparst werden, daher gibt es keine Sprungziele. |
-| `NOT_RECOGNIZED` | Der Text entspricht keinem unterstützten Befehl. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VoiceCodingCommands.Status[] values()` | – | – | – | – |
-| `static VoiceCodingCommands.Status valueOf(String name)` | – | `name` | – | – |
