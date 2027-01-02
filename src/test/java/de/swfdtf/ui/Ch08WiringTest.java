@@ -2,13 +2,19 @@ package de.swfdtf.ui;
 
 import de.swfdtf.core.InputManager;
 import de.swfdtf.core.InputTiming;
+import de.swfdtf.state.CodexGlossaryManager;
+import de.swfdtf.state.PersistentState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Einbindung der Kapitel-8-Bausteine in Spiel und Studio. */
 class Ch08WiringTest {
@@ -47,6 +53,46 @@ class Ch08WiringTest {
         frames(button, 20);
         assertEquals(0, deleted.get());
         assertEquals(0.0, button.progress());
+    }
+
+    @Test
+    void codexRightStickScrollsSmoothlyAndLeftStickStepsThroughRows() {
+        CodexGlossaryManager manager = new CodexGlossaryManager(new PersistentState());
+        for (int i = 0; i < 60; i++) {
+            manager.register(new CodexGlossaryManager.CodexEntry("e" + i, "Eintrag " + i, "Orte", "s", "t"));
+            manager.unlock("e" + i);
+        }
+        ScreenManager screens = new ScreenManager();
+        CodexScreen codex = new CodexScreen(manager, screens);
+        screens.showScreen(codex);
+        screens.update(0.016, pad(0.0f, 0.0f));
+        screens.update(0.5, pad(0.0f, 0.0f));
+
+        screens.update(0.1, pad(0.0f, 0.5f));
+        float half = codex.getListViewport().getScrollY();
+        screens.update(0.1, pad(0.0f, 1.0f));
+        assertEquals(2.0f * half, codex.getListViewport().getScrollY() - half, 1.0f, "proportional");
+        assertTrue(half > 0.0f);
+
+        List<UiNode> focused = new ArrayList<>();
+        for (int push = 0; push < 6; push++) {
+            screens.update(0.016, pad(1.0f, 0.0f));
+            screens.update(0.016, pad(0.0f, 0.0f));
+            focused.add(screens.getFocusedNode());
+        }
+        assertEquals(6, new HashSet<>(focused).size(), "je Kippen genau ein neues Ziel");
+    }
+
+    private static InputManager pad(float leftY, float rightY) {
+        InputManager input = new InputManager();
+        input.setVirtualGamepadSlot(0, true);
+        float[] axes = new float[GLFW.GLFW_GAMEPAD_AXIS_LAST + 1];
+        axes[GLFW.GLFW_GAMEPAD_AXIS_LEFT_Y] = leftY;
+        axes[GLFW.GLFW_GAMEPAD_AXIS_RIGHT_Y] = rightY;
+        axes[GLFW.GLFW_GAMEPAD_AXIS_LEFT_TRIGGER] = -1.0f;
+        axes[GLFW.GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER] = -1.0f;
+        input.updateGamepadState(0, true, new boolean[GLFW.GLFW_GAMEPAD_BUTTON_LAST + 1], axes);
+        return input;
     }
 
     // Ein Frame = 100 ms, mehr zählt der Knopf nicht je Frame.
