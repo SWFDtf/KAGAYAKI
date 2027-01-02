@@ -1,6 +1,7 @@
 package de.swfdtf.tools;
 
 import de.swfdtf.gameplay.TacticalGridSolver;
+import de.swfdtf.gameplay.TacticalLineOfSight;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.VJavaAst;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Objects;
 
@@ -50,6 +52,30 @@ class TurnTacticsStarterTest {
         assertTrue(battle.rounds() < 12, "Sieg erst nach " + battle.rounds() + " Runden");
         assertTrue(battle.heroesAlive() > 0, "kein Held überlebt");
         assertEquals(0, battle.enemiesAlive(), "Gegner überleben");
+    }
+
+    @Test
+    void sitzungIntegriertMoveUndoDeckungUndUtilityAi() {
+        TurnTacticsStarter.Session session = new TurnTacticsStarter.Session();
+        BitSet zocBefore = session.solver().zoneOfControlMask();
+        assertEquals(0, session.unitX("KNIGHT"));
+        assertEquals(2, session.unitY("KNIGHT"));
+        assertEquals(TurnTacticsStarter.AP_PER_TURN, session.activeHeroAp());
+
+        // Reine Bewegung und Undo stellen Position, AP und Kontrollzonen bitgenau wieder her (#3055)
+        assertTrue(session.moveHero("KNIGHT", 2, 2));
+        assertEquals(2, session.unitX("KNIGHT"));
+        assertEquals(1, session.activeHeroAp());
+        assertTrue(session.undoLastHeroMove());
+        assertEquals(0, session.unitX("KNIGHT"));
+        assertEquals(2, session.unitY("KNIGHT"));
+        assertEquals(TurnTacticsStarter.AP_PER_TURN, session.activeHeroAp());
+        assertEquals(zocBefore, session.solver().zoneOfControlMask());
+
+        // Deckung und Sichtlinie der Vorlage sind initialisiert (#3056)
+        assertEquals(TacticalLineOfSight.CoverType.HALF, session.lineOfSight().coverAt(5, 3));
+        assertEquals(TacticalLineOfSight.CoverType.HALF, session.lineOfSight().coverAt(6, 7));
+        assertNotNull(session.utilityAi());
     }
 
     @Test
