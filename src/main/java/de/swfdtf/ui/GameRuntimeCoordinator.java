@@ -605,6 +605,16 @@ public final class GameRuntimeCoordinator implements GameHost {
         fontManager.setParagraphLayout("optimal".equalsIgnoreCase(configText(config, "textWrap")),
                 "justify".equalsIgnoreCase(configText(config, "textAlign")));
         fontManager.setOpticalMarginAlignment("true".equalsIgnoreCase(configText(config, "opticalMarginAlignment")));
+        // #2664: config opticalFamily.<Name> = "klein.ttf, text.ttf, titel.ttf"
+        for (String key : config.keySet()) {
+            if (key.startsWith("opticalFamily.")) {
+                String[] cuts = configText(config, key).split(",");
+                if (cuts.length == 3) {
+                    fontManager.registerOpticalFamily(key.substring("opticalFamily.".length()),
+                            cuts[0], cuts[1], cuts[2]);
+                }
+            }
+        }
         fontManager.setScriptTypographyProfile(de.swfdtf.graphics.ScriptTypographyProfile.parse(
                 configText(config, "scriptLineHeight"), configText(config, "scriptTracking")));
         de.swfdtf.graphics.StyledTextLayout.TypewriterController.setPauseSource(() -> {

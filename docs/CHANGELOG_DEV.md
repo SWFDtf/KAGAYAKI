@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Optische Schriftschnitte
+
+- `config opticalFamily.<Name> = "klein, text, titel"` wählt den Schnitt nach der Pixelgröße (bis 13 px, dazwischen, ab 36 px).
+
+## [Kapitel 9] Schattenrichtung in Sprechblasen
+
+- `$ scene_light_angle = <Grad>` richtet den Textschatten der Sprechblasen nach dem Licht.
+
 ## [Kapitel 9] Devanagari-Kopflinie
 
 - Sperrung und Kerning reißen die Kopflinie von Devanagari, Bengali und Gurmukhi nicht mehr auf.

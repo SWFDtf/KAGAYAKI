@@ -61,6 +61,7 @@ public final class FontManager implements AutoCloseable {
     private final Map<String, byte[]> registeredFontBytes = new HashMap<>();
     private final Map<AtlasKey, FontAtlas> atlasCache = new HashMap<>();
     private final List<String> fallbackFontChain = new ArrayList<>();
+    private final Map<String, List<String>> opticalFamilies = new HashMap<>();
 
     private Path assetRoot;
     private ResourceProvider resourceProvider;
@@ -538,7 +539,7 @@ public final class FontManager implements AutoCloseable {
             throw new IllegalArgumentException("sizePx must be finite and > 0, got " + sizePx);
         }
         int quantizedPx = Math.max(6, Math.round(sizePx));
-        String effectiveKey = resolveEffectiveFontKey(fontPath);
+        String effectiveKey = opticalCut(resolveEffectiveFontKey(fontPath), quantizedPx);
         AtlasKey cacheKey = new AtlasKey(effectiveKey, quantizedPx);
 
         FontAtlas cached = atlasCache.get(cacheKey);
@@ -552,6 +553,30 @@ public final class FontManager implements AutoCloseable {
         FontAtlas created = createAtlasForKey(effectiveKey, quantizedPx, uploadGl);
         atlasCache.put(cacheKey, created);
         return created;
+    }
+
+    /**
+     * Familie mit optischen Schnitten ({@code #2664}): Wird {@code family} verlangt, wählt die Pixelgröße den
+     * Schnitt. Bis 13 px gilt {@code caption}, ab 36 px {@code display}, dazwischen {@code text}.
+     *
+     * @param family  Name, unter dem Skripte die Schrift verlangen
+     * @param caption Schnitt für kleine Größen
+     * @param text    Schnitt für Fließtext
+     * @param display Schnitt für Titel
+     * @return {@code this} for fluent chaining
+     */
+    public FontManager registerOpticalFamily(String family, String caption, String text, String display) {
+        opticalFamilies.put(normalizeFontKey(family),
+                List.of(normalizeFontKey(caption), normalizeFontKey(text), normalizeFontKey(display)));
+        return this;
+    }
+
+    String opticalCut(String key, int sizePx) {
+        List<String> cuts = opticalFamilies.get(key);
+        if (cuts == null) {
+            return key;
+        }
+        return cuts.get(sizePx <= 13 ? 0 : sizePx >= 36 ? 2 : 1);
     }
 
     /**
