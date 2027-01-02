@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.870** offene Ziele (`[ ]`) (**1.334** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.861** offene Ziele (`[ ]`) (**1.343** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 155 | 21 | 176 |
 | `[P1]` | 645 | 107 | 752 |
-| `[P2]` | 1.162 | 1.251 | 2.413 |
+| `[P2]` | 1.171 | 1.242 | 2.413 |
 | `[P3]` | 236 | 1.088 | 1.324 |
 | `[P4]` | 122 | 918 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.355** | **3.870** | **6.225** |
+| **Summe** | **2.364** | **3.861** | **6.225** |
 
 ## Legende
 
@@ -5872,10 +5872,10 @@
 - [ ] **#5655** `[P2]` `de.swfdtf.graphics` — **Skin-Gewichtsnormalisierung beim Import:** Reduziert Skin-Einflüsse auf vier Gelenke pro Vertex, normalisiert Gewichte und berichtet abgeschnittene Einflüsse. *Akzeptanz:* Modell mit acht Einflüssen importiert ohne Deformationsartefakte über Toleranz.
 - [ ] **#5656** `[P2]` `de.swfdtf.graphics` — **Animations-Resampling mit Keyframe-Reduktion:** Tastet glTF-Animationen inklusive Cubic-Spline auf feste Rate ab und entfernt redundante Keys per Fehlerschwelle. *Akzeptanz:* Clipgröße sinkt um mindestens 50 % bei maximal 0,1° Rotationsfehler.
 - [ ] **#5657** `[P2]` `de.swfdtf.graphics` — **glTF-Szenen zu Prefabs `.vprefab`:** Wandelt glTF-Knotenhierarchien in Engine-Prefabs mit Transform-, Mesh- und Lichtkomponenten um. *Akzeptanz:* Instanziieren des Prefabs reproduziert die Hierarchie aus dem Blender-Export.
-- [ ] **#5658** `[P2]` `de.swfdtf.assets` — **Tiled-Objekteigenschaften zu Komponenten:** Bildet Tiled-Klassen und benutzerdefinierte Eigenschaften über eine Zuordnungstabelle auf Entity-Komponenten ab. *Akzeptanz:* Objekt mit Klasse `Door` erhält beim Import automatisch die `DoorComponent` mit Zielraum.
-- [ ] **#5659** `[P2]` `de.swfdtf.assets` — **Chunk-Streaming unendlicher Tiled-Karten:** Zerlegt Infinite-Maps in Chunks, speichert sie getrennt und lädt sie anhand der Kameraposition nach. *Akzeptanz:* Eine 10.000×10.000-Kachel-Karte läuft mit konstant unter 64 MB Kartenspeicher.
-- [ ] **#5660** `[P2]` `de.swfdtf.assets` — **Animierte Kacheln und Wang-Sets aus Tiled:** Übernimmt Kachelanimationen und Wang-Set-Definitionen für Laufzeit-Autotiling. *Akzeptanz:* Animierte Wasserkacheln laufen mit den in Tiled definierten Frame-Dauern.
-- [ ] **#5661** `[P2]` `de.swfdtf.assets` — **Tiled-Vorlagendateien `.tx` auflösen:** Löst Objektvorlagen beim Import auf und übernimmt überschriebene Eigenschaften korrekt. *Akzeptanz:* Objekt mit überschriebener Vorlage zeigt die lokalen statt der Vorlagenwerte.
+- [x] **#5658** `[P2]` `de.swfdtf.assets` — **Tiled-Objekteigenschaften zu Komponenten:** Bildet Tiled-Klassen und benutzerdefinierte Eigenschaften über eine Zuordnungstabelle auf Entity-Komponenten ab. *Akzeptanz:* Objekt mit Klasse `Door` erhält beim Import automatisch die `DoorComponent` mit Zielraum.
+- [x] **#5659** `[P2]` `de.swfdtf.assets` — **Chunk-Streaming unendlicher Tiled-Karten:** Zerlegt Infinite-Maps in Chunks, speichert sie getrennt und lädt sie anhand der Kameraposition nach. *Akzeptanz:* Eine 10.000×10.000-Kachel-Karte läuft mit konstant unter 64 MB Kartenspeicher.
+- [x] **#5660** `[P2]` `de.swfdtf.assets` — **Animierte Kacheln und Wang-Sets aus Tiled:** Übernimmt Kachelanimationen und Wang-Set-Definitionen für Laufzeit-Autotiling. *Akzeptanz:* Animierte Wasserkacheln laufen mit den in Tiled definierten Frame-Dauern.
+- [x] **#5661** `[P2]` `de.swfdtf.assets` — **Tiled-Vorlagendateien `.tx` auflösen:** Löst Objektvorlagen beim Import auf und übernimmt überschriebene Eigenschaften korrekt. *Akzeptanz:* Objekt mit überschriebener Vorlage zeigt die lokalen statt der Vorlagenwerte.
 - [ ] **#5662** `[P2]` `de.swfdtf.assets` — **LDtk-Projektimporter:** Importiert LDtk-Level, Entity-Felder und IntGrid-Ebenen als Alternative zu Tiled. *Akzeptanz:* LDtk-Beispielprojekt importiert mit allen Leveln und Entities.
 - [ ] **#5663** `[P2]` `de.swfdtf.assets` — **Neupacken von Live2D-Texturatlanten:** Packt Live2D-Texturen beim Import neu, entfernt ungenutzte Flächen und wendet Kompressions-Presets an. *Akzeptanz:* Texturspeicher des Testmodells sinkt um mindestens 30 % ohne sichtbare Unterschiede.
 - [ ] **#5664** `[P2]` `de.swfdtf.assets` — **Live2D-Motion- und Expression-Import:** Wandelt `motion3.json` und `exp3.json` in Engine-Animationsclips mit Kurven und Fade-Zeiten um. *Akzeptanz:* Importierte Idle-Motion spielt kurvengleich zur Cubism-Viewer-Referenz.
@@ -5883,9 +5883,9 @@
 - [ ] **#5666** `[P2]` `de.swfdtf.assets` — **Spine-Binärformat-`.skel`-Leser:** Liest das Spine-Binärformat inklusive Versionsprüfung als schnellere Alternative zum JSON-Export. *Akzeptanz:* Binär- und JSON-Import desselben Skeletts erzeugen identische Laufzeitdaten.
 - [ ] **#5667** `[P2]` `de.swfdtf.assets` — **DragonBones-Importer:** Importiert DragonBones-JSON-Skelette und Atlanten in das Engine-Skelettformat. *Akzeptanz:* DragonBones-Beispielfigur spielt alle Animationen korrekt ab.
 - [ ] **#5668** `[P2]` `de.swfdtf.assets` — **Audio-Loop-Punkt-Erkennung:** Liest Loop-Punkte aus WAV-`smpl`-Chunks und Ogg-Tags `LOOPSTART`/`LOOPLENGTH` und speichert sie in den Metadaten. *Akzeptanz:* BGM mit Loop-Tags loopt nahtlos ohne Klick an der Schleifenstelle.
-- [ ] **#5669** `[P2]` `de.swfdtf.assets` — **Lautheitsbericht pro Track:** Misst integrierte Lautheit, Lautheitsbereich und True Peak jedes Audio-Assets und zeigt Ausreißer. *Akzeptanz:* Bericht markiert Tracks über −1 dBTP als Warnung.
-- [ ] **#5670** `[P2]` `de.swfdtf.assets` — **Namensbasierte Voice-Zuordnung:** Ordnet Dateien wie `ch01_0042_aya.ogg` per konfigurierbarem Muster automatisch Dialogzeilen und Sprechern zu. *Akzeptanz:* Import von 500 Voice-Dateien verknüpft alle passenden Zeilen ohne manuelle Arbeit.
-- [ ] **#5671** `[P2]` `de.swfdtf.assets` — **Stille-Trimmung für Voice-Aufnahmen:** Entfernt führende und nachlaufende Stille anhand einer Schwelle mit kurzer Fade-Zone. *Akzeptanz:* Getrimmte Takes haben höchstens 50 ms Stille am Anfang.
+- [x] **#5669** `[P2]` `de.swfdtf.assets` — **Lautheitsbericht pro Track:** Misst integrierte Lautheit, Lautheitsbereich und True Peak jedes Audio-Assets und zeigt Ausreißer. *Akzeptanz:* Bericht markiert Tracks über −1 dBTP als Warnung.
+- [x] **#5670** `[P2]` `de.swfdtf.assets` — **Namensbasierte Voice-Zuordnung:** Ordnet Dateien wie `ch01_0042_aya.ogg` per konfigurierbarem Muster automatisch Dialogzeilen und Sprechern zu. *Akzeptanz:* Import von 500 Voice-Dateien verknüpft alle passenden Zeilen ohne manuelle Arbeit.
+- [x] **#5671** `[P2]` `de.swfdtf.assets` — **Stille-Trimmung für Voice-Aufnahmen:** Entfernt führende und nachlaufende Stille anhand einer Schwelle mit kurzer Fade-Zone. *Akzeptanz:* Getrimmte Takes haben höchstens 50 ms Stille am Anfang.
 - [ ] **#5672** `[P2]` `de.swfdtf.assets` — **Untertitelspur-Import für Videos:** Importiert WebVTT- und SRT-Dateien und verknüpft sie als lokalisierbare Spuren mit Videos. *Akzeptanz:* Video spielt mit deutscher Untertitelspur zeitgenau ab.
 - [ ] **#5673** `[P2]` `de.swfdtf.assets` — **Posterbild-Extraktion für Videos:** Erzeugt beim Import Vorschaubild und Posterframe für Asset-Browser und Ladephase. *Akzeptanz:* Asset-Browser zeigt für jedes Video ein Vorschaubild.
 - [ ] **#5674** `[P2]` `de.swfdtf.assets` — **Moderne Bildformate HEIC, AVIF, WebP und JPEG XL:** Dekodiert diese Formate beim Import über native Dekoder und führt sie in die reguläre Texturpipeline. *Akzeptanz:* Je ein Testbild pro Format importiert pixelgenau innerhalb der Dekodertoleranz.
@@ -5896,8 +5896,8 @@
 - [ ] **#5679** `[P2]` `de.swfdtf.graphics` — **MaxRects-Atlaspacker mit Rotation:** Packt Sprites beim Build mit MaxRects-Heuristik und optionaler 90°-Rotation in Atlasseiten. *Akzeptanz:* Packdichte im Testset liegt über 90 %.
 - [ ] **#5680** `[P2]` `de.swfdtf.graphics` — **Signed-Distance-Field-Erzeugung für Symbole:** Erzeugt beim Import SDF-Texturen für Icons, damit diese verlustfrei skaliert werden können. *Akzeptanz:* Icon bleibt bei 8-facher Vergrößerung kantenscharf.
 - [ ] **#5681** `[P2]` `de.swfdtf.assets` — **Schrift-Teilmengenbildung nach Skripttext:** Reduziert Schriftdateien auf die tatsächlich in Skripten und Übersetzungen vorkommenden Glyphen. *Akzeptanz:* CJK-Schrift schrumpft für ein Testprojekt um mindestens 80 %.
-- [ ] **#5682** `[P2]` `de.swfdtf.assets` — **Team-Remote-Cache `RemoteArtifactCache`:** Teilt Artefakte über einen HTTP-Cache-Server, sodass Teammitglieder Ergebnisse anderer Rechner wiederverwenden. *Akzeptanz:* Frischer Checkout lädt 95 % der Artefakte aus dem Remote-Cache statt sie zu importieren.
-- [ ] **#5683** `[P2]` `de.swfdtf.assets` — **Größenbasierte Cache-Bereinigung:** `kagayaki cache gc --max 10G` entfernt die am längsten ungenutzten Artefakte bis zum Limit. *Akzeptanz:* Nach GC liegt der Cache unter dem Limit und aktuelle Artefakte bleiben erhalten.
+- [x] **#5682** `[P2]` `de.swfdtf.assets` — **Team-Remote-Cache `RemoteArtifactCache`:** Teilt Artefakte über einen HTTP-Cache-Server, sodass Teammitglieder Ergebnisse anderer Rechner wiederverwenden. *Akzeptanz:* Frischer Checkout lädt 95 % der Artefakte aus dem Remote-Cache statt sie zu importieren.
+- [x] **#5683** `[P2]` `de.swfdtf.assets` — **Größenbasierte Cache-Bereinigung:** `kagayaki cache gc --max 10G` entfernt die am längsten ungenutzten Artefakte bis zum Limit. *Akzeptanz:* Nach GC liegt der Cache unter dem Limit und aktuelle Artefakte bleiben erhalten.
 - [ ] **#5684** `[P2]` `de.swfdtf.assets` — **Zusammengesetzter Cache-Schlüssel:** Bildet Schlüssel aus Quell-Hash, Einstellungs-Hash, Importer-Version, Zielplattform und Abhängigkeits-Hashes. *Akzeptanz:* Änderung nur der Zielplattform erzeugt einen neuen Schlüssel, andere Faktoren bleiben getrennt prüfbar.
 - [ ] **#5685** `[P2]` `de.swfdtf.assets` — **Reproduzierbarkeitsprüfung für Importer:** Führt Importe doppelt aus und vergleicht Ausgaben, um nicht-deterministische Importer zu entlarven. *Akzeptanz:* Test-Importer mit Zeitstempel im Output wird als nicht deterministisch markiert.
 - [ ] **#5686** `[P2]` `de.swfdtf.assets` — **Paralleler Import mit Work-Stealing:** Verteilt Importaufträge auf einen Work-Stealing-Pool unter Beachtung der Abhängigkeitsreihenfolge. *Akzeptanz:* Vollimport von 5.000 Assets skaliert auf 8 Kernen mindestens 5-fach.

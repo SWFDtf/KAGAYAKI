@@ -4,6 +4,28 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 24] Tiled-Erweiterungen, Audio-Metadaten, Remote-Cache und Cache-GC
+
+- Abgehakt: #5658, #5659, #5660, #5661, #5669, #5670, #5671, #5682, #5683.
+  Belege: `TiledObjectComponentMapperTest`, `TiledInfiniteMapStreamerTest`, `TiledTileExtensionsTest`,
+  `TiledTemplateResolverTest`, `AudioLoudnessReportTest`, `VoiceAssetMapperTest`, `VoiceSilenceTrimmerTest`,
+  `RemoteArtifactCacheTest`, `ArtifactCacheGcTest`.
+- Neu in `de.swfdtf.assets`: `TiledObjectComponentMapper`, `TiledInfiniteMapStreamer`, `TiledTileExtensions`,
+  `TiledTemplateResolver`, `AudioLoopDetector`, `AudioLoudnessReport`, `VoiceAssetMapper`, `VoiceSilenceTrimmer`,
+  `RemoteArtifactCache` (inkl. eingebettetem `CacheServer`), `ArtifactCacheGc`; `StudioCliRunner` leitet
+  `cache gc --max <size> [--cache <dir>]` an `ArtifactCacheGc.runCli` weiter.
+- Offen: #5668 (`AudioLoopDetector` erkennt WAV-`smpl`-Chunks und Ogg-`LOOPSTART`/`LOOPLENGTH`/`LOOPEND`, speichert
+  in `ImportSettings` und liefert nahtloses `renderLooped`, geprüft in `AudioLoopDetectorTest`; noch nicht in die
+  OpenAL-Streaming-Wiedergabe von `AudioEngine` eingehängt).
+- Übersprungen (Priorität/Abhängigkeiten): #5633 (Khronos-Beispielmodelle fehlen), #5635 (Original-Tiled-Karten/Editor),
+  #5636 (echte Cubism-4-`.moc3`-Datei), #5637 (Vorbis/Opus-Kodierung/MP3 ohne ffmpeg bzw. JLayer), #5641 (Studio-UI-
+  Docking), #5652–#5657 (glTF/Draco/Blender-Referenzen), #5662–#5667 (externe Beispielprojekte/Referenzviewer),
+  #5672–#5681 (Videowiedergabe, FFmpeg, native Bilddecoder, Grafik-Pipeline).
+- Hinweis: Änderungen wurden ohne Build-/Testlauf erstellt; Kompilierung, Checkstyle, Javadoc und JUnit-Tests stehen
+  für die Prüfung durch den Nutzer aus.
+
+---
+
 ## [Kapitel 8] Formate, Aufzeichnungen, Anordnung und Barrierefreiheit
 
 - Abgehakt: #2452, #2473, #2484, #2494, #2499, #2505, #2525, #2526, #2543, #2568, #2572, #2576, #2582, #2586, #2590.
