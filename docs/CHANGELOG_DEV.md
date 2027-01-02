@@ -4,6 +4,39 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 22] Sprachserver-Verdrahtung, Laufzeit-Bündelung, KIR-Flussgraph und `vjlint --fix`
+
+- Abgehakt: `#5253`, `#5261`, `#5264`, `#5267`, `#5296`, `#5306`, `#5312`, `#5313`, `#5317`, `#5327`.
+- Belege: `CodeLensStudioBridgeTest`, `VJavaLanguageServerSchedulingTest`, `ServerHealthBudgetTest`,
+  `AssetReferenceCheckerTest`, `ServerRuntimeBundlerTest`, `NarrativeFlowExtractorTest`, `LintAutofixerTest`,
+  `StructuralSearchServiceTest`, `SaveCompatCheckerTest`, `SharedLspRoomTest`.
+- **core / lsp / tools:**
+  - `StudioBridge.playFromLabel` + `StudioWindowController.playFromLabel` + `VJavaLanguageServer.attachStudioBridge`
+    führen den Code-Lens-Befehl `kagayaki.playFromLabel` direkt gegen die laufende `ScriptSession` aus (`#5253`).
+  - `VJavaLanguageServer` führt Anfragen über `RequestScheduler` aus, verarbeitet `$/cancelRequest` (`-32800`) und
+    unterbricht `scheduleBackgroundIndexing` an Checkpoints für interaktive Vervollständigungen unter 100 ms (`#5261`).
+  - `ServerHealthMonitor` ist im Server-Dispatch verdrahtet (1-GiB-Standardbudget, `withHeapBudget`),
+    `AnalysisDatabase.evictColdMemos()` räumt auch kalte CSTs frei; 10.000-Dateien-Test unter 1 GiB Heap (`#5264`).
+  - `AssetReferenceChecker` prüft zusätzlich Existenz, Dateikopf-Magic-Bytes und PNG-/GIF-/BMP-Abmessungen inkl.
+    `@expect-size WxH` ohne `java.awt` (`#5267`).
+  - `ServerRuntimeBundler.SERVER_MODULES` auf `java.base` und `java.management` reduziert (entfernt ungenutztes
+    `jdk.compiler`/`java.compiler`/`jdk.zipfs`), Linux-Ausnahme in `ServerRuntimeBundlerTest` entfernt (`#5296`).
+  - `IrLowering.lowerScriptForFlow` + `NarrativeFlowExtractor` extrahieren verifiziertes KIR auch für reale
+    Beispielprojekte (`STARTER`, `FULL_DEMO`) inkl. Präsentations-, `call`- und `on_collide`-Anweisungen (`#5306`).
+  - `LintAutofixer` (`vjlint --fix`, auch in `StudioCliRunner`) wendet sichere Lint-Korrekturen projektweit und
+    idempotent an (`#5312`).
+  - `StructuralSearchService` (`vjava/structuralSearch`) sucht mit Literal-Vorfilter, konsistenter `$var`-Bindung und
+    Kommentar-/Java-Block-Ausschluss über 1.000 Dateien in unter 500 ms (`#5313`).
+  - `SaveCompatChecker` liest GZIP-JSON-`.ksav`-Dateien (Labels, `callStack`-Rücksprungpunkte, Variablen) und meldet
+    inkompatible Änderungen inkl. Migrationsvorschlägen auch über `DiagnosticsProvider` (`#5317`).
+  - `SharedLspRoom` bindet `SharedEditingSession` (RGA-CRDT) über `vjava/collab/{join,edit,cursor,sync,state}` an
+    `VJavaLanguageServer` an (`#5327`).
+- Offen (übersprungen, da externe IDEs/Werkzeuge/Downloads oder mehrere Rechner erforderlich): `#5243`, `#5244`,
+  `#5252`, `#5262`, `#5263`, `#5265`, `#5269`, `#5270`, `#5279`, `#5280`, `#5287`–`#5295`, `#5297`, `#5302`, `#5307`,
+  `#5310`, `#5314`, `#5325`, `#5326`.
+
+---
+
 ## [Kapitel 6] Akustik-Annotationen und Sound-Kurzschreibweise
 
 - Abgehakt: #2141, #2197. Beleg: `AudioAnnotationScriptTest`.

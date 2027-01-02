@@ -1862,6 +1862,37 @@ public final class StudioWindowController implements StudioBridge {
     }
 
     /**
+     * Springt in der laufenden Spielvorschau über die Studio-Bridge direkt zum angegebenen Label ({@code #5253}).
+     *
+     * @param label Ziel-Label im Projekt
+     * @return {@code true}, wenn das Label existiert und die Laufzeit dorthin gesprungen ist
+     */
+    @Override
+    public boolean playFromLabel(String label) {
+        if (label == null || label.isBlank() || api == null) {
+            return false;
+        }
+        String target = label.trim();
+        ScriptSession session = api.getService(ScriptSession.class);
+        ScriptRuntime runtime = session != null ? session.getRuntime() : api.getService(ScriptRuntime.class);
+        if (runtime == null) {
+            return false;
+        }
+        if (lastScannedAst != null && !lastScannedAst.labels().containsKey(target)) {
+            return false;
+        }
+        try {
+            runtime.jumpToLabel(target);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            api.getLogger().warn("Studio", "Play from label failed for '" + target + "': " + ex.getMessage());
+            return false;
+        }
+        syncLiveRuntimePanels();
+        api.getLogger().info("Studio", "Play from label via StudioBridge: " + target);
+        return true;
+    }
+
+    /**
      * Liefert, ob der Speichern-Dialog beim Beenden gerade angezeigt wird.
      *
      * @return {@code true} bei sichtbarem Dialog

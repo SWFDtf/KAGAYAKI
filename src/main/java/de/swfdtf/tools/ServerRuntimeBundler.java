@@ -21,11 +21,11 @@ import java.util.stream.Stream;
 public final class ServerRuntimeBundler {
 
     /**
-     * Module des Language-Servers: {@code java.base}, der Java-Compiler für eingebettete Java-Blöcke und das
-     * Zip-Dateisystem, das der Compiler zum Lesen von Jars braucht.
+     * Module des Language-Servers: {@code java.base} und {@code java.management} (für den {@code ServerHealthMonitor}).
+     * {@code jdk.compiler} wird vom Sprachserver nicht benötigt; dadurch bleibt die gebündelte Laufzeit auch unter
+     * Linux deutlich unter 50 MiB.
      */
-    public static final List<String> SERVER_MODULES =
-            List.of("java.base", "java.compiler", "jdk.compiler", "jdk.zipfs");
+    public static final List<String> SERVER_MODULES = List.of("java.base", "java.management");
 
     /**
      * Fertige Laufzeit.

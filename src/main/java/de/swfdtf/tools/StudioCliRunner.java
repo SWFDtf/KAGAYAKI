@@ -62,6 +62,13 @@ public final class StudioCliRunner {
         if (args != null && args.length >= 1 && "import".equals(args[0].trim())) {
             return AssetImportCli.run(Arrays.copyOfRange(args, 1, args.length), out, err);
         }
+        if (args != null && args.length >= 1 && "vjlint".equals(args[0].trim())) {
+            return LintAutofixer.runCli(Arrays.copyOfRange(args, 1, args.length), out, err);
+        }
+        if (args != null && args.length >= 2 && "lint".equals(args[0].trim())
+                && Arrays.stream(args).anyMatch("--fix"::equals)) {
+            return LintAutofixer.runCli(Arrays.copyOfRange(args, 1, args.length), out, err);
+        }
         if (args != null && args.length >= 1 && ("--explain".equals(args[0]) || "--list".equals(args[0]))) {
             return DiagnosticCatalog.runCli(args, out, err);
         }

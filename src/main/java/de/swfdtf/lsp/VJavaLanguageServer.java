@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import de.swfdtf.core.StudioBridge;
 import de.swfdtf.parser.MacroRegistry;
 import de.swfdtf.parser.VJavaSyntaxTree;
 
@@ -23,7 +24,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -45,6 +52,8 @@ public final class VJavaLanguageServer {
     public static final String NAME = "kagayaki-vjava-language-server";
     /** Serverversion in {@code serverInfo}. */
     public static final String VERSION = "1.0.0";
+    /** Standard-Heap-Budget des Servers in Byte (1 GiB, {@code #5264}). */
+    public static final long DEFAULT_HEAP_BUDGET_BYTES = 1L << 30;
 
     /** Lebenszyklus-Zustand. */
     public enum State {
@@ -103,6 +112,11 @@ public final class VJavaLanguageServer {
     private boolean inlayRefresh;
     private volatile LiveValueOverlay liveValues;
     private final AtomicInteger liveRequestId = new AtomicInteger(1_000_000);
+    private final AtomicLong internalJobSeq = new AtomicLong();
+    private final Set<String> backgroundJobIds = ConcurrentHashMap.newKeySet();
+    private volatile RequestScheduler scheduler;
+    private volatile ServerHealthMonitor healthMonitor;
+    private volatile SharedLspRoom sharedRoom;
     private SpeculativeAnalysis speculation;
     private final Map<String, Integer> openDocuments = new LinkedHashMap<>();
     private final List<WorkspaceFolder> folders = new ArrayList<>();
@@ -132,6 +146,7 @@ public final class VJavaLanguageServer {
      */
     public VJavaLanguageServer(AnalysisDatabase db) {
         this.db = db;
+        this.healthMonitor = new ServerHealthMonitor(db, DEFAULT_HEAP_BUDGET_BYTES);
         this.signatures = new SignatureHelpProvider(db);
         this.codeActions = new CodeActionProvider(db);
         this.organizeImports = new OrganizeImportsAction(db);
@@ -151,6 +166,8 @@ public final class VJavaLanguageServer {
         this.occurrences = new OccurrenceHighlighter(db);
         this.assetLinks = new AssetLinkProvider(db, this::resolveAsset);
         this.diagnostics.assetLinks(assetLinks);
+        this.diagnostics.assetPathResolver(this::resolveAssetPath);
+        this.diagnostics.saveCompatRoots(this::workspaceRoots);
         this.diagnostics.writing(new WritingAssistance(db, index, this::workspaceRoots));
         this.virtualDocuments = new VirtualDocumentProvider(db, index);
         this.colors = new ColorPresentationProvider(db);
@@ -219,6 +236,75 @@ public final class VJavaLanguageServer {
      */
     synchronized void playFromLabel(CodeLensProvider.PlayFromLabel handler) {
         codeLens.playFromLabel(handler);
+    }
+
+    /**
+     * Verbindet den Sprachserver mit einer {@link StudioBridge}, sodass der Code-Lens-Befehl „Ab hier abspielen“
+     * ({@code kagayaki.playFromLabel}) die Spielvorschau über die Studio-Bridge direkt am Label startet
+     * ({@code #5253}).
+     *
+     * @param bridge Studio-Bridge oder {@code null} zum Trennen
+     * @return dieser Server
+     */
+    public synchronized VJavaLanguageServer attachStudioBridge(StudioBridge bridge) {
+        codeLens.playFromLabel(bridge == null ? null : (uri, label) -> bridge.playFromLabel(label));
+        return this;
+    }
+
+    /**
+     * Setzt das Heap-Budget des Servers für den {@link ServerHealthMonitor} ({@code #5264}).
+     *
+     * @param heapBudgetBytes Budget in Byte (mindestens 1)
+     * @return dieser Server
+     */
+    public synchronized VJavaLanguageServer withHeapBudget(long heapBudgetBytes) {
+        this.healthMonitor = new ServerHealthMonitor(db, heapBudgetBytes);
+        return this;
+    }
+
+    /**
+     * Liefert den Gesundheits- und Speicher-Monitor des Servers ({@code #5264}).
+     *
+     * @return Monitor für Heap, Cache und Anfragezeiten
+     */
+    public ServerHealthMonitor healthMonitor() {
+        return healthMonitor;
+    }
+
+    /**
+     * Verbindet den Server mit einem gemeinsamen CRDT-Raum für kollaborative Sitzungen ({@code #5327}).
+     *
+     * @param room kollaborativer Raum oder {@code null} zum Trennen
+     * @return dieser Server
+     */
+    public synchronized VJavaLanguageServer attachSharedRoom(SharedLspRoom room) {
+        this.sharedRoom = room;
+        return this;
+    }
+
+    /**
+     * Startet eine priorisierte Hintergrundindexierung eines Verzeichnisses über den {@link RequestScheduler}
+     * ({@code #5261}). Interaktive Anfragen wie {@code textDocument/completion} unterbrechen die Indexierung am
+     * nächsten Datei-Checkpoint.
+     *
+     * @param directory zu indexierendes Verzeichnis
+     * @return Zukunft mit der Anzahl indexierter Dateien
+     * @throws IllegalStateException wenn der Server nicht läuft
+     */
+    public CompletableFuture<Integer> scheduleBackgroundIndexing(Path directory) {
+        RequestScheduler active = this.scheduler;
+        if (active == null) {
+            throw new IllegalStateException("Sprachserver läuft nicht");
+        }
+        String jobId = "bg-index-" + internalJobSeq.incrementAndGet();
+        backgroundJobIds.add(jobId);
+        return active.submit(jobId, RequestScheduler.Priority.BACKGROUND, ctx -> {
+            try {
+                return indexDirectoryWithCheckpoints(directory, ctx);
+            } finally {
+                backgroundJobIds.remove(jobId);
+            }
+        });
     }
 
     /**
@@ -351,9 +437,18 @@ public final class VJavaLanguageServer {
      */
     public int run(LspTransport transport) throws IOException {
         connection = new JsonRpcConnection(transport.input(), transport.output());
+        RequestScheduler localScheduler = new RequestScheduler();
+        this.scheduler = localScheduler;
         try {
-            return serve();
+            return serve(localScheduler);
         } finally {
+            cancelBackgroundJobs(localScheduler);
+            try {
+                localScheduler.close();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            this.scheduler = null;
             synchronized (this) {
                 syncs.values().forEach(WorkspaceIndexSync::close);
                 syncs.clear();
@@ -361,7 +456,7 @@ public final class VJavaLanguageServer {
         }
     }
 
-    private int serve() throws IOException {
+    private int serve(RequestScheduler localScheduler) throws IOException {
         while (true) {
             JsonRpcConnection.Message m = connection.read();
             if (m == null) {
@@ -371,64 +466,193 @@ public final class VJavaLanguageServer {
                 connection.error(null, JsonRpcConnection.PARSE_ERROR, "Parse error: " + m.parseError());
                 continue;
             }
-            JsonElement methodName = m.json().get("method");
-            try (LspTraceRecorder.Span span = trace.begin(methodName == null ? "response" : methodName.getAsString())) {
-                handle(m.json());
+            JsonObject msg = m.json();
+            if (!msg.has("method")) {
+                continue;
             }
-            synchronized (this) {
-                if (state == State.EXITED) {
+            String method = msg.get("method").getAsString();
+            JsonElement id = msg.get("id");
+            boolean request = id != null && !id.isJsonNull();
+            JsonObject params = msg.has("params") && msg.get("params").isJsonObject()
+                    ? msg.getAsJsonObject("params") : new JsonObject();
+
+            if ("exit".equals(method)) {
+                cancelBackgroundJobs(localScheduler);
+                synchronized (this) {
+                    state = State.EXITED;
                     return shutdownRequested ? 0 : 1;
                 }
             }
+            if ("$/cancelRequest".equals(method)) {
+                if (params.has("id") && !params.get("id").isJsonNull()) {
+                    localScheduler.cancel(requestKey(params.get("id")));
+                }
+                continue;
+            }
+            State current = state();
+            if (current == State.UNINITIALIZED) {
+                if ("initialize".equals(method) && request) {
+                    long started = System.nanoTime();
+                    try (LspTraceRecorder.Span span = trace.begin(method)) {
+                        JsonObject initResult = initialize(params);
+                        connection.respond(id, initResult);
+                        synchronized (this) {
+                            state = State.RUNNING;
+                        }
+                    } finally {
+                        healthMonitor.recordRequest(System.nanoTime() - started);
+                        healthMonitor.enforceBudget();
+                    }
+                } else if (request) {
+                    connection.error(id, JsonRpcConnection.SERVER_NOT_INITIALIZED, "Server not initialized");
+                }
+                continue;
+            }
+            if (current == State.SHUTDOWN) {
+                if (request) {
+                    connection.error(id, JsonRpcConnection.INVALID_REQUEST, "Server is shutting down");
+                }
+                continue;
+            }
+            if ("shutdown".equals(method) && request) {
+                cancelBackgroundJobs(localScheduler);
+                CompletableFuture<Void> done = localScheduler.submit(requestKey(id),
+                        RequestScheduler.Priority.INTERACTIVE, ctx -> {
+                            long started = System.nanoTime();
+                            try (LspTraceRecorder.Span span = trace.begin(method)) {
+                                synchronized (this) {
+                                    state = State.SHUTDOWN;
+                                    shutdownRequested = true;
+                                }
+                                diagnostics.saveCache();
+                                connection.respond(id, JsonNull.INSTANCE);
+                            } catch (IOException e) {
+                                errors.record("shutdown: " + e.getMessage());
+                            } finally {
+                                healthMonitor.recordRequest(System.nanoTime() - started);
+                            }
+                            return null;
+                        });
+                try {
+                    done.get();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return 1;
+                } catch (ExecutionException e) {
+                    errors.record("shutdown: " + e.getMessage());
+                }
+                continue;
+            }
+            Object jobId = request ? requestKey(id) : "notif-" + internalJobSeq.incrementAndGet();
+            CompletableFuture<Void> future = localScheduler.submit(jobId, RequestScheduler.Priority.INTERACTIVE,
+                    ctx -> {
+                        checkCancelled(ctx);
+                        long started = System.nanoTime();
+                        try (LspTraceRecorder.Span span = trace.begin(method)) {
+                            if (request) {
+                                handleRequest(id, method, params, ctx);
+                            } else {
+                                handleNotification(method, params);
+                            }
+                        } catch (CancellationException cancelled) {
+                            throw cancelled;
+                        } catch (IOException e) {
+                            errors.record(method + ": " + e.getMessage());
+                        } catch (RuntimeException e) {
+                            if (request) {
+                                sendErrorSafely(id, JsonRpcConnection.INTERNAL_ERROR, String.valueOf(e.getMessage()));
+                            }
+                        } finally {
+                            healthMonitor.recordRequest(System.nanoTime() - started);
+                            healthMonitor.enforceBudget();
+                        }
+                        return null;
+                    });
+            if (request) {
+                future.whenComplete((ignored, err) -> {
+                    if (isCancelledFailure(err)) {
+                        sendErrorSafely(id, JsonRpcConnection.REQUEST_CANCELLED, "Request cancelled");
+                    }
+                });
+            }
         }
+    }
+
+    private void cancelBackgroundJobs(RequestScheduler localScheduler) {
+        for (String bgId : List.copyOf(backgroundJobIds)) {
+            localScheduler.cancel(bgId);
+        }
+    }
+
+    private static String requestKey(JsonElement id) {
+        if (id.isJsonPrimitive() && id.getAsJsonPrimitive().isNumber()) {
+            return "n:" + id.getAsLong();
+        }
+        return "s:" + id.getAsString();
+    }
+
+    private static void checkCancelled(RequestScheduler.Context ctx) {
+        if (ctx.isCancelled()) {
+            throw new CancellationException("Anfrage abgebrochen");
+        }
+    }
+
+    private static boolean isCancelledFailure(Throwable err) {
+        Throwable cur = err;
+        while (cur instanceof CompletionException && cur.getCause() != null) {
+            cur = cur.getCause();
+        }
+        return cur instanceof CancellationException;
+    }
+
+    private void sendErrorSafely(JsonElement id, int code, String message) {
+        try {
+            connection.error(id, code, message);
+        } catch (IOException e) {
+            errors.record("error-reply: " + e.getMessage());
+        }
+    }
+
+    private int indexDirectoryWithCheckpoints(Path dir, RequestScheduler.Context ctx) {
+        if (dir == null || !Files.isDirectory(dir)) {
+            return 0;
+        }
+        List<Path> files;
+        try (Stream<Path> walk = Files.walk(dir)) {
+            files = walk.filter(Files::isRegularFile)
+                    .filter(p -> p.toString().endsWith(".vjava"))
+                    .sorted()
+                    .toList();
+        } catch (IOException e) {
+            return 0;
+        }
+        int indexed = 0;
+        for (Path p : files) {
+            ctx.checkpoint();
+            String fileUri = p.toUri().toString();
+            if (!openDocuments.containsKey(fileUri)) {
+                try {
+                    db.setFileText(fileUri, Files.readString(p, StandardCharsets.UTF_8));
+                    db.parse(fileUri);
+                    indexed++;
+                } catch (IOException ignored) {
+                    // Nicht lesbare Dateien werden übersprungen.
+                }
+            }
+            if ((indexed & 127) == 0) {
+                healthMonitor.enforceBudget();
+            }
+        }
+        healthMonitor.enforceBudget();
+        return indexed;
     }
 
     // =================================================================================================================
     // Dispatch
     // =================================================================================================================
 
-    private synchronized void handle(JsonObject msg) throws IOException {
-        if (!msg.has("method")) {
-            return;
-        }
-        String method = msg.get("method").getAsString();
-        JsonElement id = msg.get("id");
-        boolean request = id != null && !id.isJsonNull();
-        JsonObject params = msg.has("params") && msg.get("params").isJsonObject()
-                ? msg.getAsJsonObject("params") : new JsonObject();
-        if (method.equals("exit")) {
-            state = State.EXITED;
-            return;
-        }
-        if (state == State.UNINITIALIZED) {
-            if (method.equals("initialize") && request) {
-                connection.respond(id, initialize(params));
-                state = State.RUNNING;
-            } else if (request) {
-                connection.error(id, JsonRpcConnection.SERVER_NOT_INITIALIZED, "Server not initialized");
-            }
-            return;
-        }
-        if (state == State.SHUTDOWN) {
-            if (request) {
-                connection.error(id, JsonRpcConnection.INVALID_REQUEST, "Server is shutting down");
-            }
-            return;
-        }
-        try {
-            if (request) {
-                handleRequest(id, method, params);
-            } else {
-                handleNotification(method, params);
-            }
-        } catch (RuntimeException e) {
-            if (request) {
-                connection.error(id, JsonRpcConnection.INTERNAL_ERROR, String.valueOf(e.getMessage()));
-            }
-        }
-    }
-
-    private void handleRequest(JsonElement id, String method, JsonObject params) throws IOException {
+    private void handleRequest(JsonElement id, String method, JsonObject params,
+                               RequestScheduler.Context ctx) throws IOException {
         switch (method) {
             case "initialize" -> connection.error(id, JsonRpcConnection.INVALID_REQUEST,
                     "initialize darf nur einmal gesendet werden");
@@ -473,7 +697,13 @@ public final class VJavaLanguageServer {
             case "inlayHint/resolve" -> reply(id, () -> params.has("tooltip") ? params : inlayHints.resolve(params));
             case "kagayaki/test/discover" -> reply(id, () -> testDiscovery.discoverRequest(params));
             case "kagayaki/test/run" -> reply(id, () -> testDiscovery.runRequest(params));
-            case StructuralSearch.METHOD -> reply(id, () -> StructuralSearch.request(params, workspaceRoots()));
+            case StructuralSearchService.METHOD -> reply(id,
+                    () -> StructuralSearchService.request(params, db, workspaceRoots()));
+            case SharedLspRoom.METHOD_JOIN -> reply(id, () -> collabJoin(params));
+            case SharedLspRoom.METHOD_EDIT -> reply(id, () -> collabEdit(params));
+            case SharedLspRoom.METHOD_CURSOR -> reply(id, () -> collabCursor(params));
+            case SharedLspRoom.METHOD_SYNC -> reply(id, () -> collabSync(params));
+            case SharedLspRoom.METHOD_STATE -> reply(id, () -> collabState(params));
             case StoryGraphExport.METHOD -> reply(id, () -> StoryGraphExport.request(workspaceRoots()));
             case ServerStatusReport.METHOD -> reply(id, this::serverStatus);
             case ProblemsSummaryProvider.METHOD -> reply(id, this::problemsSummary);
@@ -504,7 +734,7 @@ public final class VJavaLanguageServer {
                     params.get("previousResultId").getAsString()));
             case "textDocument/diagnostic" -> reply(id, () -> diagnostics.pull(uriOf(params),
                     params.has("previousResultId") ? params.get("previousResultId").getAsString() : null));
-            case "workspace/diagnostic" -> workspaceDiagnostic(id, params);
+            case "workspace/diagnostic" -> workspaceDiagnostic(id, params, ctx);
             case "textDocument/prepareRename" -> reply(id, () -> prepareRename(params));
             case "textDocument/rename" -> reply(id, () -> rename(params));
             case "workspace/symbol" -> reply(id, () -> workspaceSymbols(params));
@@ -1006,6 +1236,28 @@ public final class VJavaLanguageServer {
         return AssetLinkProvider.Resolution.missing();
     }
 
+    private Path resolveAssetPath(String asset) {
+        if (folders.isEmpty()) {
+            return null;
+        }
+        String relative = asset.startsWith("./") ? asset.substring(2) : asset;
+        Path fallback = null;
+        for (WorkspaceFolder f : folders) {
+            try {
+                Path candidate = Path.of(URI.create(f.uri())).resolve(relative).normalize();
+                if (Files.exists(candidate)) {
+                    return candidate;
+                }
+                if (fallback == null) {
+                    fallback = candidate;
+                }
+            } catch (IllegalArgumentException e) {
+                // Ungültige URI oder Pfad: dieser Arbeitsbereich kommt als Fundort nicht in Frage.
+            }
+        }
+        return fallback;
+    }
+
     /**
      * Prüft, ob ein Asset-Pfad relativ zu einem Arbeitsbereich existiert. Ohne Arbeitsbereich ist nichts prüfbar,
      * dann gilt jedes Asset als vorhanden.
@@ -1181,11 +1433,16 @@ public final class VJavaLanguageServer {
      * Server je Datei ein {@code $/progress}-Teilergebnis, die Antwort bleibt dann leer; ohne Token enthält die
      * Antwort alle Dateien.
      */
-    private void workspaceDiagnostic(JsonElement id, JsonObject params) throws IOException {
+    private void workspaceDiagnostic(JsonElement id, JsonObject params,
+                                     RequestScheduler.Context ctx) throws IOException {
         boolean partial = params.has("partialResultToken") && !params.get("partialResultToken").isJsonNull();
         JsonArray all = new JsonArray();
         List<String> ordered = WorkspaceDiagnosticScheduler.order(db.files(), openDocuments.keySet());
-        WorkspaceDiagnosticScheduler.run(ordered, diagnostics::compute, report -> {
+        WorkspaceDiagnosticScheduler.run(ordered, uri -> {
+            checkCancelled(ctx);
+            return diagnostics.compute(uri);
+        }, report -> {
+            checkCancelled(ctx);
             JsonObject doc = workspaceReport(report);
             if (!partial) {
                 all.add(doc);
@@ -1203,6 +1460,64 @@ public final class VJavaLanguageServer {
         JsonObject result = new JsonObject();
         result.add("items", all);
         connection.respond(id, result);
+    }
+
+    private SharedLspRoom requireSharedRoom() {
+        SharedLspRoom room = sharedRoom;
+        if (room == null) {
+            room = new SharedLspRoom();
+            sharedRoom = room;
+        }
+        return room;
+    }
+
+    private JsonObject collabJoin(JsonObject params) {
+        String uri = params.get("uri").getAsString();
+        String site = params.get("site").getAsString();
+        String initial = params.has("text") && params.get("text").isJsonPrimitive()
+                ? params.get("text").getAsString() : db.fileText(uri);
+        return requireSharedRoom().join(uri, site, initial, text -> syncCollabText(uri, text));
+    }
+
+    private JsonObject collabEdit(JsonObject params) {
+        String uri = params.get("uri").getAsString();
+        String site = params.get("site").getAsString();
+        String kind = params.get("kind").getAsString();
+        int index = params.get("index").getAsInt();
+        String text = params.has("text") && params.get("text").isJsonPrimitive()
+                ? params.get("text").getAsString() : "";
+        int length = params.has("length") && params.get("length").isJsonPrimitive()
+                ? params.get("length").getAsInt() : 0;
+        boolean deferSync = params.has("deferSync") && params.get("deferSync").isJsonPrimitive()
+                && params.get("deferSync").getAsBoolean();
+        return requireSharedRoom().edit(uri, site, kind, index, text, length, deferSync);
+    }
+
+    private JsonObject collabCursor(JsonObject params) {
+        String uri = params.get("uri").getAsString();
+        String site = params.get("site").getAsString();
+        int index = params.get("index").getAsInt();
+        boolean deferSync = params.has("deferSync") && params.get("deferSync").isJsonPrimitive()
+                && params.get("deferSync").getAsBoolean();
+        return requireSharedRoom().moveCursor(uri, site, index, deferSync);
+    }
+
+    private JsonObject collabSync(JsonObject params) {
+        String uri = params.get("uri").getAsString();
+        return requireSharedRoom().sync(uri);
+    }
+
+    private JsonObject collabState(JsonObject params) {
+        String uri = params.get("uri").getAsString();
+        String site = params.get("site").getAsString();
+        return requireSharedRoom().state(uri, site);
+    }
+
+    private void syncCollabText(String uri, String text) {
+        db.setFileText(uri, text);
+        int version = openDocuments.getOrDefault(uri, 0) + 1;
+        openDocuments.put(uri, version);
+        docs.open(uri, version, text);
     }
 
     private JsonObject workspaceReport(WorkspaceDiagnosticScheduler.FileReport report) {
