@@ -279,6 +279,18 @@ public class PreferencesScreen extends Screen {
                 this::openCalibration);
         gamepadDeadzoneSlider.getParent().addChild(calibrate);
 
+        TextButton[] actionBar = new TextButton[1];
+        actionBar[0] = UiMediaSupport.createActionButton(actionBarLabel(prefs.getActionBar()), 240.0f, 38.0f, () -> {
+            PreferencesState state = session.getPreferencesState();
+            state.setActionBar(switch (state.getActionBar()) {
+                case ActionPillScreen.OFF -> ActionPillScreen.PILL;
+                case ActionPillScreen.PILL -> ActionPillScreen.ONE_HAND;
+                default -> ActionPillScreen.OFF;
+            });
+            actionBar[0].setText(actionBarLabel(state.getActionBar()));
+        });
+        dwellClickButton.getParent().addChild(actionBar[0]);
+
         columns.addChild(leftCol);
         columns.addChild(rightCol);
         this.extraColumn = rightCol;
@@ -353,6 +365,14 @@ public class PreferencesScreen extends Screen {
             button[0].setText(value.get());
         });
         return button[0];
+    }
+
+    private static String actionBarLabel(String mode) {
+        return switch (mode) {
+            case ActionPillScreen.PILL -> "Pille";
+            case ActionPillScreen.ONE_HAND -> "Einhand";
+            default -> "Leiste";
+        };
     }
 
     // Der Assistent wird beim ersten Öffnen angelegt (#2458).

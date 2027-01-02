@@ -53,6 +53,7 @@ public final class PreferencesState {
     private float uiTextScale = 1.0f;
     private float gamepadDeadzone = 0.15f;
     private float stickOuterThreshold = 1.0f;
+    private String actionBar = "off";
     private float textboxOpacity = 0.88f;
     private boolean reduceMotion = false;
     private int safezoneMarginPx = 0;
@@ -216,6 +217,7 @@ public final class PreferencesState {
             gamepadDeadzone = 0.95f;
         }
         stickOuterThreshold = stickOuterThreshold > 0.0f ? Math.clamp(stickOuterThreshold, 0.7f, 1.0f) : 1.0f;
+        actionBar = "pill".equals(actionBar) || "one_hand".equals(actionBar) ? actionBar : "off";
         textboxOpacity = clampVolume(textboxOpacity, 0.88f);
         uiScale = Float.isFinite(uiScale) && uiScale > 0.0f ? Math.clamp(uiScale, 0.75f, 1.75f) : 1.0f;
         dwellClickSeconds = dwellClickSeconds > 0.0 ? Math.clamp(dwellClickSeconds, 0.3, 2.0) : 0.0;
@@ -304,6 +306,7 @@ public final class PreferencesState {
         uiTextScale = source.uiTextScale;
         gamepadDeadzone = source.gamepadDeadzone;
         stickOuterThreshold = source.stickOuterThreshold;
+        actionBar = source.actionBar;
         textboxOpacity = source.textboxOpacity;
         reduceMotion = source.reduceMotion;
         safezoneMarginPx = source.safezoneMarginPx;
@@ -732,6 +735,24 @@ public final class PreferencesState {
         } else {
             this.gamepadDeadzone = Math.min(0.95f, gamepadDeadzone);
         }
+    }
+
+    /**
+     * Aktionsleiste ({@code #2489}).
+     *
+     * @return {@code off}, {@code pill} oder {@code one_hand}
+     */
+    public synchronized String getActionBar() {
+        return actionBar;
+    }
+
+    /**
+     * Wählt die Aktionsleiste; Unbekanntes schaltet sie ab.
+     *
+     * @param value {@code off}, {@code pill} oder {@code one_hand}
+     */
+    public synchronized void setActionBar(String value) {
+        this.actionBar = "pill".equals(value) || "one_hand".equals(value) ? value : "off";
     }
 
     /**
@@ -1504,6 +1525,7 @@ public final class PreferencesState {
                 && Float.compare(uiTextScale, other.uiTextScale) == 0
                 && Float.compare(gamepadDeadzone, other.gamepadDeadzone) == 0
                 && Float.compare(stickOuterThreshold, other.stickOuterThreshold) == 0
+                && actionBar.equals(other.actionBar)
                 && Float.compare(textboxOpacity, other.textboxOpacity) == 0
                 && reduceMotion == other.reduceMotion
                 && flashProtection == other.flashProtection
@@ -1558,7 +1580,7 @@ public final class PreferencesState {
                 textSpeedCps, autoForwardDelaySeconds, skipUnread, skipAfterChoices,
                 fullscreen, renderMode, language, dialogueMode,
                 selfVoicing, highContrastDyslexiaFont, getColorVision(), uiTextScale, gamepadDeadzone,
-                stickOuterThreshold,
+                stickOuterThreshold, actionBar,
                 textboxOpacity, reduceMotion, flashProtection, uiScale, dwellClickSeconds, wireframeSkin, deviceProfile,
                 safezoneMarginPx,
                 accessibilityCursorStyle, textBackdropMode,

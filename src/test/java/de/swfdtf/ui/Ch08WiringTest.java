@@ -4,11 +4,12 @@ import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.EngineConfig;
 import de.swfdtf.core.InputManager;
 import de.swfdtf.core.InputTiming;
+import de.swfdtf.math.Rect2f;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptSession;
 import de.swfdtf.state.CodexGlossaryManager;
-import de.swfdtf.state.PreferencesState;
 import de.swfdtf.state.PersistentState;
+import de.swfdtf.state.PreferencesState;
 import de.swfdtf.tools.ProjectTemplateGenerator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -156,6 +157,55 @@ class Ch08WiringTest {
         input.setStickOuterThreshold(loaded.getStickOuterThreshold());
         sticks(input, 0.89f, 0.0f);
         assertEquals(1.0f, input.getGamepadAxis(GLFW.GLFW_GAMEPAD_AXIS_LEFT_X));
+    }
+
+    @Test
+    void everyActionPillButtonWorksWithMouseDwellAndScanAndThePillCanBeDragged(@TempDir Path dir)
+            throws IOException {
+        Path root = ProjectTemplateGenerator.generate(dir.resolve("p"), "Pill", "2D",
+                ProjectTemplateGenerator.TemplateType.STARTER);
+        ScriptSession session = new ScriptSession(ProjectScanner.scan(root),
+                new EngineAPI(EngineConfig.builder().projectDir(root).headless(true).build()));
+        ScreenManager screens = new ScreenManager();
+        screens.registerScreen(new AdvDialogueScreen(session, screens));
+        ActionPillScreen pill = new ActionPillScreen(session, screens);
+        screens.showScreen(pill);
+        for (String mode : List.of(ActionPillScreen.PILL, ActionPillScreen.ONE_HAND)) {
+            pill.apply(mode);
+            session.start();
+            screens.update(0.016, null);
+            AdvDialogueScreen dialogue = (AdvDialogueScreen) screens.getScreen(AdvDialogueScreen.SCREEN_NAME);
+            for (TextButton button : pill.buttons()) {
+                Rect2f b = button.getBounds();
+                assertTrue(b.width() >= 44.0f && b.height() >= 44.0f, "groß genug für den Finger");
+                // Maus, Finger und Verweil-Klick treffen den Knopf, Switch-Scan braucht ihn fokussierbar.
+                button.setEnabled(true);
+                assertTrue(screens.interactiveAt(b.centerX(), b.centerY()) == button, button.getText());
+            }
+            TextButton auto = pill.buttons().get(1);
+            Rect2f at = auto.getBounds();
+            boolean start = dialogue.isAutoActive();
+            screens.dispatchMouseDown(at.centerX(), at.centerY(), 0);
+            screens.dispatchMouseUp(at.centerX(), at.centerY(), 0);
+            assertEquals(!start, dialogue.isAutoActive(), "Maus und Finger");
+            GazeDwellInputAdapter gaze = new GazeDwellInputAdapter(screens, 0.5);
+            for (int i = 0; i < 10; i++) {
+                gaze.sample(at.centerX(), at.centerY(), 0.1);
+            }
+            assertEquals(start, dialogue.isAutoActive(), "Verweil-Klick");
+            auto.setFocused(true);
+            auto.dispatchKeyPressed(GLFW.GLFW_KEY_ENTER, 0);
+            auto.setFocused(false);
+            assertEquals(!start, dialogue.isAutoActive(), "Switch-Scan");
+        }
+        Rect2f before = pill.bar().getBounds();
+        Rect2f grip = pill.handle().getBounds();
+        screens.dispatchMouseDown(grip.centerX(), grip.centerY(), 0);
+        screens.dispatchMouseMove(grip.centerX() - 300.0f, grip.centerY() - 200.0f);
+        screens.dispatchMouseUp(grip.centerX() - 300.0f, grip.centerY() - 200.0f, 0);
+        screens.update(0.016, null);
+        assertEquals(before.x() - 300.0f, pill.bar().getBounds().x(), 1.0f);
+        assertEquals(before.y() - 200.0f, pill.bar().getBounds().y(), 1.0f);
     }
 
     // Beide Sticks in dieselbe Stellung.
