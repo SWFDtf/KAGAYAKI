@@ -287,10 +287,11 @@ public class SaveLoadScreen extends Screen {
         modWarningContent.setSpacing(8.0f).setFillWidth(true);
         modWarningBox.addChild(modWarningContent);
         modWarningBox.setVisible(false);
-        mainLayout.addChild(modWarningBox);
         mainLayout.addChild(slotGrid);
         mainLayout.addChild(pageBar);
         panel.addChild(mainLayout);
+        // Als Überlagerung, damit die ausgeblendete Warnung den Speicherkarten keine Höhe nimmt.
+        panel.addChild(modWarningBox);
         backdrop.addChild(panel);
         setRoot(backdrop);
 
