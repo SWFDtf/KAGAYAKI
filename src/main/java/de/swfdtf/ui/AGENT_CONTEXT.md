@@ -176,6 +176,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `FontPairingTester` (+ `Level`) | `final class` / `enum` | `#2774`: `Shift+K` im Studio, Schriften und WCAG-Kontrast. |
 | `VerticalHistoryView` | `final class` | `#2700`: Verlauf in Tategaki, spaltenweises Rollen. |
 | `LqaInspectorOverlay` (+ `Hit`) | `class` | `#2698`: Übersetzungs-Prüfung (`Shift+F8`). |
+| `LocaleSplitCurtain` | `class` | `#2801`: Vorhang Quell-/Zielsprache (`Shift+F7`). |
 | `ImageButton` | `class` | Bildbasierter interaktiver Button (`extends UiNode`) mit eigenen Asset-Pfaden für Idle, Hover, Selected und Disabled. |
 | `Hotspot` | `class` | Klickbarer Rechteckbereich (`extends UiNode`) innerhalb von `Imagemap` oder `Fixed` mit optionalem Hover-Overlay-Farbton. |
 | `Hotbar` | `class` | Regionsbasierte Fortschrittsanzeige (`extends UiNode`) innerhalb von `Imagemap`/`Fixed` mit dynamischem `Supplier<Float>`. |

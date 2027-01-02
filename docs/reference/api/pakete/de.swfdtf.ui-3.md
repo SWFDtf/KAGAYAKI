@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: GalleryScreen bis ModMenuScreen
+# `de.swfdtf.ui`: GalleryScreen bis ModLoadOrderScreen
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -2262,6 +2262,33 @@ Schriftfaktor je Sprache (`#1980`). CJK-Zeichen füllen das Geviert und wirken g
 | `void set(String language, float factor)` | Setzt den Faktor einer Sprache. | `language`: Sprachname oder Kürzel<br>`factor`: Faktor (`> 0`) | – | – |
 | `float factorFor(String language)` | Faktor einer Sprache. | `language`: Sprachname oder Kürzel | Faktor, `1` für nicht genannte Sprachen | – |
 
+## `LocaleSplitCurtain`
+
+```text
+final class LocaleSplitCurtain extends Screen
+```
+
+Sprachvergleich in der Live-Vorschau (`#2801`, `Shift+F7`): Links vom verschiebbaren Vorhang steht die Quellsprache, rechts davon liegen dieselben Textfelder in der Zielsprache. Es gibt nur einen Spielzustand; die rechte Seite wird in jedem Bild aus den sichtbaren Feldern neu abgeleitet.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"locale_split_curtain"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LocaleSplitCurtain(Supplier<List<Screen>> screens, UnaryOperator<String> translate)` | Vorhang über die gegebenen Screens. | `screens`: aktuell sichtbare Screens<br>`translate`: Text der Quellsprache in die Zielsprache | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float curtain()` | Lage des Vorhangs. | – | x in logischen Pixeln | – |
+| `List<TextWidget> translated()` | Felder der Zielsprache, passend zum jetzigen Spielzustand. | – | Texte in Zeichenreihenfolge | – |
+
 ## `LockScrollLink`
 
 ```text
@@ -3159,23 +3186,3 @@ Mod-Manager (`#1984`): Umschalter, Reihenfolge per Ziehen, Warnung bei fehlenden
 | `TextButton applyButton()` | Anwenden-Knopf. | – | Knopf | – |
 | `void toggle(String id)` | Schaltet einen Mod in der Arbeitskopie um. | `id`: Mod-ID | – | – |
 | `void move(String id, int to)` | Verschiebt einen Mod. | `id`: Mod-ID<br>`to`: neue Position | – | – |
-
-## `ModMenuScreen`
-
-```text
-final class ModMenuScreen extends Screen
-```
-
-Mod-Menü: je Mod ein Umschaltknopf, darüber Warnungen zu Konflikten (`#5845`) und Auflösungsproblemen. Jede Änderung wirkt sofort auf die `ModOverlay`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ModMenuScreen(ModLibrary library, ModOverlay overlay)` | Baut das Menü aus dem Stand auf der Platte und wendet die aktiven Mods an. | `library`: installierte Mods<br>`overlay`: Überlagerung | `IOException`: bei Lesefehlern |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void refresh()` | Liest die Mods neu ein und baut das Menü neu auf. | – | – | `IOException`: bei Lesefehlern |

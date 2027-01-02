@@ -1,8 +1,36 @@
-# `de.swfdtf.ui`: SafeMenuHoverTriangle bis StudioKeymap.Stroke
+# `de.swfdtf.ui`: SafeAreaMaskScreen bis StudioKeymap.Stroke
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SafeAreaMaskScreen`
+
+```text
+class SafeAreaMaskScreen extends Screen
+```
+
+Zuschaltbare Safe-Area-Maske über Fenster B (`#1347`): 90-%-Action- und 80-%-Title-Rahmen, gerechnet auf der logischen Spielfläche. Weil diese als Ganzes skaliert und gelettert wird, gelten die Anteile bei jeder Fenstergröße.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"safe_area_mask"` | Screen-Name. |
+| `ACTION_SAFE` | `float` | `0.9` | Anteil des Action-Safe-Rahmens. |
+| `TITLE_SAFE` | `float` | `0.8` | Anteil des Title-Safe-Rahmens. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SafeAreaMaskScreen()` | Erzeugt die Maske (nicht modal, oberste Ebene). | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Rect2f frame(Rect2f content, float fraction)` | Zentrierter Rahmen mit einem Anteil der Breite und Höhe. | `content`: sichtbare Spielfläche<br>`fraction`: Anteil in `(0, 1]` | Rahmen | – |
 
 ## `SafeMenuHoverTriangle`
 

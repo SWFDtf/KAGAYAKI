@@ -4,6 +4,10 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Sprachvergleich in der Vorschau
+
+- `Shift+F7` legt einen verschiebbaren Vorhang über das Spiel: links die Quellsprache, rechts die Zielsprache.
+
 ## [Kapitel 9] Übersetzungen im Spiel prüfen
 
 - `Shift+F8` in der Live-Vorschau zeigt je Textfeld Fundstelle, Status, Auslastung und Schrift; ein Klick öffnet die

@@ -1262,6 +1262,25 @@ public final class GameRuntimeCoordinator implements GameHost {
         return new ObjectMotionController.MotionInput(up, down, left, right, jump, 0.0f, 0.0f, false, interact);
     }
 
+    void toggleLocaleCurtain() {
+        if (screenManager.getScreen(LocaleSplitCurtain.SCREEN_NAME) instanceof LocaleSplitCurtain open
+                && open.isVisible()) {
+            screenManager.hideScreen(LocaleSplitCurtain.SCREEN_NAME);
+            return;
+        }
+        var localization = session.getLocalizationManager();
+        String target = localization.getAvailableLanguages().stream()
+                .filter(language -> !language.equalsIgnoreCase(localization.getCurrentLanguage())
+                        && !language.equalsIgnoreCase(localization.getDefaultLanguage()))
+                .sorted().findFirst().orElse(localization.getDefaultLanguage());
+        screenManager.registerScreen(new LocaleSplitCurtain(screenManager::getVisibleScreensSorted, text -> {
+            var prompt = session.getRuntime().getActiveDialogue();
+            String lineId = prompt != null && text.equals(prompt.interpolatedText()) ? prompt.lineId() : null;
+            return localization.translateDialogueTo(target, lineId, text);
+        }));
+        screenManager.showScreen(LocaleSplitCurtain.SCREEN_NAME);
+    }
+
     void toggleLqaInspector() {
         if (screenManager.getScreen(LqaInspectorOverlay.SCREEN_NAME) instanceof LqaInspectorOverlay open
                 && open.isVisible()) {
@@ -1381,6 +1400,11 @@ public final class GameRuntimeCoordinator implements GameHost {
         // Shift+F8: Übersetzungs-Prüfung in der Live-Vorschau (#2698).
         if (api.getConfig().isStudioMode() && shift && justPressed(input, GLFW.GLFW_KEY_F8)) {
             toggleLqaInspector();
+            return;
+        }
+        // Shift+F7: Quell- und Zielsprache nebeneinander (#2801).
+        if (api.getConfig().isStudioMode() && shift && justPressed(input, GLFW.GLFW_KEY_F7)) {
+            toggleLocaleCurtain();
             return;
         }
         if (devConsole != null && comfort.developerShortcuts(shift, key -> justPressed(input, key))) {
