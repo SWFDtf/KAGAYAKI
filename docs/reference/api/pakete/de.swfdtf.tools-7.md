@@ -1,8 +1,204 @@
-# `de.swfdtf.tools`: StateSnapshotDiffService bis TabularLocalizationBridge.Issue
+# `de.swfdtf.tools`: StandaloneBuilder.ExportProfile bis StudioWorkspaceState
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `StandaloneBuilder.ExportProfile`
+
+```text
+static final enum StandaloneBuilder.ExportProfile
+```
+
+Target export profile for Standalone packaging (`#0126`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `WINDOWS` | Windows desktop distribution profile. |
+| `MACOS` | macOS desktop distribution profile requiring `-XstartOnFirstThread`. |
+| `LINUX` | Linux desktop distribution profile. |
+| `DEBUG` | Diagnostic debug profile enabling assertions and verbose logging. |
+| `RELEASE` | Optimized release profile. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StandaloneBuilder.ExportProfile[] values()` | – | – | – | – |
+| `static StandaloneBuilder.ExportProfile valueOf(String name)` | – | `name` | – | – |
+| `String id()` | Returns the export profile identifier. | – | profile identifier | – |
+| `List<String> jvmOptions()` | Returns the configured JVM flags for this profile. | – | immutable JVM flags configured for this profile | – |
+| `String primaryLauncher()` | Returns the primary launcher filename for this profile. | – | primary launcher filename | – |
+
+## `StandaloneBuilder.JarOptions`
+
+```text
+static final record StandaloneBuilder.JarOptions
+```
+
+Options of the JAR export (`-Pexport=jar`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `obfuscate` | `boolean` | rename classes and strip debug information |
+| `encryptStrings` | `boolean` | store script texts encrypted |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `JarOptions(boolean obfuscate, boolean encryptStrings)` | – | `obfuscate`<br>`encryptStrings` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean obfuscate()` | – | – | – | – |
+| `boolean encryptStrings()` | – | – | – | – |
+
+## `StartupConfigLoader`
+
+```text
+final class StartupConfigLoader
+```
+
+Liest den `startup:`-Block der `main.vjava` (`#5621d`) und installiert den `StartupScreen` an der `EngineApplication`. Es wird nur die `main.vjava` geparst (nicht das ganze Projekt), damit der Startbildschirm im ersten Frame stehen kann, bevor das Projekt geladen ist. Fehler im Block werden protokolliert; dann gelten die Standardwerte.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAIN_SCRIPT` | `String` | `"main.vjava"` | Name der Hauptskriptdatei im Projektstamm. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StartupConfig defaultsFor(boolean studio, String projectTitle)` | Liefert die Standardkonfiguration: im Studio `KAGAYAKI / Studio`, sonst der Projekttitel. | `studio`: `true` im Studio-Modus<br>`projectTitle`: Projekttitel (darf `null` sein) | Standardwerte | – |
+| `static StartupConfig fromScript(StartupConfig base, Path scriptPath, String scriptSource)` | Parst `scriptSource` und überlagert `base` mit dem enthaltenen `startup:`-Block. | `base`: Ausgangswerte<br>`scriptPath`: Pfad für Fehlermeldungen<br>`scriptSource`: Quelltext der `main.vjava` | Konfiguration inklusive `startup:`-Block | `IllegalArgumentException`: bei ungültigen `startup`-Werten<br>`VJavaParseException`: bei Syntaxfehlern |
+| `static StartupConfig load(StartupConfig base, Path projectDir, ResourceProvider provider)` | Lädt die Konfiguration eines Projekts aus `main.vjava` (Verzeichnis oder `.vpak`). | `base`: Ausgangswerte<br>`projectDir`: Projektverzeichnis (darf `null` sein)<br>`provider`: Ressourcenanbieter eines `.vpak` (darf `null` sein) | Konfiguration; `base`, wenn keine `main.vjava` existiert | `IOException`: bei Lesefehlern |
+| `static Optional<StartupScreen> install(EngineApplication app, EngineConfig config)` | Erzeugt aus der Konfiguration der Anwendung den Startbildschirm und setzt ihn in `app` (außer im Headless-Betrieb oder bei `startup.enabled = false`). | `app`: noch nicht initialisierte Anwendung<br>`config`: Engine-Konfiguration | installierter Startbildschirm oder leer | – |
+
+## `StartupScreen`
+
+```text
+final class StartupScreen implements StartupOverlay
+```
+
+Startbildschirm im Apple-Stil für Studio und Standalone (`#5621d`, Leitlinie `docs/APPLE_STIL_LEITLINIE.md`). Bewegung: Die Einblendung ist eine unterbrechbare Feder (`ResponseSpring`, Dämpfung 1,0, Reaktionszeit `{@value #APPEAR_RESPONSE_SECONDS}` s) statt einer festen Dauer. Sie startet bei `INITIAL_PRESENCE`, damit bereits der erste gerenderte Frame Hintergrund und Titel zeigt. Das Ausblenden (`skip()` oder Ende der Mindestdauer) startet immer vom aktuellen Wert und übernimmt die aktuelle Geschwindigkeit. Es gibt keine Eingabesperre. Im Reduced-Motion-Modus gibt es nur ein lineares Cross-Fade von `{@value #REDUCED_FADE_SECONDS}` s ohne Skalierung, Versatz, Unschärfe oder Überschwingen. Zeit: Die Mindestdauer gilt ab Fenstererzeugung und umfasst die Ausblendung. Die Ausblendung dauert höchstens `{@value #DISMISS_SECONDS}` s (und nie länger als die Mindestdauer) und beginnt, sobald das Laden fertig und die Mindestdauer abzüglich der Ausblendung erreicht ist. Der Startbildschirm endet damit spätestens bei `max(Ladeende + Ausblendung, Mindestdauer)`, verlängert den Start also um höchstens die Mindestdauer. Material und Typografie: Eine transluzente Karte (halbtransparente Füllung, helle Oberkante) trägt den Inhalt; die Laufweite der Schrift hängt von der Größe ab (`trackingEm(float)`), die Zeilenhöhe verhält sich umgekehrt zur Größe (`lineHeight(float)`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `INITIAL_PRESENCE` | `double` | `0.3` | Anfangswert der Einblendung, damit der erste Frame sichtbaren Inhalt hat. |
+| `APPEAR_RESPONSE_SECONDS` | `double` | `0.45` | Reaktionszeit der Einblendungsfeder in Sekunden. |
+| `COVER_RESPONSE_SECONDS` | `double` | `0.3` | Reaktionszeit der Hintergrundfeder in Sekunden. |
+| `DISMISS_SECONDS` | `double` | `0.35` | Obergrenze der Ausblendedauer in Sekunden. |
+| `REDUCED_FADE_SECONDS` | `double` | `0.2` | Dauer des Reduced-Motion-Cross-Fades in Sekunden (volle Skala 0 bis 1). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StartupScreen(StartupConfig config)` | Erzeugt einen Startbildschirm; Reduced Motion folgt der Systemeinstellung (`systemPrefersReducedMotion()`). | `config`: Konfiguration | – |
+| `StartupScreen(StartupConfig config, BooleanSupplier systemReducedMotion, boolean reduceTransparency)` | Erzeugt einen Startbildschirm mit eingespeister Systemeinstellung. | `config`: Konfiguration<br>`systemReducedMotion`: Quelle der Systemeinstellung (nur bei `StartupConfig.ReducedMotion#AUTO`)<br>`reduceTransparency`: `true` für deckende statt transluzente Flächen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean systemPrefersReducedMotion()` | Liest die Systemeinstellung „Bewegung reduzieren“ aus der Property `kagayaki.reducedMotion` bzw. der Umgebungsvariable `KAGAYAKI_REDUCED_MOTION` (`true`/`1`). | – | `true`, wenn Bewegung reduziert werden soll | – |
+| `static float trackingEm(float sizePx)` | Laufweite in `em` abhängig von der Schriftgröße: kleine Schrift leicht weiter (+0,06 em bei 11 px), Fließtext nahe 0 (17 px), große Schrift enger (-0,022 em ab 40 px), dazwischen linear. | `sizePx`: Schriftgröße in logischen Pixeln | Laufweite in em | – |
+| `static float lineHeight(float sizePx)` | Zeilenhöhe als Vielfaches der Schriftgröße, umgekehrt zur Größe: eng bei Überschriften (1,1 ab 48 px), locker im Fließtext (1,45 bis 15 px), dazwischen linear. | `sizePx`: Schriftgröße in logischen Pixeln | Zeilenhöhen-Faktor | – |
+| `StartupConfig config()` | Liefert die verwendete Konfiguration. | – | Konfiguration | – |
+| `boolean isReducedMotion()` | Liefert, ob der Reduced-Motion-Modus (nur Cross-Fade) aktiv ist. | – | `true` im Cross-Fade-Modus | – |
+| `double appearValue()` | Liefert den aktuell angezeigten Wert der Einblendung in `[0, 1]`. | – | Einblendungswert | – |
+| `double appearVelocity()` | Liefert die aktuelle Geschwindigkeit der Einblendung (Einheiten pro Sekunde, 0 bei Reduced Motion). | – | Geschwindigkeit | – |
+| `double elapsedSeconds()` | Liefert die seit der Fenstererzeugung verstrichene Zeit des Startbildschirms. | – | Sekunden | – |
+| `boolean isDismissing()` | Liefert, ob die Ausblendung begonnen hat. | – | `true` während und nach der Ausblendung | – |
+| `double dismissSeconds()` | Liefert die Dauer der Ausblendung: `min(0,35 s bzw. 0,2 s bei Reduced Motion, Mindestdauer)`. | – | Sekunden | – |
+| `boolean isActive()` | – | – | – | – |
+| `void reportProgress(float fraction)` | – | `fraction` | – | – |
+| `void markLoadingComplete()` | – | – | – | – |
+| `void skip()` | Überspringt den Rest der Mindestdauer: Die Ausblendung beginnt sofort (sobald das Laden fertig ist), mitten in der Einblendung vom aktuellen Wert und mit der aktuellen Geschwindigkeit. | – | – | – |
+| `void update(double dtSeconds, InputManager input)` | – | `dtSeconds`<br>`input` | – | – |
+| `StartupScreen.StartupFrame frame(float logicalHeight)` | Berechnet den aktuellen Frame-Zustand ohne GL-Zugriff. | `logicalHeight`: logische Höhe der Zeichenfläche in Pixeln (Typografie skaliert damit) | Frame-Zustand | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textures)` | – | `pipeline`<br>`fontManager`<br>`textures` | – | – |
+
+## `StartupScreen.StartupFrame`
+
+```text
+static final record StartupScreen.StartupFrame
+```
+
+Zustand eines Frames ohne Zeichenaufrufe, getrennt von der GL-Ausgabe prüfbar.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `backgroundColorHex` | `String` | Hintergrundfarbe (bei Bildhintergrund die Ersatzfarbe) |
+| `backgroundImage` | `String` | Bildpfad oder leer |
+| `coverAlpha` | `float` | Deckkraft des Hintergrunds in `[0, 1]` |
+| `contentAlpha` | `float` | Deckkraft von Karte, Logo und Texten in `[0, 1]` |
+| `contentScale` | `float` | Skalierung des Inhalts (`1` im Ruhezustand und bei Reduced Motion) |
+| `contentOffsetY` | `float` | vertikaler Versatz des Inhalts in logischen Pixeln (0 bei Reduced Motion) |
+| `blurRadius` | `float` | Unschärferadius des Inhalts in logischen Pixeln (0 bei Reduced Motion) |
+| `reducedMotion` | `boolean` | `true` im Cross-Fade-Modus |
+| `reduceTransparency` | `boolean` | `true`: deckende Karte statt Transluzenz |
+| `logo` | `String` | Logo-Pfad oder leer |
+| `title` | `String` | Titel |
+| `subtitle` | `String` | Untertitel |
+| `titleSize` | `float` | Titelschriftgröße in logischen Pixeln |
+| `titleTrackingPx` | `float` | Titel-Laufweite in logischen Pixeln je Zeichen |
+| `titleLineHeight` | `float` | Titel-Zeilenhöhe als Vielfaches der Schriftgröße |
+| `subtitleSize` | `float` | Untertitelschriftgröße in logischen Pixeln |
+| `subtitleTrackingPx` | `float` | Untertitel-Laufweite in logischen Pixeln je Zeichen |
+| `subtitleLineHeight` | `float` | Untertitel-Zeilenhöhe als Vielfaches der Schriftgröße |
+| `showProgress` | `boolean` | Ladebalken sichtbar |
+| `progress` | `float` | angezeigter Fortschritt in `[0, 1]` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StartupFrame(String backgroundColorHex, String backgroundImage, float coverAlpha, float contentAlpha, float contentScale, float contentOffsetY, float blurRadius, boolean reducedMotion, boolean reduceTransparency, String logo, String title, String subtitle, float titleSize, float titleTrackingPx, float titleLineHeight, float subtitleSize, float subtitleTrackingPx, float subtitleLineHeight, boolean showProgress, float progress)` | – | `backgroundColorHex`<br>`backgroundImage`<br>`coverAlpha`<br>`contentAlpha`<br>`contentScale`<br>`contentOffsetY`<br>`blurRadius`<br>`reducedMotion`<br>`reduceTransparency`<br>`logo`<br>`title`<br>`subtitle`<br>`titleSize`<br>`titleTrackingPx`<br>`titleLineHeight`<br>`subtitleSize`<br>`subtitleTrackingPx`<br>`subtitleLineHeight`<br>`showProgress`<br>`progress` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String backgroundColorHex()` | – | – | – | – |
+| `String backgroundImage()` | – | – | – | – |
+| `float coverAlpha()` | – | – | – | – |
+| `float contentAlpha()` | – | – | – | – |
+| `float contentScale()` | – | – | – | – |
+| `float contentOffsetY()` | – | – | – | – |
+| `float blurRadius()` | – | – | – | – |
+| `boolean reducedMotion()` | – | – | – | – |
+| `boolean reduceTransparency()` | – | – | – | – |
+| `String logo()` | – | – | – | – |
+| `String title()` | – | – | – | – |
+| `String subtitle()` | – | – | – | – |
+| `float titleSize()` | – | – | – | – |
+| `float titleTrackingPx()` | – | – | – | – |
+| `float titleLineHeight()` | – | – | – | – |
+| `float subtitleSize()` | – | – | – | – |
+| `float subtitleTrackingPx()` | – | – | – | – |
+| `float subtitleLineHeight()` | – | – | – | – |
+| `boolean showProgress()` | – | – | – | – |
+| `float progress()` | – | – | – | – |
 
 ## `StateSnapshotDiffService`
 
@@ -2271,295 +2467,3 @@ Persistent Studio workspace preferences model storing the last opened project, b
 | `boolean equals(Object obj)` | – | `obj` | – | – |
 | `int hashCode()` | – | – | – | – |
 | `String toString()` | – | – | – | – |
-
-## `StudioWorkspaceState.Builder`
-
-```text
-static final class StudioWorkspaceState.Builder
-```
-
-Fluent builder for constructing `StudioWorkspaceState` instances.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `StudioWorkspaceState.Builder lastProjectPath(String lastProjectPath)` | Sets the last opened project path. | `lastProjectPath`: last opened project path (nullable) | `this` | – |
-| `StudioWorkspaceState.Builder recentProjectPaths(List<String> recentProjectPaths)` | Sets the recent project path list. | `recentProjectPaths`: recent project paths (must not be `null`) | `this` | – |
-| `StudioWorkspaceState.Builder autoLintOnReload(boolean autoLintOnReload)` | Sets whether auto-lint on reload is enabled. | `autoLintOnReload`: auto-lint toggle | `this` | – |
-| `StudioWorkspaceState.Builder selectedPanel(String selectedPanel)` | Sets the selected Studio panel identifier. | `selectedPanel`: panel identifier | `this` | – |
-| `StudioWorkspaceState.Builder layoutPreset(String layoutPreset)` | Sets the Studio layout preset name. | `layoutPreset`: preset identifier | `this` | – |
-| `StudioWorkspaceState.Builder panelVisibility(Map<String, Boolean> panelVisibility)` | Sets the panel visibility map. | `panelVisibility`: visibility map | `this` | – |
-| `StudioWorkspaceState.Builder themeVariant(String themeVariant)` | Sets the Studio theme variant name. | `themeVariant`: theme variant identifier | `this` | – |
-| `StudioWorkspaceState.Builder uiScale(float uiScale)` | Sets the Studio UI scale factor. | `uiScale`: scale multiplier clamped to `[0.80, 1.50]` | `this` | – |
-| `StudioWorkspaceState.Builder onboardingTourCompleted(boolean onboardingTourCompleted)` | Sets whether the Studio onboarding tour has been completed. | `onboardingTourCompleted`: tour completion flag | `this` | – |
-| `StudioWorkspaceState.Builder userTemplatePaths(List<String> userTemplatePaths)` | Sets custom user template directory paths. | `userTemplatePaths`: user template paths | `this` | – |
-| `StudioWorkspaceState.Builder windowWidth(int windowWidth)` | Sets the preferred Studio window width in pixels. | `windowWidth`: positive window width (`> 0`) | `this` | – |
-| `StudioWorkspaceState.Builder windowHeight(int windowHeight)` | Sets the preferred Studio window height in pixels. | `windowHeight`: positive window height (`> 0`) | `this` | – |
-| `StudioWorkspaceState.Builder selectedTemplateType(String selectedTemplateType)` | Sets the preferred New-Project template preset name. | `selectedTemplateType`: template preset name | `this` | – |
-| `StudioWorkspaceState build()` | Builds a normalized `StudioWorkspaceState`. | – | configured `StudioWorkspaceState` | – |
-
-## `SymbolicStoryExecutor`
-
-```text
-final class SymbolicStoryExecutor
-```
-
-Ermittelt für jedes erreichbare Ende eine Entscheidungsfolge samt Flag-Belegung (`#5409`). Die Suche läuft als Breitensuche über den Zustandsraum der echten `ScriptRuntime` (Position, Aufrufstapel, Variablen) und liefert damit je Ende eine kürzeste Folge. Es wird kein SMT-Solver eingesetzt. Texteingaben werden mit den Zeichenkettenliteralen der Skriptbedingungen, dem Vorgabewert und einem Fremdwert belegt. Nicht erfasst sind Bedingungen auf `persistent`-Daten aus früheren Spielständen; bei Zufallsanweisungen gilt die Folge nur für den Zufallsstartwert `{@value #SEED}`. `Exploration#complete()` ist nur dann wahr, wenn das Zustandslimit nicht erreicht wurde und kein Zufall im Spiel ist.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SEED` | `long` | `5409` | Zufallsstartwert aller Durchläufe. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SymbolicStoryExecutor(VJavaAst.ProjectAst project, String entryLabel)` | Erzeugt den Ausführer mit höchstens 20 000 Zuständen. | `project`: geladenes Projekt<br>`entryLabel`: Startlabel | – |
-| `SymbolicStoryExecutor(VJavaAst.ProjectAst project, String entryLabel, int maxStates)` | Erzeugt den Ausführer. | `project`: geladenes Projekt<br>`entryLabel`: Startlabel<br>`maxStates`: maximale Zahl untersuchter Zustände | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SymbolicStoryExecutor.Exploration explore()` | Untersucht den Zustandsraum. | – | Nachweise je erreichbarem Ende | – |
-| `String endingOf(List<StoryDecision> decisions)` | Spielt eine Entscheidungsfolge ab. | `decisions`: Folge | End-Label oder `null`, wenn die Story danach noch nicht beendet ist | – |
-
-## `SymbolicStoryExecutor.Exploration`
-
-```text
-static final record SymbolicStoryExecutor.Exploration
-```
-
-Ergebnis der Suche.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `endings` | `Map<String, SymbolicStoryExecutor.Witness>` | End-Label auf Nachweis |
-| `states` | `int` | Zahl untersuchter Zustände |
-| `complete` | `boolean` | ob der Zustandsraum vollständig untersucht wurde |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Exploration(Map<String, SymbolicStoryExecutor.Witness> endings, int states, boolean complete)` | – | `endings`<br>`states`<br>`complete` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, SymbolicStoryExecutor.Witness> endings()` | – | – | – | – |
-| `int states()` | – | – | – | – |
-| `boolean complete()` | – | – | – | – |
-
-## `SymbolicStoryExecutor.Witness`
-
-```text
-static final record SymbolicStoryExecutor.Witness
-```
-
-Nachweis für ein Ende.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `ending` | `String` | Label, in dem die Story endet |
-| `decisions` | `List<StoryDecision>` | Entscheidungsfolge ab dem Startlabel |
-| `flags` | `Map<String, Object>` | Variablenbelegung am Ende |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Witness(String ending, List<StoryDecision> decisions, Map<String, Object> flags)` | – | `ending`<br>`decisions`<br>`flags` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String ending()` | – | – | – | – |
-| `List<StoryDecision> decisions()` | – | – | – | – |
-| `Map<String, Object> flags()` | – | – | – | – |
-
-## `SyntheticSpeechPlaceholderGenerator`
-
-```text
-final class SyntheticSpeechPlaceholderGenerator
-```
-
-Erzeugt lokal und ohne Netzverbindung Platzhalter-Sprachclips für das Prototyping (`#1420`). Jedes Zeichen belegt einen festen Zeitabschnitt von 80 ms bei Sprechtempo 1,0; Vokale werden als gedämpfte Sinustöne in der gewählten Tonhöhe gesprochen, Konsonanten als kurzes leises Rauschen und Leerzeichen als Pause. Die Länge der WAV-Datei ist damit exakt proportional zur Textlänge. Ausgabe ist 16-Bit-Mono-PCM mit 16 kHz, ohne `java.awt`. Lip-Sync-Spuren erzeugt diese Klasse nicht.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SAMPLE_RATE` | `int` | `16000` | Abtastrate der Platzhalter-Clips in Hertz. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int frameCount(String text, SyntheticSpeechPlaceholderGenerator.Voice voice)` | Anzahl der Sample-Frames für einen Text. | `text`: Text, dessen Zeichen je einen Zeitabschnitt belegen<br>`voice`: Sprechparameter | Anzahl der Frames (Länge in Samples bei Mono) | – |
-| `static byte[] generateWav(String text, SyntheticSpeechPlaceholderGenerator.Voice voice)` | Erzeugt einen Platzhalter-Clip als WAV-Datei. | `text`: Text des Clips<br>`voice`: Sprechparameter | vollständige RIFF/WAVE-Datei | – |
-| `static List<Path> writeBatch(List<String> lines, SyntheticSpeechPlaceholderGenerator.Voice voice, Path outDir)` | Schreibt je Zeile einen Platzhalter-Clip als `line-NNN.wav` in ein Verzeichnis. | `lines`: Textzeilen, eine Datei je Zeile<br>`voice`: Sprechparameter für alle Zeilen<br>`outDir`: Zielverzeichnis, wird angelegt falls nötig | Pfade der geschriebenen Dateien in Zeilenreihenfolge | `IOException`: wenn eine Datei nicht geschrieben werden kann |
-
-## `SyntheticSpeechPlaceholderGenerator.Voice`
-
-```text
-static final record SyntheticSpeechPlaceholderGenerator.Voice
-```
-
-Sprechparameter eines Platzhalter-Clips.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `rate` | `double` | Sprechtempo, 0,5 bis 2,0 (größer ist schneller) |
-| `pitchHz` | `double` | Grundfrequenz der Vokale in Hertz, 60 bis 400 |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Voice(double rate, double pitchHz)` | Prüft die Sprechparameter. | `rate`<br>`pitchHz` | `IllegalArgumentException`: wenn ein Wert außerhalb des zulässigen Bereichs liegt |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double rate()` | – | – | – | – |
-| `double pitchHz()` | – | – | – | – |
-
-## `TabularLocalizationBridge`
-
-```text
-final class TabularLocalizationBridge
-```
-
-CSV/TSV- und XLSX-Lokalisierungsbrücke mit Spaltenschutz (`#2646`). Tabellenaufbau: `id`, `context`, `original`, `comment`, danach eine Spalte je Sprache. `id`, `context` und `original` sind schreibgeschützt. Beim Import gelten die Werte aus der Referenz (dem Projektstand), nicht die Datei. Geänderte Kontext- oder Originalspalten werden ignoriert und mit `CODE_READONLY_CHANGED` gemeldet. Zellen mit Formel (Text beginnt mit `=` oder XLSX-Formelzelle) werden ignoriert (`CODE_FORMULA_IGNORED`). Eine ungültige oder unbekannte ID verwirft die Zeile und meldet `CODE_CORRUPT_ROW_ID` mit der Zeilennummer (bei CSV/TSV die physische Zeile des Datensatzes, bei XLSX die Excel-Zeile). CSV und TSV werden als UTF-8 mit BOM geschrieben; das BOM zählt nicht als Zeile. Kommentare sind eine eigene Spalte (`comment`) und keine Excel-Notizen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CODE_CORRUPT_ROW_ID` | `String` | `"CORRUPT_ROW_ID"` | Diagnosecode für ungültige oder unbekannte Zeilen-IDs. |
-| `CODE_READONLY_CHANGED` | `String` | `"READONLY_COLUMN_CHANGED"` | Diagnosecode für geänderte, ignorierte schreibgeschützte Spalten. |
-| `CODE_FORMULA_IGNORED` | `String` | `"FORMULA_CELL_IGNORED"` | Diagnosecode für ignorierte Formelzellen. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TabularLocalizationBridge()` | Erstellt eine `TabularLocalizationBridge`; die Klasse besitzt nur statische Methoden. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] export(List<TabularLocalizationBridge.LocRow> rows, List<String> languages, TabularLocalizationBridge.Format format)` | Exportiert Zeilen als Tabelle im gewünschten Format. | `rows`: Übersetzungszeilen<br>`languages`: Sprachkürzel in Spaltenreihenfolge<br>`format`: Zielformat | Dateiinhalt als Bytes | `IOException`: bei Fehlern beim XLSX-Schreiben<br>`NullPointerException`: wenn ein Argument `null` ist |
-| `static TabularLocalizationBridge.ImportResult importTable(byte[] data, TabularLocalizationBridge.Format format, List<TabularLocalizationBridge.LocRow> reference)` | Importiert eine exportierte Tabelle gegen den Projektstand. | `data`: Dateiinhalt<br>`format`: Format der Datei<br>`reference`: Referenzzeilen (Projektstand) je ID; bestimmen Kontext und Original | übernommene Zeilen und Befunde | `IOException`: bei ungültiger Kopfzeile, ungültigem XLSX oder unlesbarer Datei<br>`NullPointerException`: wenn ein Argument `null` ist |
-
-## `TabularLocalizationBridge.Format`
-
-```text
-static final enum TabularLocalizationBridge.Format
-```
-
-Unterstützte Dateiformate.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CSV` | Komma-getrennt, UTF-8 mit BOM. |
-| `TSV` | Tab-getrennt, UTF-8 mit BOM. |
-| `XLSX` | Office Open XML, erstes Arbeitsblatt. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TabularLocalizationBridge.Format[] values()` | – | – | – | – |
-| `static TabularLocalizationBridge.Format valueOf(String name)` | – | `name` | – | – |
-
-## `TabularLocalizationBridge.ImportResult`
-
-```text
-static final record TabularLocalizationBridge.ImportResult
-```
-
-Ergebnis eines Imports.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `rows` | `List<TabularLocalizationBridge.LocRow>` | übernommene Zeilen mit Referenzwerten für geschützte Spalten |
-| `issues` | `List<TabularLocalizationBridge.Issue>` | Befunde in Dateireihenfolge |
-| `languages` | `List<String>` | Sprachkürzel aus der Kopfzeile |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ImportResult(List<TabularLocalizationBridge.LocRow> rows, List<TabularLocalizationBridge.Issue> issues, List<String> languages)` | Erzeugt ein unveränderliches Ergebnis. | `rows`: übernommene Zeilen<br>`issues`: Befunde<br>`languages`: Sprachkürzel | `NullPointerException`: wenn ein Argument `null` ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<TabularLocalizationBridge.LocRow> rows()` | – | – | – | – |
-| `List<TabularLocalizationBridge.Issue> issues()` | – | – | – | – |
-| `List<String> languages()` | – | – | – | – |
-
-## `TabularLocalizationBridge.Issue`
-
-```text
-static final record TabularLocalizationBridge.Issue
-```
-
-Ein Befund beim Import.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `rowNumber` | `int` | Zeilennummer (CSV/TSV: physische Zeile, XLSX: Excel-Zeile) |
-| `code` | `String` | Diagnosecode |
-| `message` | `String` | Beschreibung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Issue(int rowNumber, String code, String message)` | Prüft die Felder. | `rowNumber`: Zeilennummer<br>`code`: Diagnosecode<br>`message`: Beschreibung | `NullPointerException`: wenn `code` oder `message` `null` ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int rowNumber()` | – | – | – | – |
-| `String code()` | – | – | – | – |
-| `String message()` | – | – | – | – |

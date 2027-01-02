@@ -21,7 +21,9 @@ Capability-geschützte Host-Dienste, den Beispieldienst `PluginFileService` und 
 | `PluginFileService` | `interface` | Host-Dateidienst (`read` erfordert `fs.read`, `write` erfordert `fs.write`). |
 | `PluginEventBus` | `interface` | P1-Welle 4 (`#2848`): Core-vermittelter IPC-Bus (`publish(Record)`, `subscribe`, `unsubscribe`); Implementierung `core.PluginIpcEventBus`, Bezug über `PluginContext.service`. |
 | `PluginEventListener` | `@interface` | P1-Welle 4 (`#2848`): markiert öffentliche Instanzmethoden mit genau einem Record-Parameter als Ereignisempfänger (Thema = einfacher Record-Name). |
-| `PluginSecurityException` | `final class` | Verstoß gegen Manifest-Capabilities (beim Laden durch den Verifier oder zur Laufzeit durch Proxys). |
+| `PluginSecurityException` | `final class` | Verstoß gegen Manifest-Capabilities (beim Laden durch den Verifier oder zur Laufzeit durch Proxys); `missingCapability` ist `@Nullable` (`#3243`). |
+| `Nullable` | `@interface` | NullAway-kompatible `@Nullable`-Annotation (`CLASS`-Retention, ohne Fremdbibliothek, `#3243`). |
+| `NonNull` | `@interface` | NullAway-kompatible `@NonNull`-Annotation (`CLASS`-Retention, ohne Fremdbibliothek, `#3243`). |
 
 ## Öffentliche API-Signaturen
 
