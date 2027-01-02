@@ -128,6 +128,7 @@ public final class InputManager {
     private double scrollY = 0.0;
 
     private float gamepadDeadzone = DEFAULT_GAMEPAD_DEADZONE;
+    private float stickOuterThreshold = 1.0f;
     private int activeGamepadId = -1;
     private boolean frameEnded = true;
 
@@ -1105,7 +1106,11 @@ public final class InputManager {
      */
     public float getGamepadAxis(int joystickId, int axis) {
         float raw = getRawGamepadAxis(joystickId, axis);
-        return Math.abs(raw) < gamepadDeadzone ? 0.0f : raw;
+        if (Math.abs(raw) < gamepadDeadzone) {
+            return 0.0f;
+        }
+        // Nur die Sticks (Achsen 0 bis 3) haben einen Anschlag, die Trigger nicht.
+        return axis <= 3 ? Math.clamp(raw / stickOuterThreshold, -1.0f, 1.0f) : raw;
     }
 
     /**
@@ -1123,6 +1128,18 @@ public final class InputManager {
             return 0.0f;
         }
         return gamepadAxes[joystickId][axis];
+    }
+
+    /**
+     * Ausschlag, ab dem ein Stick als voll gilt ({@code #2458}).
+     *
+     * @param threshold {@code (0.0, 1.0]}
+     */
+    public void setStickOuterThreshold(float threshold) {
+        if (!(threshold > 0.0f && threshold <= 1.0f)) {
+            throw new IllegalArgumentException("stick outer threshold must be in (0.0, 1.0], got: " + threshold);
+        }
+        this.stickOuterThreshold = threshold;
     }
 
     /**

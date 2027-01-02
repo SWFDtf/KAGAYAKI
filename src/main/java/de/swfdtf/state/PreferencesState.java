@@ -52,6 +52,8 @@ public final class PreferencesState {
     private String colorVision = "none";
     private float uiTextScale = 1.0f;
     private float gamepadDeadzone = 0.15f;
+    private float stickOuterThreshold = 1.0f;
+    private String actionBar = "off";
     private float textboxOpacity = 0.88f;
     private boolean reduceMotion = false;
     private int safezoneMarginPx = 0;
@@ -214,6 +216,8 @@ public final class PreferencesState {
         } else if (gamepadDeadzone > 0.95f) {
             gamepadDeadzone = 0.95f;
         }
+        stickOuterThreshold = stickOuterThreshold > 0.0f ? Math.clamp(stickOuterThreshold, 0.7f, 1.0f) : 1.0f;
+        actionBar = "pill".equals(actionBar) || "one_hand".equals(actionBar) ? actionBar : "off";
         textboxOpacity = clampVolume(textboxOpacity, 0.88f);
         uiScale = Float.isFinite(uiScale) && uiScale > 0.0f ? Math.clamp(uiScale, 0.75f, 1.75f) : 1.0f;
         dwellClickSeconds = dwellClickSeconds > 0.0 ? Math.clamp(dwellClickSeconds, 0.3, 2.0) : 0.0;
@@ -301,6 +305,8 @@ public final class PreferencesState {
         colorVision = source.colorVision;
         uiTextScale = source.uiTextScale;
         gamepadDeadzone = source.gamepadDeadzone;
+        stickOuterThreshold = source.stickOuterThreshold;
+        actionBar = source.actionBar;
         textboxOpacity = source.textboxOpacity;
         reduceMotion = source.reduceMotion;
         safezoneMarginPx = source.safezoneMarginPx;
@@ -729,6 +735,60 @@ public final class PreferencesState {
         } else {
             this.gamepadDeadzone = Math.min(0.95f, gamepadDeadzone);
         }
+    }
+
+    /**
+     * Aktionsleiste ({@code #2489}).
+     *
+     * @return {@code off}, {@code pill} oder {@code one_hand}
+     */
+    public synchronized String getActionBar() {
+        return actionBar;
+    }
+
+    /**
+     * Wählt die Aktionsleiste; Unbekanntes schaltet sie ab.
+     *
+     * @param value {@code off}, {@code pill} oder {@code one_hand}
+     */
+    public synchronized void setActionBar(String value) {
+        this.actionBar = "pill".equals(value) || "one_hand".equals(value) ? value : "off";
+    }
+
+    /**
+     * Innere Totzone je Stick-Achse ({@code #2458}); derselbe Wert wie {@link #getGamepadDeadzone()}.
+     *
+     * @return Schwelle
+     */
+    public synchronized float getAxialDeadzone() {
+        return gamepadDeadzone;
+    }
+
+    /**
+     * Setzt die innere Totzone je Stick-Achse.
+     *
+     * @param value Schwelle in {@code [0.0, 0.95]}
+     */
+    public synchronized void setAxialDeadzone(float value) {
+        setGamepadDeadzone(value);
+    }
+
+    /**
+     * Ausschlag, ab dem ein Stick als voll ausgelenkt gilt ({@code #2458}).
+     *
+     * @return {@code [0.7, 1.0]}
+     */
+    public synchronized float getStickOuterThreshold() {
+        return stickOuterThreshold;
+    }
+
+    /**
+     * Setzt den äußeren Anschlag der Sticks.
+     *
+     * @param value Ausschlag, wird auf {@code [0.7, 1.0]} begrenzt
+     */
+    public synchronized void setStickOuterThreshold(float value) {
+        this.stickOuterThreshold = Float.isFinite(value) ? Math.clamp(value, 0.7f, 1.0f) : 1.0f;
     }
 
     /**
@@ -1464,6 +1524,8 @@ public final class PreferencesState {
                 && getColorVision().equals(other.getColorVision())
                 && Float.compare(uiTextScale, other.uiTextScale) == 0
                 && Float.compare(gamepadDeadzone, other.gamepadDeadzone) == 0
+                && Float.compare(stickOuterThreshold, other.stickOuterThreshold) == 0
+                && actionBar.equals(other.actionBar)
                 && Float.compare(textboxOpacity, other.textboxOpacity) == 0
                 && reduceMotion == other.reduceMotion
                 && flashProtection == other.flashProtection
@@ -1518,6 +1580,7 @@ public final class PreferencesState {
                 textSpeedCps, autoForwardDelaySeconds, skipUnread, skipAfterChoices,
                 fullscreen, renderMode, language, dialogueMode,
                 selfVoicing, highContrastDyslexiaFont, getColorVision(), uiTextScale, gamepadDeadzone,
+                stickOuterThreshold, actionBar,
                 textboxOpacity, reduceMotion, flashProtection, uiScale, dwellClickSeconds, wireframeSkin, deviceProfile,
                 safezoneMarginPx,
                 accessibilityCursorStyle, textBackdropMode,

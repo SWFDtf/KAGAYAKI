@@ -135,6 +135,8 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `EquipmentDollWidget` | `final class` | Paperdoll mit Slot-Prüfung und Stat-Vergleich (`#1876`). |
 | `StealthAwarenessArcWidget` | `final class` | Entdeckungsbogen (`#1877`). |
 | `HoldConfirmButton` | `final class` | Halten zum Bestätigen (`#1878`). |
+| `CalibrationWizardScreen` | `final class` | Stick-Kalibrierung in drei Schritten mit Polarplot (`#2458`). |
+| `ActionPillScreen` | `final class` | Verschiebbare Aktionsleiste mit Einhand-Layout (`#2489`). |
 | `HoldDeleteButton` | `final class` | Löschknopf, der gehalten werden muss (`#2592`). |
 | `DirectionalAudioRadarHud` | `final class` | Richtungs-Radar aus OpenAL-Quellen (`#1879`). |
 | `UiMotion` / `HudPaint` | paketintern | Federhilfe; Sektor-, Linien- und Texthilfen. |

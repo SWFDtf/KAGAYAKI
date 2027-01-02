@@ -1,8 +1,53 @@
-# `de.swfdtf.ui`: MultiCursorModel bis SafeMenuHoverTriangle
+# `de.swfdtf.ui`: MotionSensitivityMatrix bis SafeAreaMaskScreen
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `MotionSensitivityMatrix`
+
+```text
+final class MotionSensitivityMatrix
+```
+
+Feinstufige Bewegungs-Präferenzen (`#1911`): jeder Effekt ist einzeln abwählbar, „Reduzierte Bewegung“ sperrt alle. Die Matrix liest live aus den `PreferencesState`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MotionSensitivityMatrix(PreferencesState preferences)` | Erzeugt die Matrix. | `preferences`: Einstellungen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isAllowed(MotionSensitivityMatrix.Effect effect)` | Prüft, ob ein Effekt laufen darf. | `effect`: Effekt | `true`, wenn erlaubt | – |
+| `void setAllowed(MotionSensitivityMatrix.Effect effect, boolean allowed)` | Wählt einen Effekt an oder ab. | `effect`: Effekt<br>`allowed`: `true` für erlaubt | – | – |
+
+## `MotionSensitivityMatrix.Effect`
+
+```text
+static final enum MotionSensitivityMatrix.Effect
+```
+
+Einzeln abwählbare Bewegungsarten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `STAGE_SHAKE` | Bühnen-Erschütterung. |
+| `UI_PARALLAX` | Parallaxe der Oberfläche. |
+| `AUTO_SCROLL` | Selbsttätiges Scrollen. |
+| `SPRING_OVERSHOOT` | Überschwingen von UI-Federn. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static MotionSensitivityMatrix.Effect[] values()` | – | – | – | – |
+| `static MotionSensitivityMatrix.Effect valueOf(String name)` | – | `name` | – | – |
 
 ## `MultiCursorModel`
 
@@ -2977,48 +3022,3 @@ Zuschaltbare Safe-Area-Maske über Fenster B (`#1347`): 90-%-Action- und 80-%-Ti
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static Rect2f frame(Rect2f content, float fraction)` | Zentrierter Rahmen mit einem Anteil der Breite und Höhe. | `content`: sichtbare Spielfläche<br>`fraction`: Anteil in `(0, 1]` | Rahmen | – |
-
-## `SafeMenuHoverTriangle`
-
-```text
-final record SafeMenuHoverTriangle
-```
-
-Gedämpftes Schutzdreieck zwischen Zeiger und offenem Untermenü (`#1948`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `apexX` | `float` | Spitze X (Zeiger beim Verlassen des Eintrags, um `{@value #SLACK}` px zurückgesetzt) |
-| `apexY` | `float` | Spitze Y |
-| `edgeX` | `float` | X der zugewandten Untermenü-Kante |
-| `top` | `float` | obere Ecke |
-| `bottom` | `float` | untere Ecke |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SLACK` | `float` | `12.0` | Toleranz in Pixeln, die Treppenschritte ganzzahliger Mauspositionen abfängt. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SafeMenuHoverTriangle(float apexX, float apexY, float edgeX, float top, float bottom)` | – | `apexX`<br>`apexY`<br>`edgeX`<br>`top`<br>`bottom` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SafeMenuHoverTriangle between(float x, float y, Rect2f submenu)` | Baut das Dreieck zur nächstliegenden Untermenü-Kante. | `x`: Zeiger X<br>`y`: Zeiger Y<br>`submenu`: Untermenü | Dreieck | – |
-| `boolean contains(float x, float y)` | Prüft, ob der Zeiger noch im Korridor liegt. | `x`: Zeiger X<br>`y`: Zeiger Y | `true` innerhalb des Dreiecks | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float apexX()` | – | – | – | – |
-| `float apexY()` | – | – | – | – |
-| `float edgeX()` | – | – | – | – |
-| `float top()` | – | – | – | – |
-| `float bottom()` | – | – | – | – |

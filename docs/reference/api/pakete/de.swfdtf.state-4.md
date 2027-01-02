@@ -1,8 +1,55 @@
-# `de.swfdtf.state`: SaveSlotQueryService bis TamperEvidenceReceiptChain.Receipt
+# `de.swfdtf.state`: SaveSlotData.SaveMetadata bis TamperEvidenceReceiptChain
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SaveSlotData.SaveMetadata`
+
+```text
+static final record SaveSlotData.SaveMetadata
+```
+
+Lightweight save-slot header metadata stored alongside the full state so save/load grids can render previews and PNG thumbnails without deserializing full game state or custom classes.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `slotId` | `String` | canonical slot identifier (e.g., `"slot_1"`, `"quick"`, `"auto_1"`) |
+| `customName` | `String` | player-defined or auto-generated slot title (nullable) |
+| `savedAt` | `Instant` | UTC timestamp when saved |
+| `currentLabel` | `String` | active `.vjava` label at save time (nullable) |
+| `dialoguePreview` | `String` | snippet of current dialogue or scene description (nullable) |
+| `playtimeSeconds` | `double` | accumulated session playtime in seconds |
+| `gameVersion` | `String` | game version string from project metadata |
+| `thumbnailWidth` | `int` | PNG thumbnail width in pixels (`0` if absent) |
+| `thumbnailHeight` | `int` | PNG thumbnail height in pixels (`0` if absent) |
+| `thumbnailPng` | `byte[]` | encoded PNG bytes (defensively copied; empty array if absent) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SaveMetadata(String slotId, String customName, Instant savedAt, String currentLabel, String dialoguePreview, double playtimeSeconds, String gameVersion, int thumbnailWidth, int thumbnailHeight, byte[] thumbnailPng)` | Defensively copies thumbnail PNG bytes. | `slotId`<br>`customName`<br>`savedAt`<br>`currentLabel`<br>`dialoguePreview`<br>`playtimeSeconds`<br>`gameVersion`<br>`thumbnailWidth`<br>`thumbnailHeight`<br>`thumbnailPng` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] thumbnailPng()` | Returns a defensive copy of the encoded PNG thumbnail bytes. | – | copy of PNG thumbnail bytes | – |
+| `boolean equals(Object obj)` | – | `obj` | – | – |
+| `int hashCode()` | – | – | – | – |
+| `final String toString()` | – | – | – | – |
+| `String slotId()` | – | – | – | – |
+| `String customName()` | – | – | – | – |
+| `Instant savedAt()` | – | – | – | – |
+| `String currentLabel()` | – | – | – | – |
+| `String dialoguePreview()` | – | – | – | – |
+| `double playtimeSeconds()` | – | – | – | – |
+| `String gameVersion()` | – | – | – | – |
+| `int thumbnailWidth()` | – | – | – | – |
+| `int thumbnailHeight()` | – | – | – | – |
 
 ## `SaveSlotQueryService`
 
@@ -2720,36 +2767,3 @@ Hash chain over local checkpoints: every receipt includes the one before (`#2333
 | `TamperEvidenceReceiptChain.Receipt append(byte[] save)` | Appends a checkpoint. | `save`: bytes of the checkpoint | receipt; keep the newest one elsewhere to detect a rewritten or shortened chain | – |
 | `List<TamperEvidenceReceiptChain.Receipt> receipts()` | All links. | – | copy | – |
 | `static boolean verify(List<TamperEvidenceReceiptChain.Receipt> chain, ContentHash head)` | Checks a stored chain. | `chain`: links in order<br>`head`: expected newest hash | `true` if nothing was inserted, removed or changed | – |
-
-## `TamperEvidenceReceiptChain.Receipt`
-
-```text
-static final record TamperEvidenceReceiptChain.Receipt
-```
-
-One link.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `index` | `long` | position, from 0 |
-| `saveHash` | `ContentHash` | hash of the checkpoint |
-| `hash` | `ContentHash` | hash over previous link, position and checkpoint |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Receipt(long index, ContentHash saveHash, ContentHash hash)` | – | `index`<br>`saveHash`<br>`hash` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long index()` | – | – | – | – |
-| `ContentHash saveHash()` | – | – | – | – |
-| `ContentHash hash()` | – | – | – | – |

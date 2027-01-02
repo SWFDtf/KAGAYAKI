@@ -1,8 +1,41 @@
-# `de.swfdtf.state`: ThreeWayMergeEngine bis ZstdDictionaryTrainer
+# `de.swfdtf.state`: TamperEvidenceReceiptChain.Receipt bis ZstdDictionaryTrainer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `TamperEvidenceReceiptChain.Receipt`
+
+```text
+static final record TamperEvidenceReceiptChain.Receipt
+```
+
+One link.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `index` | `long` | position, from 0 |
+| `saveHash` | `ContentHash` | hash of the checkpoint |
+| `hash` | `ContentHash` | hash over previous link, position and checkpoint |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Receipt(long index, ContentHash saveHash, ContentHash hash)` | – | `index`<br>`saveHash`<br>`hash` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long index()` | – | – | – | – |
+| `ContentHash saveHash()` | – | – | – | – |
+| `ContentHash hash()` | – | – | – | – |
 
 ## `ThreeWayMergeEngine`
 

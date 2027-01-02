@@ -1,4 +1,4 @@
-# `de.swfdtf.state`: PreferencesState bis SaveSlotData.SaveMetadata
+# `de.swfdtf.state`: PreferencesState bis SaveSlotData.SavedVoiceBookmark
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -69,6 +69,12 @@ Tier 4 cross-save user preferences persisted as human-readable JSON in `saves/pr
 | `void setUiTextScale(float uiTextScale)` | Sets the UI accessibility text scale multiplier. | `uiTextScale`: UI accessibility text scale multiplier (`> 0`) | – | – |
 | `float getGamepadDeadzone()` | Returns the configured analog gamepad deadzone threshold. | – | deadzone threshold in `[0.0, 0.95]` | – |
 | `void setGamepadDeadzone(float gamepadDeadzone)` | Sets the analog gamepad deadzone threshold. | `gamepadDeadzone`: deadzone threshold in `[0.0, 0.95]` | – | – |
+| `String getActionBar()` | Aktionsleiste (`#2489`). | – | `off`, `pill` oder `one_hand` | – |
+| `void setActionBar(String value)` | Wählt die Aktionsleiste; Unbekanntes schaltet sie ab. | `value`: `off`, `pill` oder `one_hand` | – | – |
+| `float getAxialDeadzone()` | Innere Totzone je Stick-Achse (`#2458`); derselbe Wert wie `getGamepadDeadzone()`. | – | Schwelle | – |
+| `void setAxialDeadzone(float value)` | Setzt die innere Totzone je Stick-Achse. | `value`: Schwelle in `[0.0, 0.95]` | – | – |
+| `float getStickOuterThreshold()` | Ausschlag, ab dem ein Stick als voll ausgelenkt gilt (`#2458`). | – | `[0.7, 1.0]` | – |
+| `void setStickOuterThreshold(float value)` | Setzt den äußeren Anschlag der Sticks. | `value`: Ausschlag, wird auf `[0.7, 1.0]` begrenzt | – | – |
 | `float getTextboxOpacity()` | Returns dialogue textbox background opacity in `[0.0, 1.0]`. | – | textbox opacity | – |
 | `void setTextboxOpacity(float textboxOpacity)` | Sets dialogue textbox background opacity in `[0.0, 1.0]`. | `textboxOpacity`: opacity in `[0.0, 1.0]` | – | – |
 | `int getDoubleClickMs()` | Liefert: Doppelklick-Fenster in ms (150 bis 800, 0 = Standard, #1996). | – | Wert | – |
@@ -2602,50 +2608,3 @@ Serializable active voice playback bookmark stored in a save slot for monologue 
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `String assetPath()` | – | – | – | – |
 | `double offsetSeconds()` | – | – | – | – |
-
-## `SaveSlotData.SaveMetadata`
-
-```text
-static final record SaveSlotData.SaveMetadata
-```
-
-Lightweight save-slot header metadata stored alongside the full state so save/load grids can render previews and PNG thumbnails without deserializing full game state or custom classes.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `slotId` | `String` | canonical slot identifier (e.g., `"slot_1"`, `"quick"`, `"auto_1"`) |
-| `customName` | `String` | player-defined or auto-generated slot title (nullable) |
-| `savedAt` | `Instant` | UTC timestamp when saved |
-| `currentLabel` | `String` | active `.vjava` label at save time (nullable) |
-| `dialoguePreview` | `String` | snippet of current dialogue or scene description (nullable) |
-| `playtimeSeconds` | `double` | accumulated session playtime in seconds |
-| `gameVersion` | `String` | game version string from project metadata |
-| `thumbnailWidth` | `int` | PNG thumbnail width in pixels (`0` if absent) |
-| `thumbnailHeight` | `int` | PNG thumbnail height in pixels (`0` if absent) |
-| `thumbnailPng` | `byte[]` | encoded PNG bytes (defensively copied; empty array if absent) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SaveMetadata(String slotId, String customName, Instant savedAt, String currentLabel, String dialoguePreview, double playtimeSeconds, String gameVersion, int thumbnailWidth, int thumbnailHeight, byte[] thumbnailPng)` | Defensively copies thumbnail PNG bytes. | `slotId`<br>`customName`<br>`savedAt`<br>`currentLabel`<br>`dialoguePreview`<br>`playtimeSeconds`<br>`gameVersion`<br>`thumbnailWidth`<br>`thumbnailHeight`<br>`thumbnailPng` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `byte[] thumbnailPng()` | Returns a defensive copy of the encoded PNG thumbnail bytes. | – | copy of PNG thumbnail bytes | – |
-| `boolean equals(Object obj)` | – | `obj` | – | – |
-| `int hashCode()` | – | – | – | – |
-| `final String toString()` | – | – | – | – |
-| `String slotId()` | – | – | – | – |
-| `String customName()` | – | – | – | – |
-| `Instant savedAt()` | – | – | – | – |
-| `String currentLabel()` | – | – | – | – |
-| `String dialoguePreview()` | – | – | – | – |
-| `double playtimeSeconds()` | – | – | – | – |
-| `String gameVersion()` | – | – | – | – |
-| `int thumbnailWidth()` | – | – | – | – |
-| `int thumbnailHeight()` | – | – | – | – |

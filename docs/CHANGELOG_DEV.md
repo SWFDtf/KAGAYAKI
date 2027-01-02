@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 8] Stick-Kalibrierung und Aktionsleiste
+
+- Abgehakt: #2458, #2489. Beleg: `Ch08WiringTest`.
+- Neu: Einstellungen → „Kalibrieren“ misst Totzone und Anschlag der Sticks und speichert beide.
+- Neu: Einstellungen → Knopf neben „Dwell Click“ ersetzt die Schnellleiste durch eine verschiebbare Aktionsleiste
+  (Pille oder Einhand), Standard ist die gewohnte Leiste.
+
 ## [Kapitel 7] Replay-Keyframes, Schema-Prüfung im Build, Rollback-Audio und Migrationsprobe
 
 - Abgehakt: #2292, #2307, #2316, #2346. Beleg: `BuildAndReplayBlocksTest`.

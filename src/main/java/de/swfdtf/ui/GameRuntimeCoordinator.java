@@ -120,6 +120,7 @@ public final class GameRuntimeCoordinator implements GameHost {
     private NvlDialogueScreen nvlScreen;
     private BubbleDialogueScreen bubbleScreen;
     private QuickMenuScreen quickMenuScreen;
+    private ActionPillScreen actionPill;
     private ChoiceMenuScreen choiceMenuScreen;
     private InputOverlayScreen inputOverlayScreen;
     private MainMenuScreen mainMenuScreen;
@@ -423,6 +424,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         this.nvlScreen = new NvlDialogueScreen(session);
         this.bubbleScreen = new BubbleDialogueScreen(session);
         this.quickMenuScreen = new QuickMenuScreen(session, screenManager);
+        this.actionPill = new ActionPillScreen(session, screenManager);
         this.choiceMenuScreen = new ChoiceMenuScreen(session);
         this.choiceMenuScreen.bindStatHintPreference(session.getPreferencesState());
         this.inputOverlayScreen = new InputOverlayScreen(session);
@@ -475,6 +477,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         registerHidden(nvlScreen);
         registerHidden(bubbleScreen.keepUnscaled());
         registerHidden(quickMenuScreen);
+        registerHidden(actionPill);
         registerHidden(choiceMenuScreen);
         registerHidden(inputOverlayScreen);
         registerHidden(mainMenuScreen);
@@ -1632,6 +1635,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             nvlScreen.setVisible(false);
             bubbleScreen.setVisible(false);
             quickMenuScreen.setVisible(false);
+            actionPill.setVisible(false);
             choiceMenuScreen.setVisible(false);
             inputOverlayScreen.setVisible(false);
             return;
@@ -1666,8 +1670,15 @@ public final class GameRuntimeCoordinator implements GameHost {
             }
         }
 
-        quickMenuScreen.setVisible(showDialogue
-                && session.getStateStore().getBoolean(QuickMenuScreen.VISIBLE_VARIABLE, true));
+        boolean quickMenu = showDialogue
+                && session.getStateStore().getBoolean(QuickMenuScreen.VISIBLE_VARIABLE, true);
+        String actionBar = session.getPreferencesState().getActionBar();
+        boolean pill = quickMenu && !ActionPillScreen.OFF.equals(actionBar);
+        if (pill) {
+            actionPill.apply(actionBar);
+        }
+        actionPill.setVisible(pill);
+        quickMenuScreen.setVisible(quickMenu && !pill);
         if (status == ScriptRuntime.Status.WAITING_MENU) {
             choiceMenuScreen.setVisible(true);
             choiceMenuScreen.syncFromRuntime(false);
@@ -1784,6 +1795,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         ttsService.setEnabled(prefs.isSelfVoicing());
         InputTimingAccessibilityPanel.apply(prefs);
         api.getInput().setGamepadDeadzone(prefs.getGamepadDeadzone());
+        api.getInput().setStickOuterThreshold(prefs.getStickOuterThreshold());
         screenManager.getGamepadRouter().setDeadzone(prefs.getGamepadDeadzone());
         colorBlindnessFilter.setMode(prefs.isHighContrastDyslexiaFont()
                 ? ColorBlindnessFilter.AccessibilityMode.HIGH_CONTRAST
