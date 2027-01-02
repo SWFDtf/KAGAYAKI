@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Zur nächsten neuen Wahl spulen, Demo-Übernahme, Altdaten-Upgrade
+
+- Abgehakt: #2264, #2311, #2372. Beleg: `BranchSkipAndDemoCarryTest`.
+- Eingebaut: Taste `N` spult bis zum nächsten Menü mit einer noch nie gewählten Antwort und nimmt an bekannten
+  Menüs die letzte Wahl. Beim ersten Start übernimmt das Spiel Speicherstände und Freischaltungen aus
+  `<Spielordner>-demo/saves`.
+- Nicht eingebaut: `LegacyV1SaveUpgrader` läuft nicht beim Spielstart, weil das Spiel `.ksav` liest, nicht `.kstate`.
+
 ## [Kapitel 7] Einbau in Sync und Release-Audit, Diagnose-Export, NDJSON und Importe
 
 - Abgehakt: #2281, #2289, #2326, #2350, #2381, #2383. Belege: `WiringBlocksTest`, `SaveAuditWiringTest`.

@@ -92,6 +92,7 @@ public class AdvDialogueScreen extends Screen {
 
     private boolean skipActive = false;
     private boolean skipToChoiceActive = false;
+    private boolean skipToNewChoice = false;
     private boolean autoActive = false;
     private boolean autoSuspended = false;
     private double autoTimer = 0.0;
@@ -330,6 +331,7 @@ public class AdvDialogueScreen extends Screen {
         addKeyBinding(GLFW.GLFW_KEY_L, this::performQuickLoad);
         addKeyBinding(GLFW.GLFW_KEY_H, () -> showScreen(HistoryLogScreen.SCREEN_NAME));
         addKeyBinding(GLFW.GLFW_KEY_G, this::openFirstGlossaryLink);
+        addKeyBinding(GLFW.GLFW_KEY_N, this::startSkipToNewChoice);
         addKeyBinding(GLFW.GLFW_KEY_V, this::toggleSelfVoicing);
         addKeyBinding(GLFW.GLFW_KEY_PAGE_UP, () -> session.rollback());
         addKeyBinding(GLFW.GLFW_KEY_PAGE_DOWN, () -> session.rollForward());
@@ -397,8 +399,12 @@ public class AdvDialogueScreen extends Screen {
         ScriptRuntime runtime = session.getRuntime();
         PreferencesState prefs = session.getPreferencesState();
 
+        if (skipToNewChoice && session.passSeenMenu()) {
+            skipToChoiceActive = true;
+        }
         if (runtime.getStatus() == ScriptRuntime.Status.WAITING_MENU
                 || runtime.getStatus() == ScriptRuntime.Status.ENDED) {
+            skipToNewChoice = false;
             skipToChoiceActive = false;
             if (!prefs.isSkipAfterChoices()) {
                 skipActive = false;
@@ -574,10 +580,20 @@ public class AdvDialogueScreen extends Screen {
     }
 
     /**
+     * Like {@link #startSkipToNextChoice()}, but passes menus whose options have all been chosen before
+     * ({@code #2264}). Key {@code N}.
+     */
+    public void startSkipToNewChoice() {
+        startSkipToNextChoice();
+        this.skipToNewChoice = true;
+    }
+
+    /**
      * Activates skip-to-next-choice fast-forward mode regardless of {@code skipUnread} until a
      * menu choice ({@code WAITING_MENU}) or script end is reached.
      */
     public void startSkipToNextChoice() {
+        this.skipToNewChoice = false;
         this.skipToChoiceActive = true;
         this.skipActive = false;
         this.autoActive = false;

@@ -1,4 +1,4 @@
-# `de.swfdtf.state`: FactionReputationSystem bis PerSlotNonceGenerator
+# `de.swfdtf.state`: FactionReputationSystem bis PersistentStateTrie
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1396,6 +1396,21 @@ Ergebnis einer Dekodierung.
 | `long schemaFingerprint()` | – | – | – | – |
 | `Map<String, Object> values()` | – | – | – | – |
 
+## `LegacyV1SaveUpgrader`
+
+```text
+final class LegacyV1SaveUpgrader
+```
+
+Upgrades JSON saves of KAGAYAKI 1.x into `KStateV2` files (`#2311`). The original stays as `<name>.json.v1.bak`. Scalar variables become one typed key each, everything structured is kept as JSON text.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<Path> upgrade(Path savesDir)` | Upgrades every legacy save in a directory. Other JSON files are left alone. | `savesDir`: save directory | written `.kstate` files | `IOException`: if a legacy save cannot be read or written |
+| `static JsonObject restore(byte[] image)` | Restores the JSON document of an upgraded save. | `image`: `KStateV2` bytes | same document as the legacy file | – |
+
 ## `LocalizationAdvancedServices`
 
 ```text
@@ -2768,29 +2783,3 @@ Persistenter, unveränderlicher State-Graph als 32-Wege-Hash-Array-Mapped-Trie (
 | `void forEach(BiConsumer<String, Object> action)` | Iteriert alle Einträge (Reihenfolge durch die Hash-Struktur bestimmt, aber deterministisch). | `action`: Callback | – | – |
 | `int nodeCount()` | Anzahl aller Knoten (innere Knoten und Blätter) dieser Version. | – | Knotenzahl | – |
 | `static double sharedNodeRatio(PersistentStateTrie previous, PersistentStateTrie next)` | Anteil der Knoten von `next`, die identisch (per Referenz) aus `previous` übernommen wurden. | `previous`: ältere Version<br>`next`: neuere Version | geteilter Anteil in `[0, 1]` | – |
-
-## `PerSlotNonceGenerator`
-
-```text
-final class PerSlotNonceGenerator
-```
-
-192-bit XChaCha nonces for repeated saves of one slot (`#2288`): 128 random bits fixed per generator plus a 64-bit counter, so one generator never repeats and two generators collide only if their random parts do.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `LENGTH` | `int` | `24` | Nonce length in bytes. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PerSlotNonceGenerator(SecureRandom random)` | Creates a generator. | `random`: entropy source | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `byte[] next()` | Next nonce. | – | fresh 24-byte array | – |

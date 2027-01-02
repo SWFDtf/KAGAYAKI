@@ -1,8 +1,34 @@
-# `de.swfdtf.state`: PnCounterStateValue bis SaveSlotData.SavedScriptPosition
+# `de.swfdtf.state`: PerSlotNonceGenerator bis SaveSlotData.SavedScriptPosition
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PerSlotNonceGenerator`
+
+```text
+final class PerSlotNonceGenerator
+```
+
+192-bit XChaCha nonces for repeated saves of one slot (`#2288`): 128 random bits fixed per generator plus a 64-bit counter, so one generator never repeats and two generators collide only if their random parts do.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `LENGTH` | `int` | `24` | Nonce length in bytes. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PerSlotNonceGenerator(SecureRandom random)` | Creates a generator. | `random`: entropy source | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] next()` | Next nonce. | – | fresh 24-byte array | – |
 
 ## `PnCounterStateValue`
 

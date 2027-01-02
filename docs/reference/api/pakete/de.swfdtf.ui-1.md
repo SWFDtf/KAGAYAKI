@@ -735,6 +735,7 @@ Classic ADV bottom-panel dialogue presentation screen (`Z = 200`). Features the 
 | `void setAutoActive(boolean active)` | Sets auto-advance mode active or inactive. | `active`: desired auto-advance state | – | – |
 | `void setAutoSuspended(boolean suspended)` | Hält den Auto-Modus an, ohne ihn auszuschalten (z. B. bei offenem Plattform-Overlay, `#5497`). | `suspended`: `true` zum Anhalten | – | – |
 | `boolean isSkipActive()` | Returns whether skip mode is currently active. | – | `true` if skip mode is currently active | – |
+| `void startSkipToNewChoice()` | Like `startSkipToNextChoice()`, but passes menus whose options have all been chosen before (`#2264`). Key `N`. | – | – | – |
 | `void startSkipToNextChoice()` | Activates skip-to-next-choice fast-forward mode regardless of `skipUnread` until a menu choice (`WAITING_MENU`) or script end is reached. | – | – | – |
 | `boolean isSkipToChoiceActive()` | Returns whether skip-to-next-choice mode is currently active. | – | `true` if skipping to next choice | – |
 | `void setGlossary(Supplier<List<InlineGlossaryLink.Term>> terms)` | Begriffe, die im Dialog zu Codex-Links werden (`#2754`). | `terms`: Begriffe der aktiven Sprache, je Zeile neu abgefragt | – | – |

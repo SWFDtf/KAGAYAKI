@@ -167,6 +167,8 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `DiagnosticSaveRedactor` | `final class` | `#2289`: Spielstand ohne persönliche Daten. |
 | `BinaryJsonDualCodecBridge` | `final class` | `#2326 #2375`: KStateV2 ↔ NDJSON, git-Textkonverter. |
 | `RenpySaveMetadataImporter` | `final class` | `#2381`: Ren'Py-Flags nach KStateV2. |
+| `LegacyV1SaveUpgrader` | Upgrades 1.x JSON saves to `KStateV2` with a `.v1.bak` copy (`#2311`). |
+| `DemoSaveCarrier` | Carries demo saves into the full game on first start (`#2372`). |
 | `VectorClock` | `final class` | Unveränderliche Vektoruhr (`increment`, `merge`, `compare` → `BEFORE`/`AFTER`/`EQUAL`/`CONCURRENT`) (`#2225`). |
 | `ThreeWayMergeEngine` | `final class` | Deterministischer, symmetrischer Drei-Wege-Merge über LCA-Basis + Vektoruhren (`merge`, `mergeFields`, `mergePersistent`) inkl. Konfliktprotokoll (`FieldDecision`, `FieldMerge`, `MergeResult`, `Resolution`) (`#2225`). |
 | `Hkdf` | `final class` | HKDF-SHA256 nach RFC 5869 (`extract`, `expand`, `derive`) (`#2226`). |

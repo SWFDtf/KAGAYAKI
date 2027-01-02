@@ -2106,6 +2106,20 @@ Delta-Kompression für kontinuierliche Bewegungs- und Pose-Streams (`#1160`). Je
 | `static byte[] encode(float[] samples, int components)` | Kodiert einen Strom aus Frames, deren Komponenten hintereinander im Array liegen. | `samples`: Werte in Frame-Reihenfolge, je Frame `components` Werte<br>`components`: Anzahl Komponenten je Frame (1 bis 8) | kodierte Bytes | `IllegalArgumentException`: bei ungültiger Komponentenzahl oder unpassender Arraylänge |
 | `static float[] decode(byte[] data)` | Dekodiert einen mit `encode(float[], int)` erzeugten Strom. | `data`: kodierte Bytes | rekonstruierte Werte in Frame-Reihenfolge | `IllegalArgumentException`: bei ungültiger Komponentenzahl oder Lauflänge im Strom |
 
+## `DemoSaveCarrier`
+
+```text
+final class DemoSaveCarrier
+```
+
+Takes over the saves and unlocks of an installed demo when the full game starts for the first time (`#2372`). The demo is found next to the game folder as `<folder>-demo/saves`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int carry(Path savesDir)` | Copies the demo saves if the full game has none yet. The demo keeps its files. | `savesDir`: save directory of the full game, `<folder>/saves` | number of copied files | `IOException`: if copying fails |
+
 ## `DeprecatedField`
 
 ```text
