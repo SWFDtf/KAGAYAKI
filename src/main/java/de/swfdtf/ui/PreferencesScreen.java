@@ -99,6 +99,12 @@ public class PreferencesScreen extends Screen {
         this.saveAndCloseButton = UiMediaSupport.createActionButton("Save & Close", 180.0f, 40.0f, this::saveAndClose);
         header.addChild(headerTitle);
         header.addChild(saveAndCloseButton);
+        // In der Kopfzeile: die beiden Spalten sind bei 1080p schon voll.
+        header.addChild(UiMediaSupport.createActionButton("Datenschutz …", 200.0f, 40.0f, () -> {
+            if (screenManager != null && screenManager.getScreen(PrivacyMenuScreen.SCREEN_NAME) != null) {
+                screenManager.showScreen(PrivacyMenuScreen.SCREEN_NAME);
+            }
+        }));
 
         Grid columns = new Grid(2, 1);
         columns.setSpacing(32.0f, 16.0f);
@@ -171,11 +177,6 @@ public class PreferencesScreen extends Screen {
         addSelectorRow(leftCol, "A/V Sync", "Test …", () -> {
             if (screenManager != null) {
                 screenManager.showScreen(MenusModsAudio.LATENCY_SCREEN);
-            }
-        });
-        addSelectorRow(leftCol, "Datenschutz", "Öffnen …", () -> {
-            if (screenManager != null && screenManager.getScreen(PrivacyMenuScreen.SCREEN_NAME) != null) {
-                screenManager.showScreen(PrivacyMenuScreen.SCREEN_NAME);
             }
         });
 
