@@ -35,8 +35,7 @@ Spiel-KI-Kern (P0-Welle 14, `#4422`, `#4423`, `#4425`, `#4427`); die NavMesh-Pip
   `BlackboardSnapshot`, Momentum in `UtilityScorer`, `UtilityNormalizer`, `GoapActionBuilder`, `GoapDslCompiler`
   (`goap_action`), `GoapGoalArbitrator`, `GoapTrace` (Anzeige: `de.swfdtf.tools.GoapPlanInspector`).
 
-Nicht thread-sicher (Ausnahme: `BlackboardRegistry`). Noch keine Anbindung an ECS, `JobSystem`, Skriptbefehle oder
-das NavMesh (ORCA kennt keine statischen Hindernisse).
+Nicht thread-sicher (Ausnahme: `BlackboardRegistry`). Noch keine Anbindung an ECS, `JobSystem` oder Skriptbefehle.
 
 - **KI-Anbieter-SPI (`#6022`, P0-Welle 26)**: `AiProvider` abstrahiert lokale und entfernte Sprach-, Bild- und
   Sprachmodelle mit Fähigkeitsabfrage (`AiCapability`); Referenzen `LocalMockAiProvider` (deterministisch, ohne
@@ -80,6 +79,15 @@ das NavMesh (ORCA kennt keine statischen Hindernisse).
 | `GoapDslCompiler` | `final class` | `goap_action`-Blöcke aus `.vjava` (`#4458`). |
 | `GoapGoalArbitrator` | `final class` | Wählt das dringendste Ziel (`#4459`). |
 | `GoapTrace` | `final class` | Suchprotokoll für den Plan-Debugger (`#4460`). |
+| `CrowdDeadlockResolver` | `final class` | Löst Blockaden durch einseitiges Ausweichen (`#4468`). |
+| `FormationController` | `final class` | Keil, Linie, Kolonne, Kreis samt Nachführen (`#4469`). |
+| `LightLevel` | `final class` | Licht am Ziel verkürzt die Sicht (`#4470`). |
+| `StealthProfile` | `record` | Ducken, Bewuchs, Kleidung (`#4471`). |
+| `PortalSoundOcclusion` | `final class` | Schallweg durch offene Türen (`#4472`). |
+| `AlertnessStateMachine` | `final class` | Wachsamkeitsstufen mit Ereignissen (`#4473`). |
+| `SquadKnowledge` | `final class` | Meldungen per Ruf oder Funk mit Verzögerung (`#4474`). |
+| `SmartObject` | `final class` | Reservierbare Plätze mit Teilbaum (`#4475`). |
+| `RoleRoster` | `final class` | Ersatz für kritische Rollen ab dem Folgetag (`#4476`). |
 | `GoapPlanner` | `final class` | A*-Planer vorwärts/rückwärts. |
 | `GoapPlanner.Direction` | `enum` | `FORWARD`, `BACKWARD`. |
 | `AgentKdTree` | `final class` | 2D-KD-Baum für k-nächste Nachbarn im Radius. |

@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 18] Block 3: Gruppen, Wahrnehmung und Alltag
+
+- ORCA hält Wandsegmente ein, Blockaden lösen sich durch Ausweichen, Formationen (`#4467`–`#4469`).
+- Licht und Tarnung verkürzen die Sicht, Schall läuft durch offene Türen (`#4470`–`#4472`).
+- Wachsamkeitsstufen, Trupp-Meldungen mit Reichweite, reservierbare Objekte, Ersatzschichten, Kopfgeld und
+  Vergebung (`#4473`–`#4477`). Alle Bausteine sind getestet, aber noch nicht in ein laufendes Spiel eingehängt.
+
 ## [Kapitel 18] Block 2: NavMesh und hierarchische Wegsuche
 
 - Flächenarten mit Kosten und Ausschluss, ein NavMesh je Agentengröße (`#4461`, `#4462`).

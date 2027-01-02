@@ -1,4 +1,4 @@
-# `de.swfdtf.ai`: AabbOccluder bis UtilityAction
+# `de.swfdtf.ai`: AabbOccluder bis SquadKnowledge
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -512,6 +512,109 @@ Verbrauch in Tokens und Mikro-Kosten.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `long tokens()` | – | – | – | – |
 | `long costMicros()` | – | – | – | – |
+
+## `AlertnessStateMachine`
+
+```text
+final class AlertnessStateMachine
+```
+
+Gestaffelte Wachsamkeit mit Abkling-Timern (`#4473`). Jeder Wechsel geht als `Transition` an die Zuhörer (Musik, Animation, Barks).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AlertnessStateMachine()` | Vorgabezeiten: 5 s misstrauisch, 10 s untersuchen, 3 s ohne Sicht bis zur Suche, 20 s Suche. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setDecay(AlertnessStateMachine.State level, double seconds)` | Setzt die Abklingzeit einer Stufe. | `level`: Stufe außer `UNAWARE`<br>`seconds`: Sekunden ohne Reiz | – | – |
+| `void addListener(Consumer<AlertnessStateMachine.Transition> listener)` | Meldet Zuhörer an. | `listener`: Zuhörer | – | – |
+| `AlertnessStateMachine.State state()` | Jetzige Stufe. | – | Stufe | – |
+| `void stimulus(AlertnessStateMachine.Stimulus stimulus)` | Verarbeitet eine Wahrnehmung; sie setzt die Abklingzeit zurück. | `stimulus`: Reiz | – | – |
+| `void update(double seconds)` | Lässt Zeit ohne Reiz vergehen. | `seconds`: Sekunden | – | – |
+
+## `AlertnessStateMachine.State`
+
+```text
+static final enum AlertnessStateMachine.State
+```
+
+Wachsamkeitsstufen in aufsteigender Dringlichkeit; `SEARCHING` folgt auf den Kampf.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `UNAWARE` | Ahnungslos. |
+| `SUSPICIOUS` | Misstrauisch. |
+| `INVESTIGATING` | Untersucht eine Stelle. |
+| `COMBAT` | Im Kampf. |
+| `SEARCHING` | Sucht den verlorenen Gegner. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AlertnessStateMachine.State[] values()` | – | – | – | – |
+| `static AlertnessStateMachine.State valueOf(String name)` | – | `name` | – | – |
+
+## `AlertnessStateMachine.Stimulus`
+
+```text
+static final enum AlertnessStateMachine.Stimulus
+```
+
+Wahrnehmungen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `GLIMPSE` | Flüchtiger Blick. |
+| `NOISE` | Verdächtiges Geräusch. |
+| `SIGHT` | Gegner klar gesehen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AlertnessStateMachine.Stimulus[] values()` | – | – | – | – |
+| `static AlertnessStateMachine.Stimulus valueOf(String name)` | – | `name` | – | – |
+
+## `AlertnessStateMachine.Transition`
+
+```text
+static final record AlertnessStateMachine.Transition
+```
+
+Zustandswechsel.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `from` | `AlertnessStateMachine.State` | vorher |
+| `to` | `AlertnessStateMachine.State` | nachher |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Transition(AlertnessStateMachine.State from, AlertnessStateMachine.State to)` | – | `from`<br>`to` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `AlertnessStateMachine.State from()` | – | – | – | – |
+| `AlertnessStateMachine.State to()` | – | – | – | – |
 
 ## `Anchor`
 
@@ -1584,6 +1687,26 @@ Ergebnis der Zusammenstellung.
 | `List<String> droppedIds()` | – | – | – | – |
 | `boolean currentSceneTruncated()` | – | – | – | – |
 
+## `CrowdDeadlockResolver`
+
+```text
+final class CrowdDeadlockResolver
+```
+
+Löst gegenseitige Blockaden (`#4468`): Summiert je Agent, wie weit er hinter seinem Wunschtempo zurückbleibt, und lenkt ihn dann vorübergehend nach rechts. Weil alle zur selben Seite ausweichen, löst sich auch die symmetrische Begegnung. Nach jedem `OrcaSimulator#step()` einmal `update(double)` aufrufen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CrowdDeadlockResolver(OrcaSimulator simulator)` | Beobachtet eine Simulation. | `simulator`: Simulation | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void update(double dt)` | Wertet den letzten Schritt aus. | `dt`: Schrittweite in Sekunden | – | – |
+
 ## `DailySchedule`
 
 ```text
@@ -1994,6 +2117,82 @@ Fraktions-Dispositionsmatrix (`#4442`). Jede Richtung `von → zu` ist unabhäng
 | `void setDirected(int from, int to, Disposition disposition)` | Setzt die Haltung einer einzelnen Richtung (asymmetrisch). | `from`: Fraktion, die die Haltung hat<br>`to`: Zielfraktion<br>`disposition`: Haltung | – | – |
 | `void setSymmetric(int a, int b, Disposition disposition)` | Setzt die Haltung in beide Richtungen (symmetrisch). | `a`: erste Fraktion<br>`b`: zweite Fraktion<br>`disposition`: Haltung | – | – |
 | `Disposition disposition(int from, int to)` | Gibt die Haltung der Richtung `from → to` zurück. | `from`: Fraktion, die die Haltung hat<br>`to`: Zielfraktion | Haltung | – |
+
+## `FormationController`
+
+```text
+final class FormationController
+```
+
+Formationen relativ zu einem Führungs-Agenten (`#4469`). Die Ebene ist x/z; Richtung `0` zeigt nach +x.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FormationController(FormationController.Shape shape, double spacing, UnaryOperator<FormationController.Point> terrain)` | Formation. | `shape`: Art<br>`spacing`: Abstand der Plätze<br>`terrain`: Projektion eines Platzes auf begehbares Gelände, etwa über `NavMeshIndex.closestPoint` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `FormationController.Point slot(int follower, int followers, FormationController.Point leader, double heading)` | Platz eines Folgers. | `follower`: Folger ab `0`<br>`followers`: Anzahl der Folger<br>`leader`: Position des Führenden<br>`heading`: Laufrichtung in Radiant | Platz auf dem Gelände | – |
+| `FormationController.Point follow(FormationController.Point position, FormationController.Point slotBefore, FormationController.Point slotNow, double maxSpeed, double dt)` | Bewegt einen Folger auf seinen Platz: Er läuft das Tempo des Platzes und holt zusätzlich den Rückstand auf. Innere Plätze werden so in Kurven langsamer, äußere schneller. | `position`: jetzige Position<br>`slotBefore`: Platz im letzten Schritt<br>`slotNow`: Platz jetzt<br>`maxSpeed`: Höchsttempo<br>`dt`: Schrittweite | neue Position | – |
+
+## `FormationController.Point`
+
+```text
+static final record FormationController.Point
+```
+
+Punkt in der Ebene.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `double` | x |
+| `z` | `double` | z |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Point(double x, double z)` | – | `x`<br>`z` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double x()` | – | – | – | – |
+| `double z()` | – | – | – | – |
+
+## `FormationController.Shape`
+
+```text
+static final enum FormationController.Shape
+```
+
+Formationsarten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `WEDGE` | Keil. |
+| `LINE` | Linie quer zur Laufrichtung. |
+| `COLUMN` | Kolonne hintereinander. |
+| `CIRCLE` | Kreis um den Führenden. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FormationController.Shape[] values()` | – | – | – | – |
+| `static FormationController.Shape valueOf(String name)` | – | `name` | – | – |
 
 ## `GoapAction`
 
@@ -2432,6 +2631,27 @@ Entfernter Anbieter über HTTP/JSON (`#6022`); gilt immer als Cloud-Anbieter (`r
 | `Set<AiCapability> capabilities()` | – | – | – | – |
 | `AiResponse generate(AiRequest request)` | – | `request` | – | `IOException` |
 
+## `LightLevel`
+
+```text
+final class LightLevel
+```
+
+Einfluss der Beleuchtung am Ziel auf Sichtweite und Erkennungstempo (`#4470`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SHADOW` | `double` | `0.15` | Darunter gilt das Ziel als im Schatten. |
+| `FULL` | `double` | `0.6` | Darüber gilt es als voll ausgeleuchtet. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double factor(double lux)` | Faktor für Sichtweite und Erkennungstempo. | `lux`: Beleuchtungsstärke `0..1` | `0,5` im Schatten, `1` im vollen Licht, dazwischen linear | – |
+
 ## `LocalMockAiProvider`
 
 ```text
@@ -2486,6 +2706,11 @@ Optimal-Reciprocal-Collision-Avoidance-Crowd-Solver in 2D (RVO2-Algorithmus, `#4
 | `void setGoal(int agent, double gx, double gy)` | Setzt ein Ziel; die Wunschgeschwindigkeit zeigt dann mit Höchstgeschwindigkeit darauf. | `agent`: Agentenindex<br>`gx`: Ziel x<br>`gy`: Ziel y | – | – |
 | `void setPreferredVelocity(int agent, double pvx, double pvy)` | Setzt die Wunschgeschwindigkeit direkt (hebt ein Ziel auf). | `agent`: Agentenindex<br>`pvx`: Wunschgeschwindigkeit x<br>`pvy`: Wunschgeschwindigkeit y | – | – |
 | `void step()` | Führt einen Simulationsschritt aus. | – | – | – |
+| `void addWall(double x1, double y1, double x2, double y2)` | Fügt ein statisches Wandsegment hinzu, etwa den Rand eines NavMeshes (`#4467`). Agenten dringen nicht ein; diese Grenzen werden nie zugunsten anderer Agenten aufgeweicht. | `x1`: Anfang x<br>`y1`: Anfang y<br>`x2`: Ende x<br>`y2`: Ende y | – | – |
+| `void setSideStep(int agent, double radians)` | Dreht die Wunschrichtung eines Agenten mit Ziel (`#4468`). | `agent`: Agent<br>`radians`: Winkel gegen den Uhrzeigersinn, `0` = direkt | – | – |
+| `double distanceToGoal(int agent)` | Ob der Agent ein Ziel hat, das er noch nicht erreicht hat. | `agent`: Agent | Restweg zum Ziel, `0` ohne Ziel | – |
+| `double progressSpeed(int agent)` | Anteil der Geschwindigkeit in Richtung Ziel. | `agent`: Agent | Fortschritt in Einheiten je Sekunde | – |
+| `double maxSpeed(int agent)` | Höchstgeschwindigkeit. | `agent`: Agent | Geschwindigkeit | – |
 | `int agentCount()` | Anzahl der Agenten. | – | Agentenanzahl | – |
 | `double x(int agent)` | Position x. | `agent`: Agentenindex | x | – |
 | `double y(int agent)` | Position y. | `agent`: Agentenindex | y | – |
@@ -2737,6 +2962,41 @@ Erzeugt lokale Platzhalter-Sprachausgabe und Storyboardbilder (`#6046`, `#6047`)
 | `Path generateVoice(Path target, String text, String voice, Instant timestamp)` | Erzeugt eine Platzhalter-Sprachausgabe als WAV-Datei. | `target`: Zieldatei; das übergeordnete Verzeichnis muss existieren<br>`text`: zu sprechender Text<br>`voice`: Stimmenkennung, vom Anbieter ausgewertet<br>`timestamp`: Erzeugungszeitpunkt | die geschriebene Zieldatei | `IOException`: bei E/A-Fehlern oder Anbieterfehlern<br>`AiAccessDeniedException`: wenn kein lokaler Sprachsynthese-Anbieter freigegeben ist |
 | `Path generateStoryboardImage(Path target, String sceneSketch, Instant timestamp)` | Erzeugt ein grobes Storyboardbild als PPM-Datei. | `target`: Zieldatei; das übergeordnete Verzeichnis muss existieren<br>`sceneSketch`: Beschreibung der Szene, aus der das Bild entsteht<br>`timestamp`: Erzeugungszeitpunkt | die geschriebene Zieldatei | `IOException`: bei E/A-Fehlern oder Anbieterfehlern<br>`AiAccessDeniedException`: wenn kein lokaler Bildanbieter freigegeben ist |
 
+## `PortalSoundOcclusion`
+
+```text
+final class PortalSoundOcclusion implements SoundOcclusion
+```
+
+Schall nimmt den leisesten Weg: gerade durch die Wände oder um sie herum durch offene Türen (`#4472`). Der Umweg kostet die zusätzliche Entfernungsdämpfung `20·log10(Weg/Luftlinie)`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PortalSoundOcclusion(SoundOcclusion walls)` | Portale über einer Wandgeometrie. | `walls`: Dämpfung der geraden Strecke | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PortalSoundOcclusion.Door addDoor(double x, double y, double z)` | Neue, offene Tür. | `x`: Mitte x<br>`y`: Mitte y<br>`z`: Mitte z | Tür | – |
+| `double lossDb(double sx, double sy, double sz, double lx, double ly, double lz)` | – | `sx`<br>`sy`<br>`sz`<br>`lx`<br>`ly`<br>`lz` | – | – |
+
+## `PortalSoundOcclusion.Door`
+
+```text
+static final class PortalSoundOcclusion.Door
+```
+
+Eine Öffnung, die offen oder geschlossen sein kann.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setOpen(boolean value)` | Öffnet oder schließt die Tür. | `value`: `true` = offen | – | – |
+
 ## `PromptTemplate`
 
 ```text
@@ -2893,6 +3153,30 @@ Art eines Fundes.
 | `static ProofreadFinding.Category[] values()` | – | – | – | – |
 | `static ProofreadFinding.Category valueOf(String name)` | – | `name` | – | – |
 
+## `RoleRoster`
+
+```text
+final class RoleRoster
+```
+
+Kritische Rollen mit Ersatzleuten (`#4476`): Fällt der Inhaber aus, übernimmt ab dem nächsten Tag der erste verfügbare Ersatz samt Tagesplan der Rolle.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RoleRoster()` | Leerer Dienstplan. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void define(String role, DailySchedule schedule, List<Integer> candidates)` | Legt eine Rolle an. | `role`: Name<br>`schedule`: Tagesplan der Rolle<br>`candidates`: Inhaber zuerst, dann Ersatzleute | – | – |
+| `void setAvailable(int npc, boolean available)` | Meldet einen NPC als ausgefallen oder wieder da. | `npc`: Kennung<br>`available`: verfügbar | – | – |
+| `void startDay()` | Besetzt zu Tagesbeginn alle Rollen neu; niemand hat zwei. | – | – | – |
+| `Optional<Integer> holder(String role)` | Wer die Rolle heute ausfüllt. | `role`: Name | Kennung, leer wenn niemand kann | – |
+| `Optional<DailySchedule> scheduleOf(int npc)` | Tagesplan, dem ein NPC heute durch seine Rolle folgt. | `npc`: Kennung | Plan | – |
+
 ## `ScriptProofreader`
 
 ```text
@@ -2933,6 +3217,63 @@ Okklusionsabfrage für Sichtlinien (`#4438`). Die Welt (z. B. Collider aus `phys
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `boolean blocks(double ox, double oy, double oz, double tx, double ty, double tz)` | Prüft, ob das Liniensegment von Ursprung zu Ziel an einem Hindernis hängen bleibt. | `ox`: Ursprung x<br>`oy`: Ursprung y<br>`oz`: Ursprung z<br>`tx`: Ziel x<br>`ty`: Ziel y<br>`tz`: Ziel z | `true`, wenn die Sichtlinie blockiert ist | – |
+
+## `SmartObject`
+
+```text
+final class SmartObject
+```
+
+Welt-Objekt mit Plätzen, die NPCs reservieren (`#4475`): Stuhl, Schmiede, Konsole. Der Teilbaum wird beim Benutzen in einen dynamischen Platz des NPC-Baums eingesetzt (`BehaviorTreeRuntime.inject`). Thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SmartObject(String name, List<SmartObject.Anchor> anchors, BehaviorTreeProgram interaction)` | Neues Objekt mit freien Plätzen. | `name`: Name<br>`anchors`: ein Anker je Platz<br>`interaction`: Teilbaum der Benutzung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String name()` | Name. | – | Name | – |
+| `SmartObject.Anchor anchor(int slot)` | Anker eines Platzes. | `slot`: Platz | Anker | – |
+| `BehaviorTreeProgram interaction()` | Teilbaum der Benutzung. | – | Programm | – |
+| `OptionalInt reserve(int npc)` | Reserviert einen freien Platz. Wer schon einen hat, behält ihn. | `npc`: Kennung `>= 0` | Platz, leer wenn alles belegt ist | – |
+| `void release(int npc)` | Gibt die Reservierung frei, auch nach einem Abbruch. | `npc`: Kennung | – | – |
+
+## `SmartObject.Anchor`
+
+```text
+static final record SmartObject.Anchor
+```
+
+Annäherungs-Anker eines Platzes.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `double` | Ort |
+| `z` | `double` | Ort |
+| `facing` | `double` | Blickrichtung in Radiant |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Anchor(double x, double z, double facing)` | – | `x`<br>`z`<br>`facing` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double x()` | – | – | – | – |
+| `double z()` | – | – | – | – |
+| `double facing()` | – | – | – | – |
 
 ## `SoundClass`
 
@@ -3073,339 +3414,26 @@ Rolle eines Gegners im aktuellen Moment.
 | `static SquadAttackCoordinator.Role[] values()` | – | – | – | – |
 | `static SquadAttackCoordinator.Role valueOf(String name)` | – | `name` | – | – |
 
-## `SteeringController`
+## `SquadKnowledge`
 
 ```text
-final class SteeringController
+final class SquadKnowledge
 ```
 
-Kombinierter Bewegungsregler für einen Agenten (`#4449`). Pro Schritt: • Pfadfolge: Richtung zum nächsten Wegpunkt einer vom Aufrufer gelieferten Polylinie (z. B. NavMesh); • Ankunftsbremse: Geschwindigkeit fällt linear mit der Reststrecke im Bremsradius, mindestens `MIN_SPEED`; • RVO2-Ausweichung über `OrcaSimulator`, nur wenn Nachbarn übergeben werden; • Wand-Gleitprojektion: Die Position wird auf den Abstand `agentRadius` zu jedem Wandsegment gesetzt, und nur die Geschwindigkeit in Richtung der Wand wird entfernt. Der Agent stoppt, sobald er höchstens `stopTolerance` vom Endpunkt entfernt ist. Wegpunkte gelten ab `waypointRadius` als erreicht.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MIN_SPEED` | `double` | `0.1` | Mindestgeschwindigkeit der Ankunftsbremse in m/s, damit der Agent das Ziel erreicht. |
+Wissen eines Trupps ohne Allwissenheit (`#4474`): Meldungen erreichen nur, wer in Rufweite steht oder Funk hat, und erst nach einer Verzögerung.
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `SteeringController(double startX, double startY, double[][] waypoints, List<WallSegment> walls, double maxSpeed, double agentRadius, double slowRadius)` | Legt Start, Pfad, Wände und Bewegungsparameter fest. | `startX`: Startposition x<br>`startY`: Startposition y<br>`waypoints`: Pfad als `{x, y}`-Liste, mindestens zwei Punkte<br>`walls`: Wandsegmente<br>`maxSpeed`: Höchstgeschwindigkeit in m/s<br>`agentRadius`: Agentenradius in Metern<br>`slowRadius`: Radius der Ankunftsbremse in Metern | – |
+| `SquadKnowledge(double shoutRange, double shoutDelay, double radioDelay)` | Regeln der Weitergabe. | `shoutRange`: Rufweite in Metern<br>`shoutDelay`: Verzögerung eines Rufs in Sekunden<br>`radioDelay`: Verzögerung eines Funkspruchs in Sekunden | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `double x()` | Gibt die aktuelle x-Position zurück. | – | x | – |
-| `double y()` | Gibt die aktuelle y-Position zurück. | – | y | – |
-| `double vx()` | Gibt die aktuelle Geschwindigkeit in x zurück. | – | vx | – |
-| `double vy()` | Gibt die aktuelle Geschwindigkeit in y zurück. | – | vy | – |
-| `boolean arrived()` | Gibt an, ob der Endpunkt erreicht ist. | – | `true` nach Ankunft | – |
-| `double remainingPathLength()` | Berechnet die Reststrecke entlang der Polylinie ab der aktuellen Position. | – | Länge in Metern | – |
-| `void step(double dt, double[][] neighbours)` | Führt einen Steuerschritt aus. | `dt`: Schrittweite in Sekunden<br>`neighbours`: Nachbarn als `{x, y, vx, vy, radius}`; leer ohne RVO2-Ausweichung | – | – |
-
-## `StorySummarizer`
-
-```text
-final class StorySummarizer
-```
-
-Regelbasierte, extraktive Zusammenfassungen von Kapiteln und Zweigen (`#6045`). Eine Figur tritt in einer Szene auf, wenn sie spricht oder mit `show` eingeblendet wird. Figuren müssen per `define id = Character("Anzeigename")` deklariert sein; Erzähler (`Character(None)`) und nicht deklarierte Requisiten zählen nicht. Die Ausgabe nutzt Anzeigenamen. Eine Prosa-Zusammenfassung über ein Sprachmodell ist nicht enthalten.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StorySummarizer(Map<String, String> displayNames)` | Erstellt einen Zusammenfasser. | `displayNames`: Kennung zu Anzeigename; `null` als Wert markiert einen Erzähler | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Map<String, String> characterDefinitions(List<String> scriptSources)` | Liest die Figurendefinitionen aus allen Skriptquellen eines Projekts. | `scriptSources`: Skripttexte (z. B. je `.vjava`-Datei) | Kennung zu Anzeigename; `null` für Erzähler | – |
-| `StorySummarizer.Summary summarize(String title, String script)` | Fasst ein Kapitel oder einen Zweig zusammen. Eine Szene beginnt bei jeder `label`-Zeile. | `title`: Titel des Kapitels oder Zweigs<br>`script`: Skripttext des Kapitels oder Zweigs | Zusammenfassung mit Figurenliste je Szene | – |
-
-## `StorySummarizer.SceneSummary`
-
-```text
-static final record StorySummarizer.SceneSummary
-```
-
-Zusammenfassung einer Szene.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `label` | `String` | Name der Szene (Marke) oder `(Anfang)` für Zeilen vor der ersten Marke |
-| `characters` | `List<String>` | Anzeigenamen der auftretenden Figuren, sortiert |
-| `lineCount` | `int` | Anzahl der Dialogzeilen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SceneSummary(String label, List<String> characters, int lineCount)` | Erstellt die Szenenzusammenfassung und kopiert die Figurenliste. | `label`<br>`characters`<br>`lineCount` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String label()` | – | – | – | – |
-| `List<String> characters()` | – | – | – | – |
-| `int lineCount()` | – | – | – | – |
-
-## `StorySummarizer.Summary`
-
-```text
-static final record StorySummarizer.Summary
-```
-
-Zusammenfassung eines Kapitels oder Zweigs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `title` | `String` | Titel |
-| `characters` | `List<String>` | Anzeigenamen aller auftretenden Figuren, sortiert |
-| `scenes` | `List<StorySummarizer.SceneSummary>` | Szenen in Quellreihenfolge |
-| `text` | `String` | lesbare Kurzfassung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Summary(String title, List<String> characters, List<StorySummarizer.SceneSummary> scenes, String text)` | Erstellt die Zusammenfassung und kopiert die Listen. | `title`<br>`characters`<br>`scenes`<br>`text` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String title()` | – | – | – | – |
-| `List<String> characters()` | – | – | – | – |
-| `List<StorySummarizer.SceneSummary> scenes()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-
-## `TranslationDraft`
-
-```text
-final record TranslationDraft
-```
-
-Unbestätigter Übersetzungsentwurf (`#6039`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `source` | `String` | Quelltext |
-| `translation` | `String` | Entwurfstext |
-| `language` | `String` | Zielsprache |
-| `providerId` | `String` | Anbieter |
-| `model` | `String` | Modell |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MARKER` | `String` | `"[ENTWURF]"` | Kennzeichnung jedes Entwurfs. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TranslationDraft(String source, String translation, String language, String providerId, String model)` | – | `source`<br>`translation`<br>`language`<br>`providerId`<br>`model` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String marked()` | Darstellung mit Entwurfskennzeichnung. | – | markierter Text | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String source()` | – | – | – | – |
-| `String translation()` | – | – | – | – |
-| `String language()` | – | – | – | – |
-| `String providerId()` | – | – | – | – |
-| `String model()` | – | – | – | – |
-
-## `TranslationDraftAssistant`
-
-```text
-final class TranslationDraftAssistant
-```
-
-Glossargestützte Übersetzungsentwürfe (`#6039`). Glossarbegriffe und Figurennamen werden vor der Anfrage durch Platzhalter ersetzt und danach durch die vorgegebene Übersetzung. Geht ein Platzhalter im Modell verloren, wird einmal neu angefragt und sonst kein Entwurf geliefert. Die Übersetzungsgüte selbst hängt vom angeschlossenen `AiProvider` ab.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TranslationDraftAssistant(AiProviderRegistry registry)` | Erzeugt den Assistenten. | `registry`: Zugang zu den Anbietern | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TranslationDraft draft(String source, String language, TranslationGlossary glossary)` | Erzeugt einen Entwurf. | `source`: Quelltext<br>`language`: Zielsprache<br>`glossary`: Projektglossar | Entwurf | `IOException`: bei Anbieterfehlern oder wenn das Modell Glossarbegriffe verliert |
-
-## `TranslationGlossary`
-
-```text
-final record TranslationGlossary
-```
-
-Projektglossar: Quellbegriff → vorgegebene Übersetzung (`#6039`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `terms` | `Map<String, String>` | Begriffe; gebeugte Formen mit Umlautwechsel als eigene Einträge führen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TranslationGlossary(Map<String, String> terms)` | Kopiert die Begriffe. | `terms`: Begriffe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TranslationGlossary withCharacterNames(String script)` | Ergänzt die Figurennamen aus `Character("…")`-Definitionen; vorhandene Einträge haben Vorrang, neue Namen bleiben unübersetzt. | `script`: Skripttext mit Definitionen | erweitertes Glossar | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, String> terms()` | – | – | – | – |
-
-## `TransmissionLog`
-
-```text
-final class TransmissionLog
-```
-
-Protokoll jeder Anfrage an einen Cloud-Anbieter mit Anbieter und Datenumfang (`#6044`). Erfasst werden gesendete, fehlgeschlagene und blockierte Anfragen, damit auch abgelehnte Versuche nachvollziehbar bleiben. Lokale Anbieter erzeugen keinen Eintrag, da ihre Verarbeitung keine Übertragung ist. Die Klasse ist thread-sicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TransmissionLog()` | Legt ein Protokoll mit der Systemuhr in UTC an. | – | – |
-| `TransmissionLog(Clock clock)` | Legt ein Protokoll mit einer bestimmten Uhr an. | `clock`: Uhr für die Zeitstempel, darf nicht `null` sein | `NullPointerException`: wenn `clock` `null` ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TransmissionLog.Entry record(String projectId, String providerId, String capability, String dataScope, TransmissionLog.Outcome outcome)` | Hängt einen Eintrag an das Protokoll an. | `projectId`: Projektkennung<br>`providerId`: Anbieterkennung<br>`capability`: angefragte Fähigkeit<br>`dataScope`: Datenumfang der Anfrage<br>`outcome`: Ergebnis der Anfrage | der angehängte Eintrag | `NullPointerException`: wenn ein Argument `null` ist |
-| `List<TransmissionLog.Entry> entries()` | Liefert alle Einträge in Reihenfolge der Entstehung. | – | unveränderliche Kopie des Protokolls | – |
-
-## `TransmissionLog.Entry`
-
-```text
-static final record TransmissionLog.Entry
-```
-
-Ein Protokolleintrag.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `sequence` | `long` | laufende Nummer ab 1 |
-| `at` | `Instant` | Zeitpunkt laut Uhr des Protokolls |
-| `projectId` | `String` | Projekt, dessen Daten betroffen sind |
-| `providerId` | `String` | Anbieter der Anfrage |
-| `capability` | `String` | angefragte Fähigkeit |
-| `dataScope` | `String` | Beschreibung des Datenumfangs (Zeichenzahl der Eingabe, Parameternamen) |
-| `outcome` | `TransmissionLog.Outcome` | Ergebnis der Anfrage |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Entry(long sequence, Instant at, String projectId, String providerId, String capability, String dataScope, TransmissionLog.Outcome outcome)` | – | `sequence`<br>`at`<br>`projectId`<br>`providerId`<br>`capability`<br>`dataScope`<br>`outcome` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long sequence()` | – | – | – | – |
-| `Instant at()` | – | – | – | – |
-| `String projectId()` | – | – | – | – |
-| `String providerId()` | – | – | – | – |
-| `String capability()` | – | – | – | – |
-| `String dataScope()` | – | – | – | – |
-| `TransmissionLog.Outcome outcome()` | – | – | – | – |
-
-## `TransmissionLog.Outcome`
-
-```text
-static final enum TransmissionLog.Outcome
-```
-
-Ergebnis einer protokollierten Anfrage.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SENT` | Anfrage gesendet und beantwortet. |
-| `FAILED` | Anfrage gesendet, Anbieter lieferte keine Antwort. |
-| `BLOCKED_NOT_APPROVED` | Nicht gesendet: Anbieter nicht freigegeben oder Trainingsnutzung nicht deaktiviert. |
-| `BLOCKED_BUDGET` | Nicht gesendet: Monatsbudget erschöpft. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TransmissionLog.Outcome[] values()` | – | – | – | – |
-| `static TransmissionLog.Outcome valueOf(String name)` | – | `name` | – | – |
-
-## `UtilityAction`
-
-```text
-final record UtilityAction
-```
-
-Kandidaten-Aktion der Utility-AI (`#4432`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Name |
-| `rank` | `int` | Prioritätsklasse (erste Bewertungsstufe: höherer Rang mit Score `> 0` gewinnt) |
-| `weight` | `double` | Gewicht des Scores (`> 0`) |
-| `considerations` | `List<UtilityAction.Consideration>` | Considerations |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UtilityAction(String name, int rank, double weight, List<UtilityAction.Consideration> considerations)` | Prüft die Parameter. | `name`: Name<br>`rank`: Rang<br>`weight`: Gewicht<br>`considerations`: Considerations | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `int rank()` | – | – | – | – |
-| `double weight()` | – | – | – | – |
-| `List<UtilityAction.Consideration> considerations()` | – | – | – | – |
+| `void place(int id, double x, double z, boolean radio)` | Fügt ein Mitglied hinzu oder versetzt es. | `id`: Kennung<br>`x`: Ort<br>`z`: Ort<br>`radio`: hat Funk | – | – |
+| `void remove(int id)` | Entfernt ein ausgeschaltetes Mitglied; es meldet nichts mehr. | `id`: Kennung | – | – |
+| `void report(int observer, double x, double z, double now)` | Ein Mitglied beobachtet ein Ziel (oder findet eine Leiche) und meldet es. | `observer`: Beobachter<br>`x`: Ort<br>`z`: Ort<br>`now`: Zeit in Sekunden | – | – |
+| `void update(double now)` | Stellt fällige Meldungen zu. | `now`: Zeit in Sekunden | – | – |
+| `Optional<SquadKnowledge.Sighting> knowledge(int id)` | Neuestes Wissen eines Mitglieds. | `id`: Kennung | Sichtung | – |

@@ -41,6 +41,32 @@ Paket `de.swfdtf.ai`. Simulationsstufe eines Agenten (`#4450`) bei einer Bildrat
 | `SPARSE` | 2 Hz: jedes dreißigste Frame. |
 | `FROZEN` | Eingefroren: kein Tick. |
 
+## `AlertnessStateMachine.State`
+
+Paket `de.swfdtf.ai`. Wachsamkeitsstufen in aufsteigender Dringlichkeit; `SEARCHING` folgt auf den Kampf.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `UNAWARE` | Ahnungslos. |
+| `SUSPICIOUS` | Misstrauisch. |
+| `INVESTIGATING` | Untersucht eine Stelle. |
+| `COMBAT` | Im Kampf. |
+| `SEARCHING` | Sucht den verlorenen Gegner. |
+
+## `AlertnessStateMachine.Stimulus`
+
+Paket `de.swfdtf.ai`. Wahrnehmungen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `GLIMPSE` | Flüchtiger Blick. |
+| `NOISE` | Verdächtiges Geräusch. |
+| `SIGHT` | Gegner klar gesehen. |
+
 ## `Anchor`
 
 Paket `de.swfdtf.ai`. Ortsanker eines NPC-Tagesplans (`#4441`). Die Weltpositionen legt der Aufrufer fest.
@@ -170,6 +196,19 @@ Paket `de.swfdtf.ai`. Verfolgungsmodus eines Agenten.
 | :--- | :--- |
 | `PURSUE` | Extrapolierte Position verfolgen. |
 | `RETURN` | Zum Ausgangspunkt zurückkehren. |
+
+## `FormationController.Shape`
+
+Paket `de.swfdtf.ai`. Formationsarten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `WEDGE` | Keil. |
+| `LINE` | Linie quer zur Laufrichtung. |
+| `COLUMN` | Kolonne hintereinander. |
+| `CIRCLE` | Kreis um den Führenden. |
 
 ## `GoapPlanner.Direction`
 
@@ -6473,6 +6512,18 @@ Paket `de.swfdtf.state`. Supported ciphers; the ordinal is the header id.
 | :--- | :--- |
 | `AES_256_GCM` | AES-256 in GCM mode. |
 | `XCHACHA20_POLY1305` | XChaCha20-Poly1305. |
+
+## `BountyLedger.Standing`
+
+Paket `de.swfdtf.state`. Haltung einer Fraktion gegenüber dem Spieler.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HOSTILE` | Feindlich: Kopfgeld offen oder Ruf zu niedrig. |
+| `NEUTRAL` | Neutral. |
+| `FRIENDLY` | Freundlich. |
 
 ## `CloudSyncManifestLog.EntryKind`
 

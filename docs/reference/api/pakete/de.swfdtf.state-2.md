@@ -1,8 +1,84 @@
-# `de.swfdtf.state`: FactionReputationSystem.ReputationThresholdCrossed bis PredictionReconciler.Simulator
+# `de.swfdtf.state`: FactionReputationSystem bis PerSlotNonceGenerator
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `FactionReputationSystem`
+
+```text
+final class FactionReputationSystem
+```
+
+Fraktionsruf- und Gesinnungs-System (`#4048`): Ruf je Fraktion im Bereich `{@value #MIN}`..`{@value #MAX}`, diskrete `Tier`s, frei setzbare Schwellenwerte und eine Interferenz-Matrix. Eine Rufänderung bei Fraktion `A` wirkt mit dem Faktor `matrix[A][B]` (gerundet) direkt — nicht kaskadierend — auf jede Fraktion `B`; ein negativer Faktor modelliert Erzrivalen. Jeder Stufenwechsel meldet `ReputationTierChanged`, jedes Überschreiten eines Schwellenwerts `ReputationThresholdCrossed`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MIN` | `int` | `-1000` | Untergrenze des Rufs. |
+| `MAX` | `int` | `1000` | Obergrenze des Rufs. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FactionReputationSystem()` | Erzeugt ein leeres Rufsystem ohne Fraktionen. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void registerFaction(String faction, int initial)` | Registriert eine Fraktion. | `faction`: Fraktion<br>`initial`: Startwert (wird auf den Bereich begrenzt) | – | – |
+| `void setInterference(String source, String target, double factor)` | Setzt einen Eintrag der Interferenz-Matrix. | `source`: Fraktion, deren Ruf sich ändert<br>`target`: beeinflusste Fraktion (`!= source`)<br>`factor`: Faktor (z. B. `-0.5` für Erzrivalen) | – | – |
+| `void addThreshold(String faction, int threshold)` | Fügt einen Schwellenwert hinzu. | `faction`: Fraktion<br>`threshold`: Schwellenwert | – | – |
+| `void addListener(Consumer<FactionReputationSystem.ReputationEvent> listener)` | Registriert einen Listener. | `listener`: Listener | – | – |
+| `int reputation(String faction)` | Liefert den Ruf. | `faction`: Fraktion | Rufwert | – |
+| `FactionReputationSystem.Tier tier(String faction)` | Liefert die Stufe. | `faction`: Fraktion | Stufe | – |
+| `void change(String faction, int delta)` | Ändert den Ruf einer Fraktion und wendet die Interferenz-Matrix auf alle beeinflussten Fraktionen an. | `faction`: Fraktion<br>`delta`: Änderung | – | – |
+
+## `FactionReputationSystem.ReputationChanged`
+
+```text
+static final record FactionReputationSystem.ReputationChanged implements FactionReputationSystem.ReputationEvent
+```
+
+Rufwert geändert.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `faction` | `String` | Fraktion |
+| `from` | `int` | alter Wert |
+| `to` | `int` | neuer Wert |
+| `source` | `String` | auslösende Fraktion (`faction` selbst oder Interferenz-Quelle) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReputationChanged(String faction, int from, int to, String source)` | – | `faction`<br>`from`<br>`to`<br>`source` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String faction()` | – | – | – | – |
+| `int from()` | – | – | – | – |
+| `int to()` | – | – | – | – |
+| `String source()` | – | – | – | – |
+
+## `FactionReputationSystem.ReputationEvent`
+
+```text
+static sealed interface FactionReputationSystem.ReputationEvent
+```
+
+Ereignis des Rufsystems.
 
 ## `FactionReputationSystem.ReputationThresholdCrossed`
 
@@ -2718,64 +2794,3 @@ final class PerSlotNonceGenerator
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `byte[] next()` | Next nonce. | – | fresh 24-byte array | – |
-
-## `PnCounterStateValue`
-
-```text
-final class PnCounterStateValue
-```
-
-Counter for statistics across devices (`#2274`): each device only grows its own increase and decrease totals, and a merge keeps the larger ones. Not thread-safe.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PnCounterStateValue()` | Creates a counter at zero. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void add(String device, long delta)` | Changes the counter on one device. | `device`: device id<br>`delta`: positive or negative change | – | – |
-| `void merge(PnCounterStateValue other)` | Takes over the state of another replica. | `other`: replica | – | – |
-| `long value()` | Current value. | – | sum of increases minus sum of decreases | – |
-
-## `PredictionReconciler`
-
-```text
-final class PredictionReconciler<S, I>
-```
-
-Client-seitige Vorhersage mit Server-Reconciliation (`#5037`): Der Client simuliert eigene Eingaben sofort (`predict`), puffert sie mit fortlaufender Sequenznummer und spielt nach einer Server-Korrektur (`reconcile`) alle noch unbestätigten Eingaben auf dem autoritativen Zustand neu ab. Der `Simulator` muss deterministisch und derselbe wie auf dem Server sein; die Korrektur ist der mit `distance` gemessene Abstand zwischen dem bisher angezeigten und dem neu berechneten Zustand. Nicht thread-sicher (gehört dem Simulations-Thread).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PredictionReconciler(S initial, PredictionReconciler.Simulator<S, I> simulator, ToDoubleBiFunction<S, S> distance)` | Erzeugt den Reconciler. | `initial`: Anfangszustand<br>`simulator`: deterministischer Simulationsschritt<br>`distance`: Abstandsmaß zwischen zwei Zuständen (z. B. Meter) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int predict(I input)` | Wendet eine Eingabe sofort lokal an und puffert sie bis zur Bestätigung. | `input`: Eingabe | Sequenznummer (ab 1), die zusammen mit der Eingabe an den Server gesendet wird | – |
-| `double reconcile(int acknowledgedSequence, S authoritative)` | Verarbeitet einen autoritativen Zustand: Bestätigte Eingaben werden verworfen, die unbestätigten auf dem Serverzustand neu abgespielt. | `acknowledgedSequence`: höchste vom Server verarbeitete Sequenznummer<br>`authoritative`: Serverzustand nach dieser Eingabe | Korrekturdistanz zwischen bisherigem und neuem vorhergesagtem Zustand (0 = keine Abweichung) | – |
-| `S state()` | Aktuell angezeigter (vorhergesagter) Zustand. | – | vorhergesagter Zustand | – |
-| `int pendingInputs()` | Anzahl der noch unbestätigten Eingaben. | – | Länge des Eingabepuffers | – |
-| `double maxCorrection()` | Größte bisher aufgetretene Korrektur. | – | maximale Korrekturdistanz | – |
-| `long replayedInputs()` | Gesamtzahl der bei Korrekturen neu abgespielten Eingaben. | – | Anzahl Wiederholungen | – |
-
-## `PredictionReconciler.Simulator`
-
-```text
-static interface PredictionReconciler.Simulator<S, I>
-```
-
-Ein deterministischer Simulationsschritt (feste Schrittweite).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `S step(S state, I input)` | Berechnet den Folgezustand. | `state`: Zustand vor dem Schritt<br>`input`: Eingabe dieses Schritts | Zustand nach dem Schritt | – |

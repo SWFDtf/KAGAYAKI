@@ -1,4 +1,4 @@
-# `de.swfdtf.state`: AccessibilityProfileShare bis FactionReputationSystem.ReputationEvent
+# `de.swfdtf.state`: AccessibilityProfileShare bis EpochReclaimer.Guard
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -790,6 +790,53 @@ Reine Java-Implementierung der kryptografischen Hashfunktion `BLAKE3` (Standard-
 | `static byte[] hash(byte[] input)` | Berechnet den 32-Byte-BLAKE3-Hash der Eingabe. | `input`: Eingabedaten | 32-Byte-Hash | – |
 | `Blake3 update(byte[] input, int offset, int length)` | Fügt Eingabedaten hinzu. | `input`: Quelldaten<br>`offset`: Startindex<br>`length`: Anzahl Bytes | dieser Hasher | – |
 | `byte[] digest()` | Liefert den 32-Byte-Hash aller bisher hinzugefügten Daten (der Hasher bleibt unverändert). | – | 32-Byte-Hash | – |
+
+## `BountyLedger`
+
+```text
+final class BountyLedger
+```
+
+Kopfgeld und Vergebung über dem `FactionReputationSystem` (`#4477`): Delikte kosten Ruf und setzen ein Kopfgeld; Bezahlen gibt beides zurück, Kleindelikte verjähren.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BountyLedger(FactionReputationSystem reputation, double pettyRecoveryPerHour)` | Buch über einem Rufsystem. | `reputation`: Rufsystem<br>`pettyRecoveryPerHour`: Rufpunkte, die je Spielstunde bei Kleindelikten zurückkommen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void commit(String faction, int penalty, int bounty)` | Ein Delikt gegen eine Fraktion. | `faction`: Fraktion<br>`penalty`: Rufverlust `> 0`<br>`bounty`: Kopfgeld, `0` für ein Kleindelikt ohne Fahndung | – | – |
+| `int bounty(String faction)` | Offenes Kopfgeld. | `faction`: Fraktion | Betrag | – |
+| `int payBounty(String faction, int money)` | Bezahlt das ganze Kopfgeld; der dadurch verlorene Ruf kommt zurück. | `faction`: Fraktion<br>`money`: verfügbares Geld | Restgeld, unverändert wenn es nicht reicht | – |
+| `void elapse(double hours)` | Lässt Spielzeit vergehen; Ruf aus Kleindelikten erholt sich. | `hours`: Spielstunden | – | – |
+| `BountyLedger.Standing standing(String faction)` | Haltung der Fraktion. | `faction`: Fraktion | Haltung | – |
+
+## `BountyLedger.Standing`
+
+```text
+static final enum BountyLedger.Standing
+```
+
+Haltung einer Fraktion gegenüber dem Spieler.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HOSTILE` | Feindlich: Kopfgeld offen oder Ruf zu niedrig. |
+| `NEUTRAL` | Neutral. |
+| `FRIENDLY` | Freundlich. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static BountyLedger.Standing[] values()` | – | – | – | – |
+| `static BountyLedger.Standing valueOf(String name)` | – | `name` | – | – |
 
 ## `BranchingTimelineStore`
 
@@ -2760,79 +2807,3 @@ Kritischer Leseabschnitt; per try-with-resources schließen.
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `void close()` | Verlässt den kritischen Abschnitt. | – | – | – |
-
-## `FactionReputationSystem`
-
-```text
-final class FactionReputationSystem
-```
-
-Fraktionsruf- und Gesinnungs-System (`#4048`): Ruf je Fraktion im Bereich `{@value #MIN}`..`{@value #MAX}`, diskrete `Tier`s, frei setzbare Schwellenwerte und eine Interferenz-Matrix. Eine Rufänderung bei Fraktion `A` wirkt mit dem Faktor `matrix[A][B]` (gerundet) direkt — nicht kaskadierend — auf jede Fraktion `B`; ein negativer Faktor modelliert Erzrivalen. Jeder Stufenwechsel meldet `ReputationTierChanged`, jedes Überschreiten eines Schwellenwerts `ReputationThresholdCrossed`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MIN` | `int` | `-1000` | Untergrenze des Rufs. |
-| `MAX` | `int` | `1000` | Obergrenze des Rufs. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FactionReputationSystem()` | Erzeugt ein leeres Rufsystem ohne Fraktionen. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void registerFaction(String faction, int initial)` | Registriert eine Fraktion. | `faction`: Fraktion<br>`initial`: Startwert (wird auf den Bereich begrenzt) | – | – |
-| `void setInterference(String source, String target, double factor)` | Setzt einen Eintrag der Interferenz-Matrix. | `source`: Fraktion, deren Ruf sich ändert<br>`target`: beeinflusste Fraktion (`!= source`)<br>`factor`: Faktor (z. B. `-0.5` für Erzrivalen) | – | – |
-| `void addThreshold(String faction, int threshold)` | Fügt einen Schwellenwert hinzu. | `faction`: Fraktion<br>`threshold`: Schwellenwert | – | – |
-| `void addListener(Consumer<FactionReputationSystem.ReputationEvent> listener)` | Registriert einen Listener. | `listener`: Listener | – | – |
-| `int reputation(String faction)` | Liefert den Ruf. | `faction`: Fraktion | Rufwert | – |
-| `FactionReputationSystem.Tier tier(String faction)` | Liefert die Stufe. | `faction`: Fraktion | Stufe | – |
-| `void change(String faction, int delta)` | Ändert den Ruf einer Fraktion und wendet die Interferenz-Matrix auf alle beeinflussten Fraktionen an. | `faction`: Fraktion<br>`delta`: Änderung | – | – |
-
-## `FactionReputationSystem.ReputationChanged`
-
-```text
-static final record FactionReputationSystem.ReputationChanged implements FactionReputationSystem.ReputationEvent
-```
-
-Rufwert geändert.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `faction` | `String` | Fraktion |
-| `from` | `int` | alter Wert |
-| `to` | `int` | neuer Wert |
-| `source` | `String` | auslösende Fraktion (`faction` selbst oder Interferenz-Quelle) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ReputationChanged(String faction, int from, int to, String source)` | – | `faction`<br>`from`<br>`to`<br>`source` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String faction()` | – | – | – | – |
-| `int from()` | – | – | – | – |
-| `int to()` | – | – | – | – |
-| `String source()` | – | – | – | – |
-
-## `FactionReputationSystem.ReputationEvent`
-
-```text
-static sealed interface FactionReputationSystem.ReputationEvent
-```
-
-Ereignis des Rufsystems.

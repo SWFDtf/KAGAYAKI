@@ -1,8 +1,69 @@
-# `de.swfdtf.state`: PreferencesState bis SaveSlotData.SavedVoiceBookmark
+# `de.swfdtf.state`: PnCounterStateValue bis SaveSlotData.SavedScriptPosition
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PnCounterStateValue`
+
+```text
+final class PnCounterStateValue
+```
+
+Counter for statistics across devices (`#2274`): each device only grows its own increase and decrease totals, and a merge keeps the larger ones. Not thread-safe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PnCounterStateValue()` | Creates a counter at zero. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void add(String device, long delta)` | Changes the counter on one device. | `device`: device id<br>`delta`: positive or negative change | – | – |
+| `void merge(PnCounterStateValue other)` | Takes over the state of another replica. | `other`: replica | – | – |
+| `long value()` | Current value. | – | sum of increases minus sum of decreases | – |
+
+## `PredictionReconciler`
+
+```text
+final class PredictionReconciler<S, I>
+```
+
+Client-seitige Vorhersage mit Server-Reconciliation (`#5037`): Der Client simuliert eigene Eingaben sofort (`predict`), puffert sie mit fortlaufender Sequenznummer und spielt nach einer Server-Korrektur (`reconcile`) alle noch unbestätigten Eingaben auf dem autoritativen Zustand neu ab. Der `Simulator` muss deterministisch und derselbe wie auf dem Server sein; die Korrektur ist der mit `distance` gemessene Abstand zwischen dem bisher angezeigten und dem neu berechneten Zustand. Nicht thread-sicher (gehört dem Simulations-Thread).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PredictionReconciler(S initial, PredictionReconciler.Simulator<S, I> simulator, ToDoubleBiFunction<S, S> distance)` | Erzeugt den Reconciler. | `initial`: Anfangszustand<br>`simulator`: deterministischer Simulationsschritt<br>`distance`: Abstandsmaß zwischen zwei Zuständen (z. B. Meter) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int predict(I input)` | Wendet eine Eingabe sofort lokal an und puffert sie bis zur Bestätigung. | `input`: Eingabe | Sequenznummer (ab 1), die zusammen mit der Eingabe an den Server gesendet wird | – |
+| `double reconcile(int acknowledgedSequence, S authoritative)` | Verarbeitet einen autoritativen Zustand: Bestätigte Eingaben werden verworfen, die unbestätigten auf dem Serverzustand neu abgespielt. | `acknowledgedSequence`: höchste vom Server verarbeitete Sequenznummer<br>`authoritative`: Serverzustand nach dieser Eingabe | Korrekturdistanz zwischen bisherigem und neuem vorhergesagtem Zustand (0 = keine Abweichung) | – |
+| `S state()` | Aktuell angezeigter (vorhergesagter) Zustand. | – | vorhergesagter Zustand | – |
+| `int pendingInputs()` | Anzahl der noch unbestätigten Eingaben. | – | Länge des Eingabepuffers | – |
+| `double maxCorrection()` | Größte bisher aufgetretene Korrektur. | – | maximale Korrekturdistanz | – |
+| `long replayedInputs()` | Gesamtzahl der bei Korrekturen neu abgespielten Eingaben. | – | Anzahl Wiederholungen | – |
+
+## `PredictionReconciler.Simulator`
+
+```text
+static interface PredictionReconciler.Simulator<S, I>
+```
+
+Ein deterministischer Simulationsschritt (feste Schrittweite).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `S step(S state, I input)` | Berechnet den Folgezustand. | `state`: Zustand vor dem Schritt<br>`input`: Eingabe dieses Schritts | Zustand nach dem Schritt | – |
 
 ## `PreferencesState`
 
@@ -2543,74 +2604,3 @@ Serializable script execution state descriptor decoupled from `ScriptRuntime`.
 | `String activeVoicePath()` | – | – | – | – |
 | `SceneController.StageSnapshot stageSnapshot()` | – | – | – | – |
 | `Stage3DSnapshot stage3d()` | – | – | – | – |
-
-## `SaveSlotData.SavedStackFrame`
-
-```text
-static final record SaveSlotData.SavedStackFrame
-```
-
-Serializable call-stack or nested-block frame descriptor decoupled from AST statement objects.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `labelName` | `String` | enclosing label name |
-| `statementIndex` | `int` | resume statement index within that label/block |
-| `isCallBoundary` | `boolean` | `true` for subroutine `call` frames, `false` for nested blocks |
-| `block` | `Integer` | welcher Kind-Block der Blockanweisung betreten wurde (`null` bei Aufrufen und alten Spielständen) |
-| `loopRemaining` | `Integer` | restliche `repeat`-Durchläufe (`null` ohne Schleife) |
-| `loopIterations` | `Integer` | bisherige Schleifendurchläufe (`null` ohne Schleife) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SavedStackFrame(String labelName, int statementIndex, boolean isCallBoundary)` | Frame ohne Block- und Schleifenangaben. | `labelName`: enclosing label name<br>`statementIndex`: resume statement index<br>`isCallBoundary`: whether this is a `call` frame | – |
-| `SavedStackFrame(String labelName, int statementIndex, boolean isCallBoundary, Integer block, Integer loopRemaining, Integer loopIterations)` | – | `labelName`<br>`statementIndex`<br>`isCallBoundary`<br>`block`<br>`loopRemaining`<br>`loopIterations` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String labelName()` | – | – | – | – |
-| `int statementIndex()` | – | – | – | – |
-| `boolean isCallBoundary()` | – | – | – | – |
-| `Integer block()` | – | – | – | – |
-| `Integer loopRemaining()` | – | – | – | – |
-| `Integer loopIterations()` | – | – | – | – |
-
-## `SaveSlotData.SavedVoiceBookmark`
-
-```text
-static final record SaveSlotData.SavedVoiceBookmark
-```
-
-Serializable active voice playback bookmark stored in a save slot for monologue resume.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `assetPath` | `String` | voice audio asset path |
-| `offsetSeconds` | `double` | playback offset in seconds (`>= 0`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SavedVoiceBookmark(String assetPath, double offsetSeconds)` | Normalizes non-finite or negative offsets cleanly. | `assetPath`<br>`offsetSeconds` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String assetPath()` | – | – | – | – |
-| `double offsetSeconds()` | – | – | – | – |

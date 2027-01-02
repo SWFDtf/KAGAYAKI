@@ -1,6 +1,8 @@
 package de.swfdtf.ai;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Optimal-Reciprocal-Collision-Avoidance-Crowd-Solver in 2D (RVO2-Algorithmus, {@code #4427}). Pro Tick werden die
@@ -35,14 +37,17 @@ public final class OrcaSimulator {
 
     private final int[] neighborIdx;
     private final double[] neighborDistSq;
-    private final double[] linePx;
-    private final double[] linePy;
-    private final double[] lineDx;
-    private final double[] lineDy;
-    private final double[] projPx;
-    private final double[] projPy;
-    private final double[] projDx;
-    private final double[] projDy;
+    private double[] linePx;
+    private double[] linePy;
+    private double[] lineDx;
+    private double[] lineDy;
+    private double[] projPx;
+    private double[] projPy;
+    private double[] projDx;
+    private double[] projDy;
+    private final List<double[]> walls = new ArrayList<>();
+    private double[] sideStep = new double[16];
+    private int fixedLines;
     private double resultX;
     private double resultY;
 
@@ -99,6 +104,7 @@ public final class OrcaSimulator {
             hasGoal = Arrays.copyOf(hasGoal, n);
             radius = Arrays.copyOf(radius, n);
             maxSpeed = Arrays.copyOf(maxSpeed, n);
+            sideStep = Arrays.copyOf(sideStep, n);
         }
         x[count] = px;
         y[count] = py;
@@ -144,8 +150,15 @@ public final class OrcaSimulator {
                 double len = Math.sqrt(dx * dx + dy * dy);
                 double reach = maxSpeed[i] * timeStep;
                 double s = len > reach ? maxSpeed[i] / len : (len > 0 ? 1.0 / timeStep : 0.0);
-                prefVx[i] = dx * s;
-                prefVy[i] = dy * s;
+                if (sideStep[i] == 0) {
+                    prefVx[i] = dx * s;
+                    prefVy[i] = dy * s;
+                } else {
+                    double cos = StrictMath.cos(sideStep[i]);
+                    double sin = StrictMath.sin(sideStep[i]);
+                    prefVx[i] = (dx * cos - dy * sin) * s;
+                    prefVy[i] = (dx * sin + dy * cos) * s;
+                }
             }
         }
         tree.build(x, y, count);
@@ -167,6 +180,7 @@ public final class OrcaSimulator {
         double ay = y[a];
         double avx = vx[a];
         double avy = vy[a];
+        fixedLines = addWallLines(a);
         for (int k = 0; k < n; k++) {
             int o = neighborIdx[k];
             double relPx = x[o] - ax;
@@ -220,17 +234,47 @@ public final class OrcaSimulator {
                 ux = s * unitX;
                 uy = s * unitY;
             }
-            linePx[k] = avx + 0.5 * ux;
-            linePy[k] = avy + 0.5 * uy;
-            lineDx[k] = dirX;
-            lineDy[k] = dirY;
+            int line = fixedLines + k;
+            linePx[line] = avx + 0.5 * ux;
+            linePy[line] = avy + 0.5 * uy;
+            lineDx[line] = dirX;
+            lineDy[line] = dirY;
         }
-        int fail = linearProgram2(linePx, linePy, lineDx, lineDy, n, maxSpeed[a], prefVx[a], prefVy[a], false);
-        if (fail < n) {
-            linearProgram3(n, fail, maxSpeed[a]);
+        int total = fixedLines + n;
+        int fail = linearProgram2(linePx, linePy, lineDx, lineDy, total, maxSpeed[a], prefVx[a], prefVy[a], false);
+        if (fail < total) {
+            linearProgram3(total, fail, maxSpeed[a]);
         }
         newVx[a] = resultX;
         newVy[a] = resultY;
+    }
+
+    /** Halbebene je nahem Wandsegment: Annäherung höchstens so schnell, dass der Radius frei bleibt. */
+    private int addWallLines(int a) {
+        int lines = 0;
+        for (int i = 0; i < walls.size(); i++) {
+            double[] w = walls.get(i);
+            double ex = w[2] - w[0];
+            double ey = w[3] - w[1];
+            double len = ex * ex + ey * ey;
+            double t = len == 0 ? 0 : Math.clamp(((x[a] - w[0]) * ex + (y[a] - w[1]) * ey) / len, 0.0, 1.0);
+            double nx = x[a] - w[0] - t * ex;
+            double ny = y[a] - w[1] - t * ey;
+            double d = Math.sqrt(nx * nx + ny * ny);
+            double gap = d - radius[a];
+            if (d < EPSILON || gap > maxSpeed[a] * timeHorizon) {
+                continue;
+            }
+            nx /= d;
+            ny /= d;
+            double bound = gap >= 0 ? -gap / timeHorizon : -gap / timeStep;
+            linePx[lines] = nx * bound;
+            linePy[lines] = ny * bound;
+            lineDx[lines] = ny;
+            lineDy[lines] = -nx;
+            lines++;
+        }
+        return lines;
     }
 
     private boolean linearProgram1(double[] px, double[] py, double[] dx, double[] dy, int lineNo, double r,
@@ -308,8 +352,12 @@ public final class OrcaSimulator {
         double distance = 0.0;
         for (int i = beginLine; i < n; i++) {
             if (lineDx[i] * (linePy[i] - resultY) - lineDy[i] * (linePx[i] - resultX) > distance) {
-                int m = 0;
-                for (int j = 0; j < i; j++) {
+                int m = Math.min(i, fixedLines);
+                System.arraycopy(linePx, 0, projPx, 0, m);
+                System.arraycopy(linePy, 0, projPy, 0, m);
+                System.arraycopy(lineDx, 0, projDx, 0, m);
+                System.arraycopy(lineDy, 0, projDy, 0, m);
+                for (int j = m; j < i; j++) {
                     double determinant = lineDx[i] * lineDy[j] - lineDy[i] * lineDx[j];
                     if (Math.abs(determinant) <= EPSILON) {
                         if (lineDx[i] * lineDx[j] + lineDy[i] * lineDy[j] > 0.0) {
@@ -339,6 +387,69 @@ public final class OrcaSimulator {
                 distance = lineDx[i] * (linePy[i] - resultY) - lineDy[i] * (linePx[i] - resultX);
             }
         }
+    }
+
+    /**
+     * Fügt ein statisches Wandsegment hinzu, etwa den Rand eines NavMeshes ({@code #4467}). Agenten dringen nicht
+     * ein; diese Grenzen werden nie zugunsten anderer Agenten aufgeweicht.
+     *
+     * @param x1 Anfang x
+     * @param y1 Anfang y
+     * @param x2 Ende x
+     * @param y2 Ende y
+     */
+    public void addWall(double x1, double y1, double x2, double y2) {
+        walls.add(new double[] {x1, y1, x2, y2});
+        int size = maxNeighbors + walls.size();
+        linePx = new double[size];
+        linePy = new double[size];
+        lineDx = new double[size];
+        lineDy = new double[size];
+        projPx = new double[size];
+        projPy = new double[size];
+        projDx = new double[size];
+        projDy = new double[size];
+    }
+
+    /**
+     * Dreht die Wunschrichtung eines Agenten mit Ziel ({@code #4468}).
+     *
+     * @param agent   Agent
+     * @param radians Winkel gegen den Uhrzeigersinn, {@code 0} = direkt
+     */
+    public void setSideStep(int agent, double radians) {
+        sideStep[agent] = radians;
+    }
+
+    /**
+     * Ob der Agent ein Ziel hat, das er noch nicht erreicht hat.
+     *
+     * @param agent Agent
+     * @return Restweg zum Ziel, {@code 0} ohne Ziel
+     */
+    public double distanceToGoal(int agent) {
+        return hasGoal[agent] ? Math.hypot(goalX[agent] - x[agent], goalY[agent] - y[agent]) : 0;
+    }
+
+    /**
+     * Anteil der Geschwindigkeit in Richtung Ziel.
+     *
+     * @param agent Agent
+     * @return Fortschritt in Einheiten je Sekunde
+     */
+    public double progressSpeed(int agent) {
+        double d = distanceToGoal(agent);
+        return d == 0 ? 0 : ((goalX[agent] - x[agent]) * vx[agent] + (goalY[agent] - y[agent]) * vy[agent]) / d;
+    }
+
+    /**
+     * Höchstgeschwindigkeit.
+     *
+     * @param agent Agent
+     * @return Geschwindigkeit
+     */
+    public double maxSpeed(int agent) {
+        return maxSpeed[agent];
     }
 
     /**
