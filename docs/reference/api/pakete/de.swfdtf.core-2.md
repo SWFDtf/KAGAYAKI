@@ -1,8 +1,31 @@
-# `de.swfdtf.core`: DwellClickController.PointerClick bis HotSwapPatchEngine.PatchApplier
+# `de.swfdtf.core`: DwellClickController.DwellMode bis HotSwapPatchEngine
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `DwellClickController.DwellMode`
+
+```text
+static final enum DwellClickController.DwellMode
+```
+
+Aktionsmodus bei Ablauf der Verweildauer.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LEFT_CLICK` | Normaler primärer Linksklick. |
+| `RIGHT_CLICK` | Sekundärer Rechtsklick (Kontextmenü). |
+| `DRAG` | Umschalten zwischen Drag-Start und Drag-Ende. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DwellClickController.DwellMode[] values()` | – | – | – | – |
+| `static DwellClickController.DwellMode valueOf(String name)` | – | `name` | – | – |
 
 ## `DwellClickController.PointerClick`
 
@@ -2720,17 +2743,3 @@ Hot-Swap-Patch-Engine für `.vjava`-Statements und `@->{...}<<`-Blöcke im Live-
 | `boolean hasPending()` | Prüft, ob ein Patch auf die nächste Step-Grenze wartet. | – | `true` bei wartendem Patch | – |
 | `Optional<HotSwapPatchEngine.PatchReport> applyAtStepBoundary()` | Spielt einen wartenden Patch ein; aufzurufen unmittelbar vor dem nächsten Skript-Step. | – | Bericht, oder leer, wenn kein Patch wartet | – |
 | `long generation()` | Liefert die Anzahl erfolgreich eingespielter Patches. | – | Patch-Generation | – |
-
-## `HotSwapPatchEngine.PatchApplier`
-
-```text
-static interface HotSwapPatchEngine.PatchApplier<P>
-```
-
-Spielt einen Patch atomar in die laufende Instanz ein.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void apply(P payload, Set<String> changedUnits)` | Kompiliert und tauscht die geänderten Einheiten ein. | `payload`: Patch-Nutzlast<br>`changedUnits`: geänderte, neue und entfernte Einheiten | – | `Exception`: wenn der Patch nicht eingespielt werden kann (Stand bleibt unverändert) |

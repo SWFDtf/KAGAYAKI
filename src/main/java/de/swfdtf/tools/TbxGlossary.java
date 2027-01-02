@@ -28,6 +28,7 @@ import javax.xml.stream.XMLStreamReader;
 public record TbxGlossary(List<Entry> entries) {
 
     private static final long MAX_BYTES = 64L * 1024 * 1024;
+    private static final int MAX_DEPTH = 64;
 
     /**
      * Eine Benennung.
@@ -88,13 +89,30 @@ public record TbxGlossary(List<Entry> entries) {
         XMLInputFactory factory = XMLInputFactory.newFactory();
         factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
         factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+        XMLStreamReader reader = null;
         try {
-            XMLStreamReader reader = factory.createXMLStreamReader(in);
+            reader = factory.createXMLStreamReader(in);
             List<Entry> entries = new ArrayList<>();
             boolean rootSeen = false;
+            int[] depth = {0};
             while (reader.hasNext()) {
-                if (reader.next() != XMLStreamConstants.START_ELEMENT) {
+                int event = reader.next();
+                if (event == XMLStreamConstants.DTD) {
+                    String dtdText = reader.getText();
+                    if (dtdText != null && dtdText.toUpperCase(Locale.ROOT).contains("<!ENTITY")) {
+                        throw new IOException("DTD-Entity-Deklaration ist in TBX nicht erlaubt");
+                    }
                     continue;
+                }
+                if (event == XMLStreamConstants.END_ELEMENT && depth[0] > 0) {
+                    depth[0]--;
+                    continue;
+                }
+                if (event != XMLStreamConstants.START_ELEMENT) {
+                    continue;
+                }
+                if (++depth[0] > MAX_DEPTH) {
+                    throw new IOException("TBX zu tief verschachtelt");
                 }
                 if (!rootSeen) {
                     String root = reader.getLocalName();
@@ -103,16 +121,24 @@ public record TbxGlossary(List<Entry> entries) {
                     }
                     rootSeen = true;
                 } else if (reader.getLocalName().equals("termEntry")) {
-                    entries.add(entry(reader));
+                    entries.add(entry(reader, depth));
                 }
             }
             return new TbxGlossary(List.copyOf(entries));
         } catch (XMLStreamException e) {
             throw new IOException("Ungültiges TBX: " + e.getMessage(), e);
+        } finally {
+            if (reader != null) {
+                try {
+                    reader.close();
+                } catch (XMLStreamException ignored) {
+                    // Schließen nach Prüfung/Fehler ignorieren.
+                }
+            }
         }
     }
 
-    private static Entry entry(XMLStreamReader reader) throws XMLStreamException {
+    private static Entry entry(XMLStreamReader reader, int[] depth) throws XMLStreamException, IOException {
         String id = Objects.requireNonNullElse(reader.getAttributeValue(null, "id"), "");
         String description = "";
         List<LangSet> languages = new ArrayList<>();
@@ -122,6 +148,9 @@ public record TbxGlossary(List<Entry> entries) {
         while (reader.hasNext()) {
             int event = reader.next();
             if (event == XMLStreamConstants.START_ELEMENT) {
+                if (++depth[0] > MAX_DEPTH) {
+                    throw new IOException("TBX zu tief verschachtelt");
+                }
                 switch (reader.getLocalName()) {
                     case "langSet" -> {
                         language = reader.getAttributeValue("http://www.w3.org/XML/1998/namespace", "lang");
@@ -130,6 +159,7 @@ public record TbxGlossary(List<Entry> entries) {
                     case "tig", "ntig" -> term = new TermBuilder();
                     case "term" -> {
                         String text = reader.getElementText().strip();
+                        depth[0]--;
                         if (term != null) {
                             term.text = text;
                         }
@@ -137,12 +167,14 @@ public record TbxGlossary(List<Entry> entries) {
                     case "termNote" -> {
                         String type = reader.getAttributeValue(null, "type");
                         String value = reader.getElementText().strip();
+                        depth[0]--;
                         if (term != null && type != null) {
                             term.note(type, value);
                         }
                     }
                     case "descrip" -> {
                         String value = reader.getElementText().strip();
+                        depth[0]--;
                         if (description.isEmpty()) {
                             description = value;
                         }
@@ -152,6 +184,9 @@ public record TbxGlossary(List<Entry> entries) {
                     }
                 }
             } else if (event == XMLStreamConstants.END_ELEMENT) {
+                if (depth[0] > 0) {
+                    depth[0]--;
+                }
                 String name = reader.getLocalName();
                 if ((name.equals("tig") || name.equals("ntig")) && term != null && terms != null) {
                     term.addTo(terms);

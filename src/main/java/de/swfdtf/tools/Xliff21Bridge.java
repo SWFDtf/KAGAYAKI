@@ -29,6 +29,10 @@ import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamReader;
 
 /**
  * Bidirektionale XLIFF-2.1-Brücke für {@code .vjava}-Dialoge mit Inline-Tag-Schutz ({@code #2627}).
@@ -120,7 +124,7 @@ public final class Xliff21Bridge {
             Objects.requireNonNull(id, "id");
             file = file == null ? "" : file;
             notes = List.copyOf(notes);
-            source = Objects.requireNonNull(source, "source");
+            Objects.requireNonNull(source, "source");
             target = target == null ? "" : target;
             state = state == null ? SegmentState.INITIAL : state;
         }
@@ -530,7 +534,14 @@ public final class Xliff21Bridge {
         return result;
     }
 
+    private static final int MAX_XML_CHARS = 32 * 1024 * 1024;
+    private static final int MAX_XML_DEPTH = 64;
+
     private static Document parse(String xml) throws IOException {
+        if (xml == null || xml.length() > MAX_XML_CHARS) {
+            throw new IOException("XLIFF überschreitet Größenlimit");
+        }
+        precheckXml(xml);
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
@@ -542,6 +553,39 @@ public final class Xliff21Bridge {
             return builder.parse(new InputSource(new StringReader(xml)));
         } catch (ParserConfigurationException | SAXException e) {
             throw new IOException("Ungültiges XLIFF: " + e.getMessage(), e);
+        }
+    }
+
+    private static void precheckXml(String xml) throws IOException {
+        XMLInputFactory factory = XMLInputFactory.newFactory();
+        factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+        XMLStreamReader reader = null;
+        try {
+            reader = factory.createXMLStreamReader(new StringReader(xml));
+            int depth = 0;
+            while (reader.hasNext()) {
+                int event = reader.next();
+                if (event == XMLStreamConstants.DTD) {
+                    throw new IOException("DOCTYPE ist in XLIFF nicht erlaubt");
+                }
+                if (event == XMLStreamConstants.START_ELEMENT && ++depth > MAX_XML_DEPTH) {
+                    throw new IOException("XLIFF zu tief verschachtelt");
+                }
+                if (event == XMLStreamConstants.END_ELEMENT && depth > 0) {
+                    depth--;
+                }
+            }
+        } catch (XMLStreamException e) {
+            throw new IOException("Ungültiges XLIFF: " + e.getMessage(), e);
+        } finally {
+            if (reader != null) {
+                try {
+                    reader.close();
+                } catch (XMLStreamException ignored) {
+                    // Schließen nach Prüfung/Fehler ignorieren.
+                }
+            }
         }
     }
 

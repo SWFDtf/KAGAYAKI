@@ -51,6 +51,9 @@ Die Ordner `2d-dem` und `3d-dem` sind reine vJava-Projekte ohne eigene Build-Dat
 | `-PjmhArgs` | leer | `jmhBench`, `jmh` |
 | `-PperfStrict` | aus (Schalter) | `perfGate`, `parserPerfGate` |
 | `-PmutationChanged` | leer, also alles; sonst geänderte Dateien, mit Komma getrennt | `mutationGate` |
+| `-PpitestChanged` | leer, also die festen Zielklassen; sonst geänderte Dateien, mit Komma getrennt | `pitest`, `pitestGate` |
+| `-PnullawayPackages` | `de.swfdtf.core.api` | `compileJava` |
+| `-PrequireShaderTools` | aus (Schalter) | `validateShaders` |
 | `-PnarrativeProject` | `demo/project` | `checkNarrative` |
 | `-PtemplateProject` | keiner, Pflicht | `migrateTemplateProject` |
 | `-PtemplateDirs` | leer | `validateAllTemplates` |
@@ -203,6 +206,8 @@ Alle Bau-Tasks brauchen macOS mit Xcode.
 | `checkNarrative` | Prüft die Story auf Logikfehler. Nicht Teil von `check`. | keine | `-PnarrativeProject` |
 | `platformSmoke` | Kurzer Start ohne Fenster: starten, Szene laden, speichern. Budget 60 Sekunden. | `classes` | keine |
 | `mutationGate` | Verändert Code absichtlich und prüft, ob Tests das merken. | `testClasses` | `-PmutationChanged=a,b` |
+| `pitestGate` | Mutationstests mit PITest, je Paket mindestens 85 %. | `pitest` | `-PpitestChanged=a,b` |
+| `validateShaders` | Prüft die GLSL-Shader der Engine, mit glslang und spirv-val, wenn vorhanden. | `classes` | `-PrequireShaderTools` |
 | `fuzzDsl` | Füttert Lexer, Parser und Bedingungen mit Zufallseingaben. | keine | `-PfuzzSeconds`, `-PfuzzSeed` |
 | `cveAudit` | Meldet bekannte Sicherheitslücken ab CVSS 7,0. Entfällt ohne `security/cve-mirror.json`. | keine | keine |
 | `migrateTemplateProject` | Hebt ein altes Vorlagenprojekt auf Manifest v2. Legt `<Projekt>.backup-v1` an. | keine | `-PtemplateProject` (Pflicht) |
@@ -567,6 +572,8 @@ Im Quellordner `src/web` liegen weitere Klassen mit `main`. Der Browser startet 
 | `de.swfdtf.liveops.IngestServer` | `[Port] [Datei]` | nimmt Telemetrie auf `127.0.0.1` an; Default `8080` und `ingest-events.ndjson` | läuft bis zum Abbruch |
 | `de.swfdtf.liveops.CrashWatchdog` | `<PID> <Absturzordner> <Arbeitsordner>` | überwacht den Spielprozess; die Engine startet ihn selbst | `0`, `2` falscher Aufruf |
 | `de.swfdtf.tools.MutationGateMain` | `[--changed <Dateien>]` | Prüfung hinter `mutationGate`; liegt in `src/test` | `0`, sonst Budget verfehlt |
+| `de.swfdtf.tools.PitestBudgetGate` | `--xml <mutations.xml>` | Prüfung hinter `pitestGate` | `0`, sonst Budget verfehlt |
+| `de.swfdtf.tools.ShaderSpirvValidator` | `[--require-tools]` | Prüfung hinter `validateShaders` | `0`, sonst Fehler |
 
 ## Kommandozeile der Demo
 

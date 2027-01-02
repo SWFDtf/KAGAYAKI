@@ -12,6 +12,7 @@ public final class PluginSecurityException extends RuntimeException {
     private final String pluginId;
 
     /** Fehlende Capability oder {@code null}. */
+    @Nullable
     private final PluginCapability missingCapability;
 
     /**
@@ -21,7 +22,7 @@ public final class PluginSecurityException extends RuntimeException {
      * @param missingCapability fehlende Capability oder {@code null}, wenn der Zugriff grundsätzlich verboten ist
      * @param message           Beschreibung des Verstoßes
      */
-    public PluginSecurityException(String pluginId, PluginCapability missingCapability, String message) {
+    public PluginSecurityException(String pluginId, @Nullable PluginCapability missingCapability, String message) {
         super(message);
         this.pluginId = pluginId;
         this.missingCapability = missingCapability;
@@ -41,6 +42,7 @@ public final class PluginSecurityException extends RuntimeException {
      *
      * @return fehlende Capability oder {@code null}
      */
+    @Nullable
     public PluginCapability missingCapability() {
         return missingCapability;
     }
