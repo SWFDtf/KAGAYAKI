@@ -14,7 +14,6 @@ invalidiert daher keine Typabfragen anderer Dateien.
 Start: `java -cp … de.swfdtf.lsp.VJavaLanguageServer [--stdio | --socket <port> | --connect <host>:<port>]`.
 
 ## Abhängigkeiten zu anderen `de.swfdtf.*`-Paketen
-- `de.swfdtf.core` (`StudioBridge` in `VJavaLanguageServer` für `#5253`)
 - `de.swfdtf.parser` (`DialogueMarkupParser`, `VJavaAst`, `VJavaCoreAst`, `VJavaCoreParser`, `VJavaCstNodes`, `VJavaCstParser`, `VJavaDiagnostic`, `VJavaModuleSystem`, `VJavaParseException`, `SyntaxNode`, `SyntaxToken`, `VJavaParser`, `VJavaSyntaxKind`, `VJavaSyntaxTree`, `VJavaTypeChecker`)
 - `de.swfdtf.narrative` (`ChoiceEdge`, `StoryFlowchartExtractor`, `StoryGraph`, `StoryNode` für `NarrativeLinter`)
 - `de.swfdtf.tools` (`VJavaScriptFormatter` für `FormattingProvider`)
@@ -24,7 +23,7 @@ Start: `java -cp … de.swfdtf.lsp.VJavaLanguageServer [--stdio | --socket <port
 
 | Typ | Art | Beschreibung |
 | :--- | :--- | :--- |
-| `VJavaLanguageServer` | `final class` | LSP-3.17-Server: Lebenszyklus (`initialize`/`initialized`/`shutdown`/`exit`, `-32002` vor Init, `-32600` nach Shutdown, Exit-Code 0/1), Capability-Aushandlung, inkrementelle Textsynchronisation, `publishDiagnostics`, `documentSymbol`, Workspace-Folder-Verwaltung (`#5222`), `attachStudioBridge` (`#5253`), `RequestScheduler`-Dispatch + `$/cancelRequest` + `scheduleBackgroundIndexing` (`#5261`), `ServerHealthMonitor` + `withHeapBudget` (`#5264`), `StructuralSearchService` (`#5313`), `attachSharedRoom` + `vjava/collab/*` (`#5327`). |
+| `VJavaLanguageServer` | `final class` | LSP-3.17-Server: Lebenszyklus (`initialize`/`initialized`/`shutdown`/`exit`, `-32002` vor Init, `-32600` nach Shutdown, Exit-Code 0/1), Capability-Aushandlung, inkrementelle Textsynchronisation, `publishDiagnostics`, `documentSymbol`, Workspace-Folder-Verwaltung (`#5222`), `attachLabelPlayer` (`#5253`), `RequestScheduler`-Dispatch + `$/cancelRequest` + `scheduleBackgroundIndexing` (`#5261`), `ServerHealthMonitor` + `withHeapBudget` (`#5264`), `StructuralSearchService` (`#5313`), `attachSharedRoom` + `vjava/collab/*` (`#5327`). |
 | `VJavaLanguageServer.State` | `enum` | `UNINITIALIZED`, `RUNNING`, `SHUTDOWN`, `EXITED`. |
 | `VJavaLanguageServer.WorkspaceFolder` | `record` | Workspace-Folder (`uri`, `name`). |
 | `ProblemsSummaryProvider` | `final class` | Projektweite Diagnosezusammenfassung (`vjava/problemsSummary`, `#5399`): Summen nach Schweregrad, Diagnosecode und Datei stimmen mit der Gesamtzahl der veröffentlichten Diagnosen überein. |

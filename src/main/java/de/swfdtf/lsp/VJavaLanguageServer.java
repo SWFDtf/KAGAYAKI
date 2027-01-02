@@ -5,7 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
-import de.swfdtf.core.StudioBridge;
 import de.swfdtf.parser.MacroRegistry;
 import de.swfdtf.parser.VJavaSyntaxTree;
 
@@ -31,6 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -239,15 +239,14 @@ public final class VJavaLanguageServer {
     }
 
     /**
-     * Verbindet den Sprachserver mit einer {@link StudioBridge}, sodass der Code-Lens-Befehl „Ab hier abspielen“
-     * ({@code kagayaki.playFromLabel}) die Spielvorschau über die Studio-Bridge direkt am Label startet
-     * ({@code #5253}).
+     * Verbindet den Code-Lens-Befehl „Ab hier abspielen“ ({@code kagayaki.playFromLabel}) mit der Spielvorschau,
+     * z.&nbsp;B. {@code studioBridge::playFromLabel} ({@code #5253}).
      *
-     * @param bridge Studio-Bridge oder {@code null} zum Trennen
+     * @param player springt zum Label und meldet den Erfolg, oder {@code null} zum Trennen
      * @return dieser Server
      */
-    public synchronized VJavaLanguageServer attachStudioBridge(StudioBridge bridge) {
-        codeLens.playFromLabel(bridge == null ? null : (uri, label) -> bridge.playFromLabel(label));
+    public synchronized VJavaLanguageServer attachLabelPlayer(Predicate<String> player) {
+        codeLens.playFromLabel(player == null ? null : (uri, label) -> player.test(label));
         return this;
     }
 

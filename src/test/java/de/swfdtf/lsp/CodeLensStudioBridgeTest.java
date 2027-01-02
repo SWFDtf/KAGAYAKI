@@ -70,7 +70,7 @@ class CodeLensStudioBridgeTest {
         PipedInputStream serverIn = new PipedInputStream(toServer, 1 << 20);
         PipedOutputStream toClient = new PipedOutputStream();
         PipedInputStream clientIn = new PipedInputStream(toClient, 1 << 20);
-        VJavaLanguageServer server = new VJavaLanguageServer().attachStudioBridge(studio);
+        VJavaLanguageServer server = new VJavaLanguageServer().attachLabelPlayer(studio::playFromLabel);
         ExecutorService exec = Executors.newSingleThreadExecutor();
         try {
             Future<Integer> exit = exec.submit(() -> server.run(LspTransport.of(serverIn, toClient)));
