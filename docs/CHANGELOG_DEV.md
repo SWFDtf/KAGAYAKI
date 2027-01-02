@@ -4,6 +4,16 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Fuzzing, Telemetrie, Belegketten und Speedrun-Splits
+
+- Abgehakt: #2269, #2318, #2328, #2333, #2340, #2345, #2347, #2354, #2358, #2364, #2394, #2399. Beleg:
+  `FuzzAndTelemetryBlocksTest`.
+- Behoben: `KStateV2Codec` konnte bei beschädigten Längenfeldern riesige Puffer anlegen; Längen werden jetzt vor
+  dem Anlegen geprüft.
+- Grenzen: Eigenständige Klassen, noch nicht ins Spiel oder Studio eingebaut. #2328 misst mit einer simulierten
+  2-ms-Platte. #2358 hält die 80 KiB bei zusammenhängend erkundeten Gebieten, nicht bei verstreuten Einzelkacheln.
+  #2394 meldet Schäden als `CorruptSaveHeaderException`.
+
 ## [Kapitel 7] Zweig-Export, Profile, Archive und Sync-Stresstests
 
 - Abgehakt: #2266, #2337, #2339, #2343, #2357, #2360, #2361, #2386, #2387, #2397. Beleg:

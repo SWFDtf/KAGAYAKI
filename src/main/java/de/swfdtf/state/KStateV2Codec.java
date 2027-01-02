@@ -175,15 +175,15 @@ public final class KStateV2Codec {
         if ((int) check.getValue() != getInt(data, 24)) {
             throw new CorruptSaveHeaderException("Payload-CRC32C stimmt nicht");
         }
-        Map<String, Object> values = new LinkedHashMap<>(Math.max(16, entryCount * 2));
+        Map<String, Object> values = new LinkedHashMap<>(Math.max(16, Math.min(entryCount, payloadLength) * 2));
         int[] cursor = {HEADER_SIZE};
         int end = HEADER_SIZE + payloadLength;
         try {
             for (int i = 0; i < entryCount; i++) {
-                int keyLen = (int) readVarint(data, cursor);
+                int keyLen = readLength(data, cursor, end);
                 String key = new String(data, cursor[0], keyLen, StandardCharsets.UTF_8);
                 cursor[0] += keyLen;
-                values.put(key, readValue(data, cursor));
+                values.put(key, readValue(data, cursor, end));
             }
         } catch (IndexOutOfBoundsException | IllegalArgumentException e) {
             throw new CorruptSaveHeaderException("Payload nicht dekodierbar: " + e.getMessage());
@@ -266,7 +266,7 @@ public final class KStateV2Codec {
         return tag;
     }
 
-    private Object readValue(byte[] data, int[] cursor) {
+    private Object readValue(byte[] data, int[] cursor, int end) {
         int tag = data[cursor[0]++];
         switch (tag) {
             case TAG_NULL:
@@ -295,13 +295,13 @@ public final class KStateV2Codec {
                 return d;
             }
             case TAG_STRING: {
-                int len = (int) readVarint(data, cursor);
+                int len = readLength(data, cursor, end);
                 String s = new String(data, cursor[0], len, StandardCharsets.UTF_8);
                 cursor[0] += len;
                 return s;
             }
             case TAG_BYTES: {
-                int len = (int) readVarint(data, cursor);
+                int len = readLength(data, cursor, end);
                 byte[] out = Arrays.copyOfRange(data, cursor[0], cursor[0] + len);
                 cursor[0] += len;
                 return out;
@@ -343,6 +343,15 @@ public final class KStateV2Codec {
             v >>>= 7;
         }
         buf[pos++] = (byte) v;
+    }
+
+    /** Length prefix, rejected before anything is allocated if it reaches past the payload. */
+    private static int readLength(byte[] data, int[] cursor, int end) {
+        long length = readVarint(data, cursor);
+        if (length < 0 || length > end - cursor[0]) {
+            throw new IllegalArgumentException("Länge außerhalb des Payloads: " + length);
+        }
+        return (int) length;
     }
 
     private static long readVarint(byte[] data, int[] cursor) {

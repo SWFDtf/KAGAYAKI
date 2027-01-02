@@ -138,6 +138,18 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `CloudSyncConflictSimulatorCli` | `final class` | `#2361`: Konvergenz-Stresstest der CRDTs, CLI. |
 | `ReplayChecksumDiffReportHtml` | `final class` | `#2386`: eigenständige HTML-Diagnose bei Desync. |
 | `SaveRunArchiver` | `final class` | `#2387`: alte Durchläufe als `.varchive`. |
+| `SaveSlotStressFuzzCli` | `final class` | `#2394`: Fuzz gegen den KStateV2-Parser, CLI. |
+| `RouteCompletionCalculator` | `final class` | `#2269`: Anteil besuchter Entscheidungskanten. |
+| `SchemaMigrationFuzzHarness` | `final class` | `#2318`: Zufalls-Altstände durch die Migrationskette. |
+| `WalGroupCommitScheduler` | `final class` | `#2328`: gemeinsamer Flush je Zeitfenster. |
+| `TamperEvidenceReceiptChain` | `final class` | `#2333`: Hash-Kette über Checkpoints. |
+| `SaveSizeAnomalyGuard` | `final class` | `#2340`: Warnung `KSTATE042` bei Wachstum. |
+| `DeltaChainDepthHistogram` | `final class` | `#2345`: Telemetrie über Delta-Ketten. |
+| `SchemaCanonicalFingerprint` | `final class` | `#2347`: SHA-256 über Feld-IDs und Typen. |
+| `SubByteHuffmanEventEncoder` | `final class` | `#2354`: Huffman für Eingabe-Events. |
+| `SparseTileGrid` | `final class` | `#2358`: dünn besetzte Weltkarte. |
+| `SpeedrunSplitExporter` | `final class` | `#2364`: LiveSplit-Export aus signiertem Replay. |
+| `BatteryAwareAutoSaveThrottler` | `final class` | `#2399`: Wartung pausiert bei wenig Akku. |
 | `VectorClock` | `final class` | Unveränderliche Vektoruhr (`increment`, `merge`, `compare` → `BEFORE`/`AFTER`/`EQUAL`/`CONCURRENT`) (`#2225`). |
 | `ThreeWayMergeEngine` | `final class` | Deterministischer, symmetrischer Drei-Wege-Merge über LCA-Basis + Vektoruhren (`merge`, `mergeFields`, `mergePersistent`) inkl. Konfliktprotokoll (`FieldDecision`, `FieldMerge`, `MergeResult`, `Resolution`) (`#2225`). |
 | `Hkdf` | `final class` | HKDF-SHA256 nach RFC 5869 (`extract`, `expand`, `derive`) (`#2226`). |
