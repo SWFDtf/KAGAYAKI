@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: TerrainSculptor.Brush bis VoiceCueSheet
+# `de.swfdtf.tools`: TerrainSculptor.Brush bis VoiceCodingCommands.Status
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -279,6 +279,21 @@ Bidirektionale Synchronisation zwischen Dope-Sheet/Kurven-Editor und `.vjava`-Te
 | `SceneTimeline timeline()` | Zeitleiste für Dope-Sheet und Kurven-Editor. | – | veränderbare Zeitleiste | – |
 | `List<String> diagnostics()` | Meldungen des letzten `writeBack()`. | – | nicht übernommene oder angenäherte Änderungen | – |
 | `String writeBack()` | Schreibt geänderte Keyframes und Kurven minimal-invasiv in den Skripttext. | – | neuer Text; ohne Änderungen identisch mit der Eingabe | – |
+
+## `TitleCardBatch`
+
+```text
+final class TitleCardBatch
+```
+
+Titelkarten je Sprache aus einer SVG-Vorlage (`#2761`). Gelesen werden `viewBox`, `rect` und `text`; Texte kommen aus den `translate`-Blöcken und werden auf `textLength` eingepasst. `font-family` nennt eine Datei unter `assets/fonts`, `{lang}` darin steht für die Sprache.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Einstieg: `<Projekt> <Vorlage.svg> <Zielordner> <Sprache>...`. | `args`: Argumente | – | `IOException`: wie `build` |
+| `static List<Path> build(Path projectRoot, Path template, Path target, List<String> languages)` | Baut `<vorlage>_<sprache>.jpg` für jede Sprache. | `projectRoot`: Projektverzeichnis<br>`template`: SVG-Vorlage<br>`target`: Zielordner<br>`languages`: Sprachen | geschriebene Dateien | `IOException`: wenn Lesen, Schreiben oder die Vorlage scheitert oder einer Schrift Zeichen fehlen |
 
 ## `TmConcordanceIndex`
 
@@ -3195,26 +3210,3 @@ Ergebnis-Status eines Sprachbefehls.
 | :--- | :--- | :--- | :--- | :--- |
 | `static VoiceCodingCommands.Status[] values()` | – | – | – | – |
 | `static VoiceCodingCommands.Status valueOf(String name)` | – | `name` | – | – |
-
-## `VoiceCueSheet`
-
-```text
-final class VoiceCueSheet
-```
-
-Aufnahmebogen für Synchronstudios (`#1325`) als CSV und JSON, chronologisch oder nach Sprecher. Die Voice-Datei einer `say`-Zeile ist die der unmittelbar vorausgehenden `voice`-Anweisung desselben Blocks. Fehlt die Anweisung oder die Datei, trägt die Zeile den Status `MISSING`. Das Zielzeitfenster wird aus der Textlänge geschätzt (`{@value #CHARS_PER_SECOND}` Zeichen je Sekunde). Emotionstags sind die Rich-Text-Tags der Zeile. PDF wird nicht erzeugt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CHARS_PER_SECOND` | `int` | `14` | Geschätzte Sprechgeschwindigkeit. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<VoiceCueSheet.Cue> cues(VJavaAst.ProjectAst project, VoiceCueSheet.Order order)` | Erzeugt die Zeilen des Bogens. | `project`: Projekt-AST<br>`order`: Sortierung | Zeilen | – |
-| `static String toCsv(List<VoiceCueSheet.Cue> cues)` | Rendert CSV (RFC 4180; Formelanfänge werden entschärft). | `cues`: Zeilen | CSV-Text | – |
-| `static String toJson(List<VoiceCueSheet.Cue> cues)` | Rendert JSON. | `cues`: Zeilen | JSON-Array | – |
-| `static void export(VJavaAst.ProjectAst project, VoiceCueSheet.Order order, Path target)` | Schreibt `voice-cues.csv` und `voice-cues.json`. | `project`: Projekt-AST<br>`order`: Sortierung<br>`target`: Zielordner | – | `IOException`: bei Schreibfehlern |

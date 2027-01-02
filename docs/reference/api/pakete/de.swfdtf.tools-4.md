@@ -1,8 +1,90 @@
-# `de.swfdtf.tools`: IrInterpreter bis ModDependencyResolver
+# `de.swfdtf.tools`: IrExplorerView bis MemoryMonitor
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `IrExplorerView`
+
+```text
+final class IrExplorerView extends VBox
+```
+
+Studio-Ansicht „KIR-Explorer“ (`#5305`): zeigt die KIR einer Funktion vor und nach dem gewählten Pass als zeilenweisen Diff. Entfernte Zeilen beginnen mit `-` und sind rot, neue beginnen mit `+` und sind grün; unveränderte Zeilen beginnen mit zwei Leerzeichen. Die Pipeline läuft einmal im Konstruktor; die Auswahl eines Passes zeigt nur dessen Zwischenstände.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `IrExplorerView(IrPassManager manager, KagayakiIr.Module module)` | Führt die konfigurierte Pipeline aus und zeigt den ersten Pass der ersten Funktion. | `manager`: konfigurierter Passmanager<br>`module`: KIR-Modul | `IllegalArgumentException`: bei leerer Pipeline oder leerem Modul |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void selectPass(int index)` | Wählt einen Pass. | `index`: Position in der Pipeline | – | `IndexOutOfBoundsException`: bei ungültigem Index |
+| `void selectFunction(int index)` | Wählt eine Funktion. | `index`: Position im Modul | – | `IndexOutOfBoundsException`: bei ungültigem Index |
+| `List<IrExplorerView.DiffLine> lines()` | Liefert die angezeigten Diff-Zeilen. | – | Zeilen des gewählten Passes | – |
+| `List<TextButton> passButtons()` | Liefert die Pass-Knöpfe in Pipeline-Reihenfolge. | – | Knöpfe | – |
+| `List<UiNode> lineWidgets()` | Liefert die Zeilen-Widgets. | – | Widgets in Anzeigereihenfolge | – |
+| `static List<IrExplorerView.DiffLine> diff(List<String> before, List<String> after)` | Zeilenweiser Diff über die längste gemeinsame Teilfolge; bei Gleichstand stehen Entfernungen zuerst. | `before`: alte Zeilen<br>`after`: neue Zeilen | Diff, dessen `SAME`+`REMOVED` die alten und `SAME`+`ADDED` die neuen Zeilen sind | – |
+| `static List<String> printLines(String sourceFile, KagayakiIr.Function function)` | Liefert die KIR-Textzeilen einer einzelnen Funktion (ohne Modulkopf). | `sourceFile`: Quelldatei des Moduls<br>`function`: Funktion | Zeilen ab `fn` | – |
+| `static KagayakiIr.Module load(Path file, String source, Path projectRoot, int cursorLine)` | Senkt das Skript im Editor nach KIR. Beginnt es mit `module`, ist es vJava-Kernsprache und der Editorinhalt wird gesenkt. Sonst ist es ein Visual-Novel-Skript: Einstieg ist das Label dieser Datei unter dem Cursor (davor: das erste); weil Label aus dem Projekt gelesen werden, muss die Datei gespeichert sein. | `file`: aktive Datei<br>`source`: aktueller Editorinhalt<br>`projectRoot`: Projektwurzel<br>`cursorLine`: 1-basierte Cursorzeile | KIR-Modul | `IOException`: bei Lesefehlern<br>`RuntimeException`: wenn das Skript nicht gesenkt werden kann |
+| `static Screen overlay(String name, IrExplorerView view, Runnable close)` | Baut das modale Studio-Overlay um eine Ansicht. | `name`: Screen-Name<br>`view`: Explorer<br>`close`: Aktion für „Schließen“ | unsichtbarer Screen | – |
+
+## `IrExplorerView.DiffLine`
+
+```text
+static final record IrExplorerView.DiffLine
+```
+
+Eine Zeile des Diffs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `IrExplorerView.Kind` | Art |
+| `text` | `String` | KIR-Zeile ohne Präfix |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DiffLine(IrExplorerView.Kind kind, String text)` | – | `kind`<br>`text` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `IrExplorerView.Kind kind()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+
+## `IrExplorerView.Kind`
+
+```text
+static final enum IrExplorerView.Kind
+```
+
+Art einer Diff-Zeile.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SAME` | Unverändert. |
+| `REMOVED` | Nur vor dem Pass vorhanden. |
+| `ADDED` | Nur nach dem Pass vorhanden. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static IrExplorerView.Kind[] values()` | – | – | – | – |
+| `static IrExplorerView.Kind valueOf(String name)` | – | `name` | – | – |
 
 ## `IrInterpreter`
 
@@ -3154,66 +3236,3 @@ Live-Monitor für Heap-Pools, Allokationsrate, GC-Pausen (JMX) und Textur-/Puffe
 | `MemoryMonitor.Sample sample()` | Nimmt sofort einen Messpunkt auf. | – | Messpunkt | – |
 | `List<MemoryMonitor.Sample> series()` | Liefert die Zeitreihe. | – | Kopie, ältester Punkt zuerst | – |
 | `void close()` | – | – | – | – |
-
-## `MemoryMonitor.Sample`
-
-```text
-static final record MemoryMonitor.Sample
-```
-
-Ein Messpunkt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `nanos` | `long` | Zeitpunkt (`System#nanoTime()`) |
-| `heapUsedByPool` | `SortedMap<String, Long>` | belegte Bytes je Heap-Pool |
-| `heapUsed` | `long` | belegte Heap-Bytes gesamt |
-| `allocationMbPerSecond` | `double` | Allokationsrate aller Threads in MB/s (10^6 Bytes) seit dem vorigen Punkt |
-| `gcCount` | `long` | neue Collections seit dem vorigen Punkt |
-| `gcPauseMillis` | `long` | dabei akkumulierte GC-Zeit (ohne rein nebenläufige Collectoren) |
-| `textureBytes` | `long` | Textur-VRAM |
-| `bufferBytes` | `long` | Puffer-VRAM |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Sample(long nanos, SortedMap<String, Long> heapUsedByPool, long heapUsed, double allocationMbPerSecond, long gcCount, long gcPauseMillis, long textureBytes, long bufferBytes)` | – | `nanos`<br>`heapUsedByPool`<br>`heapUsed`<br>`allocationMbPerSecond`<br>`gcCount`<br>`gcPauseMillis`<br>`textureBytes`<br>`bufferBytes` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long nanos()` | – | – | – | – |
-| `SortedMap<String, Long> heapUsedByPool()` | – | – | – | – |
-| `long heapUsed()` | – | – | – | – |
-| `double allocationMbPerSecond()` | – | – | – | – |
-| `long gcCount()` | – | – | – | – |
-| `long gcPauseMillis()` | – | – | – | – |
-| `long textureBytes()` | – | – | – | – |
-| `long bufferBytes()` | – | – | – | – |
-
-## `ModDependencyResolver`
-
-```text
-final class ModDependencyResolver
-```
-
-PubGrub-Abhängigkeits-Resolver für Mods und Plugins mit SemVer-2.0.0-Bereichen sowie `conflicts`- und `provides`-Regeln (`#2825`). Implementiert den PubGrub-Algorithmus (Weizenbaum, 2018): Inkompatibilitäten, Unit-Propagation über eine partielle Lösung mit Entscheidungsebenen, konfliktgetriebenes Lernen mit Rücksprung (Backjumping) und eine Erklärung aus dem Ableitungsbaum. Der Suchraum ist endlich (alle bekannten Releases); ein Term ist daher eine Bitmenge über „nicht ausgewählt“ (`Bit 0`) und die Versionen eines Pakets — positive Terme schließen „nicht ausgewählt“ aus, negative ein. Ergebnisse sind deterministisch (feste Iterationsreihenfolgen, Paketwahl nach wenigsten Kandidaten und Name, höchste passende Version zuerst) und zyklusfest (Zyklen im Abhängigkeitsgraphen sind bloße Inkompatibilitäten, es gibt keine Rekursion über Abhängigkeiten). `provides`: Stellt Mod `X 2.0.0` das virtuelle Paket `api 1.1.0` bereit, wird `api 1.1.0 (via X 2.0.0)` eine eigene Kandidatenversion von `api`, die `X 2.0.0` erfordert. Gibt es einen echten Mod gleichen Namens, konkurrieren beide Kandidatenarten.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ModDependencyResolver(Collection<ModDependencyResolver.ModRelease> available)` | Erzeugt einen Resolver über die verfügbaren Releases. | `available`: alle bekannten Releases (doppelte `id@version` sind unzulässig) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `ModDependencyResolver.Result resolve(Map<String, String> requirements)` | Löst die angeforderten Mods auf. | `requirements`: Mod-Kennung → SemVer-Bereich | `Solved` oder `Unsolvable` | – |

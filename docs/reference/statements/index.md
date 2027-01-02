@@ -188,6 +188,7 @@ Alphabetische Übersicht aller Anweisungen, Deklarationen und Sprachelemente von
 | [`surface_friction`](bewegung-und-physik.md#surface_friction) | Bewegung und Physik | Macht einen Bereich rutschig oder zäh. |
 | [`@tailrec`](kernsprache.md#tailrec) | Kernsprache | Verlangt, dass der Selbstaufruf der letzte Schritt ist. |
 | [`task_scope`](kernsprache.md#task_scope) | Kernsprache | Öffnet einen Bereich für mehrere Aufgaben. |
+| [`textstyle`](deklarationen.md#textstyle) | Deklarationen | Gestaltet den Dialogtext: mehrere Schatten, Kontur, innerer Schein und Verlauf. |
 | [`theme`](deklarationen.md#theme) | Deklarationen | Sammelt Farben und andere Werte für Screens unter Namen. |
 | [`tilemap`](eingabe-koerper-tilemap.md#tilemap) | Eingabe, Körper, Tilemaps und Verhalten | Beschreibt den Aufbau einer Karte aus Kacheln: Größe, Ebenen und Regeln für automatische Übergänge. |
 | [`@tilemap`](eingabe-koerper-tilemap.md#tilemap-1) | Eingabe, Körper, Tilemaps und Verhalten | Legt Größe und Standard-Atlas der Karte fest. |

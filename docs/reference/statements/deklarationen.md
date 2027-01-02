@@ -965,6 +965,26 @@ label start:
 
 - [Welche Dateien gelesen werden](#welche-dateien-gelesen-werden)
 
+## `textstyle`
+
+**Kategorie:** Deklaration | **Kontext:** linker Rand der Datei | **Visual-Graph-Support:** Nein (bleibt im Vorspann erhalten) | **AST-Knoten:** keiner, die Werte liegen in `ProjectAst` unter `configValues`
+
+### Kurzbeschreibung
+
+Gestaltet den Dialogtext: mehrere Schatten, Kontur, innerer Schein und Verlauf. Der Stil `dialogue` gilt für alle Dialogboxen und wird beim Neuladen der Skripte übernommen.
+
+### Syntax
+
+```text
+textstyle <name>:
+    shadow = "<dx> <dy> <farbe>; <dx> <dy> <farbe>"
+    outline = "<pixel> <farbe>"
+    glow = "<pixel> <farbe>"
+    gradient = "<farbe links> <farbe rechts>"
+```
+
+Alle Zeilen sind freiwillig. Die Kontur geht bis 8 Pixel, der Schein bis 8.
+
 ## `theme`
 
 **Kategorie:** Deklaration | **Kontext:** linker Rand der Datei | **Visual-Graph-Support:** Nein (bleibt im Vorspann erhalten) | **AST-Knoten:** keiner, die Werte liegen in `ProjectAst` unter `configValues`

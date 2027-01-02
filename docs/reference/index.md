@@ -2,7 +2,7 @@
 
 <!-- Erzeugt von scripts/docs/check_docs.py --write-index. Nicht von Hand ändern. -->
 
-Gesamtindex mit 440 Einträgen. Die Suche im Browser (`Strg+F`) oder die Suche der Website findet jeden Namen.
+Gesamtindex mit 441 Einträgen. Die Suche im Browser (`Strg+F`) oder die Suche der Website findet jeden Namen.
 
 ## Bereiche
 
@@ -196,6 +196,7 @@ Gesamtindex mit 440 Einträgen. Die Suche im Browser (`Strg+F`) oder die Suche d
 | [`surface_friction`](statements/bewegung-und-physik.md#surface_friction) | Bewegung und Physik | Macht einen Bereich rutschig oder zäh. |
 | [`@tailrec`](statements/kernsprache.md#tailrec) | Kernsprache | Verlangt, dass der Selbstaufruf der letzte Schritt ist. |
 | [`task_scope`](statements/kernsprache.md#task_scope) | Kernsprache | Öffnet einen Bereich für mehrere Aufgaben. |
+| [`textstyle`](statements/deklarationen.md#textstyle) | Deklarationen | Gestaltet den Dialogtext: mehrere Schatten, Kontur, innerer Schein und Verlauf. |
 | [`theme`](statements/deklarationen.md#theme) | Deklarationen | Sammelt Farben und andere Werte für Screens unter Namen. |
 | [`tilemap`](statements/eingabe-koerper-tilemap.md#tilemap) | Eingabe, Körper, Tilemaps und Verhalten | Beschreibt den Aufbau einer Karte aus Kacheln: Größe, Ebenen und Regeln für automatische Übergänge. |
 | [`@tilemap`](statements/eingabe-koerper-tilemap.md#tilemap-1) | Eingabe, Körper, Tilemaps und Verhalten | Legt Größe und Standard-Atlas der Karte fest. |

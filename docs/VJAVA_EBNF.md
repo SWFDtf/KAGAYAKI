@@ -42,7 +42,7 @@ Script           = { TopLevel } ;
 TopLevel         = SetVarStatement | JavaBlockStatement | DefineDeclaration | DefaultDeclaration
                  | ImageDeclaration | LayeredImageDeclaration | TransformDeclaration | ScreenDeclaration
                  | TranslateDeclaration | LabelDeclaration | IncludeDeclaration | ConfigDeclaration
-                 | ThemeDeclaration | StartupDeclaration | MacroDeclaration | BehaviorDeclaration
+                 | ThemeDeclaration | TextStyleDeclaration | StartupDeclaration | MacroDeclaration | BehaviorDeclaration
                  | AudioDeclaration | InputDeclaration | BodyDeclaration | TilemapDeclaration ;
 
 (* Deklarationen laut docs/VJAVA_SPEZIFIKATION.md, Kapitel 3. *)
@@ -60,6 +60,7 @@ ConfigDeclaration       = "config" ":" INDENT { ConfigEntryDeclaration } DEDENT 
 StartupDeclaration      = "startup" ":" INDENT { ConfigEntryDeclaration } DEDENT ;
 ConfigEntryDeclaration  = Ident [ "=" ] ( String | Number | Bool | Ident ) ;
 ThemeDeclaration        = "theme" Ident [ "extends" Ident ] ":" INDENT { ThemeTokenDeclaration } DEDENT ;
+TextStyleDeclaration    = "textstyle" Ident ":" INDENT { ConfigEntryDeclaration } DEDENT ;
 ThemeTokenDeclaration   = "--" Ident [ "=" ] ( String | Number | Ident ) ;
 
 (* Blockmakro: textuelle Ersetzung vor dem Lexen. Der Kopf steht ohne Einrückung, ein Aufruf
@@ -442,7 +443,7 @@ Keyword =
         | "shake" | "show" | "side" | "slider" | "smooth" | "smoothstep" | "solid_platform" | "spawn"
         | "spawn3d" | "spawn_cutscene" | "speed" | "startup" | "statement" | "stay" | "stop"
         | "stop_radius"
-        | "surface_friction" | "tab" | "tabpanel" | "target" | "text" | "textbox" | "textbutton" | "theme"
+        | "surface_friction" | "tab" | "tabpanel" | "target" | "text" | "textbox" | "textbutton" | "textstyle" | "theme"
         | "time_scale" | "timeout" | "timer" | "tint" | "to" | "toggleswitch" | "transform" | "translate"
         | "trigger_zone" | "true" | "use" | "vbar" | "vbox" | "viewport" | "voice" | "voice_bleep"
         | "voice_tag" | "volume" | "vpgrid" | "vx" | "vy" | "wait_move" | "walk" | "wall" | "warp"
