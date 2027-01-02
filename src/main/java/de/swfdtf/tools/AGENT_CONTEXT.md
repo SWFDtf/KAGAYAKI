@@ -114,6 +114,8 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `ScriptWordCountAnalyzer` | `final class` | Berechnet Wort-, Zeichen-, Dialogzeilen-Statistiken pro Sprecher und geschätzte Lesezeit unter Stripping von Rich-Text-Tags (`ScriptStatsReport`). |
 | `ScriptMetricsReport` | `record` | Wörter je Charakter, zyklomatische Komplexität, Label-Größe, Verzweigungsgrad; `analyze`, `toHtml` (#5370). |
 | `VoiceScriptExporter` | `final class` | Druckbares Sprecher-Drehbuch (HTML) mit Kontext und stabilen Zeilen-IDs; `collect`, `toHtml` (#5371). |
+| `EpubScriptExporter` | `final class` | `#2771`: EPUB3-Skriptbuch zum Korrekturlesen, Ruby und senkrechter Satz für Japanisch. |
+| `FontOptimizer` | `final class` | `#2695`: entfernt Hinting, Signaturen und auf Wunsch Variationsdaten, ohne das Shaping zu ändern. |
 | `RenPyImporter` | `final class` | `convertProject(gameDir, target)`: `.rpy` samt Bildern/Audio in ein vJava-Projekt, Python als Java-Block mit Hinweis (#5372). |
 | `NarrativeScriptImporter` | `final class` | `importScript(fileName, source)` für `.ink`, `.ink.json`, `.yarn` (#5373). |
 | `InkSourceTranslator` | `final class` (intern) | Ink-Quelltext-Teilmenge nach vJava; Nichtunterstütztes wird gemeldet. |
