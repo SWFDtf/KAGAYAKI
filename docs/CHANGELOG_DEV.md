@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Replay-Keyframes, Schema-Prüfung im Build, Rollback-Audio und Migrationsprobe
+
+- Abgehakt: #2292, #2307, #2316, #2346. Beleg: `BuildAndReplayBlocksTest`.
+- Grenzen: Eigenständige Klassen und Werkzeuge, noch nicht in Build, Spiel oder Studio eingebunden. #2316 prüft
+  das Überblenden an Testpuffern, nicht an der Audioausgabe der Engine.
+
 ## [Kapitel 7] Plattformwechsel, Schattensimulation, schreibgeschützte Saves und Badges
 
 - Abgehakt: #2322, #2323, #2331, #2332, #2336, #2342, #2374, #2390, #2391. Beleg: `PortabilityBlocksTest`.

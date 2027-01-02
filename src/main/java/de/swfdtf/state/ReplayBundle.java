@@ -118,7 +118,7 @@ public record ReplayBundle(String projectHash, String scriptHash, String engineB
         return length;
     }
 
-    private static byte[] digest(byte[] data, int length) {
+    static byte[] digest(byte[] data, int length) {
         try {
             MessageDigest sha = MessageDigest.getInstance("SHA-256");
             sha.update(data, 0, length);

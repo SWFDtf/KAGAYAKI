@@ -159,6 +159,10 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `CommunityChallengeSeedBox` | `final class` | `#2374`: Challenge-Code mit Startzustand. |
 | `SchemaDocMarkdownPublisher` | `final class` | `#2390`: Markdown-Referenz der Save-Typen. |
 | `SaveSlotBadges` | `final class` | `#2391`: Badges in den Metadaten. |
+| `ReplayKeyframeSeekIndex` | `final class` | `#2292`: Keyframes in `.vreplay` zum Vorspulen. |
+| `SchemaRegistryDiffLinter` | `final class` | `#2307`: Build-Prüfung der Feld-IDs (`KSCHEMA001..005`). |
+| `RollbackAudioCrossfader` | `final class` | `#2316`: Hann-Überblendung beim Rücksprung. |
+| `SaveMigrationDryRunCli` | `final class` | `#2346`: Migrationsprobe über echte Saves. |
 | `VectorClock` | `final class` | Unveränderliche Vektoruhr (`increment`, `merge`, `compare` → `BEFORE`/`AFTER`/`EQUAL`/`CONCURRENT`) (`#2225`). |
 | `ThreeWayMergeEngine` | `final class` | Deterministischer, symmetrischer Drei-Wege-Merge über LCA-Basis + Vektoruhren (`merge`, `mergeFields`, `mergePersistent`) inkl. Konfliktprotokoll (`FieldDecision`, `FieldMerge`, `MergeResult`, `Resolution`) (`#2225`). |
 | `Hkdf` | `final class` | HKDF-SHA256 nach RFC 5869 (`extract`, `expand`, `derive`) (`#2226`). |
