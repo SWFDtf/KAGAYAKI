@@ -46,6 +46,8 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `DiceRollCheckOverlay` | `final class` | Würfelprobe aus Startwert; Eingabe überspringt die Animation (`#1969`). |
 | `ReadableDocumentOverlay` | `final class` | Brief mit Pan/Zoom und Klartext in eingestellter Sprache und Schriftgröße (`#1970`). |
 | `DialogueToneWheelWidget` | `final class` | Tonfall-Rad auf `RadialMenuWidget`, Ziffern und Stick (`#1971`). |
+| `GazeEdgeScroller` / `InputHistoryOverlay` | `final class` / `class` | Kapitel 8: Blick-Scrollen am Listenrand (`#2475`), Eingabeverlauf (`#2454`). |
+| `AccessibilityFocusEvent` / `ScanHighlightStyle` / `KeyRolloverTestWidget` | `record` / `final class` | Kapitel 8: Fokus-Ereignis (`#2526`), Scan-Rahmen (`#2505`), Rollover-Test (`#2586`). |
 | `PlayerJournalScratchpad` | `final class` | Notizen und Skizze, gespeichert in `SaveSlotData.journal` (`#1972`). |
 | `StudioThemePipetteTool` | `final class` | Pixel wählen, WCAG-AA/AAA gegen Textfarbe (`#1973`). |
 | `HapticUiBoundaryFeedback` | `final class` | Einziges Tor für UI-Rumble; `ScreenManager.setHaptics` (`#1975`). |

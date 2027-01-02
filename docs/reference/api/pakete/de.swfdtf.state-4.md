@@ -1,8 +1,47 @@
-# `de.swfdtf.state`: SimpleStateStore bis ZstdDictionaryTrainer
+# `de.swfdtf.state`: SimplePersistentAccess bis ZstdDictionaryTrainer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SimplePersistentAccess`
+
+```text
+class SimplePersistentAccess implements PersistentAccess
+```
+
+In-memory implementation of `PersistentAccess` used by M3 runtime and unit tests before disk-backed M4 `PersistentState` is wired in.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SimplePersistentAccess()` | Creates a new empty in-memory `SimplePersistentAccess` store. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void set(String key, Object value)` | – | `key`<br>`value` | – | – |
+| `Object get(String key)` | – | `key` | – | – |
+| `Object getOrDefault(String key, Object defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `boolean has(String key)` | – | `key` | – | – |
+| `void markLineRead(String lineId)` | – | `lineId` | – | – |
+| `boolean isLineRead(String lineId)` | – | `lineId` | – | – |
+| `void unlockCg(String cgId)` | – | `cgId` | – | – |
+| `boolean isCgUnlocked(String cgId)` | – | `cgId` | – | – |
+| `void unlockTrack(String trackId)` | – | `trackId` | – | – |
+| `boolean isTrackUnlocked(String trackId)` | – | `trackId` | – | – |
+| `void unlockEnding(String endingId)` | – | `endingId` | – | – |
+| `boolean isEndingUnlocked(String endingId)` | – | `endingId` | – | – |
+| `void unlockAchievement(String achievementId)` | – | `achievementId` | – | – |
+| `boolean isAchievementUnlocked(String achievementId)` | – | `achievementId` | – | – |
+| `Set<String> getUnlockedCgs()` | – | – | – | – |
+| `Set<String> getUnlockedTracks()` | – | – | – | – |
+| `Set<String> getUnlockedEndings()` | – | – | – | – |
+| `Set<String> getUnlockedAchievements()` | – | – | – | – |
+| `Set<String> getReadLines()` | Returns an immutable copy of all read dialogue line identifiers (`#2225`). | – | immutable copy of all read dialogue line identifiers | – |
+| `Map<String, Object> getDataSnapshot()` | Returns an immutable copy of all custom persistent key-value pairs (`#2225`). | – | immutable copy of all custom persistent key-value pairs | – |
 
 ## `SimpleStateStore`
 

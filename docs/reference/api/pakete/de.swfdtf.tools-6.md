@@ -1,8 +1,403 @@
-# `de.swfdtf.tools`: RenderParityReport.Result bis StoryFlagDependencyAnalyzer
+# `de.swfdtf.tools`: QualityAssuranceAndReleaseServices.ChangelogReleaseValidator bis StandaloneBuilder.BuildResult
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `QualityAssuranceAndReleaseServices.ChangelogReleaseValidator`
+
+```text
+static final class QualityAssuranceAndReleaseServices.ChangelogReleaseValidator
+```
+
+Validates that `docs/CHANGELOG_DEV.md` contains properly formatted versioned entries before cutting releases (`#1016`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ChangelogReleaseValidator()` | Creates a `ChangelogReleaseValidator`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean validate(Path changelogPath)` | Checks that `changelogPath` exists and defines at least one structured version heading (`#1016`). | `changelogPath`: path to `docs/CHANGELOG_DEV.md` | `true` if valid structured changelog entries are present | `IOException`: if file reading fails |
+
+## `QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel`
+
+```text
+static final class QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel
+```
+
+Real-time Studio sprite inspector snapshot table capturing every stage sprite's live position, resolved hitbox, and active WASD control status (`#1005`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LiveSpriteInspectorModel()` | Creates a `LiveSpriteInspectorModel`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel.SpriteRow> captureRows(SceneController controller)` | Captures immutable live sprite rows from `controller` (`#1005`). | `controller`: stage controller from Window B (must not be `null`) | immutable list of `SpriteRow` | – |
+
+## `QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel.SpriteRow`
+
+```text
+static final record QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel.SpriteRow
+```
+
+Immutable row describing one active stage sprite (`#1005`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `tag` | `String` | sprite semantic tag |
+| `x` | `float` | logical X position |
+| `y` | `float` | logical Y position |
+| `hitbox` | `Rect2f` | resolved stage hitbox rectangle |
+| `wasdActive` | `boolean` | `true` if WASD movement is currently attached |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpriteRow(String tag, float x, float y, Rect2f hitbox, boolean wasdActive)` | – | `tag`<br>`x`<br>`y`<br>`hitbox`<br>`wasdActive` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String tag()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `Rect2f hitbox()` | – | – | – | – |
+| `boolean wasdActive()` | – | – | – | – |
+
+## `QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator`
+
+```text
+static final class QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator
+```
+
+Runs unified automated verification across `FULL_DEMO`, `MINIMAL`, and the Snow White demo directory, summarizing results cleanly (`#1017`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlaytestSuiteAggregator()` | Creates a `PlaytestSuiteAggregator`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult> runReferencePlaytests(Path tempDir, Path demoProjectDir)` | Verifies `FULL_DEMO`, `MINIMAL`, and optionally `demoProjectDir` in one consolidated playtest suite (`#1017`). | `tempDir`: temporary workspace root for generated templates<br>`demoProjectDir`: optional Snow White demo directory (nullable) | immutable list of `ProjectPlaytestResult` | `IOException`: if template generation fails |
+
+## `QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult`
+
+```text
+static final record QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult
+```
+
+Aggregated single-template playtest verification record (`#1017`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | project/template label |
+| `lintErrors` | `int` | fatal lint error count |
+| `lintWarns` | `int` | lint warning count |
+| `endedClean` | `boolean` | `true` when automated playthrough completed cleanly |
+| `steps` | `int` | executed steps count |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProjectPlaytestResult(String name, int lintErrors, int lintWarns, boolean endedClean, int steps)` | – | `name`<br>`lintErrors`<br>`lintWarns`<br>`endedClean`<br>`steps` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean passed()` | Returns whether the reference project passed lint cleanly and ended cleanly. | – | `true` when 0 errors and clean completion | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int lintErrors()` | – | – | – | – |
+| `int lintWarns()` | – | – | – | – |
+| `boolean endedClean()` | – | – | – | – |
+| `int steps()` | – | – | – | – |
+
+## `QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge`
+
+```text
+static final class QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge
+```
+
+Formats non-intrusive Studio Hub compatibility notices comparing a project's authored engine version with the running Studio version (`#0989`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProjectVersionCompatibilityBadge()` | Creates a `ProjectVersionCompatibilityBadge`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String formatNotice(String projectVersion, String studioVersion)` | Formats compatibility comparison status label (`#0989`). | `projectVersion`: project authored engine version (nullable)<br>`studioVersion`: running Studio version (defaults to `EngineVersion#VERSION` if null) | readable compatibility string | – |
+
+## `QualityAssuranceAndReleaseServices.RepositoryLinkChecker`
+
+```text
+static final class QualityAssuranceAndReleaseServices.RepositoryLinkChecker
+```
+
+Validates local relative hyperlinks inside Markdown and HTML documentation files (`#0986`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RepositoryLinkChecker()` | Creates a `RepositoryLinkChecker`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink> checkRelativeLinks(Path repoRoot, List<Path> docFiles)` | Verifies all local relative links across `docFiles` exist on disk (`#0986`). | `repoRoot`: repository root path (must not be `null`)<br>`docFiles`: list of Markdown/HTML files to audit | immutable list of unresolved local relative links (empty when healthy) | `IOException`: if reading a doc file fails |
+
+## `QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink`
+
+```text
+static final record QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink
+```
+
+Broken link entry reported by `RepositoryLinkChecker` (`#0986`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sourceFile` | `String` | document containing the link |
+| `target` | `String` | unresolved relative link target |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BrokenLink(String sourceFile, String target)` | – | `sourceFile`<br>`target` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `String target()` | – | – | – | – |
+
+## `QualityAssuranceAndReleaseServices.RoadmapProgressReporter`
+
+```text
+static final class QualityAssuranceAndReleaseServices.RoadmapProgressReporter
+```
+
+Parses `ZIELE.md` checklist counts by priority and formats Markdown progress tables for `CHANGELOG_DEV.md` (`#0982`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RoadmapProgressReporter()` | Creates a `RoadmapProgressReporter`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary summarizeZieleMarkdown(Path zielePath)` | Summarizes completed vs. open checklist goals in `zielePath` (`#0982`). | `zielePath`: path to `ZIELE.md` | immutable `RoadmapSummary` | `IOException`: if file reading fails |
+
+## `QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary`
+
+```text
+static final record QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary
+```
+
+Aggregated priority progress statistics (`#0982`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `completedByPriority` | `Map<String, Integer>` | completed count keyed by priority (`P0..P5`) |
+| `openByPriority` | `Map<String, Integer>` | open count keyed by priority (`P0..P5`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RoadmapSummary(Map<String, Integer> completedByPriority, Map<String, Integer> openByPriority)` | Defensively copies summary maps into immutable maps. | `completedByPriority`<br>`openByPriority` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String formatMarkdownTable()` | Formats summary counts as a Markdown table (`#0982`). | – | Markdown progress table | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, Integer> completedByPriority()` | – | – | – | – |
+| `Map<String, Integer> openByPriority()` | – | – | – | – |
+
+## `QualityAssuranceAndReleaseServices.ScreenshotFormatExporter`
+
+```text
+static final class QualityAssuranceAndReleaseServices.ScreenshotFormatExporter
+```
+
+Exports Window B framebuffers cleanly as either lossless PNG or compact JPEG web preview without `java.awt` (`#1011`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScreenshotFormatExporter()` | Creates a `ScreenshotFormatExporter`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] exportLosslessPng(int width, int height, byte[] rgba)` | Encodes RGBA8 pixels losslessly as PNG via STB (`#1011`). | `width`: image width (`> 0`)<br>`height`: image height (`> 0`)<br>`rgba`: RGBA8 pixel array | PNG bytes | – |
+| `static byte[] exportCompactJpegPreview(int width, int height, byte[] rgba, int quality)` | Encodes RGBA8 pixels compactly as JPEG via LWJGL `STBImageWrite` (`#1011`). | `width`: image width (`> 0`)<br>`height`: image height (`> 0`)<br>`rgba`: RGBA8 pixel array<br>`quality`: JPEG quality in `1..100` | compact JPEG bytes | – |
+
+## `QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState`
+
+```text
+static final class QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState
+```
+
+Captures ready Studio layout state automatically saved right after creating a new project (`#1010`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioNewProjectAutoLayoutState()` | Creates a `StudioNewProjectAutoLayoutState`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState.ReadyLayout prepareNewProjectLayout(Path projectDir)` | Scans and validates `projectDir` immediately after project creation so Studio stays immediately playable in Window B without manual restart (`#1010`). | `projectDir`: newly generated project root | `ReadyLayout` status | – |
+
+## `QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState.ReadyLayout`
+
+```text
+static final record QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState.ReadyLayout
+```
+
+Post-creation Studio readiness summary (`#1010`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `projectDir` | `Path` | created project root |
+| `lintClean` | `boolean` | `true` when initial scan/lint has 0 errors |
+| `explorerExpanded` | `boolean` | whether left explorer panel opened on project files |
+| `activeTab` | `String` | selected Studio tab identifier |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReadyLayout(Path projectDir, boolean lintClean, boolean explorerExpanded, String activeTab)` | – | `projectDir`<br>`lintClean`<br>`explorerExpanded`<br>`activeTab` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path projectDir()` | – | – | – | – |
+| `boolean lintClean()` | – | – | – | – |
+| `boolean explorerExpanded()` | – | – | – | – |
+| `String activeTab()` | – | – | – | – |
+
+## `ReachableReleasePacker`
+
+```text
+final class ReachableReleasePacker
+```
+
+Release-Packer mit erreichbarkeitsbasiertem Asset-Ausschluss (`#5651`). Ermittelt mit `AssetReachability` ausgehend von den Skripten, die das Einstiegslabel des Projekts (`entryLabel` in `project.vjava.json`, Standard `start`) definieren, alle erreichbaren Assets und packt per `VpakArchiver#packExcluding` alle übrigen Assets nicht in das `.vpak`. Der Bericht listet jede ausgeschlossene Datei.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ReachableReleasePacker.Result pack(Path projectDir, Path outputVpak, String encryptionKey)` | Packt ein Projekt ohne unreferenzierte Assets; Einstiegsskripte folgen dem Einstiegslabel. | `projectDir`: Projektordner<br>`outputVpak`: Zielarchiv<br>`encryptionKey`: optionale Passphrase (leer/`null` = unverschlüsselt) | Archiveinträge und Bericht | `IOException`: bei Lese-/Schreibfehlern oder wenn kein Skript das Einstiegslabel definiert |
+| `static ReachableReleasePacker.Result pack(Path projectDir, Path outputVpak, String encryptionKey, Collection<String> entryScripts)` | Packt ein Projekt ohne unreferenzierte Assets, ausgehend von expliziten Einstiegsskripten. | `projectDir`: Projektordner<br>`outputVpak`: Zielarchiv<br>`encryptionKey`: optionale Passphrase (leer/`null` = unverschlüsselt)<br>`entryScripts`: projektrelative Einstiegsskripte | Archiveinträge und Bericht | `IOException`: bei Lese-/Schreibfehlern |
+
+## `ReachableReleasePacker.Result`
+
+```text
+static final record ReachableReleasePacker.Result
+```
+
+Ergebnis eines Release-Packlaufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `entries` | `List<VpakArchiver.VpakEntryInfo>` | gepackte Einträge des Archivs |
+| `report` | `AssetReachability.Report` | Erreichbarkeitsbericht mit den ausgeschlossenen Assets |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(List<VpakArchiver.VpakEntryInfo> entries, AssetReachability.Report report)` | – | `entries`<br>`report` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<VpakArchiver.VpakEntryInfo> entries()` | – | – | – | – |
+| `AssetReachability.Report report()` | – | – | – | – |
+
+## `RenderParityReport`
+
+```text
+final class RenderParityReport
+```
+
+Render-Paritätsbericht (`#5510`): vergleicht Pixelpuffer eines Backends mit einem Referenzbild und erzeugt einen HTML-Bericht, in dem abweichende Backends rot markiert sind. Pixel werden als ARGB-`int`-Arrays verglichen, also ohne `javax.imageio`. Eine Abweichung liegt vor, wenn ein Pixel in einem Kanal um mehr als die Toleranz vom Referenzwert abweicht. Die Klasse liefert nur den Vergleich und den Bericht. Die Screenshots aller Backends in CI und ein echter GLES-Lauf sind hier nicht enthalten; das Akzeptanzkriterium braucht diese Eingaben.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static RenderParityReport.Result compare(String backend, int[] reference, int[] actual, int tolerance)` | Vergleicht den Pixelpuffer eines Backends mit der Referenz. | `backend`: Name des Backends<br>`reference`: Referenz-Pixel im ARGB-Format<br>`actual`: Pixel des Backends, gleiche Länge wie die Referenz<br>`tolerance`: größte erlaubte Kanalabweichung je Pixel (0 bis 255) | Vergleichsergebnis | `IllegalArgumentException`: wenn die Längen nicht übereinstimmen oder die Toleranz außerhalb liegt |
+| `static String toHtml(List<RenderParityReport.Result> results)` | Erzeugt den HTML-Bericht. | `results`: Vergleichsergebnisse aller Backends | vollständiges HTML-Dokument; abweichende Zeilen tragen die Klasse `fail` (rot) | – |
 
 ## `RenderParityReport.Result`
 
@@ -1547,6 +1942,106 @@ Eine Stufe eines Programms mit Herkunft.
 | `int lineOffset()` | – | – | – | – |
 | `String glsl()` | – | – | – | – |
 
+## `ShaderSpirvValidator`
+
+```text
+final class ShaderSpirvValidator
+```
+
+Validiert alle Engine-Shader über statische Uniform-Binding-Prüfungen sowie optional über die externen Werkzeuge `glslangValidator` und `spirv-val` (`#3244`). Ablauf pro Shader-Programm: • Übersetzung nach `ShaderTranspiler.Target#OPENGL_CORE` und `ShaderTranspiler.Target#VULKAN` samt `ShaderTranspiler#validate(List)`. • Strenge Prüfung aller Uniform-/Buffer-Bindings und `set`/`binding`-Eindeutigkeit über alle Render-Backends (keine undefinierten oder kollidierenden Bindings). • Falls `glslangValidator` und `spirv-val` im `PATH` liegen: GLSL-Lint für OpenGL Core (`glslangValidator -S <stufe>`), SPIR-V-Kompilierung für Vulkan 1.2 (`glslangValidator -V --target-env vulkan1.2`) und abschließende Prüfung mit `spirv-val --target-env vulkan1.2`. Auf Rechnern ohne `glslang-tools`/`spirv-tools` laufen die internen Prüfungen ohne Fehler weiter, sofern nicht `--require-tools` gesetzt ist.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `EXIT_OK` | `int` | `0` | Exit-Code bei bestandener Validierung. |
+| `EXIT_INVALID` | `int` | `1` | Exit-Code bei Shader-Kompilier- oder Binding-Fehlern. |
+| `EXIT_USAGE_OR_TOOLS_MISSING` | `int` | `2` | Exit-Code bei ungültigen Argumenten oder fehlenden Pflicht-Werkzeugen (`--require-tools`). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> checkUniformBindings(List<ShaderTranspiler.CompiledStage> stages)` | Prüft ausschließlich Uniform- und Buffer-Bindings einer Liste übersetzter Stufen eines Programms. | `stages`: übersetzte Stufen desselben Ziels | Fehlermeldungen (leer = alle Bindings eindeutig und vollständig) | – |
+| `static ShaderSpirvValidator.Report validatePrograms(List<ShaderTranspiler.ProgramSource> programs, boolean useExternal)` | Validiert alle übergebenen Programme über OpenGL Core und Vulkan sowie optional extern mit `glslangValidator` und `spirv-val`. | `programs`: zu prüfende Shader-Programme<br>`useExternal`: `true`, um verfügbare externe Werkzeuge aufzurufen | vollständiger Prüfbericht | – |
+| `static ShaderSpirvValidator.Report validatePrograms(List<ShaderTranspiler.ProgramSource> programs, ShaderSpirvValidator.ToolSet tools)` | Validiert alle übergebenen Programme mit einem explizit vorgegebenen `ToolSet` (oder `null` für rein statische Prüfung). | `programs`: zu prüfende Shader-Programme<br>`tools`: optionale externe Werkzeuge (kann `null` sein) | vollständiger Prüfbericht | – |
+| `static List<String> runExternalTools(ShaderSpirvValidator.ToolSet tools, ShaderTranspiler.CompiledStage stage)` | Validiert eine einzelne übersetzte Stufe mit `glslangValidator` und (für Vulkan) `spirv-val`. | `tools`: externe Werkzeuge<br>`stage`: übersetzte Shader-Stufe | Fehlermeldungen (leer = bestanden) | – |
+| `static void main(String[] args)` | CLI-Einstieg; beendet die JVM mit dem Rückgabe-Code von `run(String[], PrintStream, PrintStream)`. | `args`: Argumente (`[--require-tools]`) | – | – |
+| `static int run(String[] args, PrintStream out, PrintStream err)` | Führt die Validierung aller Engine-Core-Shader programmatisch aus. | `args`: `[--require-tools]`<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | Exit-Code | – |
+
+## `ShaderSpirvValidator.Report`
+
+```text
+static final record ShaderSpirvValidator.Report
+```
+
+Zusammenfassung eines Validierungslaufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `programs` | `int` | Anzahl geprüfter Programme |
+| `stagesValidated` | `int` | Anzahl geprüfter Backend-Stufen |
+| `externalValidated` | `int` | Anzahl extern durch `glslangValidator`/`spirv-val` geprüfter Stufen |
+| `toolsAvailable` | `boolean` | `true`, wenn beide externen Werkzeuge gefunden wurden |
+| `errors` | `List<String>` | gefundene Fehler (leer = bestanden) |
+| `warnings` | `List<String>` | Hinweise (z. B. fehlende optionale Werkzeuge) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(int programs, int stagesValidated, int externalValidated, boolean toolsAvailable, List<String> errors, List<String> warnings)` | Kopiert die Listen unveränderlich. | `programs`: Anzahl Programme<br>`stagesValidated`: Anzahl Backend-Stufen<br>`externalValidated`: Anzahl extern geprüfter Stufen<br>`toolsAvailable`: Werkzeuge verfügbar<br>`errors`: Fehlerliste<br>`warnings`: Hinweisliste | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean ok()` | Prüft, ob keine Fehler auftraten. | – | `true` bei 0 Fehlern | – |
+| `String summary()` | Erzeugt eine einzeilige Abschlussmeldung. | – | Zusammenfassung | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int programs()` | – | – | – | – |
+| `int stagesValidated()` | – | – | – | – |
+| `int externalValidated()` | – | – | – | – |
+| `boolean toolsAvailable()` | – | – | – | – |
+| `List<String> errors()` | – | – | – | – |
+| `List<String> warnings()` | – | – | – | – |
+
+## `ShaderSpirvValidator.ToolSet`
+
+```text
+static final record ShaderSpirvValidator.ToolSet
+```
+
+Erkannte externe Shader-Werkzeuge.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `glslangValidator` | `Path` | Pfad zu `glslangValidator` |
+| `spirvVal` | `Path` | Pfad zu `spirv-val` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ToolSet(Path glslangValidator, Path spirvVal)` | Prüft Nicht-Null-Verträge. | `glslangValidator`: Pfad zu `glslangValidator`<br>`spirvVal`: Pfad zu `spirv-val` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Optional<ShaderSpirvValidator.ToolSet> detect()` | Sucht `glslangValidator` und `spirv-val` im `PATH`. | – | `ToolSet`, sofern beide ausführbar gefunden wurden | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path glslangValidator()` | – | – | – | – |
+| `Path spirvVal()` | – | – | – | – |
+
 ## `ShaderTuningEditor`
 
 ```text
@@ -2587,443 +3082,3 @@ Summary of a completed standalone export build.
 | `Path launcherScript()` | – | – | – | – |
 | `Path packagingDescriptor()` | – | – | – | – |
 | `int packagedEntries()` | – | – | – | – |
-
-## `StandaloneBuilder.ExportProfile`
-
-```text
-static final enum StandaloneBuilder.ExportProfile
-```
-
-Target export profile for Standalone packaging (`#0126`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `WINDOWS` | Windows desktop distribution profile. |
-| `MACOS` | macOS desktop distribution profile requiring `-XstartOnFirstThread`. |
-| `LINUX` | Linux desktop distribution profile. |
-| `DEBUG` | Diagnostic debug profile enabling assertions and verbose logging. |
-| `RELEASE` | Optimized release profile. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StandaloneBuilder.ExportProfile[] values()` | – | – | – | – |
-| `static StandaloneBuilder.ExportProfile valueOf(String name)` | – | `name` | – | – |
-| `String id()` | Returns the export profile identifier. | – | profile identifier | – |
-| `List<String> jvmOptions()` | Returns the configured JVM flags for this profile. | – | immutable JVM flags configured for this profile | – |
-| `String primaryLauncher()` | Returns the primary launcher filename for this profile. | – | primary launcher filename | – |
-
-## `StandaloneBuilder.JarOptions`
-
-```text
-static final record StandaloneBuilder.JarOptions
-```
-
-Options of the JAR export (`-Pexport=jar`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `obfuscate` | `boolean` | rename classes and strip debug information |
-| `encryptStrings` | `boolean` | store script texts encrypted |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `JarOptions(boolean obfuscate, boolean encryptStrings)` | – | `obfuscate`<br>`encryptStrings` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `boolean obfuscate()` | – | – | – | – |
-| `boolean encryptStrings()` | – | – | – | – |
-
-## `StartupConfigLoader`
-
-```text
-final class StartupConfigLoader
-```
-
-Liest den `startup:`-Block der `main.vjava` (`#5621d`) und installiert den `StartupScreen` an der `EngineApplication`. Es wird nur die `main.vjava` geparst (nicht das ganze Projekt), damit der Startbildschirm im ersten Frame stehen kann, bevor das Projekt geladen ist. Fehler im Block werden protokolliert; dann gelten die Standardwerte.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAIN_SCRIPT` | `String` | `"main.vjava"` | Name der Hauptskriptdatei im Projektstamm. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StartupConfig defaultsFor(boolean studio, String projectTitle)` | Liefert die Standardkonfiguration: im Studio `KAGAYAKI / Studio`, sonst der Projekttitel. | `studio`: `true` im Studio-Modus<br>`projectTitle`: Projekttitel (darf `null` sein) | Standardwerte | – |
-| `static StartupConfig fromScript(StartupConfig base, Path scriptPath, String scriptSource)` | Parst `scriptSource` und überlagert `base` mit dem enthaltenen `startup:`-Block. | `base`: Ausgangswerte<br>`scriptPath`: Pfad für Fehlermeldungen<br>`scriptSource`: Quelltext der `main.vjava` | Konfiguration inklusive `startup:`-Block | `IllegalArgumentException`: bei ungültigen `startup`-Werten<br>`VJavaParseException`: bei Syntaxfehlern |
-| `static StartupConfig load(StartupConfig base, Path projectDir, ResourceProvider provider)` | Lädt die Konfiguration eines Projekts aus `main.vjava` (Verzeichnis oder `.vpak`). | `base`: Ausgangswerte<br>`projectDir`: Projektverzeichnis (darf `null` sein)<br>`provider`: Ressourcenanbieter eines `.vpak` (darf `null` sein) | Konfiguration; `base`, wenn keine `main.vjava` existiert | `IOException`: bei Lesefehlern |
-| `static Optional<StartupScreen> install(EngineApplication app, EngineConfig config)` | Erzeugt aus der Konfiguration der Anwendung den Startbildschirm und setzt ihn in `app` (außer im Headless-Betrieb oder bei `startup.enabled = false`). | `app`: noch nicht initialisierte Anwendung<br>`config`: Engine-Konfiguration | installierter Startbildschirm oder leer | – |
-
-## `StartupScreen`
-
-```text
-final class StartupScreen implements StartupOverlay
-```
-
-Startbildschirm im Apple-Stil für Studio und Standalone (`#5621d`, Leitlinie `docs/APPLE_STIL_LEITLINIE.md`). Bewegung: Die Einblendung ist eine unterbrechbare Feder (`ResponseSpring`, Dämpfung 1,0, Reaktionszeit `{@value #APPEAR_RESPONSE_SECONDS}` s) statt einer festen Dauer. Sie startet bei `INITIAL_PRESENCE`, damit bereits der erste gerenderte Frame Hintergrund und Titel zeigt. Das Ausblenden (`skip()` oder Ende der Mindestdauer) startet immer vom aktuellen Wert und übernimmt die aktuelle Geschwindigkeit. Es gibt keine Eingabesperre. Im Reduced-Motion-Modus gibt es nur ein lineares Cross-Fade von `{@value #REDUCED_FADE_SECONDS}` s ohne Skalierung, Versatz, Unschärfe oder Überschwingen. Zeit: Die Mindestdauer gilt ab Fenstererzeugung und umfasst die Ausblendung. Die Ausblendung dauert höchstens `{@value #DISMISS_SECONDS}` s (und nie länger als die Mindestdauer) und beginnt, sobald das Laden fertig und die Mindestdauer abzüglich der Ausblendung erreicht ist. Der Startbildschirm endet damit spätestens bei `max(Ladeende + Ausblendung, Mindestdauer)`, verlängert den Start also um höchstens die Mindestdauer. Material und Typografie: Eine transluzente Karte (halbtransparente Füllung, helle Oberkante) trägt den Inhalt; die Laufweite der Schrift hängt von der Größe ab (`trackingEm(float)`), die Zeilenhöhe verhält sich umgekehrt zur Größe (`lineHeight(float)`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `INITIAL_PRESENCE` | `double` | `0.3` | Anfangswert der Einblendung, damit der erste Frame sichtbaren Inhalt hat. |
-| `APPEAR_RESPONSE_SECONDS` | `double` | `0.45` | Reaktionszeit der Einblendungsfeder in Sekunden. |
-| `COVER_RESPONSE_SECONDS` | `double` | `0.3` | Reaktionszeit der Hintergrundfeder in Sekunden. |
-| `DISMISS_SECONDS` | `double` | `0.35` | Obergrenze der Ausblendedauer in Sekunden. |
-| `REDUCED_FADE_SECONDS` | `double` | `0.2` | Dauer des Reduced-Motion-Cross-Fades in Sekunden (volle Skala 0 bis 1). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StartupScreen(StartupConfig config)` | Erzeugt einen Startbildschirm; Reduced Motion folgt der Systemeinstellung (`systemPrefersReducedMotion()`). | `config`: Konfiguration | – |
-| `StartupScreen(StartupConfig config, BooleanSupplier systemReducedMotion, boolean reduceTransparency)` | Erzeugt einen Startbildschirm mit eingespeister Systemeinstellung. | `config`: Konfiguration<br>`systemReducedMotion`: Quelle der Systemeinstellung (nur bei `StartupConfig.ReducedMotion#AUTO`)<br>`reduceTransparency`: `true` für deckende statt transluzente Flächen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean systemPrefersReducedMotion()` | Liest die Systemeinstellung „Bewegung reduzieren“ aus der Property `kagayaki.reducedMotion` bzw. der Umgebungsvariable `KAGAYAKI_REDUCED_MOTION` (`true`/`1`). | – | `true`, wenn Bewegung reduziert werden soll | – |
-| `static float trackingEm(float sizePx)` | Laufweite in `em` abhängig von der Schriftgröße: kleine Schrift leicht weiter (+0,06 em bei 11 px), Fließtext nahe 0 (17 px), große Schrift enger (-0,022 em ab 40 px), dazwischen linear. | `sizePx`: Schriftgröße in logischen Pixeln | Laufweite in em | – |
-| `static float lineHeight(float sizePx)` | Zeilenhöhe als Vielfaches der Schriftgröße, umgekehrt zur Größe: eng bei Überschriften (1,1 ab 48 px), locker im Fließtext (1,45 bis 15 px), dazwischen linear. | `sizePx`: Schriftgröße in logischen Pixeln | Zeilenhöhen-Faktor | – |
-| `StartupConfig config()` | Liefert die verwendete Konfiguration. | – | Konfiguration | – |
-| `boolean isReducedMotion()` | Liefert, ob der Reduced-Motion-Modus (nur Cross-Fade) aktiv ist. | – | `true` im Cross-Fade-Modus | – |
-| `double appearValue()` | Liefert den aktuell angezeigten Wert der Einblendung in `[0, 1]`. | – | Einblendungswert | – |
-| `double appearVelocity()` | Liefert die aktuelle Geschwindigkeit der Einblendung (Einheiten pro Sekunde, 0 bei Reduced Motion). | – | Geschwindigkeit | – |
-| `double elapsedSeconds()` | Liefert die seit der Fenstererzeugung verstrichene Zeit des Startbildschirms. | – | Sekunden | – |
-| `boolean isDismissing()` | Liefert, ob die Ausblendung begonnen hat. | – | `true` während und nach der Ausblendung | – |
-| `double dismissSeconds()` | Liefert die Dauer der Ausblendung: `min(0,35 s bzw. 0,2 s bei Reduced Motion, Mindestdauer)`. | – | Sekunden | – |
-| `boolean isActive()` | – | – | – | – |
-| `void reportProgress(float fraction)` | – | `fraction` | – | – |
-| `void markLoadingComplete()` | – | – | – | – |
-| `void skip()` | Überspringt den Rest der Mindestdauer: Die Ausblendung beginnt sofort (sobald das Laden fertig ist), mitten in der Einblendung vom aktuellen Wert und mit der aktuellen Geschwindigkeit. | – | – | – |
-| `void update(double dtSeconds, InputManager input)` | – | `dtSeconds`<br>`input` | – | – |
-| `StartupScreen.StartupFrame frame(float logicalHeight)` | Berechnet den aktuellen Frame-Zustand ohne GL-Zugriff. | `logicalHeight`: logische Höhe der Zeichenfläche in Pixeln (Typografie skaliert damit) | Frame-Zustand | – |
-| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textures)` | – | `pipeline`<br>`fontManager`<br>`textures` | – | – |
-
-## `StartupScreen.StartupFrame`
-
-```text
-static final record StartupScreen.StartupFrame
-```
-
-Zustand eines Frames ohne Zeichenaufrufe, getrennt von der GL-Ausgabe prüfbar.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `backgroundColorHex` | `String` | Hintergrundfarbe (bei Bildhintergrund die Ersatzfarbe) |
-| `backgroundImage` | `String` | Bildpfad oder leer |
-| `coverAlpha` | `float` | Deckkraft des Hintergrunds in `[0, 1]` |
-| `contentAlpha` | `float` | Deckkraft von Karte, Logo und Texten in `[0, 1]` |
-| `contentScale` | `float` | Skalierung des Inhalts (`1` im Ruhezustand und bei Reduced Motion) |
-| `contentOffsetY` | `float` | vertikaler Versatz des Inhalts in logischen Pixeln (0 bei Reduced Motion) |
-| `blurRadius` | `float` | Unschärferadius des Inhalts in logischen Pixeln (0 bei Reduced Motion) |
-| `reducedMotion` | `boolean` | `true` im Cross-Fade-Modus |
-| `reduceTransparency` | `boolean` | `true`: deckende Karte statt Transluzenz |
-| `logo` | `String` | Logo-Pfad oder leer |
-| `title` | `String` | Titel |
-| `subtitle` | `String` | Untertitel |
-| `titleSize` | `float` | Titelschriftgröße in logischen Pixeln |
-| `titleTrackingPx` | `float` | Titel-Laufweite in logischen Pixeln je Zeichen |
-| `titleLineHeight` | `float` | Titel-Zeilenhöhe als Vielfaches der Schriftgröße |
-| `subtitleSize` | `float` | Untertitelschriftgröße in logischen Pixeln |
-| `subtitleTrackingPx` | `float` | Untertitel-Laufweite in logischen Pixeln je Zeichen |
-| `subtitleLineHeight` | `float` | Untertitel-Zeilenhöhe als Vielfaches der Schriftgröße |
-| `showProgress` | `boolean` | Ladebalken sichtbar |
-| `progress` | `float` | angezeigter Fortschritt in `[0, 1]` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StartupFrame(String backgroundColorHex, String backgroundImage, float coverAlpha, float contentAlpha, float contentScale, float contentOffsetY, float blurRadius, boolean reducedMotion, boolean reduceTransparency, String logo, String title, String subtitle, float titleSize, float titleTrackingPx, float titleLineHeight, float subtitleSize, float subtitleTrackingPx, float subtitleLineHeight, boolean showProgress, float progress)` | – | `backgroundColorHex`<br>`backgroundImage`<br>`coverAlpha`<br>`contentAlpha`<br>`contentScale`<br>`contentOffsetY`<br>`blurRadius`<br>`reducedMotion`<br>`reduceTransparency`<br>`logo`<br>`title`<br>`subtitle`<br>`titleSize`<br>`titleTrackingPx`<br>`titleLineHeight`<br>`subtitleSize`<br>`subtitleTrackingPx`<br>`subtitleLineHeight`<br>`showProgress`<br>`progress` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String backgroundColorHex()` | – | – | – | – |
-| `String backgroundImage()` | – | – | – | – |
-| `float coverAlpha()` | – | – | – | – |
-| `float contentAlpha()` | – | – | – | – |
-| `float contentScale()` | – | – | – | – |
-| `float contentOffsetY()` | – | – | – | – |
-| `float blurRadius()` | – | – | – | – |
-| `boolean reducedMotion()` | – | – | – | – |
-| `boolean reduceTransparency()` | – | – | – | – |
-| `String logo()` | – | – | – | – |
-| `String title()` | – | – | – | – |
-| `String subtitle()` | – | – | – | – |
-| `float titleSize()` | – | – | – | – |
-| `float titleTrackingPx()` | – | – | – | – |
-| `float titleLineHeight()` | – | – | – | – |
-| `float subtitleSize()` | – | – | – | – |
-| `float subtitleTrackingPx()` | – | – | – | – |
-| `float subtitleLineHeight()` | – | – | – | – |
-| `boolean showProgress()` | – | – | – | – |
-| `float progress()` | – | – | – | – |
-
-## `StateSnapshotDiffService`
-
-```text
-final class StateSnapshotDiffService
-```
-
-Computes structured, deterministic diffs between two VN state variable maps or `SaveSlotData` snapshots.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StateSnapshotDiffService()` | Creates a new `StateSnapshotDiffService`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `StateSnapshotDiffService.StateDiff diff(Map<String, Object> before, Map<String, Object> after)` | Computes a structural diff between two variable maps using deep equality semantics for collections, maps, and arrays. | `before`: baseline variable map (must not be `null`)<br>`after`: updated variable map (must not be `null`) | immutable `StateDiff` | – |
-| `StateSnapshotDiffService.StateDiff diff(SaveSlotData before, SaveSlotData after)` | Computes the variable diff between two `SaveSlotData` snapshots. | `before`: baseline save slot snapshot (must not be `null`)<br>`after`: updated save slot snapshot (must not be `null`) | immutable `StateDiff` comparing `before.variables()` and `after.variables()` | – |
-
-## `StateSnapshotDiffService.StateDiff`
-
-```text
-static final record StateSnapshotDiffService.StateDiff
-```
-
-Immutable diff between two state snapshots partitioned into added, removed, and modified keys.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `added` | `Map<String, Object>` | unmodifiable sorted map of keys introduced in `after` |
-| `removed` | `Map<String, Object>` | unmodifiable sorted map of keys removed from `before` |
-| `modified` | `Map<String, StateSnapshotDiffService.ValueChange>` | unmodifiable sorted map of keys whose values changed |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StateDiff(Map<String, Object> added, Map<String, Object> removed, Map<String, StateSnapshotDiffService.ValueChange> modified)` | Defensively copies and enforces unmodifiable sorted maps. | `added`<br>`removed`<br>`modified` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isEmpty()` | Returns `true` if no keys were added, removed, or modified. | – | `true` when there are zero differences | – |
-| `int totalChanges()` | Returns the total number of changed keys across added, removed, and modified maps. | – | sum of added, removed, and modified key counts | – |
-| `String formatSummary()` | Formats a deterministic, human-readable summary of all state differences. | – | formatted diff report string | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, Object> added()` | – | – | – | – |
-| `Map<String, Object> removed()` | – | – | – | – |
-| `Map<String, StateSnapshotDiffService.ValueChange> modified()` | – | – | – | – |
-
-## `StateSnapshotDiffService.ValueChange`
-
-```text
-static final record StateSnapshotDiffService.ValueChange
-```
-
-Represents a value change for a key present in both compared snapshots.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `key` | `String` | variable key (must not be `null`) |
-| `beforeValue` | `Object` | value in the baseline snapshot (may be `null`) |
-| `afterValue` | `Object` | value in the updated snapshot (may be `null`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ValueChange(String key, Object beforeValue, Object afterValue)` | Validates that `key` is non-null. | `key`<br>`beforeValue`<br>`afterValue` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String key()` | – | – | – | – |
-| `Object beforeValue()` | – | – | – | – |
-| `Object afterValue()` | – | – | – | – |
-
-## `StateWatchHistory`
-
-```text
-final class StateWatchHistory
-```
-
-Historie der Zustandsänderungen zwischen Debugger-Schritten als aufklappbarer Delta-Baum (`#1296`). Jeder Schritt speichert nur die gegenüber dem vorherigen Schritt geänderten Schlüssel; verschachtelte Maps und Schlüssel mit Punkten werden zu Teilbäumen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StateWatchHistory()` | Erzeugt eine leere Historie. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void record(int step, Map<String, Object> snapshot)` | Speichert den Zustand nach einem Debugger-Schritt. | `step`: Schrittnummer<br>`snapshot`: vollständiger Zustand | – | – |
-| `StateWatchHistory.Node delta(int step)` | Delta-Baum eines Schritts. | `step`: Schrittnummer | Wurzel | `IllegalArgumentException`: bei unbekanntem Schritt |
-| `String toJson(int step)` | JSON-Diff eines Schritts. | `step`: Schrittnummer | JSON-Objekt mit `added`, `modified`, `removed` | – |
-| `String render(int step)` | Textdarstellung des Baums unter Beachtung zugeklappter Knoten. | `step`: Schrittnummer | eingerückte Zeilen mit Farbmarke | – |
-
-## `StateWatchHistory.Change`
-
-```text
-static final enum StateWatchHistory.Change
-```
-
-Änderungsart mit Anzeigefarbe.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ADDED` | Neu (grün). |
-| `MODIFIED` | Geändert (gelb). |
-| `REMOVED` | Entfernt (rot). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StateWatchHistory.Change[] values()` | – | – | – | – |
-| `static StateWatchHistory.Change valueOf(String name)` | – | `name` | – | – |
-| `String color()` | Anzeigefarbe. | – | Farbname | – |
-
-## `StateWatchHistory.Node`
-
-```text
-static final class StateWatchHistory.Node
-```
-
-Knoten des Delta-Baums.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Map<String, StateWatchHistory.Node> children()` | Unterknoten. | – | Name auf Knoten | – |
-| `StateWatchHistory.Change change()` | Änderungsart eines Blatts. | – | Art oder `null` bei reinen Gruppenknoten | – |
-| `void setExpanded(boolean open)` | Klappt den Knoten auf oder zu. | `open`: `true` = aufgeklappt | – | – |
-
-## `StoreCapsuleComposer`
-
-```text
-final class StoreCapsuleComposer
-```
-
-Setzt Szenen-Ebenen zu Store-Kapselgrafiken in festen Zielmaßen zusammen (`#1390`, Bildanteil). Jede Ebene wird mit einem einheitlichen Faktor für beide Achsen vergrößert, bis sie das Ziel füllt, und mittig beschnitten. So entsteht keine Verzerrung. Die Ausgabe hat exakt das angeforderte Format, etwa 616x353 oder 460x215. Die ersten Ebenen liegen unten, spätere darüber; Alpha wird per Src-over verrechnet. Projekttitel als Text sind nicht enthalten, weil hier keine Schrift-Rasterung verfügbar ist.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double coverScale(int srcWidth, int srcHeight, int dstWidth, int dstHeight)` | Gleichmäßiger Füllfaktor, mit dem eine Quelle das Ziel bedeckt (kleinster Faktor, der beide Achsen abdeckt). | `srcWidth`: Breite der Quelle<br>`srcHeight`: Höhe der Quelle<br>`dstWidth`: Zielbreite<br>`dstHeight`: Zielhöhe | Skalierungsfaktor | – |
-| `static PngImageCodec.Image render(List<PngImageCodec.Image> layers, int width, int height)` | Komponiert die Ebenen in das Zielformat. | `layers`: unterste Ebene zuerst; mindestens eine<br>`width`: Zielbreite in Pixeln<br>`height`: Zielhöhe in Pixeln | fertiges RGBA-Bild mit exakt `width` x `height` | – |
-
-## `StoryDecision`
-
-```text
-final record StoryDecision
-```
-
-Eine Spielerentscheidung an einem Haltepunkt der Story (`#5408`, `#5409`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `StoryDecision.Kind` | Art der Entscheidung |
-| `option` | `int` | Optionsindex bei `Kind#CHOICE`, sonst `-1` |
-| `text` | `String` | Eingabetext bei `Kind#INPUT`, sonst `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StoryDecision(StoryDecision.Kind kind, int option, String text)` | – | `kind`<br>`option`<br>`text` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `StoryDecision.Kind kind()` | – | – | – | – |
-| `int option()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-
-## `StoryDecision.Kind`
-
-```text
-static final enum StoryDecision.Kind
-```
-
-Art der Entscheidung.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CHOICE` | Menüauswahl. |
-| `INPUT` | Texteingabe. |
-| `TIMEOUT` | Ablauf eines Menü-Zeitlimits. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StoryDecision.Kind[] values()` | – | – | – | – |
-| `static StoryDecision.Kind valueOf(String name)` | – | `name` | – | – |
-
-## `StoryFlagDependencyAnalyzer`
-
-```text
-final class StoryFlagDependencyAnalyzer
-```
-
-Statische Flag-Abhängigkeitsanalyse über alle Szenen eines Projekts (`#4244`). Schreibstellen sind die Zuweisungen aus `VJavaAst.SetVarStatement` (auch innerhalb von `set:`-Blöcken), ohne reine `default`-Deklarationen. Lesend gilt jeder Bezeichner, der in einer Quellzeile irgendeines Skripts außerhalb der Zuweisungsseite vorkommt: Bedingungen, Zuweisungs-Rechte-Seiten, Dialogtext mit Interpolation, `match`-Subjekte und eingebettete Java-Blöcke. Diese Auswertung ist bewusst überapproximierend, damit keine echte Lesestelle übersehen und kein Fehlalarm erzeugt wird. Ein Flag, das ausschließlich in Kommentarzeilen vorkommt, gilt als ungelesen. Jede Schreibstelle eines Flags, das im gesamten Projekt nie gelesen wird, löst eine Warnung `{@value #CODE_ORPHAN_FLAG}` mit Datei und Zeile der Schreibstelle aus.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CODE_ORPHAN_FLAG` | `String` | `"NAR002_ORPHAN_FLAG"` | Diagnosecode für eine Schreibstelle ohne jede Lesestelle im Projekt. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<NarrativeLinter.Diagnostic> analyze(List<VJavaAst.ScriptFileAst> scripts)` | Analysiert die Skripte eines Projekts und meldet jede Schreibstelle ohne Lesestelle. | `scripts`: geparste Skripte | eine Diagnose je verwaister Schreibstelle, in Skriptreihenfolge | `UncheckedIOException`: wenn eine Skriptdatei nicht gelesen werden kann |

@@ -42,6 +42,7 @@ public final class DualSenseReportCodec {
     private static final int FLAG0_HAPTICS_SELECT = 0x02;
     private static final int FLAG0_RIGHT_TRIGGER = 0x04;
     private static final int FLAG0_LEFT_TRIGGER = 0x08;
+    private static final int FLAG1_MIC_LED = 0x01;
     private static final int FLAG1_LIGHTBAR = 0x04;
     private static final int FLAG1_PLAYER_LEDS = 0x10;
     private static final int FLAG2_IMPROVED_RUMBLE = 0x04;
@@ -53,6 +54,7 @@ public final class DualSenseReportCodec {
     private static final int C_RIGHT_TRIGGER = 10;
     private static final int C_LEFT_TRIGGER = 21;
     private static final int C_FLAG2 = 38;
+    private static final int C_MIC_LED = 8;
     private static final int C_PLAYER_LEDS = 43;
     private static final int C_LIGHTBAR = 44;
 
@@ -160,9 +162,10 @@ public final class DualSenseReportCodec {
      * @param leftTrigger Effekt des linken Triggers (L2) oder {@code null}
      * @param lightbar Lightbar-Farbe oder {@code null}
      * @param playerLeds Player-LED-Maske (Bit 0–4) oder {@code null}
+     * @param micMuted Stumm-LED des Mikrofons an oder aus, {@code null} = unverändert ({@code #2585})
      */
     public record Output(Rumble rumble, Trigger rightTrigger, Trigger leftTrigger, Lightbar lightbar,
-            Integer playerLeds) {
+            Integer playerLeds, Boolean micMuted) {
 
         /**
          * Prüft die LED-Maske.
@@ -172,11 +175,36 @@ public final class DualSenseReportCodec {
          * @param leftTrigger linker Trigger
          * @param lightbar Lightbar
          * @param playerLeds LED-Maske
+         * @param micMuted Stumm-LED
          */
         public Output {
             if (playerLeds != null && (playerLeds < 0 || playerLeds > 0x1F)) {
                 throw new IllegalArgumentException("playerLeds muss 0..31 sein: " + playerLeds);
             }
+        }
+
+        /**
+         * Zustand ohne Stumm-LED.
+         *
+         * @param rumble Rumble
+         * @param rightTrigger rechter Trigger
+         * @param leftTrigger linker Trigger
+         * @param lightbar Lightbar
+         * @param playerLeds LED-Maske
+         */
+        public Output(Rumble rumble, Trigger rightTrigger, Trigger leftTrigger, Lightbar lightbar,
+                Integer playerLeds) {
+            this(rumble, rightTrigger, leftTrigger, lightbar, playerLeds, null);
+        }
+
+        /**
+         * Kopie mit Stumm-LED.
+         *
+         * @param value LED an oder aus
+         * @return neuer Zustand
+         */
+        public Output withMicMuted(boolean value) {
+            return new Output(rumble, rightTrigger, leftTrigger, lightbar, playerLeds, value);
         }
 
         /**
@@ -195,7 +223,7 @@ public final class DualSenseReportCodec {
          * @return neuer Zustand
          */
         public Output withRumble(Rumble value) {
-            return new Output(value, rightTrigger, leftTrigger, lightbar, playerLeds);
+            return new Output(value, rightTrigger, leftTrigger, lightbar, playerLeds, micMuted);
         }
 
         /**
@@ -205,7 +233,7 @@ public final class DualSenseReportCodec {
          * @return neuer Zustand
          */
         public Output withRightTrigger(Trigger value) {
-            return new Output(rumble, value, leftTrigger, lightbar, playerLeds);
+            return new Output(rumble, value, leftTrigger, lightbar, playerLeds, micMuted);
         }
 
         /**
@@ -215,7 +243,7 @@ public final class DualSenseReportCodec {
          * @return neuer Zustand
          */
         public Output withLeftTrigger(Trigger value) {
-            return new Output(rumble, rightTrigger, value, lightbar, playerLeds);
+            return new Output(rumble, rightTrigger, value, lightbar, playerLeds, micMuted);
         }
 
         /**
@@ -225,7 +253,7 @@ public final class DualSenseReportCodec {
          * @return neuer Zustand
          */
         public Output withLightbar(Lightbar value) {
-            return new Output(rumble, rightTrigger, leftTrigger, value, playerLeds);
+            return new Output(rumble, rightTrigger, leftTrigger, value, playerLeds, micMuted);
         }
 
         /**
@@ -235,7 +263,7 @@ public final class DualSenseReportCodec {
          * @return neuer Zustand
          */
         public Output withPlayerLeds(int mask) {
-            return new Output(rumble, rightTrigger, leftTrigger, lightbar, mask);
+            return new Output(rumble, rightTrigger, leftTrigger, lightbar, mask, micMuted);
         }
     }
 
@@ -334,6 +362,10 @@ public final class DualSenseReportCodec {
         if (output.playerLeds() != null) {
             flag1 |= FLAG1_PLAYER_LEDS;
             report[base + C_PLAYER_LEDS] = (byte) output.playerLeds().intValue();
+        }
+        if (output.micMuted() != null) {
+            flag1 |= FLAG1_MIC_LED;
+            report[base + C_MIC_LED] = (byte) (output.micMuted() ? 0x01 : 0x00);
         }
         report[base + C_FLAG0] = (byte) flag0;
         report[base + C_FLAG1] = (byte) flag1;

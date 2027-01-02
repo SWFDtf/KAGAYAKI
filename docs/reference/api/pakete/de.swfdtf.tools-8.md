@@ -1,8 +1,568 @@
-# `de.swfdtf.tools`: TbxGlossary bis VJavaLinter.LintIssue
+# `de.swfdtf.tools`: StudioWorkspaceState.Builder bis VisualNodeGraphEditor.StoryEdge
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `StudioWorkspaceState.Builder`
+
+```text
+static final class StudioWorkspaceState.Builder
+```
+
+Fluent builder for constructing `StudioWorkspaceState` instances.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `StudioWorkspaceState.Builder lastProjectPath(String lastProjectPath)` | Sets the last opened project path. | `lastProjectPath`: last opened project path (nullable) | `this` | – |
+| `StudioWorkspaceState.Builder recentProjectPaths(List<String> recentProjectPaths)` | Sets the recent project path list. | `recentProjectPaths`: recent project paths (must not be `null`) | `this` | – |
+| `StudioWorkspaceState.Builder autoLintOnReload(boolean autoLintOnReload)` | Sets whether auto-lint on reload is enabled. | `autoLintOnReload`: auto-lint toggle | `this` | – |
+| `StudioWorkspaceState.Builder selectedPanel(String selectedPanel)` | Sets the selected Studio panel identifier. | `selectedPanel`: panel identifier | `this` | – |
+| `StudioWorkspaceState.Builder layoutPreset(String layoutPreset)` | Sets the Studio layout preset name. | `layoutPreset`: preset identifier | `this` | – |
+| `StudioWorkspaceState.Builder panelVisibility(Map<String, Boolean> panelVisibility)` | Sets the panel visibility map. | `panelVisibility`: visibility map | `this` | – |
+| `StudioWorkspaceState.Builder themeVariant(String themeVariant)` | Sets the Studio theme variant name. | `themeVariant`: theme variant identifier | `this` | – |
+| `StudioWorkspaceState.Builder uiScale(float uiScale)` | Sets the Studio UI scale factor. | `uiScale`: scale multiplier clamped to `[0.80, 1.50]` | `this` | – |
+| `StudioWorkspaceState.Builder onboardingTourCompleted(boolean onboardingTourCompleted)` | Sets whether the Studio onboarding tour has been completed. | `onboardingTourCompleted`: tour completion flag | `this` | – |
+| `StudioWorkspaceState.Builder userTemplatePaths(List<String> userTemplatePaths)` | Sets custom user template directory paths. | `userTemplatePaths`: user template paths | `this` | – |
+| `StudioWorkspaceState.Builder windowWidth(int windowWidth)` | Sets the preferred Studio window width in pixels. | `windowWidth`: positive window width (`> 0`) | `this` | – |
+| `StudioWorkspaceState.Builder windowHeight(int windowHeight)` | Sets the preferred Studio window height in pixels. | `windowHeight`: positive window height (`> 0`) | `this` | – |
+| `StudioWorkspaceState.Builder selectedTemplateType(String selectedTemplateType)` | Sets the preferred New-Project template preset name. | `selectedTemplateType`: template preset name | `this` | – |
+| `StudioWorkspaceState build()` | Builds a normalized `StudioWorkspaceState`. | – | configured `StudioWorkspaceState` | – |
+
+## `SymbolicStoryExecutor`
+
+```text
+final class SymbolicStoryExecutor
+```
+
+Ermittelt für jedes erreichbare Ende eine Entscheidungsfolge samt Flag-Belegung (`#5409`). Die Suche läuft als Breitensuche über den Zustandsraum der echten `ScriptRuntime` (Position, Aufrufstapel, Variablen) und liefert damit je Ende eine kürzeste Folge. Es wird kein SMT-Solver eingesetzt. Texteingaben werden mit den Zeichenkettenliteralen der Skriptbedingungen, dem Vorgabewert und einem Fremdwert belegt. Nicht erfasst sind Bedingungen auf `persistent`-Daten aus früheren Spielständen; bei Zufallsanweisungen gilt die Folge nur für den Zufallsstartwert `{@value #SEED}`. `Exploration#complete()` ist nur dann wahr, wenn das Zustandslimit nicht erreicht wurde und kein Zufall im Spiel ist.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SEED` | `long` | `5409` | Zufallsstartwert aller Durchläufe. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SymbolicStoryExecutor(VJavaAst.ProjectAst project, String entryLabel)` | Erzeugt den Ausführer mit höchstens 20 000 Zuständen. | `project`: geladenes Projekt<br>`entryLabel`: Startlabel | – |
+| `SymbolicStoryExecutor(VJavaAst.ProjectAst project, String entryLabel, int maxStates)` | Erzeugt den Ausführer. | `project`: geladenes Projekt<br>`entryLabel`: Startlabel<br>`maxStates`: maximale Zahl untersuchter Zustände | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SymbolicStoryExecutor.Exploration explore()` | Untersucht den Zustandsraum. | – | Nachweise je erreichbarem Ende | – |
+| `String endingOf(List<StoryDecision> decisions)` | Spielt eine Entscheidungsfolge ab. | `decisions`: Folge | End-Label oder `null`, wenn die Story danach noch nicht beendet ist | – |
+
+## `SymbolicStoryExecutor.Exploration`
+
+```text
+static final record SymbolicStoryExecutor.Exploration
+```
+
+Ergebnis der Suche.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `endings` | `Map<String, SymbolicStoryExecutor.Witness>` | End-Label auf Nachweis |
+| `states` | `int` | Zahl untersuchter Zustände |
+| `complete` | `boolean` | ob der Zustandsraum vollständig untersucht wurde |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Exploration(Map<String, SymbolicStoryExecutor.Witness> endings, int states, boolean complete)` | – | `endings`<br>`states`<br>`complete` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, SymbolicStoryExecutor.Witness> endings()` | – | – | – | – |
+| `int states()` | – | – | – | – |
+| `boolean complete()` | – | – | – | – |
+
+## `SymbolicStoryExecutor.Witness`
+
+```text
+static final record SymbolicStoryExecutor.Witness
+```
+
+Nachweis für ein Ende.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `ending` | `String` | Label, in dem die Story endet |
+| `decisions` | `List<StoryDecision>` | Entscheidungsfolge ab dem Startlabel |
+| `flags` | `Map<String, Object>` | Variablenbelegung am Ende |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Witness(String ending, List<StoryDecision> decisions, Map<String, Object> flags)` | – | `ending`<br>`decisions`<br>`flags` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String ending()` | – | – | – | – |
+| `List<StoryDecision> decisions()` | – | – | – | – |
+| `Map<String, Object> flags()` | – | – | – | – |
+
+## `SyntheticSpeechPlaceholderGenerator`
+
+```text
+final class SyntheticSpeechPlaceholderGenerator
+```
+
+Erzeugt lokal und ohne Netzverbindung Platzhalter-Sprachclips für das Prototyping (`#1420`). Jedes Zeichen belegt einen festen Zeitabschnitt von 80 ms bei Sprechtempo 1,0; Vokale werden als gedämpfte Sinustöne in der gewählten Tonhöhe gesprochen, Konsonanten als kurzes leises Rauschen und Leerzeichen als Pause. Die Länge der WAV-Datei ist damit exakt proportional zur Textlänge. Ausgabe ist 16-Bit-Mono-PCM mit 16 kHz, ohne `java.awt`. Lip-Sync-Spuren erzeugt diese Klasse nicht.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SAMPLE_RATE` | `int` | `16000` | Abtastrate der Platzhalter-Clips in Hertz. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int frameCount(String text, SyntheticSpeechPlaceholderGenerator.Voice voice)` | Anzahl der Sample-Frames für einen Text. | `text`: Text, dessen Zeichen je einen Zeitabschnitt belegen<br>`voice`: Sprechparameter | Anzahl der Frames (Länge in Samples bei Mono) | – |
+| `static byte[] generateWav(String text, SyntheticSpeechPlaceholderGenerator.Voice voice)` | Erzeugt einen Platzhalter-Clip als WAV-Datei. | `text`: Text des Clips<br>`voice`: Sprechparameter | vollständige RIFF/WAVE-Datei | – |
+| `static List<Path> writeBatch(List<String> lines, SyntheticSpeechPlaceholderGenerator.Voice voice, Path outDir)` | Schreibt je Zeile einen Platzhalter-Clip als `line-NNN.wav` in ein Verzeichnis. | `lines`: Textzeilen, eine Datei je Zeile<br>`voice`: Sprechparameter für alle Zeilen<br>`outDir`: Zielverzeichnis, wird angelegt falls nötig | Pfade der geschriebenen Dateien in Zeilenreihenfolge | `IOException`: wenn eine Datei nicht geschrieben werden kann |
+
+## `SyntheticSpeechPlaceholderGenerator.Voice`
+
+```text
+static final record SyntheticSpeechPlaceholderGenerator.Voice
+```
+
+Sprechparameter eines Platzhalter-Clips.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rate` | `double` | Sprechtempo, 0,5 bis 2,0 (größer ist schneller) |
+| `pitchHz` | `double` | Grundfrequenz der Vokale in Hertz, 60 bis 400 |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Voice(double rate, double pitchHz)` | Prüft die Sprechparameter. | `rate`<br>`pitchHz` | `IllegalArgumentException`: wenn ein Wert außerhalb des zulässigen Bereichs liegt |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double rate()` | – | – | – | – |
+| `double pitchHz()` | – | – | – | – |
+
+## `TabularLocalizationBridge`
+
+```text
+final class TabularLocalizationBridge
+```
+
+CSV/TSV- und XLSX-Lokalisierungsbrücke mit Spaltenschutz (`#2646`). Tabellenaufbau: `id`, `context`, `original`, `comment`, danach eine Spalte je Sprache. `id`, `context` und `original` sind schreibgeschützt. Beim Import gelten die Werte aus der Referenz (dem Projektstand), nicht die Datei. Geänderte Kontext- oder Originalspalten werden ignoriert und mit `CODE_READONLY_CHANGED` gemeldet. Zellen mit Formel (Text beginnt mit `=` oder XLSX-Formelzelle) werden ignoriert (`CODE_FORMULA_IGNORED`). Eine ungültige oder unbekannte ID verwirft die Zeile und meldet `CODE_CORRUPT_ROW_ID` mit der Zeilennummer (bei CSV/TSV die physische Zeile des Datensatzes, bei XLSX die Excel-Zeile). CSV und TSV werden als UTF-8 mit BOM geschrieben; das BOM zählt nicht als Zeile. Kommentare sind eine eigene Spalte (`comment`) und keine Excel-Notizen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CODE_CORRUPT_ROW_ID` | `String` | `"CORRUPT_ROW_ID"` | Diagnosecode für ungültige oder unbekannte Zeilen-IDs. |
+| `CODE_READONLY_CHANGED` | `String` | `"READONLY_COLUMN_CHANGED"` | Diagnosecode für geänderte, ignorierte schreibgeschützte Spalten. |
+| `CODE_FORMULA_IGNORED` | `String` | `"FORMULA_CELL_IGNORED"` | Diagnosecode für ignorierte Formelzellen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TabularLocalizationBridge()` | Erstellt eine `TabularLocalizationBridge`; die Klasse besitzt nur statische Methoden. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] export(List<TabularLocalizationBridge.LocRow> rows, List<String> languages, TabularLocalizationBridge.Format format)` | Exportiert Zeilen als Tabelle im gewünschten Format. | `rows`: Übersetzungszeilen<br>`languages`: Sprachkürzel in Spaltenreihenfolge<br>`format`: Zielformat | Dateiinhalt als Bytes | `IOException`: bei Fehlern beim XLSX-Schreiben<br>`NullPointerException`: wenn ein Argument `null` ist |
+| `static TabularLocalizationBridge.ImportResult importTable(byte[] data, TabularLocalizationBridge.Format format, List<TabularLocalizationBridge.LocRow> reference)` | Importiert eine exportierte Tabelle gegen den Projektstand. | `data`: Dateiinhalt<br>`format`: Format der Datei<br>`reference`: Referenzzeilen (Projektstand) je ID; bestimmen Kontext und Original | übernommene Zeilen und Befunde | `IOException`: bei ungültiger Kopfzeile, ungültigem XLSX oder unlesbarer Datei<br>`NullPointerException`: wenn ein Argument `null` ist |
+
+## `TabularLocalizationBridge.Format`
+
+```text
+static final enum TabularLocalizationBridge.Format
+```
+
+Unterstützte Dateiformate.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CSV` | Komma-getrennt, UTF-8 mit BOM. |
+| `TSV` | Tab-getrennt, UTF-8 mit BOM. |
+| `XLSX` | Office Open XML, erstes Arbeitsblatt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TabularLocalizationBridge.Format[] values()` | – | – | – | – |
+| `static TabularLocalizationBridge.Format valueOf(String name)` | – | `name` | – | – |
+
+## `TabularLocalizationBridge.ImportResult`
+
+```text
+static final record TabularLocalizationBridge.ImportResult
+```
+
+Ergebnis eines Imports.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rows` | `List<TabularLocalizationBridge.LocRow>` | übernommene Zeilen mit Referenzwerten für geschützte Spalten |
+| `issues` | `List<TabularLocalizationBridge.Issue>` | Befunde in Dateireihenfolge |
+| `languages` | `List<String>` | Sprachkürzel aus der Kopfzeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ImportResult(List<TabularLocalizationBridge.LocRow> rows, List<TabularLocalizationBridge.Issue> issues, List<String> languages)` | Erzeugt ein unveränderliches Ergebnis. | `rows`: übernommene Zeilen<br>`issues`: Befunde<br>`languages`: Sprachkürzel | `NullPointerException`: wenn ein Argument `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<TabularLocalizationBridge.LocRow> rows()` | – | – | – | – |
+| `List<TabularLocalizationBridge.Issue> issues()` | – | – | – | – |
+| `List<String> languages()` | – | – | – | – |
+
+## `TabularLocalizationBridge.Issue`
+
+```text
+static final record TabularLocalizationBridge.Issue
+```
+
+Ein Befund beim Import.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rowNumber` | `int` | Zeilennummer (CSV/TSV: physische Zeile, XLSX: Excel-Zeile) |
+| `code` | `String` | Diagnosecode |
+| `message` | `String` | Beschreibung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Issue(int rowNumber, String code, String message)` | Prüft die Felder. | `rowNumber`: Zeilennummer<br>`code`: Diagnosecode<br>`message`: Beschreibung | `NullPointerException`: wenn `code` oder `message` `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int rowNumber()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `TabularLocalizationBridge.LocRow`
+
+```text
+static final record TabularLocalizationBridge.LocRow
+```
+
+Eine Übersetzungszeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Zeilen-ID |
+| `context` | `String` | Kontext (schreibgeschützt) |
+| `original` | `String` | Originaltext (schreibgeschützt) |
+| `comment` | `String` | Kommentar des Übersetzers |
+| `translations` | `Map<String, String>` | Übersetzungen je Sprachkürzel |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LocRow(String id, String context, String original, String comment, Map<String, String> translations)` | Prüft Pflichtfelder und kopiert die Übersetzungen. | `id`: ID<br>`context`: Kontext<br>`original`: Originaltext<br>`comment`: Kommentar<br>`translations`: Übersetzungen | `NullPointerException`: wenn ein Feld `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String context()` | – | – | – | – |
+| `String original()` | – | – | – | – |
+| `String comment()` | – | – | – | – |
+| `Map<String, String> translations()` | – | – | – | – |
+
+## `TargetBuildPlanner`
+
+```text
+final class TargetBuildPlanner
+```
+
+Erstellt den Build-Plan eines `TargetTriple` (`#5426`); Einstiegspunkt des Gradle-Tasks `buildTarget -Ptarget=<triple>`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PLAN_FILE` | `String` | `"build-plan.properties"` | Dateiname des geschriebenen Plans. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TargetBuildPlanner.Plan plan(TargetTriple target)` | Leitet den Plan für ein Ziel ab. | `target`: Ziel | Plan | – |
+| `static Path writePlan(TargetTriple target, Path outputRoot)` | Schreibt den Plan nach `<outputRoot>/<triple>/build-plan.properties`. | `target`: Ziel<br>`outputRoot`: Ausgabewurzel | Pfad der Plandatei | `IOException`: bei Schreibfehlern |
+| `static void main(String[] args)` | CLI: `TargetBuildPlanner <triple> <outputRoot>`. | `args`: Ziel-Tripel und Ausgabewurzel | – | `IOException`: bei Schreibfehlern |
+
+## `TargetBuildPlanner.Plan`
+
+```text
+static final record TargetBuildPlanner.Plan
+```
+
+Build-Plan eines Ziels.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `target` | `TargetTriple` | Ziel |
+| `modules` | `List<BuildModule>` | ausgewählte Module |
+| `natives` | `Optional<String>` | Native-Classifier bzw. ABI-Verzeichnis |
+| `renderBackend` | `String` | einfacher Klassenname des Render-Backends |
+| `shaderDialect` | `ShaderDialect` | Shader-Dialekt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Plan(TargetTriple target, List<BuildModule> modules, Optional<String> natives, String renderBackend, ShaderDialect shaderDialect)` | Kopiert die Modulliste. | `target`: Ziel<br>`modules`: ausgewählte Module<br>`natives`: Native-Classifier<br>`renderBackend`: Render-Backend<br>`shaderDialect`: Shader-Dialekt | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String toProperties()` | Deterministische Properties-Darstellung. | – | Text mit `target`, `modules`, `natives`, `renderBackend`, `shaderDialect` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `TargetTriple target()` | – | – | – | – |
+| `List<BuildModule> modules()` | – | – | – | – |
+| `Optional<String> natives()` | – | – | – | – |
+| `String renderBackend()` | – | – | – | – |
+| `ShaderDialect shaderDialect()` | – | – | – | – |
+
+## `TargetProfile`
+
+```text
+final record TargetProfile
+```
+
+Zielgerät der Geräteprofil-Bibliothek (`#5486`), Maße im Querformat in physischen Pixeln. Die Werte sind gerundete Herstellerangaben bzw. Näherungen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Profil-ID |
+| `name` | `String` | Anzeigename |
+| `category` | `String` | `web`, `desktop`, `phone`, `tablet` oder `handheld` |
+| `platform` | `String` | Plattformfamilie |
+| `width` | `int` | Breite |
+| `height` | `int` | Höhe |
+| `dpi` | `int` | Pixeldichte |
+| `safeArea` | `TargetProfile.SafeInsets` | Abstände des sicheren Bereichs vom Rand |
+| `gpuClass` | `String` | `low`, `mid` oder `high` |
+| `textureLimit` | `int` | größte Texturkante in Pixeln |
+| `singleThread` | `boolean` | ob das Ziel nur einen Thread bietet |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TargetProfile(String id, String name, String category, String platform, int width, int height, int dpi, TargetProfile.SafeInsets safeArea, String gpuClass, int textureLimit, boolean singleThread)` | – | `id`<br>`name`<br>`category`<br>`platform`<br>`width`<br>`height`<br>`dpi`<br>`safeArea`<br>`gpuClass`<br>`textureLimit`<br>`singleThread` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `String category()` | – | – | – | – |
+| `String platform()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `int dpi()` | – | – | – | – |
+| `TargetProfile.SafeInsets safeArea()` | – | – | – | – |
+| `String gpuClass()` | – | – | – | – |
+| `int textureLimit()` | – | – | – | – |
+| `boolean singleThread()` | – | – | – | – |
+
+## `TargetProfile.SafeInsets`
+
+```text
+static final record TargetProfile.SafeInsets
+```
+
+Abstände vom Bildschirmrand in Pixeln.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `left` | `int` | links |
+| `top` | `int` | oben |
+| `right` | `int` | rechts |
+| `bottom` | `int` | unten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SafeInsets(int left, int top, int right, int bottom)` | – | `left`<br>`top`<br>`right`<br>`bottom` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int left()` | – | – | – | – |
+| `int top()` | – | – | – | – |
+| `int right()` | – | – | – | – |
+| `int bottom()` | – | – | – | – |
+
+## `TargetTriple`
+
+```text
+final record TargetTriple
+```
+
+Ziel-Deskriptor `<os>-<arch>` für Cross-Builds (`#5426`), z. B. `macos-aarch64`, `linux-x86_64`, `windows-x86_64`, `web-wasm32`, `android-arm64`. Aus dem Tripel leitet die Build-Pipeline LWJGL-Natives, Render-Backend, Shader-Dialekt und die Menge der lauffähigen `BuildModule`s ab.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `os` | `TargetTriple.Os` | Betriebssystem |
+| `arch` | `TargetTriple.Arch` | Architektur |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TargetTriple(TargetTriple.Os os, TargetTriple.Arch arch)` | Validiert die Kombination. | `os`: Betriebssystem<br>`arch`: Architektur | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TargetTriple parse(String text)` | Parst `<os>-<arch>` (Groß-/Kleinschreibung egal). | `text`: Tripel, z. B. `web-wasm32` | Ziel | `IllegalArgumentException`: bei unbekanntem Format, Betriebssystem, Architektur oder Kombination |
+| `String id()` | Kanonische ID, z. B. `macos-aarch64`. | – | ID | – |
+| `String toString()` | – | – | – | – |
+| `boolean isWeb()` | Gibt an, ob das Ziel ein Browser ist. | – | `true` für `web-*` | – |
+| `Optional<String> nativesClassifier()` | Native Bibliotheken des Ziels: LWJGL-Classifier auf Desktop, JNI-ABI-Verzeichnis auf Android, leer im Web. | – | Classifier bzw. ABI-Verzeichnis | – |
+| `Class<? extends RenderDevice> renderBackend()` | Render-Backend des Ziels. | – | Backend-Klasse | – |
+| `ShaderDialect shaderDialect()` | Shader-Dialekt des Ziels. | – | Dialekt | – |
+| `Set<BuildModule> modules()` | Alle auf dem Ziel lauffähigen Module. | – | Module in Deklarationsreihenfolge | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `TargetTriple.Os os()` | – | – | – | – |
+| `TargetTriple.Arch arch()` | – | – | – | – |
+
+## `TargetTriple.Arch`
+
+```text
+static final enum TargetTriple.Arch
+```
+
+Zielarchitektur.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `AARCH64` | 64-Bit-ARM (Desktop-Bezeichnung). |
+| `X86_64` | 64-Bit-x86. |
+| `WASM32` | 32-Bit-WebAssembly. |
+| `ARM64` | 64-Bit-ARM (Android-Bezeichnung). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TargetTriple.Arch[] values()` | – | – | – | – |
+| `static TargetTriple.Arch valueOf(String name)` | – | `name` | – | – |
+
+## `TargetTriple.Os`
+
+```text
+static final enum TargetTriple.Os
+```
+
+Zielbetriebssystem.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MACOS` | macOS. |
+| `LINUX` | Linux. |
+| `WINDOWS` | Windows. |
+| `WEB` | Browser (WebAssembly). |
+| `ANDROID` | Android. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TargetTriple.Os[] values()` | – | – | – | – |
+| `static TargetTriple.Os valueOf(String name)` | – | `name` | – | – |
 
 ## `TbxGlossary`
 
@@ -1829,7 +2389,7 @@ Ersetzung eines Bereichs.
 final class TurnTacticsStarter
 ```
 
-Spielkern des Starter-Templates `TURN_TACTICS` (`#3030`): rundenbasiertes Taktikgefecht auf einem 12×12-Schlachtfeld mit drei Heldenklassen, Höhenstufen (Aufstieg höchstens eine Stufe), Aktionspunkten und gegnerischer KI-Runde. Helden handeln in fester Reihenfolge, danach die Gegner; eine Runde ohne verbrauchte Aktionspunkte gilt als Verklemmung.
+Spielkern und Vorlagen-Generator für das Starter-Template `TURN_TACTICS` (`#3030`): rundenbasiertes Taktikgefecht auf einem 12×12-Schlachtfeld mit drei Heldenklassen, Höhenstufen (Aufstieg höchstens eine Stufe), Aktionspunkten und gegnerischer KI-Runde. Helden handeln in fester Reihenfolge, danach die Gegner; eine Runde ohne verbrauchte Aktionspunkte gilt als Verklemmung.
 
 **Felder und Konstanten**
 
@@ -1852,6 +2412,7 @@ Spielkern des Starter-Templates `TURN_TACTICS` (`#3030`): rundenbasiertes Taktik
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static int height(int x)` | Liefert die Höhenstufe eines Feldes. Drei Bänder aus je vier Spalten, Stufen 0 bis 2. | `x`: Spalte (`0..SIZE-1`) | Höhenstufe | – |
+| `static TacticalGridSolver createGridSolver()` | Erzeugt einen `TacticalGridSolver` für das 12×12-Schlachtfeld mit Geländekosten nach Höhenstufe. | – | konfigurierter Solver | – |
 | `TurnTacticsStarter.Battle playTutorial()` | Spielt das Tutorial-Gefecht mit dem Bot-Taktikmodell bis zum Sieg, zur Verklemmung oder zur Rundenobergrenze. | – | Ergebnis des Gefechts | – |
 
 ## `TurnTacticsStarter.Battle`
@@ -1917,6 +2478,34 @@ Heldenklasse mit Basiswerten.
 | `int attack()` | Liefert den Angriffswert. | – | Schaden je Angriff | – |
 | `int range()` | Liefert die Angriffsreichweite in Feldern. | – | Reichweite | – |
 | `int move()` | Liefert die Schritte je Runde (Bewegung). | – | Bewegungsweite | – |
+
+## `TurnTacticsStarter.Session`
+
+```text
+static final class TurnTacticsStarter.Session
+```
+
+Schrittweise spielbare Sitzung des 12×12-Taktikgefechts für `@->{ ... }<<`-Skriptblöcke und interaktive Züge (`#3030`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Session()` | Erzeugt eine neue Tutorial-Schlacht auf dem 12×12-Feld. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TurnTacticsStarter.Session fromState(StateStore state)` | Stellt eine Sitzung aus dem im `StateStore` gespeicherten Zustand wieder her oder startet eine neue Tutorial-Schlacht, falls noch kein Zustand vorhanden ist. | `state`: Spielzustand | wiederhergestellte oder neue Sitzung | – |
+| `TurnTacticsStarter.Battle playRound(String focus)` | Führt eine vollständige Runde (Heldenzug nach Zugreihenfolge, anschließend Gegner-KI) aus. | `focus`: Reihenfolge-Fokus (`"BALANCED"`, `"KNIGHT_FOCUS"` oder `"RANGED_FOCUS"`) | aktueller Gefechtsstand | – |
+| `void syncToStage(StateStore state, SceneController scene)` | Überträgt den aktuellen Gefechtsstand in den `StateStore` und positioniert die Bühnen-Sprites. | `state`: Spielzustand<br>`scene`: Bühnencontroller (optional `null`) | – | – |
+| `boolean isFinished()` | Prüft, ob das Gefecht entschieden, verklemmt oder an der Rundenobergrenze angekommen ist. | – | `true`, wenn kein weiterer Zug möglich ist | – |
+| `TurnTacticsStarter.Battle battle()` | Liefert den aktuellen Gefechtsstand. | – | Gefechtsstand | – |
+| `int lastRoundApSpent()` | Liefert die zuletzt verbrauchten Aktionspunkte der abgeschlossenen Runde. | – | verbrauchte Aktionspunkte | – |
+| `int unitX(String id)` | Liefert die Spalte einer Einheit auf dem 12×12-Raster oder `-1`, falls sie besiegt ist. | `id`: Einheiten-ID (z. B. `"KNIGHT"` oder `"ENEMY_1"`) | Spalte `0..11` oder `-1` | – |
+| `int unitY(String id)` | Liefert die Zeile einer Einheit auf dem 12×12-Raster oder `-1`, falls sie besiegt ist. | `id`: Einheiten-ID | Zeile `0..11` oder `-1` | – |
+| `TacticalGridSolver solver()` | Liefert den zugrunde liegenden `TacticalGridSolver` des 12×12-Schlachtfelds. | – | Pfadfindungs- und Reichweitensolver | – |
 
 ## `TurnTacticsStarter.Side`
 
@@ -2688,548 +3277,3 @@ Visual directed edge connecting two nodes on the StoryGraph canvas.
 | `String fromLabel()` | – | – | – | – |
 | `String toLabel()` | – | – | – | – |
 | `String portLabel()` | – | – | – | – |
-
-## `VisualNodeGraphEditor.StoryGraph`
-
-```text
-static final class VisualNodeGraphEditor.StoryGraph
-```
-
-Mutable No-Code StoryGraph canvas holding prelude declarations (including top-level Java blocks) and placed `StoryNode`s.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StoryGraph(String preludeText)` | Creates an empty `StoryGraph`. | `preludeText`: top-level declarations/blocks prior to labels (preserved verbatim) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String getPreludeText()` | Returns the preserved top-level script prelude before the first `label`. | – | verbatim prelude string | – |
-| `VisualNodeGraphEditor.StoryGraph putNode(VisualNodeGraphEditor.StoryNode node)` | Registers or replaces a node in the graph. | `node`: story node | `this` for fluent chaining | – |
-| `VisualNodeGraphEditor.StoryNode addNode(String labelName, float canvasX, float canvasY)` | Creates and places a new No-Code story node on the canvas. | `labelName`: new unique label identifier<br>`canvasX`: X coordinate on editor canvas<br>`canvasY`: Y coordinate on editor canvas | created `StoryNode` | – |
-| `VisualNodeGraphEditor.StoryNode moveNode(String labelName, float newX, float newY)` | Updates the 2D canvas coordinates of an existing node (Drag &amp; Drop move). | `labelName`: target node label<br>`newX`: new canvas X coordinate<br>`newY`: new canvas Y coordinate | updated `StoryNode` | – |
-| `VisualNodeGraphEditor.StoryNode addDialogueLine(String labelName, String speakerId, String text)` | Appends a dialogue line to an existing node. | `labelName`: target node label<br>`speakerId`: optional speaker ID<br>`text`: dialogue text | updated `StoryNode` | – |
-| `VisualNodeGraphEditor.StoryNode connectJump(String fromLabel, String toLabel)` | Connects a direct `jump` edge from `fromLabel` to `toLabel`. | `fromLabel`: source node label<br>`toLabel`: destination node label | updated source `StoryNode` | – |
-| `VisualNodeGraphEditor.StoryNode addChoiceEdge(String fromLabel, String choiceText, String toLabel)` | Adds a branching menu choice edge from `fromLabel` to `toLabel`. | `fromLabel`: source node label<br>`choiceText`: menu button label shown to players<br>`toLabel`: destination node label | updated source `StoryNode` | – |
-| `Map<String, VisualNodeGraphEditor.StoryNode> getNodes()` | Returns an immutable view of all nodes keyed by label name. | – | unmodifiable node map | – |
-| `List<VisualNodeGraphEditor.StoryEdge> getEdges()` | Computes all outgoing directed visual edges across choices and jumps. | – | immutable list of `StoryEdge` | – |
-
-## `VisualNodeGraphEditor.StoryNode`
-
-```text
-static final record VisualNodeGraphEditor.StoryNode
-```
-
-Single story label node placed on the 2D Studio node-graph canvas.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `labelName` | `String` | unique `label` name |
-| `canvasX` | `float` | 2D editor X coordinate |
-| `canvasY` | `float` | 2D editor Y coordinate |
-| `sceneTag` | `String` | optional `scene <bgTag>` statement at label start |
-| `dialogueLines` | `List<VisualNodeGraphEditor.DialogueEntry>` | dialogue entries in execution order |
-| `choicePorts` | `List<VisualNodeGraphEditor.ChoicePort>` | outgoing menu choice ports |
-| `jumpTarget` | `String` | optional trailing direct `jump <label>` target |
-| `preservedJavaBlocks` | `List<VisualNodeGraphEditor.PreservedJavaBlock>` | manual `@->{ ... }<<` blocks kept verbatim on export |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StoryNode(String labelName, float canvasX, float canvasY, String sceneTag, List<VisualNodeGraphEditor.DialogueEntry> dialogueLines, List<VisualNodeGraphEditor.ChoicePort> choicePorts, String jumpTarget, List<VisualNodeGraphEditor.PreservedJavaBlock> preservedJavaBlocks)` | Enforces non-null fields and immutable collections. | `labelName`<br>`canvasX`<br>`canvasY`<br>`sceneTag`<br>`dialogueLines`<br>`choicePorts`<br>`jumpTarget`<br>`preservedJavaBlocks` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String labelName()` | – | – | – | – |
-| `float canvasX()` | – | – | – | – |
-| `float canvasY()` | – | – | – | – |
-| `String sceneTag()` | – | – | – | – |
-| `List<VisualNodeGraphEditor.DialogueEntry> dialogueLines()` | – | – | – | – |
-| `List<VisualNodeGraphEditor.ChoicePort> choicePorts()` | – | – | – | – |
-| `String jumpTarget()` | – | – | – | – |
-| `List<VisualNodeGraphEditor.PreservedJavaBlock> preservedJavaBlocks()` | – | – | – | – |
-
-## `VJavaAutocompleteEngine`
-
-```text
-final class VJavaAutocompleteEngine
-```
-
-Context-aware code completion engine for `.vjava` scripts proposing DSL keywords, declared character/image tags, labels, transforms, and real project asset paths (`#0112`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VJavaAutocompleteEngine()` | Creates a new `VJavaAutocompleteEngine`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<VJavaAutocompleteEngine.Suggestion> suggest(VJavaAst.ProjectAst project, String linePrefix)` | Computes ranked completion suggestions for the current line prefix before cursor. | `project`: parsed project AST (nullable for keyword-only suggestions)<br>`linePrefix`: raw text on the current line up to cursor | immutable ranked list of matching `Suggestion` entries | – |
-
-## `VJavaAutocompleteEngine.Suggestion`
-
-```text
-static final record VJavaAutocompleteEngine.Suggestion
-```
-
-Single completion suggestion returned by `suggest`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `text` | `String` | insertion candidate text |
-| `category` | `String` | semantic category (`keyword`, `tag`, `asset`, `label`, etc.) |
-| `detail` | `String` | short contextual detail string |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Suggestion(String text, String category, String detail)` | – | `text`<br>`category`<br>`detail` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String text()` | – | – | – | – |
-| `String category()` | – | – | – | – |
-| `String detail()` | – | – | – | – |
-
-## `VJavaCodemod`
-
-```text
-final class VJavaCodemod
-```
-
-Deklarative Umbau-Regeln (Codemods) für `.vjava`-Quelltext (`#5337`). Eine `CallRule` benennt Aufrufstellen `alt(…)` in `neu(…)` um. Der Scanner läuft zeichenweise über den Quelltext und erkennt Zeilenkommentare (`//` und `#`), Blockkommentare, Zeichenketten in `"` oder `'` mit Escapes sowie vollständige Bezeichner. Alles außerhalb der Treffer wird byte-genau übernommen, daher bleiben Kommentare, Leerzeilen, Einrückung und Zeilenenden erhalten. Ein Bezeichner trifft nur, wenn danach (nach Leerraum in derselben Zeile) eine öffnende Klammer folgt. Auch Deklarationen wie `void alt(` und Methodenaufrufe wie `obj.alt(` werden umbenannt. Alle Regeln werden in einem Durchlauf gegen den Originaltext angewendet, sie verketten sich also nicht.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaCodemod.Result apply(String source, List<VJavaCodemod.CallRule> rules)` | Wendet die Regeln auf `source` an. | `source`: Quelltext (nicht `null`)<br>`rules`: Regeln (nicht `null`); doppelte `from`-Bezeichner sind unzulässig | Ergebnis mit umgeschriebenem Text und Trefferanzahl | `IllegalArgumentException`: bei doppelten `from`-Bezeichnern |
-
-## `VJavaCodemod.CallRule`
-
-```text
-static final record VJavaCodemod.CallRule
-```
-
-Regel: benennt Aufrufstellen von `from` in `to` um.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `from` | `String` | bisheriger Bezeichner |
-| `to` | `String` | neuer Bezeichner |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CallRule(String from, String to)` | Prüft beide Bezeichner. | `from`<br>`to` | `IllegalArgumentException`: bei einem ungültigen Bezeichner |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String from()` | – | – | – | – |
-| `String to()` | – | – | – | – |
-
-## `VJavaCodemod.Result`
-
-```text
-static final record VJavaCodemod.Result
-```
-
-Ergebnis eines Durchlaufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `text` | `String` | umgeschriebener Quelltext |
-| `replacements` | `int` | Anzahl ersetzter Aufrufstellen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(String text, int replacements)` | – | `text`<br>`replacements` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String text()` | – | – | – | – |
-| `int replacements()` | – | – | – | – |
-
-## `VJavaColorThemes`
-
-```text
-final class VJavaColorThemes
-```
-
-Abgestimmte Farbschemata für die Token-Typen des `VJavaSyntaxHighlighter` (`#5377`) mit WCAG-2.2-AA-Prüfung: jeder Token-Typ erreicht gegen den Hintergrund mindestens 4,5:1. Die VSCode-Ausgabe nutzt TextMate-Scopes der vJava-Grammatik (`source.vjava`). Die Anbindung an IntelliJ fehlt noch.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `WCAG_AA_NORMAL_TEXT` | `double` | `4.5` | Mindestkontrast für normalen Text nach WCAG 2.2 Stufe AA. |
-| `DARK_SLATE` | `VJavaColorThemes.Theme` | – | Dunkles Schema auf dem Dark-Slate-Hintergrund der Studio-Oberfläche. |
-| `LIGHT` | `VJavaColorThemes.Theme` | – | Helles Schema für helle Editoren. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double contrastRatio(String foregroundHex, String backgroundHex)` | Berechnet das WCAG-Kontrastverhältnis zweier Farben. | `foregroundHex`: Vordergrund als `#rrggbb`<br>`backgroundHex`: Hintergrund als `#rrggbb` | Verhältnis zwischen 1 und 21 | – |
-| `static List<VJavaSyntaxHighlighter.TokenType> wcagFailures(VJavaColorThemes.Theme theme)` | Liefert alle Token-Typen, die den AA-Mindestkontrast verfehlen. | `theme`: Schema | leere Liste, wenn das Schema konform ist | – |
-| `static String toVsCodeTokenColors(VJavaColorThemes.Theme theme)` | Erzeugt das Array `tokenColors` eines VSCode-Farbschemas mit TextMate-Scopes. | `theme`: Schema | JSON-Text mit einem Eintrag je Token-Typ | – |
-
-## `VJavaColorThemes.Theme`
-
-```text
-static final record VJavaColorThemes.Theme
-```
-
-Ein Farbschema.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Anzeigename |
-| `background` | `String` | Hintergrund als `#rrggbb` |
-| `tokenColors` | `Map<VJavaSyntaxHighlighter.TokenType, String>` | Vordergrundfarbe je Token-Typ, alle Typen müssen belegt sein |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Theme(String name, String background, Map<VJavaSyntaxHighlighter.TokenType, String> tokenColors)` | Kopiert die Farbtabelle unveränderlich und prüft Vollständigkeit. | `name`: Anzeigename<br>`background`: Hintergrund<br>`tokenColors`: Farben je Token-Typ | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `String background()` | – | – | – | – |
-| `Map<VJavaSyntaxHighlighter.TokenType, String> tokenColors()` | – | – | – | – |
-
-## `VJavaCompilerApi`
-
-```text
-final class VJavaCompilerApi
-```
-
-Stabile Java-Oberfläche für Drittwerkzeuge: Formatieren, Parsen und Syntaxprüfung von `.vjava`-Quelltext (`#5345`). Die Klasse bündelt die bestehenden Bausteine `VJavaFormatter` und `VJavaParser` unter einem kleinen, fest benannten Vertrag. Die Version folgt Semantic Versioning (`API_VERSION`): Methoden dürfen in Minor-Versionen nur hinzukommen; das Entfernen oder Ändern einer Signatur ist ein Breaking-Change und erfordert eine Major-Version. Die Einhaltung prüft `VJavaCompilerApiTest` gegen eine eingecheckte Signatur-Basislinie.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `API_VERSION` | `SemVer.Version` | – | Version der öffentlichen API nach Semantic Versioning. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String format(String source)` | Formatiert `.vjava`-Quelltext mit der Standardkonfiguration `FormatterConfig#DEFAULTS`. | `source`: Quelltext | formatierter Quelltext (idempotent) | `NullPointerException`: wenn `source` `null` ist |
-| `static String format(String source, FormatterConfig config)` | Formatiert `.vjava`-Quelltext mit einer expliziten Konfiguration. | `source`: Quelltext<br>`config`: Formatierungsoptionen | formatierter Quelltext (idempotent) | `NullPointerException`: wenn ein Argument `null` ist |
-| `static VJavaAst.ScriptFileAst parse(Path file, String source)` | Parst `.vjava`-Quelltext zu einem Syntaxbaum. | `file`: Pfad der Datei (nur für Diagnosen)<br>`source`: Quelltext | geparster Skript-Baum | `VJavaParseException`: bei Lex- oder Syntaxfehlern<br>`NullPointerException`: wenn ein Argument `null` ist |
-| `static List<String> syntaxErrors(Path file, String source)` | Liefert die Syntaxfehler eines Quelltexts, ohne eine Ausnahme zu werfen. | `file`: Pfad der Datei (nur für Diagnosen)<br>`source`: Quelltext | Liste der Fehlermeldungen; leer, wenn der Quelltext syntaktisch gültig ist | `NullPointerException`: wenn ein Argument `null` ist |
-
-## `VJavaDiagnostic`
-
-```text
-final record VJavaDiagnostic
-```
-
-Positionsgenaue Diagnose des VJava-Werkzeugs (Lint, Compiler, Export). Gemeinsamer Datentyp für `DiagnosticRenderer`, `SarifExporter` und `VJavaLintEngine`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `code` | `String` | Diagnosecode, etwa `VJ0001` aus dem `DiagnosticCatalog` |
-| `ruleId` | `String` | Regelkennung für Konfiguration und Unterdrückung, etwa `unused` |
-| `severity` | `VJavaLinter.Severity` | Schweregrad |
-| `message` | `String` | menschenlesbare Meldung |
-| `file` | `String` | Dateipfad, projektrelativ mit `/` als Trenner |
-| `span` | `VJavaDiagnostic.Span` | betroffener Bereich in der Datei |
-| `notes` | `List<String>` | zusätzliche Hinweise (als `note:`-Zeilen ausgegeben) |
-| `helps` | `List<String>` | Lösungsvorschläge (als `help:`-Zeilen ausgegeben) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VJavaDiagnostic(String code, String ruleId, VJavaLinter.Severity severity, String message, String file, VJavaDiagnostic.Span span, List<String> notes, List<String> helps)` | Prüft Pflichtfelder und kopiert die Hinweislisten. | `code`: Diagnosecode<br>`ruleId`: Regelkennung<br>`severity`: Schweregrad<br>`message`: Meldung<br>`file`: Dateipfad<br>`span`: Bereich<br>`notes`: Hinweise<br>`helps`: Lösungsvorschläge | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String code()` | – | – | – | – |
-| `String ruleId()` | – | – | – | – |
-| `VJavaLinter.Severity severity()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-| `String file()` | – | – | – | – |
-| `VJavaDiagnostic.Span span()` | – | – | – | – |
-| `List<String> notes()` | – | – | – | – |
-| `List<String> helps()` | – | – | – | – |
-
-## `VJavaDiagnostic.Span`
-
-```text
-static final record VJavaDiagnostic.Span
-```
-
-Position im Quelltext. Zeilen und Spalten sind 1-basiert, das Ende ist inklusiv.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `startLine` | `int` | erste betroffene Zeile |
-| `startColumn` | `int` | erste betroffene Spalte |
-| `endLine` | `int` | letzte betroffene Zeile |
-| `endColumn` | `int` | letzte betroffene Spalte (inklusiv) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Span(int startLine, int startColumn, int endLine, int endColumn)` | Prüft, dass die Spanne innerhalb der Datei beginnt und nicht rückwärts verläuft. | `startLine`<br>`startColumn`<br>`endLine`<br>`endColumn` | `IllegalArgumentException`: bei ungültigen Positionen |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaDiagnostic.Span line(int line)` | Liefert eine Ein-Zeichen-Spanne am Zeilenanfang. | `line`: 1-basierte Zeile | Spanne auf Spalte 1 | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int startLine()` | – | – | – | – |
-| `int startColumn()` | – | – | – | – |
-| `int endLine()` | – | – | – | – |
-| `int endColumn()` | – | – | – | – |
-
-## `VJavaDocGenerator`
-
-```text
-final class VJavaDocGenerator
-```
-
-Erzeugt durchsuchbare HTML-Dokumentation aus `///`-Kommentaren in `.vjava`-Dateien (`#5363`). Ein Dokumentationsblock steht unmittelbar über seiner Deklaration. Jede Deklaration erhält einen Anker `d<Zeile>` auf ihrer Seite. Querverweise `[[name]]` werden zu Links auf die Deklaration, deren Name im Projekt eindeutig ist; unbekannte Namen bleiben als Text stehen, damit keine toten Links entstehen. Eine Startseite `index.html` listet alle benannten Deklarationen alphabetisch auf. Code in Zäunen (`` ``` ``) wird als Beispiel ausgegeben.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `INDEX_FILE` | `String` | `"index.html"` | Name der Startseite im Ausgabeverzeichnis. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int generate(Path sourceRoot, Path outDir)` | Erzeugt die Dokumentation aller `.vjava`-Dateien unterhalb von `sourceRoot`. | `sourceRoot`: Quellverzeichnis mit `.vjava`-Dateien<br>`outDir`: Ausgabeverzeichnis (wird angelegt; vorhandene Seiten werden überschrieben) | Anzahl der dokumentierten Deklarationen | `IOException`: bei Lese- oder Schreibfehlern |
-
-## `VJavaFormatter`
-
-```text
-final class VJavaFormatter
-```
-
-Deterministischer Formatter für `.vjava`-Quelltext (`#5239`). Ablauf je Zeile: Zeilenenden auf `\n` normalisieren, Leerraum am Zeilenende entfernen, führende Tabs in Leerzeichen der konfigurierten Einrückung umwandeln, Leerzeilenfolgen begrenzen, Klammerstil anwenden und zu lange Zeilen an Kommata (bzw. Leerzeichen bei Dialogzeilen) umbrechen. Kommentarzeilen sowie Inhalte in `@->{ … }<<`-Java-Blöcken bleiben unverändert erhalten; Umbrüche liegen nie innerhalb von Zeichenketten und nie vor einer öffnenden geschweiften Klammer. Die Ausgabe ist idempotent: `format(format(x)) == format(x)`. Der Umbruch arbeitet auf Zeilenebene (Greedy, begrenzt auf die Zeilenbreite) und nutzt keinen vollständigen Wadler-Printer auf dem CST.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String format(String source, FormatterConfig cfg)` | Formatiert Quelltext nach der Konfiguration. | `source`: Quelltext<br>`cfg`: Formatter-Einstellungen | formatierter Quelltext mit genau einem abschließenden Zeilenumbruch (leer bei leerem Eingabetext) | – |
-
-## `VJavaGithubAnnotations`
-
-```text
-final class VJavaGithubAnnotations
-```
-
-Wandelt `VJavaDiagnostic`-Einträge in GitHub-Actions-Workflow-Befehle um (`#5349`). Jede Diagnose wird als Zeile `::error|warning|notice file=…,line=…,col=…,title=…::Nachricht` ausgegeben. GitHub zeigt sie als Inline-Annotation an der angegebenen Zeile eines Pull-Requests an. Die Escape-Regeln folgen der Dokumentation der Workflow-Befehle (Nachricht: `%`, CR, LF; Eigenschaften zusätzlich `:` und `,`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String annotation(VJavaDiagnostic diagnostic)` | Formatiert eine Diagnose als Workflow-Befehl. | `diagnostic`: Diagnose mit Datei und Startposition | eine Zeile ohne Zeilenumbruch | `NullPointerException`: wenn `diagnostic` `null` ist |
-| `static String annotations(List<VJavaDiagnostic> diagnostics)` | Formatiert mehrere Diagnosen zeilenweise. | `diagnostics`: Diagnosen in Ausgabereihenfolge | Befehle, durch `\n` getrennt, ohne abschließenden Zeilenumbruch | `NullPointerException`: wenn die Liste oder ein Eintrag `null` ist |
-
-## `VJavaLintEngine`
-
-```text
-final class VJavaLintEngine
-```
-
-Lint-Lauf mit Regelkonfiguration, Schweregraden und Unterdrückung per Kommentar. Regeln liefern `VJavaDiagnostic`s; die Standardregel `defaultRules()` wandelt die Befunde des `VJavaLinter` um. Eigene Regeln lassen sich als `LintRule` übergeben. Konfiguration in `{@value #CONFIG_FILE}` im Projektwurzelverzeichnis: \[rules\] unused = "off" missing-jump-target = "error" Erlaubte Werte sind `error`, `warning`, `info` und `off`. Schlüssel sind Regelkennungen oder Lint-Codes aus dem `DiagnosticCatalog`. Unterdrückung: Ein Kommentar `vjlint:allow(regel)` auf derselben Zeile oder in einer reinen Kommentarzeile direkt darüber unterdrückt genau die Diagnosen dieser Zeile, die zur Regel oder zum Code passen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CONFIG_FILE` | `String` | `".vjavalint.toml"` | Name der Konfigurationsdatei im Projektwurzelverzeichnis. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<VJavaLintEngine.LintRule> defaultRules()` | Liefert die Standardregel: alle Befunde des `VJavaLinter`. | – | unveränderliche Regelliste | – |
-| `static List<VJavaDiagnostic> run(Path projectRoot)` | Lintet ein Projekt mit der Konfiguration aus `{@value #CONFIG_FILE}` und den Standardregeln. | `projectRoot`: Projektwurzel | sortierte, gefilterte Diagnosen | `IOException`: bei Lesefehlern der Konfiguration |
-| `static List<VJavaDiagnostic> run(Path projectRoot, VJavaLintEngine.Config config, List<VJavaLintEngine.LintRule> rules)` | Lintet ein Projekt mit expliziter Konfiguration und Regeln. | `projectRoot`: Projektwurzel<br>`config`: Regelkonfiguration<br>`rules`: auszuführende Regeln | sortierte, gefilterte Diagnosen | – |
-
-## `VJavaLintEngine.Config`
-
-```text
-static final record VJavaLintEngine.Config
-```
-
-Regelkonfiguration.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `severities` | `Map<String, VJavaLinter.Severity>` | überschriebene Schweregrade je Regelkennung |
-| `disabledRules` | `Set<String>` | deaktivierte Regelkennungen |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT` | `VJavaLintEngine.Config` | – | Konfiguration ohne Überschreibungen. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Config(Map<String, VJavaLinter.Severity> severities, Set<String> disabledRules)` | Kopiert die Sammlungen unveränderlich. | `severities`: Schweregrade je Regel<br>`disabledRules`: deaktivierte Regeln | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaLintEngine.Config parse(String toml)` | Liest den Abschnitt `[rules]` aus dem Text einer `{@value #CONFIG_FILE}`-Datei. | `toml`: Dateiinhalt | Konfiguration | `IllegalArgumentException`: bei unbekannten Abschnitten, Schlüsseln oder Werten; die Meldung nennt die Zeile |
-| `static VJavaLintEngine.Config load(Path projectRoot)` | Liest die Konfiguration aus dem Projektwurzelverzeichnis; fehlt die Datei, gilt `DEFAULT`. | `projectRoot`: Projektwurzel | Konfiguration | `IOException`: bei Lesefehlern |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, VJavaLinter.Severity> severities()` | – | – | – | – |
-| `Set<String> disabledRules()` | – | – | – | – |
-
-## `VJavaLintEngine.LintRule`
-
-```text
-static interface VJavaLintEngine.LintRule
-```
-
-Erweiterungspunkt: eine Lint-Regel liefert Diagnosen für ein Projekt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<VJavaDiagnostic> check(Path projectRoot)` | Prüft das Projekt. | `projectRoot`: absolutes, normalisiertes Projektwurzelverzeichnis | gefundene Diagnosen; Dateipfade relativ zur Wurzel | – |
-
-## `VJavaLinter`
-
-```text
-final class VJavaLinter
-```
-
-Static analyzer and compiler validator for KAGAYAKI `.vjava` projects. Validates entry label presence, static `jump`/`call`/`menu` targets, label reachability, asset existence under `assets/`, speaker definitions, and in-memory Java 21 compilation of all `@->{ ... }<<` blocks via `JavaBlockCompiler`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `LINT_CONFIG_FILE` | `String` | `".vjavalint.json"` | File name of optional per-project lint rule configuration (`#0153`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaLinter.LintReport lint(Path projectDir)` | Scans and lints the KAGAYAKI project directory at `projectDir`. | `projectDir`: root directory of the project | aggregated `LintReport` | – |
-| `static VJavaLinter.LintReport lint(Path projectDir, boolean strictI18n)` | Scans and lints the KAGAYAKI project directory at `projectDir`, optionally enforcing 100% translation coverage across every declared target language. | `projectDir`: root directory of the project<br>`strictI18n`: `true` to emit an `Severity#ERROR` whenever any language has incomplete translation coverage | aggregated `LintReport` | – |
-| `static VJavaLinter.LintReport lint(VJavaAst.ProjectAst project)` | Lints an already scanned `VJavaAst.ProjectAst`. | `project`: unified project AST | aggregated `LintReport` | – |
-| `static VJavaLinter.LintReport lint(VJavaAst.ProjectAst project, boolean strictI18n)` | Lints an already scanned `VJavaAst.ProjectAst`, optionally enforcing 100% translation coverage across every declared target language. | `project`: unified project AST<br>`strictI18n`: `true` to emit an `Severity#ERROR` for incomplete translations | aggregated `LintReport` | – |
-| `static List<VJavaLinter.LintIssue> caseCollisionIssues(Collection<String> projectRelativePaths)` | Wandelt Groß-/Kleinschreibungskollisionen (`#5433`, `PathCanon`) in `Severity#WARNING`-Diagnosen mit Code `{@value PathCanon#CASE_COLLISION}` um. | `projectRelativePaths`: projektrelative Dateipfade (Datei-Listing oder Archivinhalt) | eine Warnung je Kollisionsgruppe | – |
-| `static VJavaLinter.LintReport withCaseCollisionChecks(VJavaLinter.LintReport base, Path projectRoot)` | Ergänzt einen Bericht um `{@value PathCanon#CASE_COLLISION}`-Warnungen für alle Dateien unter `projectRoot` (`#5433`). | `base`: bisheriger Bericht<br>`projectRoot`: Projektwurzel | erweiterter Bericht (unverändert, wenn keine Kollision oder die Wurzel nicht lesbar ist) | – |
-
-## `VJavaLinter.LintIssue`
-
-```text
-static final record VJavaLinter.LintIssue
-```
-
-Single lint diagnostic associated with a source file and 1-based line number.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `severity` | `VJavaLinter.Severity` | diagnostic severity |
-| `code` | `String` | stable machine-readable diagnostic code |
-| `message` | `String` | human-readable diagnostic explanation |
-| `sourceFile` | `String` | project-relative source file path (empty if project-wide) |
-| `lineNumber` | `int` | 1-based line number (`<= 0` if unknown) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LintIssue(VJavaLinter.Severity severity, String code, String message, String sourceFile, int lineNumber)` | Validates severity and normalizes null strings. | `severity`<br>`code`<br>`message`<br>`sourceFile`<br>`lineNumber` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `VJavaLinter.Severity severity()` | – | – | – | – |
-| `String code()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
