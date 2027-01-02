@@ -2,6 +2,7 @@ package de.swfdtf.liveops;
 
 import de.swfdtf.core.EngineLogger;
 import de.swfdtf.core.EngineVersion;
+import de.swfdtf.parser.ScriptRuntime;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -174,6 +175,15 @@ public final class CrashReporter implements Thread.UncaughtExceptionHandler, Aut
      */
     public synchronized void attachScriptStack(Supplier<List<String>> provider) {
         this.scriptStackProvider = provider == null ? List::of : provider;
+    }
+
+    /**
+     * Bindet eine {@link ScriptRuntime} direkt als Quelle für den vJava-Aufrufstapel ({@code #5830}).
+     *
+     * @param runtime aktive Skript-Laufzeit, {@code null} entfernt die Bindung
+     */
+    public synchronized void attachScriptRuntime(ScriptRuntime runtime) {
+        attachScriptStack(runtime == null ? null : runtime::getScriptCallStack);
     }
 
     private synchronized List<String> scriptStack() {

@@ -695,6 +695,26 @@ public final class FrameGraph2D {
             return barriers.getOrDefault(passName, List.of());
         }
 
+        List<ResourceHandle> activeTransientHandles() {
+            List<ResourceHandle> handles = new ArrayList<>();
+            for (ResourceDecl d : resources) {
+                if (!d.imported() && first[d.id()] >= 0) {
+                    handles.add(new ResourceHandle(d.id(), d.name()));
+                }
+            }
+            return List.copyOf(handles);
+        }
+
+        int resourceWidth(ResourceHandle handle) {
+            checkHandle(handle);
+            return resources.get(handle.id()).width();
+        }
+
+        int resourceHeight(ResourceHandle handle) {
+            checkHandle(handle);
+            return resources.get(handle.id()).height();
+        }
+
         /**
          * Führt alle Pässe in Reihenfolge aus.
          */

@@ -4,6 +4,7 @@ import de.swfdtf.graphics.SceneLayer;
 import de.swfdtf.parser.ScriptSession;
 import de.swfdtf.state.LocalizationManager;
 import de.swfdtf.state.SaveManager;
+import de.swfdtf.state.SaveModCompatibility;
 import de.swfdtf.state.SaveSlotData;
 import org.lwjgl.glfw.GLFW;
 
@@ -198,6 +199,8 @@ public class SaveLoadScreen extends Screen {
     private final TextButton closeButton;
     private final HBox pageBar;
     private final List<TextButton> pageButtons = new ArrayList<>();
+    private final Frame modWarningBox = new Frame();
+    private final VBox modWarningContent = new VBox();
     private final Grid slotGrid;
     private final List<SlotCardView> visibleCards = new ArrayList<>();
 
@@ -205,6 +208,8 @@ public class SaveLoadScreen extends Screen {
     private FilterTab filterTab = FilterTab.MANUAL;
     private int currentPage = 0;
     private boolean masked;
+    private List<String> activeModWarnings = List.of();
+    private String pendingModMismatchSlotId;
 
     /**
      * Creates a {@code SaveLoadScreen} bound to {@code session} and {@code screenManager}.
@@ -277,9 +282,16 @@ public class SaveLoadScreen extends Screen {
         mainLayout.addChild(saveNameRow);
         mainLayout.addChild(keyboardHolder);
         keyboardHolder.setVisible(false);
+        UiMediaSupport.styleElevatedCard(modWarningBox);
+        modWarningBox.setBorderColorHex(ThemePalette.WARNING);
+        modWarningContent.setSpacing(8.0f).setFillWidth(true);
+        modWarningBox.addChild(modWarningContent);
+        modWarningBox.setVisible(false);
         mainLayout.addChild(slotGrid);
         mainLayout.addChild(pageBar);
         panel.addChild(mainLayout);
+        // Als Überlagerung, damit die ausgeblendete Warnung den Speicherkarten keine Höhe nimmt.
+        panel.addChild(modWarningBox);
         backdrop.addChild(panel);
         setRoot(backdrop);
 
@@ -585,15 +597,88 @@ public class SaveLoadScreen extends Screen {
                 }
                 executeSaveToSlot(slotId);
             } else if (session.getSaveManager().slotExists(slotId)) {
-                session.loadFromSlot(slotId);
-                closeScreen();
-                if (screenManager != null) {
-                    screenManager.hideScreen(MainMenuScreen.SCREEN_NAME);
+                List<SaveSlotData.SavedMod> savedMods = session.getSaveManager().readSlotActiveMods(slotId);
+                List<String> warnings = SaveModCompatibility.warnings(savedMods, session.getActiveMods());
+                if (!warnings.isEmpty()) {
+                    showModMismatchWarning(slotId, warnings);
+                    return;
                 }
+                executeLoadFromSlot(slotId);
             }
         } catch (IOException ex) {
             session.getEngineApi().logError("Save/Load failed for slot '" + slotId + "': " + ex.getMessage(), ex);
         }
+    }
+
+    private void executeLoadFromSlot(String slotId) throws IOException {
+        dismissModMismatchWarning();
+        session.loadFromSlot(slotId);
+        closeScreen();
+        if (screenManager != null) {
+            screenManager.hideScreen(MainMenuScreen.SCREEN_NAME);
+        }
+    }
+
+    private void showModMismatchWarning(String slotId, List<String> warnings) {
+        this.pendingModMismatchSlotId = slotId;
+        this.activeModWarnings = List.copyOf(warnings);
+        modWarningContent.clearChildren();
+        modWarningContent.addChild(UiMediaSupport.createTitleText("Abweichende Mod-Liste im Spielstand", 22.0f));
+        modWarningContent.addChild(SaveModMismatchPanel.panel(warnings));
+        HBox buttons = new HBox().setSpacing(12.0f).setAlignCenterY(true);
+        TextButton loadAnyway = UiMediaSupport.createActionButton(
+                "Trotzdem laden", 190.0f, 38.0f, this::confirmModMismatchLoad);
+        loadAnyway.setId("save-mod-load-anyway");
+        TextButton cancel = UiMediaSupport.createActionButton(
+                "Abbrechen", 150.0f, 38.0f, this::dismissModMismatchWarning);
+        cancel.setId("save-mod-cancel");
+        buttons.addChild(loadAnyway);
+        buttons.addChild(cancel);
+        modWarningContent.addChild(buttons);
+        modWarningBox.setVisible(true);
+    }
+
+    /**
+     * Lädt den zuletzt wegen abweichender Mods angehaltenen Spielstand nach Bestätigung ({@code #5850}).
+     */
+    public void confirmModMismatchLoad() {
+        String slotId = pendingModMismatchSlotId;
+        if (slotId == null) {
+            return;
+        }
+        try {
+            executeLoadFromSlot(slotId);
+        } catch (IOException ex) {
+            session.getEngineApi().logError("Load failed for slot '" + slotId + "': " + ex.getMessage(), ex);
+        }
+    }
+
+    /**
+     * Blendet die Mod-Warnung aus und bricht den ausstehenden Ladevorgang ab ({@code #5850}).
+     */
+    public void dismissModMismatchWarning() {
+        this.pendingModMismatchSlotId = null;
+        this.activeModWarnings = List.of();
+        modWarningContent.clearChildren();
+        modWarningBox.setVisible(false);
+    }
+
+    /**
+     * Liefert die aktuell angezeigten Mod-Warnungen beim Laden ({@code #5850}).
+     *
+     * @return unveränderliche Warnungsliste (leer ohne Abweichung)
+     */
+    public List<String> getActiveModWarnings() {
+        return activeModWarnings;
+    }
+
+    /**
+     * Liefert den Container der Mod-Warnung ({@code #5850}).
+     *
+     * @return Warnungs-Container
+     */
+    public UiNode getModWarningBox() {
+        return modWarningBox;
     }
 
     private void executeSaveToSlot(String slotId) {

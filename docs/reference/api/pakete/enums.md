@@ -393,6 +393,17 @@ Paket `de.swfdtf.assets`. Budgetkategorie.
 | `AUDIO` | Audiodaten. |
 | `MESH` | Meshes. |
 
+## `AssetReferenceRegistry.Strength`
+
+Paket `de.swfdtf.assets`. Verbindlichkeit einer Asset-Referenz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HARD` | Zwingend mitzuladende Abhängigkeit. |
+| `SOFT` | Optionale, erst bei explizitem Bedarf zu ladende Referenz. |
+
 ## `AtomicArtifactWriter.Stage`
 
 Paket `de.swfdtf.assets`. Schreibstufen, an denen eine `Probe` den Ablauf unterbrechen kann.
@@ -416,6 +427,20 @@ Paket `de.swfdtf.assets`. Audiokategorie mit Ziel-Lautheit.
 | `BGM` | Hintergrundmusik, −16 LUFS. |
 | `SE` | Soundeffekte, −20 LUFS. |
 | `VOICE` | Sprachausgabe, −19 LUFS. |
+
+## `CompositeCacheKey.Factor`
+
+Paket `de.swfdtf.assets`. Einzelner Einflussfaktor eines zusammengesetzten Cache-Schlüssels.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SOURCE` | Hash der Quelldatei. |
+| `SETTINGS` | Hash der Importeinstellungen. |
+| `IMPORTER` | Importer-ID oder -Version. |
+| `PLATFORM` | Zielplattform (z. B. `desktop-vulkan`, `web-wasm32`). |
+| `DEPENDENCIES` | Hashes der direkten/transitiven Abhängigkeiten. |
 
 ## `ReferenceCheckedImporter.Kind`
 
@@ -3422,6 +3447,26 @@ Paket `de.swfdtf.graphics`. `VkAttachmentStoreOp`.
 | `STORE` | Ergebnis speichern. |
 | `DONT_CARE` | Ergebnis verwerfen. |
 
+## `FacsFaceRig.ActionUnit`
+
+Paket `de.swfdtf.graphics`. Ausgewählte standardisierte FACS-Action-Units.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `AU1` | Inner Brow Raiser. |
+| `AU2` | Outer Brow Raiser. |
+| `AU4` | Brow Lowerer. |
+| `AU5` | Upper Lid Raiser. |
+| `AU6` | Cheek Raiser. |
+| `AU9` | Nose Wrinkler. |
+| `AU12` | Lip Corner Puller (Lächeln). |
+| `AU15` | Lip Corner Depressor. |
+| `AU20` | Lip Stretcher. |
+| `AU25` | Lips Part. |
+| `AU26` | Jaw Drop (Kieferöffnung). |
+
 ## `FontAtlas.GlyphFieldMode`
 
 Paket `de.swfdtf.graphics`. Sampling representation stored in a `FontAtlas` texture.
@@ -3516,6 +3561,17 @@ Paket `de.swfdtf.graphics`. Effektoren des Solvers.
 | `RIGHT_FOOT` | Rechter Fuß. |
 | `HEAD` | Kopf. |
 | `PELVIS` | Becken. |
+
+## `GetUpPoseMatcher.LyingOrientation`
+
+Paket `de.swfdtf.graphics`. Erkannte Liegelage nach einem Sturz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FACE_UP` | Vorderseite zeigt nach oben (Rückenlage). |
+| `FACE_DOWN` | Vorderseite zeigt nach unten (Bauchlage). |
 
 ## `GlfwWindow.WindowMode`
 
@@ -3657,6 +3713,52 @@ Paket `de.swfdtf.graphics`. Rendering shading model for 3D materials.
 | `CUTOUT` | Alpha-tested foliage / lattice cutout material (`discard` when `a < alphaCutoff`). |
 | `DECAL` | Projected surface decal (footprints, runes) with polygon offset. |
 
+## `MaterialDomain`
+
+Paket `de.swfdtf.graphics`. Material-Domänen, Blend-Modi, Master-Knoten-Definitionen und automatische Render-Queue-Zuordnung (`#4676`). Jede Domäne definiert die zulässigen Blend-Modi, ihren zugehörigen Master-Knoten (`MasterNodeSpec`) und wählt über `defaultQueue(BlendMode)` automatisch die passende `RenderQueue`: Post-Process-Materialien landen stets im `RenderQueue#POST_STACK`, Decal-Materialien im `RenderQueue#DECAL_PASS`, UI-Materialien im `RenderQueue#UI_OVERLAY` und Sprite-Materialien in der `RenderQueue#SPRITE_LAYER`.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SURFACE` | Physikalisch beleuchtete 3D-Oberfläche (PBR-G-Buffer / Forward+). |
+| `UNLIT` | Unbeleuchtete 3D-Oberfläche (Emission, Skybox, VFX-Meshes). |
+| `DECAL` | Projiziertes Oberflächen-Decal auf bestehende G-Buffer-Geometrie. |
+| `POST_PROCESS` | Vollbild-Nachbearbeitung im Post-Processing-Stack. |
+| `UI` | Benutzeroberflächen-Material im Screen-/HUD-Overlay. |
+| `SPRITE` | 2D-Sprite-Material für Bühnenfiguren, Kacheln und 2D-Effekte. |
+
+## `MaterialDomain.BlendMode`
+
+Paket `de.swfdtf.graphics`. Mischmodus eines Materials.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OPAQUE` | Vollständig deckend, Tiefenschreibzugriff aktiv. |
+| `MASKED` | Alpha-Test / Cutout ohne Teiltransparenz. |
+| `TRANSLUCENT` | Standard-Alpha-Blending (`srcAlpha, 1 - srcAlpha`). |
+| `ADDITIVE` | Additives Licht-Blending (`srcAlpha, 1`). |
+| `MODULATE` | Multiplikatives Abdunkeln (`dstColor, 0`). |
+| `PREMULTIPLIED_ALPHA` | Vormultipliziertes Alpha (`1, 1 - srcAlpha`) für 2D/UI. |
+
+## `MaterialDomain.RenderQueue`
+
+Paket `de.swfdtf.graphics`. Ziel-Render-Queue in aufsteigender Ausführungsreihenfolge.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OPAQUE_GEOMETRY` | Deckende 3D-Geometrie. |
+| `ALPHA_TEST` | Alpha-getestete 3D-Geometrie (Cutout). |
+| `DECAL_PASS` | Deferred-/Forward-Decal-Pass auf bereits gezeichneter Geometrie. |
+| `TRANSPARENT_GEOMETRY` | Sortierte transparente 3D-Geometrie. |
+| `POST_STACK` | Post-Processing-Stack nach dem Szenen-Rendering. |
+| `SPRITE_LAYER` | 2D-Sprite-Ebene. |
+| `UI_OVERLAY` | UI- und HUD-Overlay als letzter Schritt. |
+
 ## `MaterialInstance.ParamKind`
 
 Paket `de.swfdtf.graphics`. Art eines Parameters.
@@ -3724,6 +3826,17 @@ Paket `de.swfdtf.graphics`. Built-in atmospheric and FX particle presets.
 | `SPARKS` | Sparks option. |
 | `DUST` | Dust option. |
 
+## `PhysicalCameraExposure.CalibrationMode`
+
+Paket `de.swfdtf.graphics`. Kalibrierungsmodus der Kamera-Belichtungsformel.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `STANDARD_INCIDENT` | Einfallslicht-Kalibrierung nach ISO 2720 (`C = 100 * pi`, `L_max = 1.0 * 2^EV100`): 100 000 Lux Sonnenlicht auf 18-%-Graukarte bei EV 15 belichten auf ~18 % linear. |
+| `SBS_FROSTBITE` | Saturation-Based-Speed-Kalibrierung (SBS / Frostbite, `q = 0.65`, `L_max = 1.2 * 2^EV100`). |
+
 ## `PipelineCacheStore.Status`
 
 Paket `de.swfdtf.graphics`. Ergebnis eines Ladeversuchs.
@@ -3789,6 +3902,18 @@ Paket `de.swfdtf.graphics`. Mustertyp; `ordinal()` ist der Wert von `uPattern`.
 | `GUILLOCHE` | Guilloche-Linien. |
 | `MARBLE` | Marmor. |
 | `PARCHMENT` | Pergament. |
+
+## `PropertyCurveTrack.Interpolation`
+
+Paket `de.swfdtf.graphics`. Interpolationsmodus zwischen benachbarten Keyframes.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `STEP` | Konstanter Wert des vorherigen Keyframes bis zum nächsten. |
+| `LINEAR` | Lineare Interpolation. |
+| `CUBIC_HERMITE` | Kubische Hermite-Interpolation mit Ein- und Ausgangstangenten. |
 
 ## `RenderMode`
 
@@ -4332,6 +4457,18 @@ Paket `de.swfdtf.graphics`. Supported transition effect categories.
 | `SHATTER` | Shattered mirror tile dissolve effect. |
 | `DISSOLVE_CURVE` | Non-linear parametric dissolve curve without mid-fade darkening dip. |
 
+## `TurnInPlaceController.TurnDirection`
+
+Paket `de.swfdtf.graphics`. Richtung einer aktiven Standdrehung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Keine Drehung aktiv. |
+| `LEFT` | Drehung nach links (positiver Winkel). |
+| `RIGHT` | Drehung nach rechts (negativer Winkel). |
+
 ## `TypographyAndLayoutServices.RichTextTypographyHelpers.OutlineMode`
 
 Paket `de.swfdtf.graphics`. Rendering outline technique options (`#0730`).
@@ -4600,6 +4737,11 @@ Paket `de.swfdtf.graphics`. Vulkan-Objekttypen, die ein `VulkanDriver` je Gerät
 | `DESCRIPTOR_POOL` | `VkDescriptorPool`. |
 | `SEMAPHORE` | `VkSemaphore` (binär oder Timeline). |
 | `COMMAND_POOL` | `VkCommandPool`. |
+| `COMMAND_BUFFER` | `VkCommandBuffer`. |
+| `QUEUE` | `VkQueue`. |
+| `EVENT` | `VkEvent`. |
+| `SHADER_MODULE` | `VkShaderModule`. |
+| `DESCRIPTOR_SET` | `VkDescriptorSet`. |
 | `RENDER_PASS` | `VkRenderPass` — wird von KAGAYAKI dank Dynamic Rendering nie erzeugt. |
 | `FRAMEBUFFER` | `VkFramebuffer` — wird von KAGAYAKI dank Dynamic Rendering nie erzeugt. |
 
@@ -4616,6 +4758,18 @@ Paket `de.swfdtf.graphics`. Gerätetyp (`VkPhysicalDeviceType`); die Reihenfolge
 | `VIRTUAL_GPU` | Virtuelle GPU. |
 | `CPU` | Software-Implementierung auf der CPU (z. B. Lavapipe). |
 | `OTHER` | Sonstiges Gerät. |
+
+## `VulkanShaderCompiler.Stage`
+
+Paket `de.swfdtf.graphics`. Unterstützte Shader-Stufen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `VERTEX` | Vertex-Shader. |
+| `FRAGMENT` | Fragment-Shader. |
+| `COMPUTE` | Compute-Shader. |
 
 ## `WboitPass.Precision`
 
@@ -4681,6 +4835,19 @@ Paket `de.swfdtf.graphics.stage3d`. Art eines Zeigerereignisses.
 | `DOWN` | Aufgesetzt. |
 | `MOVE` | Bewegt oder gehalten. |
 | `UP` | Abgehoben. |
+
+## `AgeGateProfile.CommunityFeature`
+
+Paket `de.swfdtf.liveops`. Community-Funktionen, die im Jugendschutzprofil gesperrt werden.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MODS` | Mod-Browser und Community-Mods. |
+| `RATINGS` | Mod-Bewertungen und Kommentare. |
+| `GALLERY` | Community-Screenshotgalerie. |
+| `ANNOUNCEMENTS` | Neuigkeiten- und Community-Feeds. |
 
 ## `ConsentCategory`
 
@@ -5157,6 +5324,33 @@ Paket `de.swfdtf.net`. Feldarten.
 | `QUANTIZED_FLOAT` | Auf einen Bereich quantisierter Float. |
 | `FLOAT32` | 32-Bit-Float (Rohbits). |
 
+## `ChatService.Channel`
+
+Paket `de.swfdtf.net`. Unterstützte Chat-Kanaltypen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LOBBY` | Öffentlicher Raum- bzw. Lobby-Chat. |
+| `TEAM` | Team-interner Chat. |
+| `PRIVATE` | Direktnachricht zwischen zwei Spielern. |
+
+## `ChatService.SendStatus`
+
+Paket `de.swfdtf.net`. Ergebnisstatus eines Sendeversuchs.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DELIVERED` | Nachricht wurde zugestellt. |
+| `MUTED` | Absender ist derzeit stummgeschaltet. |
+| `RATE_LIMITED_AND_MUTED` | Absender hat das Rate-Limit überschritten und wurde sofort stummgeschaltet. |
+| `BLOCKED` | Empfänger hat den Absender blockiert (bei Privatnachrichten). |
+| `NOT_IN_CHANNEL` | Absender ist kein Mitglied des angegebenen Lobby- oder Team-Kanals. |
+| `EMPTY_MESSAGE` | Leere oder nur aus Leerzeichen bestehende Nachricht. |
+
 ## `CongestionController.Mode`
 
 Paket `de.swfdtf.net`. Phase der Schätzung.
@@ -5198,6 +5392,20 @@ Paket `de.swfdtf.net`. Zustand der Verbindung.
 | `CONNECTED` | Verbunden, Keepalives laufen. |
 | `DISCONNECTING` | Lokales Trennen läuft, wartet auf die Bestätigung der Gegenstelle. |
 | `DISCONNECTED` | Getrennt (siehe `ConnectionLifecycle#reason()`). |
+
+## `HostMigrator.Phase`
+
+Paket `de.swfdtf.net`. Lebenszyklus-Phase einer Host-Migration.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ACTIVE` | Aktiver Host liefert regelmäßig Heartbeats. |
+| `ELECTING` | Ausfall erkannt, deterministische Wahl des neuen Hosts. |
+| `TRANSFERRING` | Übertragung des letzten bestätigten Zustands an alle verbleibenden Peers. |
+| `MIGRATED` | Neuer Host hat übernommen und die Session läuft weiter. |
+| `FAILED` | Migration gescheitert (kein Kandidat oder Übertragung fehlgeschlagen). |
 
 ## `KagTransport.Channel`
 
@@ -5330,6 +5538,51 @@ Paket `de.swfdtf.net`. Welche Seite eine Methode ausführt.
 | `SERVER` | Der Client ruft, der Server führt aus. |
 | `CLIENT` | Der Server ruft gezielt einen Client, dieser führt aus. |
 | `MULTICAST` | Der Server ruft alle Clients, jeder führt aus. |
+
+## `PartyService.Result`
+
+Paket `de.swfdtf.net`. Ergebnisstatus einer Party-Operation.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OK` | Erfolgreich ausgeführt. |
+| `NOT_FOUND` | Party existiert nicht. |
+| `ALREADY_IN_PARTY` | Spieler befindet sich bereits in einer Party. |
+| `NOT_LEADER` | Nur der Party-Leader darf diese Aktion ausführen. |
+| `PARTY_FULL` | Maximale Gruppengröße erreicht. |
+| `NOT_MEMBER` | Spieler ist kein Mitglied dieser Party. |
+| `NOT_INVITED` | Keine gültige Einladung vorhanden. |
+| `INVALID_ARGUMENT` | Ungültige Parameter. |
+| `LOBBY_FAILED` | Gemeinsamer Lobby-Beitritt fehlgeschlagen (z. B. zu wenig freie Plätze). |
+
+## `PresenceService.Status`
+
+Paket `de.swfdtf.net`. Präsenzstatus eines Spielers.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OFFLINE` | Nicht verbunden. |
+| `ONLINE` | Online im Hauptmenü. |
+| `AWAY` | Abwesend / inaktiv. |
+| `IN_LOBBY` | Befindet sich in einer Multiplayer-Lobby. |
+| `IN_GAME` | Befindet sich in einer laufenden Partie. |
+
+## `ReconnectService.ReconnectStatus`
+
+Paket `de.swfdtf.net`. Ergebnisstatus eines Wiederverbindungsversuchs.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ACCEPTED` | Token gültig innerhalb des Fensters; `SyncBundle` bereitgestellt. |
+| `INVALID_TOKEN` | Unbekannter Client oder ungültiges Sitzungs-Token. |
+| `SESSION_EXPIRED` | Wiederverbindungsfenster abgelaufen. |
+| `NO_SNAPSHOT` | Noch kein Vollsnapshot auf dem Server vorhanden. |
 
 ## `RelayTransport.Path`
 
@@ -6618,6 +6871,18 @@ Paket `de.swfdtf.state`. Phase innerhalb eines Slots (für Fortschritt und Fehle
 | `VERIFIED` | Temp-Datei zurückgelesen und verifiziert. |
 | `SWAPPED` | Temp-Datei atomar über den Slot gelegt. |
 
+## `PredictedProjectile.Authority`
+
+Paket `de.swfdtf.state`. Autoritätsstatus eines verfolgten Projektils.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `PREDICTED` | Lokal vorhergesagt, noch nicht vom Server bestätigt. |
+| `CONFIRMED` | Vorhergesagt und mit einem autoritativen Server-Projektil verschmolzen. |
+| `REMOTE` | Autoritativer Spawn eines anderen Spielers ohne lokale Vorhersage. |
+
 ## `QuestDefinition.ObjectiveKind`
 
 Paket `de.swfdtf.state`. Art eines Ziels.
@@ -6698,6 +6963,28 @@ Paket `de.swfdtf.state`. Primitive Feldtypen mit ihrer Breite auf dem Draht.
 | `FLOAT` | `float`, 4 Byte. |
 | `LONG` | `long`, 8 Byte. |
 | `DOUBLE` | `double`, 8 Byte. |
+
+## `RollbackEventFilter.Kind`
+
+Paket `de.swfdtf.state`. Art eines rollback-gefilterten Ereignisses.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `AUDIO` | Akustisches Ereignis (Sound-Effekt, Trefferklang). |
+| `VFX` | Visuelles Effekt-Ereignis (Partikel, Hit-Spark, Screen-Flash). |
+
+## `RollbackPhysicsAdapter.ShapeKind`
+
+Paket `de.swfdtf.state`. Körperform der 2D-Physik.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CIRCLE` | Kreis mit Radius in `halfW`. |
+| `BOX` | Achsenparalleles Rechteck mit halber Breite `halfW` und halber Höhe `halfH`. |
 
 ## `SchemaEvolutionValidator.Compatibility`
 
@@ -6892,6 +7179,21 @@ Paket `de.swfdtf.tools`. Vergleichsoperator einer Übergangsbedingung.
 | `LE` | Kleiner oder gleich. |
 | `EQ` | Gleich. |
 | `NE` | Ungleich. |
+
+## `AnimGraphLinter.IssueKind`
+
+Paket `de.swfdtf.tools`. Art eines gefundenen Graph-Fehlers.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MISSING_OUTPUT` | Kein Ausgangsknoten definiert oder Ausgang existiert nicht. |
+| `UNREACHABLE_NODE` | Knoten ist vom Ausgang nicht erreichbar. |
+| `UNREACHABLE_STATE` | Zustand ist vom Startzustand nicht erreichbar. |
+| `MISSING_TRANSITION` | Übergang fehlt oder referenziert einen unbekannten Zustand. |
+| `CYCLE_WITHOUT_EXIT` | Stark zusammenhängende Komponente von Zuständen besitzt keinen Ausgang. |
+| `UNUSED_PARAMETER` | Deklarierter Parameter wird nirgends referenziert. |
 
 ## `AssetBatchProcessor.Operation`
 
@@ -7270,6 +7572,30 @@ Paket `de.swfdtf.tools`. Art einer Änderung.
 | `CHANGED` | Datei geändert. |
 | `REMOVED` | Datei entfernt. |
 
+## `HumanoidAvatarMapper.HumanoidBone`
+
+Paket `de.swfdtf.tools`. Standardisierte Pflicht-Bones eines Humanoid-Avatars.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HIPS` | Hüfte / Becken (Wurzel). |
+| `SPINE` | Wirbelsäule. |
+| `HEAD` | Kopf. |
+| `LEFT_UPPER_ARM` | Linker Oberarm. |
+| `LEFT_LOWER_ARM` | Linker Unterarm. |
+| `LEFT_HAND` | Linke Hand. |
+| `RIGHT_UPPER_ARM` | Rechter Oberarm. |
+| `RIGHT_LOWER_ARM` | Rechter Unterarm. |
+| `RIGHT_HAND` | Rechte Hand. |
+| `LEFT_UPPER_LEG` | Linker Oberschenkel. |
+| `LEFT_LOWER_LEG` | Linker Unterschenkel. |
+| `LEFT_FOOT` | Linker Fuß. |
+| `RIGHT_UPPER_LEG` | Rechter Oberschenkel. |
+| `RIGHT_LOWER_LEG` | Rechter Unterschenkel. |
+| `RIGHT_FOOT` | Rechter Fuß. |
+
 ## `ImportProtocolModel.Filter`
 
 Paket `de.swfdtf.tools`. Schweregrad-Filter der Ansicht.
@@ -7435,6 +7761,31 @@ Paket `de.swfdtf.tools`. MQM-Schweregrad.
 | `MINOR` | Geringfügig. |
 | `MAJOR` | Erheblich. |
 | `CRITICAL` | Kritisch. |
+
+## `MaterialBackendLinter.Severity`
+
+Paket `de.swfdtf.tools`. Schweregrad eines Linter-Befunds.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ERROR` | Knoten ist auf dem Ziel-Backend nicht ausführbar und erfordert einen Ersatzknoten. |
+| `WARNING` | Knoten läuft nur mit Qualitäts- oder Funktionsverlust über Fallback. |
+
+## `MaterialBackendLinter.TargetBackend`
+
+Paket `de.swfdtf.tools`. Ziel-Render-Backend für die Kompatibilitätsprüfung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `VULKAN_1_3` | Vulkan 1.3 mit Erweiterungen (alle Vulkan-Knoten verfügbar). |
+| `OPENGL_3_3` | OpenGL 3.3 Core (keine Vulkan-exklusiven Knoten). |
+| `OPENGL_4_6` | OpenGL 4.6 Core (keine Vulkan-exklusiven Knoten). |
+| `OPENGLES_3_0` | OpenGL ES 3.0 (keine Vulkan-exklusiven Knoten). |
+| `WEBGL_2` | WebGL 2.0 (keine Vulkan-exklusiven Knoten). |
 
 ## `MaterialPreviewModel.Environment`
 
@@ -8112,6 +8463,19 @@ Paket `de.swfdtf.tools`. Art eines Layout-Befunds.
 | :--- | :--- |
 | `WIDGET_OVERLAP` | Zwei sichtbare Geschwister-Widgets überlappen sich. |
 | `LABEL_TRUNCATION` | Ein Label-Text überschreitet die Innenfläche seines Widgets. |
+
+## `VfxAssetDiff.ChangeKind`
+
+Paket `de.swfdtf.tools`. Art einer festgestellten Änderung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HEADER_CHANGED` | Kopfdatenfeld geändert. |
+| `MODULE_ADDED` | Modul hinzugefügt. |
+| `MODULE_REMOVED` | Modul entfernt. |
+| `PARAM_CHANGED` | Parameterwert innerhalb eines Moduls geändert. |
 
 ## `VisemeMapper.Viseme`
 
@@ -9495,6 +9859,20 @@ Paket `de.swfdtf.vfx`. Art des Ereignisses.
 | `COLLISION` | Aufprall auf eine Kollisionsebene. |
 | `DEATH` | Ende der Lebensdauer. |
 
+## `ParticleAttributeLayout.AttributeType`
+
+Paket `de.swfdtf.vfx`. Typ eines benutzerdefinierten Partikel-Attributs.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FLOAT` | Einzelner 32-Bit-Float (4 Bytes). |
+| `VEC2` | 2D-Float-Vektor (8 Bytes). |
+| `VEC3` | 3D-Float-Vektor (12 Bytes). |
+| `VEC4` | 4D-Float-Vektor bzw. RGBA-Farbe (16 Bytes). |
+| `INT` | Einzelner 32-Bit-Integer (4 Bytes). |
+
 ## `SubEmitterModule.Trigger`
 
 Paket `de.swfdtf.vfx`. Auslösende Ereignisse.
@@ -9529,6 +9907,18 @@ Paket `de.swfdtf.vfx`. Katalog der Partikel-Module mit Stufe und typisiertem Par
 | `RENDER_SPRITE` | Kamerazugewandte Sprites. |
 | `RENDER_RIBBON` | Bandspuren. |
 | `RENDER_MESH` | Instanziierte Meshes. |
+
+## `VfxParameterBinding.Target`
+
+Paket `de.swfdtf.vfx`. Zielparameter einer laufenden CPU-Effekt-Instanz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SPAWN_RATE` | Spawn-Rate in Partikeln pro Sekunde. |
+| `SIZE_SCALE` | Multiplikative Größenskalierung. |
+| `COLOR` | Multiplikative RGBA-Tönung. |
 
 ## `VfxParamType`
 
@@ -9690,6 +10080,18 @@ Paket `de.swfdtf.xr`. Stereo-Renderpfade des `StereoRenderer` (`#6024`).
 | `LAYERED` | Layered-Rendering: ein instanzierter Draw-Call, `gl_Layer = gl_InstanceID % 2`. |
 | `PER_EYE` | Naiver Rückfall: jedes Auge einzeln (doppelte Draw-Calls). |
 
+## `XrPlayProfile`
+
+Paket `de.swfdtf.xr`. Nutzungsprofil für XR-Sitzungen (`#6061`): bestimmt Standard-Augenhöhe, Bühnenabstand und sicheren Bewegungsradius.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SEATED` | Sitzende Nutzung; Bühne wird passend zur niedrigeren Augenhöhe abgesenkt. |
+| `STANDING` | Stehende Nutzung auf fester Grundfläche. |
+| `ROOM_SCALE` | Raumnutzung mit Bodenreferenz bei `y = 0`. |
+
 ## `XrReferenceSpace`
 
 Paket `de.swfdtf.xr`. Referenzräume nach OpenXR `XrReferenceSpaceType` (`#6028`).
@@ -9701,6 +10103,31 @@ Paket `de.swfdtf.xr`. Referenzräume nach OpenXR `XrReferenceSpaceType` (`#6028`
 | `STAGE` | Spielbereich: Ursprung auf dem Boden, wird von der Neuzentrierung nicht bewegt. |
 | `LOCAL` | Sitzposition: Ursprung und Blickrichtung (nur Gierwinkel) der letzten Neuzentrierung. |
 | `VIEW` | Kopffest: Ursprung und Orientierung des Kopfes. |
+
+## `XrRoomPlane.Kind`
+
+Paket `de.swfdtf.xr`. Art einer erkannten Raumfläche.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FLOOR` | Bodenfläche. |
+| `TABLE` | Waagerechte Ablage oder Tischfläche. |
+| `WALL` | Senkrechte Wandfläche. |
+| `CEILING` | Deckenfläche. |
+
+## `XrSceneComfortAnalyzer.Severity`
+
+Paket `de.swfdtf.xr`. Schweregrad eines Komfortbefunds.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `INFO` | Hinweis ohne akutes Risiko. |
+| `WARNING` | Spürbares Risiko, sollte entschärft werden. |
+| `CRITICAL` | Hohes Übelkeitsrisiko. |
 
 ## `XrSessionState`
 

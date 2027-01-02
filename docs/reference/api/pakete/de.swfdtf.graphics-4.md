@@ -1,8 +1,338 @@
-# `de.swfdtf.graphics`: DichromacySimulation.Type bis FrameGraph3D
+# `de.swfdtf.graphics`: DeferredHybridPath bis FootRollPlanter.Placement
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `DeferredHybridPath`
+
+```text
+final class DeferredHybridPath
+```
+
+Render-Graph-Planung des Deferred-Hybrid-Pfads für lichtintensive Innenräume (`#1631`). Beide Pfade teilen sich Lichtgitter, Transparenz-Pass und Nachbearbeitung und unterscheiden sich nur im Erzeuger des opaken HDR-Bildes: • `RenderPath#FORWARD_PLUS`: `lightCulling` → `forwardPlusOpaque` (Clustered Forward+, schreibt HDR und Tiefe); • `RenderPath#DEFERRED_HYBRID`: `lightCulling` → `gbuffer` (drei Ziele, `GBufferPacking`, plus Tiefe) → `deferredLighting` (liest G-Buffer und Tiefe, rekonstruiert die Position, beleuchtet mit `PbrLighting`); • gemeinsam: `forwardTransparent` (separater Forward-Pass für Transparenzen über dem opaken Bild, mit Tiefentest gegen dieselbe Tiefe) → `tonemap` (schreibt den importierten Backbuffer). Ein Wechsel des Pfads erzeugt einen neuen Plan über denselben Graphen-Baukasten — Ziele, Backbuffer und alle Pässe ab dem opaken HDR-Bild bleiben identisch. Die Planung ist headless; die GL-Ausführung übernimmt `DeferredHybridRenderer` über die Pass-Callbacks.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PASS_LIGHT_CULLING` | `String` | `"lightCulling"` | Pass-Name: Clustered-Light-Culling. |
+| `PASS_FORWARD_OPAQUE` | `String` | `"forwardPlusOpaque"` | Pass-Name: opaker Forward+-Pass. |
+| `PASS_GBUFFER` | `String` | `"gbuffer"` | Pass-Name: G-Buffer-Pass. |
+| `PASS_DEFERRED_LIGHTING` | `String` | `"deferredLighting"` | Pass-Name: Deferred-Beleuchtung. |
+| `PASS_TRANSPARENT` | `String` | `"forwardTransparent"` | Pass-Name: Forward-Pass für Transparenzen. |
+| `PASS_TONEMAP` | `String` | `"tonemap"` | Pass-Name: Tonemapping in den Backbuffer. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FrameGraph3D.Compiled plan(DeferredHybridPath.RenderPath path, int width, int height, Function<String, FrameGraph2D.PassExecutor> executors, Set<GpuTextureFormat> device)` | Plant und kompiliert den Render-Graphen eines Pfads. | `path`: Beleuchtungspfad<br>`width`: Breite der Ziele<br>`height`: Höhe der Ziele<br>`executors`: liefert je Pass-Name den Callback<br>`device`: vom Gerät unterstützte Formate | kompilierter Plan | `IllegalStateException`: wenn das Gerät kein passendes Format anbietet |
+
+## `DeferredHybridPath.RenderPath`
+
+```text
+static final enum DeferredHybridPath.RenderPath
+```
+
+Auswahl des Beleuchtungspfads.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FORWARD_PLUS` | Clustered Forward+ für alles. |
+| `DEFERRED_HYBRID` | G-Buffer + Deferred-Beleuchtung für Opakes, Forward für Transparenzen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DeferredHybridPath.RenderPath[] values()` | – | – | – | – |
+| `static DeferredHybridPath.RenderPath valueOf(String name)` | – | `name` | – | – |
+
+## `DeferredHybridRenderer`
+
+```text
+final class DeferredHybridRenderer implements AutoCloseable
+```
+
+GL-4.1-Ausführung der beiden Beleuchtungspfade von `DeferredHybridPath` (`#1631`): Clustered Forward+ und Deferred-Hybrid (drei G-Buffer-Ziele `RGB10_A2`/`RGBA16F`/`RGBA16F` plus Tiefe, separater Forward-Pass für Transparenzen). Beide Pfade nutzen `PbrLighting#GLSL`, dieselben Lichter (`ClusteredForwardPlus`-Cluster, Texture-Buffer wie in `ClusteredForwardPlusRenderer`) und denselben Transparenz- und Tonemapping-Pass; die Pass-Callbacks (`executors`) werden vom Render-Graph aufgerufen. Geometrie: View-Space-Vertices mit `{@value #FLOATS_PER_VERTEX}` Floats (`pos(3), normal(3), albedo(3), roughness/metallic/ao(3), emissive(3)`), Dreiecksindizes. Projektion: perspektivisch mit klassischer Tiefe (`[-1, 1]`, symmetrisches Frustum). Benötigt einen aktuellen GL-Kontext.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FLOATS_PER_VERTEX` | `int` | `15` | Floats je Vertex. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DeferredHybridRenderer(int width, int height)` | Legt Ziele, Shader und Puffer an. | `width`: Breite<br>`height`: Höhe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setOpaqueMesh(float[] vertices, int[] indices)` | Setzt die opake Geometrie. | `vertices`: View-Space-Vertices (`{@value #FLOATS_PER_VERTEX}` Floats je Vertex)<br>`indices`: Dreiecksindizes | – | – |
+| `void setTransparentMesh(float[] vertices, int[] indices, float alpha)` | Setzt die transparente Geometrie (wird im Forward-Pass über das opake Bild geblendet; Rückseiten werden verworfen, die Vorderseiten haben Gegenuhrzeigersinn-Windung). | `vertices`: View-Space-Vertices (`{@value #FLOATS_PER_VERTEX}` Floats je Vertex)<br>`indices`: Dreiecksindizes<br>`alpha`: Deckkraft `0..1` | – | – |
+| `void setLights(ClusteredForwardPlus lights)` | Setzt das Lichtgitter; `lightCulling` baut es und lädt es in die Texture-Buffer. | `lights`: Lichtgitter mit eingetragenen Lichtern | – | – |
+| `int hdrTexture()` | Liefert die HDR-Textur (nach `forwardTransparent` das fertige HDR-Bild). | – | GL-Textur-ID (`RGBA16F`) | – |
+| `int[] gbufferTextures()` | Liefert die Texturen des G-Buffers. | – | `RT0, RT1, RT2` | – |
+| `int depthTexture()` | Liefert die Tiefentextur. | – | GL-Textur-ID (`DEPTH_COMPONENT32F`) | – |
+| `Function<String, FrameGraph2D.PassExecutor> executors(float[] projectionMatrix, int target)` | Erzeugt die Pass-Callbacks für `DeferredHybridPath#plan`; sie rendern mit der angegebenen Projektion und schreiben das tonemappte Bild in das Ziel-FBO. | `projectionMatrix`: Projektionsmatrix (16 Floats, spaltenweise, symmetrisches Frustum)<br>`target`: Ziel-FBO (`RGBA8`, gleiche Größe) | Callback-Zuordnung nach Pass-Name | – |
+| `void close()` | – | – | – | – |
+
+## `DepthNormalOutlinePass`
+
+```text
+final class DepthNormalOutlinePass implements AutoCloseable
+```
+
+Tuschelinien konstanter Pixelbreite per Sobel-Kantenerkennung auf linearer Tiefe und Normalen (`#1737`). Eingabe ist eine Textur mit Normale in RGB und linearer Tiefe in A.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DepthNormalOutlinePass()` | Übersetzt den Shader; braucht einen aktiven GL-Kontext. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void render(int normalDepth, int color, int lineWidth, int targetFbo, int width, int height)` | Zeichnet die Linien über das Farbbild. | `normalDepth`: Normale und lineare Tiefe<br>`color`: Farbbild<br>`lineWidth`: Breite in Pixeln, 1 bis 3<br>`targetFbo`: Ziel<br>`width`: Breite<br>`height`: Höhe | – | – |
+| `void close()` | – | – | – | – |
+
+## `DepthPeelingPass`
+
+```text
+final class DepthPeelingPass implements AutoCloseable
+```
+
+Depth-Peeling für halbtransparente 2D-Layer zwischen 3D-Geometrie (`#1671`): Jede Runde hält die vorderste noch nicht verarbeitete Schicht vor der opaken Tiefe fest; die Schichten werden von vorn nach hinten über das opake Bild komponiert, unabhängig von der Zeichenreihenfolge. Der Fragment-Shader der transparenten Geometrie bindet `GLSL` ein, ruft zuerst `peel()` auf und gibt premultiplied Alpha aus.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PEEL_UNIT` | `int` | `6` | Textureinheit der vorherigen Peel-Tiefe (`uPeelDepth`). |
+| `OPAQUE_UNIT` | `int` | `7` | Textureinheit der opaken Tiefe (`uOpaqueDepth`). |
+| `GLSL` | `String` | `"uniform sampler2D uPeelDepth; uniform sampler2D uOpaqueDepth; void peel() { ivec2 px = ivec2(gl_FragCoord.xy); if (gl_FragCoord.z <= texelFetch(uPeelDepth, px, 0).r + 1e-6 \|\| gl_FragCoord.z >= texelFetch(uOpaqueDepth, px, 0).r) { discard; } } "` | GLSL-Baustein `void peel()`. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DepthPeelingPass(int width, int height, int layers)` | Legt die Ziele an. | `width`: Breite<br>`height`: Höhe<br>`layers`: Anzahl der Peel-Runden | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void render(int targetFbo, int opaqueDepth, Runnable transparent)` | Komponiert die transparente Geometrie in das Ziel, das bereits die opake Farbe enthält. | `targetFbo`: Ziel<br>`opaqueDepth`: Tiefentextur der opaken Geometrie<br>`transparent`: zeichnet alle transparenten Objekte mit ihrem eigenen Programm | – | – |
+| `void close()` | – | – | – | – |
+
+## `DeviceAddressBuffer`
+
+```text
+final class DeviceAddressBuffer
+```
+
+Buffer mit 64-Bit-Geräteadresse (`#4649`, `VK_KHR_buffer_device_address`): Shader lesen Vertex-, Instanz- und Materialdaten über Zeiger (Vertex-Pulling) statt über Vertex-Input-Bindings. Die Adresse wird von `DeviceAddressSpace` vergeben; ohne echtes Vulkan liegt der Inhalt in einem Java-`ByteBuffer`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long address()` | Liefert die 64-Bit-Geräteadresse (`vkGetBufferDeviceAddress`). | – | Adresse des ersten Bytes | – |
+| `int size()` | Liefert die Größe in Bytes. | – | Größe | – |
+| `ByteBuffer data()` | Liefert den Inhalt (Little Endian, absolute Zugriffe verwenden). | – | Puffer | – |
+| `void putFloats(int byteOffset, float... values)` | Schreibt Floats ab einem Byte-Offset. | `byteOffset`: Offset<br>`values`: Werte | – | – |
+| `void putInts(int byteOffset, int... values)` | Schreibt Ints ab einem Byte-Offset. | `byteOffset`: Offset<br>`values`: Werte | – | – |
+
+## `DeviceAddressSpace`
+
+```text
+final class DeviceAddressSpace
+```
+
+Simulierter GPU-Adressraum (`#4649`): vergibt 64-Bit-Adressen für `DeviceAddressBuffer` und löst Zeigerzugriffe auf, wie es die GPU bei `buffer_reference`-Zugriffen täte. Erfordert das aktivierte Merkmal `VulkanFeature#BUFFER_DEVICE_ADDRESS`. Es ist kein echtes Vulkan beteiligt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BASE_ADDRESS` | `long` | `4294967296` | Erste vergebene Adresse; bewusst oberhalb von 32 Bit, damit Zeiger wirklich 64 Bit breit sein müssen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DeviceAddressSpace(VulkanDevice device)` | Erzeugt den Adressraum für ein Gerät. | `device`: Gerät | `IllegalStateException`: wenn `bufferDeviceAddress` nicht aktiviert ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `DeviceAddressBuffer allocate(int size)` | Legt einen Buffer mit eigener Adresse an. | `size`: Größe in Bytes (&gt; 0) | Buffer | – |
+| `void free(DeviceAddressBuffer buffer)` | Gibt einen Buffer frei; seine Adresse wird danach ungültig. | `buffer`: Buffer | – | – |
+| `float loadFloat(long address)` | Liest einen Float über eine Geräteadresse. | `address`: 64-Bit-Adresse | Wert | `IllegalArgumentException`: bei ungültiger Adresse |
+| `int loadInt(long address)` | Liest einen Int über eine Geräteadresse. | `address`: 64-Bit-Adresse | Wert | `IllegalArgumentException`: bei ungültiger Adresse |
+| `int liveBufferCount()` | Zahl lebender Buffer. | – | Anzahl | – |
+
+## `DeviceLostHandler`
+
+```text
+final class DeviceLostHandler
+```
+
+Device-Lost-Erkennung und Recovery (`#4648`): Fängt `VK_ERROR_DEVICE_LOST` während eines Frames, schreibt einen `DeviceLostReport` mit dem letzten Pass-Namen (aus dem `BreadcrumbTrail`) in das Crash-Verzeichnis und versucht erst eine Neuinitialisierung des Renderers, danach den OpenGL-Rückfall.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DeviceLostHandler(Path crashDirectory, BreadcrumbTrail trail, DeviceLostHandler.RendererControl control, int maxRestartAttempts)` | Erzeugt den Handler. | `crashDirectory`: Verzeichnis für Reports<br>`trail`: Breadcrumb-Marker der Pässe<br>`control`: Renderer-Steuerung<br>`maxRestartAttempts`: Zahl der Neuinitialisierungsversuche vor dem GL-Fallback (mindestens 0) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isDeviceLost(Throwable error)` | Prüft, ob eine Ausnahme einem `VK_ERROR_DEVICE_LOST` entspricht. | `error`: Ausnahme | `true` bei Geräteverlust (auch als Ursache verschachtelt) | – |
+| `DeviceLostHandler.Outcome runFrame(Runnable frame)` | Führt einen Frame aus und behandelt einen Geräteverlust. | `frame`: Frame-Arbeit (die Pässe schreiben Marker in den Trail) | Ergebnis; andere Ausnahmen als Geräteverlust werden weitergereicht | – |
+
+## `DeviceLostHandler.Outcome`
+
+```text
+static final record DeviceLostHandler.Outcome
+```
+
+Ergebnis eines Frames.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `status` | `DeviceLostHandler.Status` | Status |
+| `report` | `DeviceLostReport` | Report oder `null` bei `Status#OK` |
+| `reportFile` | `Path` | geschriebene Report-Datei oder `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Outcome(DeviceLostHandler.Status status, DeviceLostReport report, Path reportFile)` | – | `status`<br>`report`<br>`reportFile` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `DeviceLostHandler.Status status()` | – | – | – | – |
+| `DeviceLostReport report()` | – | – | – | – |
+| `Path reportFile()` | – | – | – | – |
+
+## `DeviceLostHandler.RendererControl`
+
+```text
+static interface DeviceLostHandler.RendererControl
+```
+
+Steuerung des Renderers für die Wiederherstellung.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void reinitialize()` | Zerstört das verlorene Gerät und baut Instanz, Gerät und Ressourcen neu auf. | – | – | `VulkanDriver.VulkanException`: wenn das Gerät weiterhin nicht nutzbar ist |
+| `boolean activateGlFallback()` | Schaltet auf den OpenGL-Renderer um. | – | `true`, wenn ein Fallback verfügbar ist und aktiviert wurde | – |
+
+## `DeviceLostHandler.Status`
+
+```text
+static final enum DeviceLostHandler.Status
+```
+
+Ergebnisstatus eines Frames.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OK` | Frame lief fehlerfrei. |
+| `RESTARTED` | Gerät verloren, Renderer wurde neu initialisiert. |
+| `GL_FALLBACK` | Gerät verloren, Neuinitialisierung scheiterte, OpenGL-Rückfall aktiv. |
+| `FAILED` | Gerät verloren und keine Wiederherstellung möglich. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DeviceLostHandler.Status[] values()` | – | – | – | – |
+| `static DeviceLostHandler.Status valueOf(String name)` | – | `name` | – | – |
+
+## `DeviceLostReport`
+
+```text
+final record DeviceLostReport
+```
+
+Crash-Report nach `VK_ERROR_DEVICE_LOST` (`#4648`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `time` | `Instant` | Zeitpunkt der Erkennung |
+| `message` | `String` | Fehlermeldung des Treibers |
+| `lastPass` | `String` | Pass, der beim Verlust lief (letzter Start-Marker ohne End-Marker), sonst der zuletzt beendete |
+| `lastCompletedPass` | `String` | zuletzt abgeschlossener Pass oder `null` |
+| `markerBackend` | `BreadcrumbTrail.Backend` | verwendete Marker-Quelle |
+| `recentMarkers` | `List<String>` | letzte Marker, älteste zuerst |
+| `recovery` | `String` | gewählte Wiederherstellung (`RESTART`, `GL_FALLBACK`, `NONE`) |
+| `restartAttempts` | `int` | Zahl der Neuinitialisierungsversuche |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DeviceLostReport(Instant time, String message, String lastPass, String lastCompletedPass, BreadcrumbTrail.Backend markerBackend, List<String> recentMarkers, String recovery, int restartAttempts)` | – | `time`<br>`message`<br>`lastPass`<br>`lastCompletedPass`<br>`markerBackend`<br>`recentMarkers`<br>`recovery`<br>`restartAttempts` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String toText()` | Rendert den Report als Text. | – | mehrzeiliger Text | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Instant time()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+| `String lastPass()` | – | – | – | – |
+| `String lastCompletedPass()` | – | – | – | – |
+| `BreadcrumbTrail.Backend markerBackend()` | – | – | – | – |
+| `List<String> recentMarkers()` | – | – | – | – |
+| `String recovery()` | – | – | – | – |
+| `int restartAttempts()` | – | – | – | – |
+
+## `DichromacySimulation`
+
+```text
+final class DichromacySimulation
+```
+
+Simulation von Protanopie, Deuteranopie und Tritanopie als Viewport-Referenz (Kapitel 4, `#1796`). Die Rechnung läuft im linearen RGB-Raum. Sie verwendet die 3x3-Matrizen von Machado, Oliveira und Fernandes (2009) mit Schweregrad 1.0. Jede Zeile summiert sich zu 1, daher bleiben Weiß und Grau erhalten. Die Matrizen sind eine Abweichung von der Vorgabe Brettel/Viénot: Die Brettel-Halbebenen für Tritanopie und die Viénot-LMS-Koeffizienten sind nicht offline gegen eine Referenz geprüft worden. Die Simulation dient nur der Anzeige im Viewport. Export-Pfade rufen sie nicht auf.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int simulate(int argb, DichromacySimulation.Type type)` | Simuliert eine ARGB-Farbe; Alpha bleibt erhalten. | `argb`: ARGB-Farbe mit geradem (nicht vormultipliziertem) Alpha<br>`type`: Simulationsmodus | simulierte ARGB-Farbe | – |
+| `static double[] simulateLinear(double r, double g, double b, DichromacySimulation.Type type)` | Simuliert eine lineare RGB-Farbe mit Werten im Bereich 0 bis 1. | `r`: Rot, linear<br>`g`: Grün, linear<br>`b`: Blau, linear<br>`type`: Simulationsmodus | simulierte Farbe als `{r, g, b}`, auf 0 bis 1 begrenzt | – |
 
 ## `DichromacySimulation.Type`
 
@@ -167,6 +497,33 @@ Wählt für 2.5D-Figuren die passende Zeichnungsrichtung eines 8er- oder 16er-Sh
 | :--- | :--- | :--- | :--- | :--- |
 | `int select(double facingDegrees, double figureX, double figureZ, double cameraX, double cameraZ)` | Wählt den Sektor aus Figuren- und Kameraposition in der XZ-Ebene. | `facingDegrees`: Blickrichtung der Figur als Azimut `atan2(x, z)` in Grad<br>`figureX`: Figur X<br>`figureZ`: Figur Z<br>`cameraX`: Kamera X<br>`cameraZ`: Kamera Z | Sprite-Richtung `0 .. directions−1` | – |
 | `int selectAngle(double relativeDegrees)` | Wählt den Sektor aus dem relativen Winkel. | `relativeDegrees`: Kamerawinkel relativ zur Blickrichtung | Sprite-Richtung `0 .. directions−1` | – |
+
+## `DistanceMatcher`
+
+```text
+final class DistanceMatcher
+```
+
+Distance-Matching für Start- und Stopp-Clips (`#4856`). Extrahiert aus dem Root-Bone eines `ClipAsset`s die kumulative horizontale zurückgelegte Strecke je Frame und ordnet einer Restdistanz (Stopp-Clip) bzw. einer bereits zurückgelegten Distanz (Start-Clip) per binärer Suche und linearer Interpolation exakt die passende Clip-Zeit zu.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DistanceMatcher(SkeletonAsset skeleton, ClipAsset clip, String rootBone)` | Erzeugt einen Distance-Matcher für den angegebenen Clip und Root-Bone. | `skeleton`: zugehöriges Skelett<br>`clip`: Start- oder Stopp-Clip<br>`rootBone`: Name des Root-Bones | `IllegalArgumentException`: bei unbekanntem Bone oder nicht passender Bone-Anzahl |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float totalDistance()` | Liefert die gesamte horizontale Distanz des Clips in Metern. | – | Gesamtdistanz | – |
+| `float duration()` | Liefert die Clip-Dauer in Sekunden. | – | Dauer | – |
+| `ClipAsset clip()` | Liefert den zugehörigen Clip. | – | Clip | – |
+| `float travelledDistanceAt(float time)` | Liefert die bis zur gegebenen Clip-Zeit zurückgelegte horizontale Distanz. | `time`: Clip-Zeit in Sekunden | zurückgelegte Distanz in `[0, totalDistance]` | – |
+| `float remainingDistanceAt(float time)` | Liefert die Restdistanz bis zum Clip-Ende zur gegebenen Clip-Zeit. | `time`: Clip-Zeit in Sekunden | Restdistanz in `[0, totalDistance]` | – |
+| `float sampleTimeForRemainingDistance(float remainingDistance)` | Bestimmt die Clip-Zeit eines Stopp-Clips anhand der verbleibenden Distanz zum Haltepunkt. | `remainingDistance`: Restdistanz zum Zielpunkt in Metern | passende Clip-Zeit in `[0, duration]` | – |
+| `float sampleTimeForTravelledDistance(float travelledDistance)` | Bestimmt die Clip-Zeit eines Start-Clips anhand der bereits zurückgelegten Distanz. | `travelledDistance`: zurückgelegte Distanz in Metern | passende Clip-Zeit in `[0, duration]` | – |
+| `boolean hasReachedStop(float remainingDistance, float tolerance)` | Prüft, ob der Zielpunkt innerhalb der angegebenen Toleranz erreicht ist. | `remainingDistance`: Restdistanz in Metern<br>`tolerance`: Toleranz in Metern | `true`, falls `remainingDistance <= tolerance` | – |
 
 ## `DitheredLodCrossfade`
 
@@ -338,6 +695,28 @@ Wegpunkt.
 | `double speed()` | – | – | – | – |
 | `double rollDegrees()` | – | – | – | – |
 | `DoubleUnaryOperator speedCurve()` | – | – | – | – |
+
+## `DqsSkinner`
+
+```text
+final class DqsSkinner
+```
+
+Dual-Quaternion-Skinning mit automatischem Fallback auf Linear-Blend-Skinning bei Skalierung (`#4866`). Nutzt `DualQuatSkinning` für volumenerhaltende Verformungen starrer Knochentransformationen. Sobald mindestens ein einflussgebender Bone eines Vertex eine nicht-uniforme oder von `1` abweichende Skalierung trägt, schaltet der Skinner für diesen Vertex automatisch auf Linear-Blend-Skinning (LBS) um.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DqsSkinner(SkeletonAsset skeleton, int vertexCount, int maxInfluences, float[] restPositions, int[] boneIndices, float[] boneWeights)` | Erzeugt einen Skinner für ein geskinntes Mesh. | `skeleton`: zugehöriges Skelett<br>`vertexCount`: Anzahl der Vertices (&ge; 1)<br>`maxInfluences`: maximale Bone-Einflüsse je Vertex (&ge; 1)<br>`restPositions`: Ruhepositionen (`vertexCount * 3`)<br>`boneIndices`: Bone-Indizes je Einfluss (`vertexCount * maxInfluences`)<br>`boneWeights`: Gewichte je Einfluss (`vertexCount * maxInfluences`) | `IllegalArgumentException`: bei inkonsistenten Array-Längen |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int skin(PoseBuffer pose, int poseIndex, float[] outPositions)` | Skinnt alle Vertices in `outPositions` (Länge mindestens `vertexCount * 3`). | `pose`: aktuelle Pose<br>`poseIndex`: Pose-Index<br>`outPositions`: Ausgabepuffer für die deformierten Positionen | Anzahl der Vertices, die über den LBS-Fallback berechnet wurden | – |
+| `int lastLbsFallbackCount()` | Liefert die Anzahl der Vertices im LBS-Fallback beim letzten `skin`-Aufruf. | – | Fallback-Anzahl | – |
+| `int vertexCount()` | Liefert die Vertex-Anzahl. | – | Vertices | – |
 
 ## `DrsRenderTarget`
 
@@ -1251,6 +1630,31 @@ Histogramm, Falschfarben-Belichtung und Clipping-Erkennung für das Artist-Vorsc
 | `static int[] histogram(float[] luminance)` | Histogramm in 101 IRE-Klassen. Werte über 100 % und NaN fallen nicht in die Klassen; Clipping zählt `clippedCount(float[])`. | `luminance`: lineare Luminanzwerte | Anzahl der Pixel je Klasse | – |
 | `static int clippedCount(float[] luminance)` | Anzahl der Pixel strikt über `CLIP_LEVEL`. | `luminance`: lineare Luminanzwerte | Clipping-Pixel | – |
 
+## `EyeGazeController`
+
+```text
+final class EyeGazeController
+```
+
+Prozedurale Augenbewegung mit Sakkaden, Fixationen, Lidmitnahme und Blinzeln (`#4870`). Erzeugt zufällige Blicksprünge (Sakkaden) zwischen Fixationsphasen, koppelt das obere Lid leicht an die vertikale Blickrichtung (Lidmitnahme) und löst Blinzelzyklen mit konfigurierbarem Mittelwert (Standard `4,0 s`) aus.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EyeGazeController(long seed)` | Erzeugt einen Controller mit Standardwerten (Mittelwert Blinzelintervall `4,0 s`, Streuung `0,8 s`). | `seed`: deterministischer RNG-Seed | – |
+| `EyeGazeController(long seed, float meanBlinkInterval, float blinkStdDev, float blinkDuration, float maxSaccadeYawRad, float maxSaccadePitchRad, float lidFollowFactor)` | Erzeugt einen konfigurierbaren Augenbewegungs-Controller. | `seed`: deterministischer RNG-Seed<br>`meanBlinkInterval`: mittleres Blinzelintervall in Sekunden (&gt; 0)<br>`blinkStdDev`: Standardabweichung des Blinzelintervalls in Sekunden (&ge; 0)<br>`blinkDuration`: Dauer eines vollständigen Blinzelns in Sekunden (&gt; 0)<br>`maxSaccadeYawRad`: maximaler horizontaler Sakkadenwinkel in Radiant (&ge; 0)<br>`maxSaccadePitchRad`: maximaler vertikaler Sakkadenwinkel in Radiant (&ge; 0)<br>`lidFollowFactor`: Stärke der Lidmitnahme bei vertikaler Blickbewegung | `IllegalArgumentException`: bei ungültigen Zeit- oder Winkelwerten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean update(float dt)` | Schreitet Blinzel-, Sakkaden- und Lidmitnahme-Simulation um `dt` Sekunden fort. | `dt`: Zeitschritt in Sekunden (&ge; 0) | `true`, falls in diesem Schritt ein neues Blinzeln gestartet wurde | – |
+| `float blinkClose()` | Liefert die aktuelle Augenschließung durch Blinzeln in `[0, 1]`. | – | `0` = offen, `1` = geschlossen | – |
+| `float gazeYawRad()` | Liefert den horizontalen Blickwinkel (Sakkade) in Radiant. | – | Yaw in Radiant | – |
+| `float gazePitchRad()` | Liefert den vertikalen Blickwinkel (Sakkade) in Radiant. | – | Pitch in Radiant | – |
+| `float upperLidOffset()` | Liefert den vertikalen Versatz des oberen Augenlids (Lidmitnahme). | – | Lid-Versatz | – |
+
 ## `FabrikSolver2D`
 
 ```text
@@ -1333,6 +1737,95 @@ Morph-Target-Controller für 2D-Gesichtsmeshes (`#1485`): Basis-Vertices plus d�
 | `void addTarget(String name, int[] vertices, float[] deltaXy)` | Fügt eine Pose hinzu oder ersetzt sie. | `name`: Name der Pose, z. B. `"smile"`<br>`vertices`: Indizes der Vertex-Gruppe<br>`deltaXy`: Verschiebungen `dx, dy` je Index | – | `IllegalArgumentException`: bei unpassenden Längen oder Indizes |
 | `void setWeight(String name, float weight)` | Setzt das Gewicht einer Pose. | `name`: Pose<br>`weight`: Gewicht, wird auf `[0, 1]` begrenzt | – | `IllegalArgumentException`: bei unbekannter Pose |
 | `float[] evaluate()` | Berechnet die überlagerte Pose. | – | neue Vertex-Positionen | – |
+
+## `FacsFaceRig`
+
+```text
+final class FacsFaceRig
+```
+
+Gesichts-Rig auf Basis standardisierter FACS-Action-Units (`#4867`). Bildet benannte Action-Units (z. B. `ActionUnit#AU12` für Lächeln oder `ActionUnit#AU26` für Kieferöffnung) deterministisch auf gewichtete Blendshapes sowie einen optionalen Kiefer-Öffnungswinkel ab. Die resultierenden Blendshape-Gewichte werden auf `[0, 1]` geklemmt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FacsFaceRig()` | Erzeugt ein leeres Gesichts-Rig ohne vorregistrierte Action-Unit-Mappings. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FacsFaceRig withStandardMappings()` | Erzeugt ein Gesichts-Rig mit den dokumentierten Standard-Mappings für alle `ActionUnit`-Konstanten. | – | vorkonfiguriertes Gesichts-Rig | – |
+| `void map(FacsFaceRig.ActionUnit unit, Map<String, Float> blendshapeWeights, float jawOpenRad)` | Registriert oder ersetzt das Mapping einer Action-Unit. | `unit`: Action-Unit<br>`blendshapeWeights`: Ziel-Blendshapes und deren Gewicht bei Aktivierung `1.0`<br>`jawOpenRad`: zusätzlicher Kiefer-Öffnungswinkel in Radiant bei Aktivierung `1.0` | – | – |
+| `void setActivation(FacsFaceRig.ActionUnit unit, float value)` | Setzt die Aktivierung einer Action-Unit in `[0, 1]` (wird geklemmt). | `unit`: Action-Unit<br>`value`: Aktivierungsstärke | – | – |
+| `float activation(FacsFaceRig.ActionUnit unit)` | Liefert die aktuelle Aktivierung einer Action-Unit. | `unit`: Action-Unit | Wert in `[0, 1]` | – |
+| `FacsFaceRig.UnitMapping mapping(FacsFaceRig.ActionUnit unit)` | Liefert das registrierte Mapping einer Action-Unit. | `unit`: Action-Unit | Mapping oder `null`, falls nicht definiert | – |
+| `void reset()` | Setzt alle Action-Unit-Aktivierungen auf `0`. | – | – | – |
+| `Map<String, Float> evaluateBlendshapes()` | Berechnet alle resultierenden Blendshape-Gewichte (auf `[0, 1]` geklemmt). | – | Map aus Blendshape-Name und Gewicht (enthält nur aktive Beiträge &gt; 0) | – |
+| `float evaluateJawOpenRad()` | Berechnet den kumulierten Kiefer-Öffnungswinkel in Radiant. | – | Winkel in Radiant (&ge; 0) | – |
+
+## `FacsFaceRig.ActionUnit`
+
+```text
+static final enum FacsFaceRig.ActionUnit
+```
+
+Ausgewählte standardisierte FACS-Action-Units.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `AU1` | Inner Brow Raiser. |
+| `AU2` | Outer Brow Raiser. |
+| `AU4` | Brow Lowerer. |
+| `AU5` | Upper Lid Raiser. |
+| `AU6` | Cheek Raiser. |
+| `AU9` | Nose Wrinkler. |
+| `AU12` | Lip Corner Puller (Lächeln). |
+| `AU15` | Lip Corner Depressor. |
+| `AU20` | Lip Stretcher. |
+| `AU25` | Lips Part. |
+| `AU26` | Jaw Drop (Kieferöffnung). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FacsFaceRig.ActionUnit[] values()` | – | – | – | – |
+| `static FacsFaceRig.ActionUnit valueOf(String name)` | – | `name` | – | – |
+
+## `FacsFaceRig.UnitMapping`
+
+```text
+static final record FacsFaceRig.UnitMapping
+```
+
+Abbildung einer Action-Unit auf Blendshape-Gewichte und optionalen Kiefer-Öffnungswinkel in Radiant.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `blendshapeWeights` | `Map<String, Float>` | gewichtete Blendshape-Beiträge bei Aktivierung `1.0` |
+| `jawOpenRad` | `float` | zusätzlicher Kiefer-Öffnungswinkel in Radiant bei Aktivierung `1.0` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UnitMapping(Map<String, Float> blendshapeWeights, float jawOpenRad)` | Erzeugt eine unveränderliche Kopie der Gewichts-Map. | `blendshapeWeights`: Blendshape-Beiträge<br>`jawOpenRad`: Kiefer-Öffnungswinkel in Radiant | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, Float> blendshapeWeights()` | – | – | – | – |
+| `float jawOpenRad()` | – | – | – | – |
 
 ## `Flocking2D`
 
@@ -2180,69 +2673,65 @@ Fußspuren in Schnee oder Schlamm: Eindruck in die Bodenhöhe plus daraus abgele
 | `double heightOffset(double x, double z)` | Höhenversatz des Bodens (0 oder negativ). | `x`: Weltposition x<br>`z`: Weltposition z | Versatz | – |
 | `float[] bakeNormals(double originX, double originZ, double size, int resolution)` | Backt das Normal-Decal eines Bodenausschnitts (RGB je Texel, Y oben, Bereich -1..1). | `originX`: linke Kante<br>`originZ`: vordere Kante<br>`size`: Kantenlänge<br>`resolution`: Texel je Kante | `resolution*resolution*3` Werte | – |
 
-## `FootstepEventDetector`
+## `FootRollPlanter`
 
 ```text
-final class FootstepEventDetector
+final class FootRollPlanter
 ```
 
-Erkennt Fußtritt-Ereignisse genau dann, wenn ein Fußknochen die Bodenschwelle von oben nach unten unterschreitet (`#1184`). Pro Fuß wird der Zeitpunkt des Unterschreitens zwischen zwei Abtastwerten linear interpoliert; auch die Weltkoordinate des Fußes wird an diesem Zeitpunkt interpoliert. Jeder Gehzyklus mit genau einem Abwärtsdurchgang eines Fußes erzeugt damit genau ein Ereignis je Fuß.
+Fersen-, Ballen- und Zehen-Bodenanpassung für Schrägen und Treppenkanten (`#4930`). Tastet die Bodenfunktion unter Ferse, Mittelfuß und Zehen ab. Auf stetigen Schrägen wird die Fußneigung direkt an die Geländeneigung angepasst; an steilen Treppenkanten wird der Fuß ohne Durchdringung und ohne Schweben über dem tragenden Stufenabschnitt ausgerichtet.
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `FootstepEventDetector(double threshold)` | Erzeugt einen Detektor mit fester Bodenschwelle. | `threshold`: Bodenschwelle der Fußhöhe | – |
+| `FootRollPlanter()` | Erzeugt einen Planter mit Standard-Fußmaßen (Ferse `-0.08 m`, Zehe `+0.16 m`, max. 35°). | – | – |
+| `FootRollPlanter(float heelOffset, float toeOffset, float maxPitchRad)` | Erzeugt einen Planter mit konfigurierbaren Sohlenmaßen. | `heelOffset`: Abstand vom Anker zur Ferse (&gt; 0)<br>`toeOffset`: Abstand vom Anker zur Zehe (&gt; 0)<br>`maxPitchRad`: maximaler Neigungswinkel in Radiant (&gt; 0) | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `void sample(double time, double leftHeight, double leftX, double rightHeight, double rightX, List<FootstepEventDetector.FootstepEvent> out)` | Verarbeitet einen Abtastwert beider Füße und hängt entstandene Ereignisse an `out` an. | `time`: Zeitpunkt des Abtastwerts, streng monoton steigend<br>`leftHeight`: Höhe des linken Fußknochens<br>`leftX`: Weltkoordinate X des linken Fußes<br>`rightHeight`: Höhe des rechten Fußknochens<br>`rightX`: Weltkoordinate X des rechten Fußes<br>`out`: Ziel für entstandene Ereignisse | – | – |
+| `FootRollPlanter.Placement solve(float anchorX, float anchorZ, float forwardX, float forwardZ, FootRollPlanter.HeightQuery ground)` | Berechnet die durchdringungsfreie Fußlage auf Schrägen oder Treppenkanten. | `anchorX`: Fußanker X<br>`anchorZ`: Fußanker Z<br>`forwardX`: normierte Blick-/Fußrichtung X<br>`forwardZ`: normierte Blick-/Fußrichtung Z<br>`ground`: Höhenabfrage | berechnete Fußlage mit Kontaktkennzahlen | – |
 
-## `FootstepEventDetector.Foot`
+## `FootRollPlanter.HeightQuery`
 
 ```text
-static final enum FootstepEventDetector.Foot
+static interface FootRollPlanter.HeightQuery
 ```
 
-Fuß, der das Ereignis erzeugt hat.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LEFT` | Linker Fuß. |
-| `RIGHT` | Rechter Fuß. |
+Höhenabfrage für den Boden bzw. Treppenstufen.
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `static FootstepEventDetector.Foot[] values()` | – | – | – | – |
-| `static FootstepEventDetector.Foot valueOf(String name)` | – | `name` | – | – |
+| `float heightAt(float x, float z)` | Liefert die Bodenhöhe am Punkt `(x, z)` in Metern. | `x`: Welt-X<br>`z`: Welt-Z | Bodenhöhe Y | – |
 
-## `FootstepEventDetector.FootstepEvent`
+## `FootRollPlanter.Placement`
 
 ```text
-static final record FootstepEventDetector.FootstepEvent
+static final record FootRollPlanter.Placement
 ```
 
-Ein Fußtritt-Ereignis.
+Ergebnis der Fußausrichtung.
 
 **Komponenten**
 
 | Name | Typ | Beschreibung |
 | :--- | :--- | :--- |
-| `foot` | `FootstepEventDetector.Foot` | Fuß |
-| `time` | `double` | interpolierte Zeit des Bodenkontakts |
-| `worldX` | `double` | interpolierte Weltkoordinate X des Fußes |
+| `soleCenterY` | `float` | Höhe des Fußankers über der Basis |
+| `pitchRad` | `float` | Nickwinkel in Radiant (positiv = Zehe höher als Ferse) |
+| `heelHeightY` | `float` | berechnete Fersenhöhe Y |
+| `toeHeightY` | `float` | berechnete Zehenhöhe Y |
+| `maxPenetration` | `float` | maximale Durchdringung über alle Sohlen-Abtastpunkte (&ge; 0) |
+| `minContactGap` | `float` | kleinster vertikaler Abstand zum Boden (&ge; 0) |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `FootstepEvent(FootstepEventDetector.Foot foot, double time, double worldX)` | – | `foot`<br>`time`<br>`worldX` | – |
+| `Placement(float soleCenterY, float pitchRad, float heelHeightY, float toeHeightY, float maxPenetration, float minContactGap)` | – | `soleCenterY`<br>`pitchRad`<br>`heelHeightY`<br>`toeHeightY`<br>`maxPenetration`<br>`minContactGap` | – |
 
 **Methoden**
 
@@ -2251,567 +2740,9 @@ Ein Fußtritt-Ereignis.
 | `final String toString()` | – | – | – | – |
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
-| `FootstepEventDetector.Foot foot()` | – | – | – | – |
-| `double time()` | – | – | – | – |
-| `double worldX()` | – | – | – | – |
-
-## `ForceField2D`
-
-```text
-final record ForceField2D
-```
-
-Räumlich begrenzte Kraftfelder: Förderbänder, Windtunnel, Drag- und Wirbelzonen (`#1094`). Ein Feld wirkt, solange der Bezugspunkt eines Körpers in seinem Rechteck liegt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `ForceField2D.Kind` | Art des Feldes |
-| `minX` | `double` | linke Kante |
-| `minY` | `double` | obere Kante |
-| `maxX` | `double` | rechte Kante |
-| `maxY` | `double` | untere Kante |
-| `x` | `double` | Bandgeschwindigkeit bzw. Beschleunigung X; bei Drag der Beiwert je Sekunde; bei Wirbel die Stärke |
-| `y` | `double` | Bandgeschwindigkeit bzw. Beschleunigung Y; sonst ungenutzt |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ForceField2D(ForceField2D.Kind kind, double minX, double minY, double maxX, double maxY, double x, double y)` | – | `kind`<br>`minX`<br>`minY`<br>`maxX`<br>`maxY`<br>`x`<br>`y` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean contains(double px, double py)` | Enthält das Feld den Punkt? | `px`: Punkt X<br>`py`: Punkt Y | `true` innerhalb (Ränder inklusive) | – |
-| `static ForceField2D.Effect sample(List<ForceField2D> fields, double px, double py, double vx, double vy)` | Summiert die Wirkung der Felder. | `fields`: Felder<br>`px`: Bezugspunkt X<br>`py`: Bezugspunkt Y<br>`vx`: Eigengeschwindigkeit X<br>`vy`: Eigengeschwindigkeit Y | Gesamtwirkung | – |
-| `static void step(PlatformerMotor2D motor, List<ForceField2D> fields, double dt, double moveX, boolean jumpPressed)` | Schritt eines `PlatformerMotor2D` durch die Felder. Bezugspunkt ist die Fußmitte; Bandbewegung wird mit Kollision ausgeführt, ohne die Eigengeschwindigkeit zu verändern. | `motor`: Motor<br>`fields`: Felder<br>`dt`: Schrittweite in s<br>`moveX`: horizontale Eingabe<br>`jumpPressed`: Sprungtaste in diesem Tick | – | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `ForceField2D.Kind kind()` | – | – | – | – |
-| `double minX()` | – | – | – | – |
-| `double minY()` | – | – | – | – |
-| `double maxX()` | – | – | – | – |
-| `double maxY()` | – | – | – | – |
-| `double x()` | – | – | – | – |
-| `double y()` | – | – | – | – |
-
-## `ForceField2D.Effect`
-
-```text
-static final record ForceField2D.Effect
-```
-
-Wirkung aller Felder an einem Punkt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `carryX` | `double` | mitführende Geschwindigkeit X |
-| `carryY` | `double` | mitführende Geschwindigkeit Y |
-| `ax` | `double` | Beschleunigung X |
-| `ay` | `double` | Beschleunigung Y |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Effect(double carryX, double carryY, double ax, double ay)` | – | `carryX`<br>`carryY`<br>`ax`<br>`ay` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double carryX()` | – | – | – | – |
-| `double carryY()` | – | – | – | – |
-| `double ax()` | – | – | – | – |
-| `double ay()` | – | – | – | – |
-
-## `ForceField2D.Kind`
-
-```text
-static final enum ForceField2D.Kind
-```
-
-Art eines Feldes.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CONVEYOR` | Trägt den Körper mit fester Geschwindigkeit mit. |
-| `ACCELERATION` | Konstante Beschleunigung (Wind). |
-| `DRAG` | Bremst proportional zur Geschwindigkeit. |
-| `VORTEX` | Tangentiale Beschleunigung um die Feldmitte. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ForceField2D.Kind[] values()` | – | – | – | – |
-| `static ForceField2D.Kind valueOf(String name)` | – | `name` | – | – |
-
-## `FormationMovement2D`
-
-```text
-final class FormationMovement2D
-```
-
-Formationsbewegung mehrerer Begleiter um einen Anführer (`#1097`). Slots liegen im Bezugssystem des Anführers (`back`: hinter ihm, `side`: rechts von ihm bei Bildschirmkoordinaten). Die Formation dreht sich starr mit dem Bewegungsvektor; Abstände zwischen den Slots bleiben damit erhalten.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FormationMovement2D(List<FormationMovement2D.Slot> slots, double initialHeading)` | Erzeugt eine Formation. | `slots`: Slots<br>`initialHeading`: Ausrichtung in rad, solange der Anführer steht | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<FormationMovement2D.Slot> wedge(int count, double spacing)` | Keil hinter dem Anführer, abwechselnd links und rechts. | `count`: Begleiter<br>`spacing`: Reihen- und Seitenabstand | Slots | – |
-| `static List<FormationMovement2D.Slot> circle(int count, double radius)` | Gleichmäßiger Kreis um den Anführer. | `count`: Begleiter<br>`radius`: Radius | Slots | – |
-| `static List<FormationMovement2D.Slot> escort(int count, double spacing)` | Eskorte in Zweierreihen neben und hinter dem Anführer. | `count`: Begleiter<br>`spacing`: Abstand | Slots | – |
-| `List<FormationMovement2D.Pose> update(double leaderX, double leaderY, double leaderVx, double leaderVy)` | Berechnet die Posen der Begleiter. | `leaderX`: Anführer X<br>`leaderY`: Anführer Y<br>`leaderVx`: Geschwindigkeit X<br>`leaderVy`: Geschwindigkeit Y | Posen in Slot-Reihenfolge | – |
-
-## `FormationMovement2D.Pose`
-
-```text
-static final record FormationMovement2D.Pose
-```
-
-Zustand eines Begleiters.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `double` | Position X |
-| `y` | `double` | Position Y |
-| `heading` | `double` | Ausrichtung in rad |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Pose(double x, double y, double heading)` | – | `x`<br>`y`<br>`heading` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double x()` | – | – | – | – |
-| `double y()` | – | – | – | – |
-| `double heading()` | – | – | – | – |
-
-## `FormationMovement2D.Slot`
-
-```text
-static final record FormationMovement2D.Slot
-```
-
-Anker-Slot relativ zum Anführer.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `back` | `double` | Abstand nach hinten |
-| `side` | `double` | seitlicher Versatz |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Slot(double back, double side)` | – | `back`<br>`side` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double back()` | – | – | – | – |
-| `double side()` | – | – | – | – |
-
-## `FractureMeshSplitter`
-
-```text
-final class FractureMeshSplitter
-```
-
-Zerlegt ein Sprite entlang eines Voronoi-Musters in einzelne Scherben-Meshes mit exakten UVs und Masseneigenschaften für die Physik (`#1550`). Jede Zelle entsteht, indem das Sprite-Rechteck nacheinander an den Mittelsenkrechten zu allen anderen Keimen beschnitten wird (Halbebenen-Clipping in `double`). Die Zellen sind konvex, überdecken das Sprite lückenlos und werden als Fächer trianguliert. Lokale Koordinaten sind das Sprite-Rechteck `[0, w] × [0, h]`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double[] randomSites(double width, double height, int count, long seed)` | Erzeugt gleichverteilte, reproduzierbare Keime. | `width`: Sprite-Breite<br>`height`: Sprite-Höhe<br>`count`: Anzahl<br>`seed`: Startwert | Keime `x,y,…` | – |
-| `static List<FractureMeshSplitter.Shard> split(double width, double height, double[] sites, double[] uvRect)` | Zerlegt das Sprite; doppelte Keime zählen nur einmal. | `width`: Sprite-Breite (`> 0`)<br>`height`: Sprite-Höhe (`> 0`)<br>`sites`: Keime `x,y,…` (mindestens einer, innerhalb oder auf dem Rand des Sprites)<br>`uvRect`: UV-Ausschnitt `u0,v0,u1,v1` des Sprites im Atlas | Scherben | `IllegalArgumentException`: bei ungültigen Maßen oder Keimen außerhalb des Sprites |
-
-## `FractureMeshSplitter.Shard`
-
-```text
-static final record FractureMeshSplitter.Shard
-```
-
-Eine Scherbe.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `positions` | `double[]` | Eckpunkte `x,y` relativ zum Schwerpunkt |
-| `uvs` | `double[]` | Texturkoordinaten `u,v` je Eckpunkt |
-| `triangles` | `int[]` | Indizes, je drei pro Dreieck |
-| `centroidX` | `double` | Schwerpunkt X im Sprite |
-| `centroidY` | `double` | Schwerpunkt Y im Sprite |
-| `area` | `double` | Fläche (bei Dichte 1 zugleich die Masse) |
-| `inertia` | `double` | polares Flächenträgheitsmoment um den Schwerpunkt |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Shard(double[] positions, double[] uvs, int[] triangles, double centroidX, double centroidY, double area, double inertia)` | – | `positions`<br>`uvs`<br>`triangles`<br>`centroidX`<br>`centroidY`<br>`area`<br>`inertia` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double[] positions()` | – | – | – | – |
-| `double[] uvs()` | – | – | – | – |
-| `int[] triangles()` | – | – | – | – |
-| `double centroidX()` | – | – | – | – |
-| `double centroidY()` | – | – | – | – |
-| `double area()` | – | – | – | – |
-| `double inertia()` | – | – | – | – |
-
-## `Framebuffer`
-
-```text
-final class Framebuffer
-```
-
-Offscreen OpenGL framebuffer object (FBO) backed by an `RGBA8` color texture attachment configured with `GL_LINEAR` filtering for aspect-preserving logical canvas rendering.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Framebuffer()` | Creates an uninitialized `Framebuffer` configured for `1920x1080`. | – | – |
-| `Framebuffer(int width, int height)` | Creates an uninitialized `Framebuffer` with the specified dimensions. Call `init()` on an active OpenGL context before binding or reading pixels. | `width`: framebuffer width in pixels (`> 0`)<br>`height`: framebuffer height in pixels (`> 0`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void init()` | Allocates the OpenGL `RGBA8` color texture and FBO attachment, verifying completeness. If already initialized, disposes the previous FBO before re-allocating. | – | – | `IllegalStateException`: if the FBO fails OpenGL completeness checks |
-| `void resize(int width, int height)` | Resizes the color attachment texture to `width x height`, allocating GPU objects if `init()` has not yet been called. | `width`: new width in pixels (`> 0`)<br>`height`: new height in pixels (`> 0`) | – | – |
-| `void bind()` | Binds this framebuffer as the active render target and updates `glViewport` to its dimensions. | – | – | `IllegalStateException`: if the framebuffer has not been initialized |
-| `void unbind()` | Binds the default window framebuffer (`0`). | – | – | – |
-| `byte[] readPixelsRgba()` | Reads back the FBO color contents as tightly packed RGBA8 bytes in top-to-bottom row order (`row 0` is the top edge of the logical scene, `4 * width * height` bytes total). | – | top-to-bottom RGBA8 pixel byte array | `IllegalStateException`: if the framebuffer has not been initialized |
-| `int getTextureId()` | Returns the OpenGL color texture ID. | – | OpenGL texture ID attached to color attachment 0, or `0` if uninitialized | – |
-| `int getFboId()` | Returns the native OpenGL framebuffer object ID. | – | native OpenGL framebuffer object ID, or `0` if uninitialized | – |
-| `int getWidth()` | Returns the framebuffer width in pixels. | – | framebuffer width in pixels | – |
-| `int getHeight()` | Returns the framebuffer height in pixels. | – | framebuffer height in pixels | – |
-| `boolean isInitialized()` | Returns whether the FBO and texture attachment are initialized. | – | `true` if the FBO and texture attachment are currently allocated | – |
-| `void dispose()` | Releases the OpenGL framebuffer object and color texture attachment. Safe to invoke multiple times. | – | – | – |
-| `void restoreAfterContextLoss()` | Stellt das FBO nach einem Kontextverlust im aktuellen Kontext neu her (`#5560`). Die alten Namen werden verworfen, nicht gelöscht (sie gehörten dem zerstörten Kontext). | – | – | – |
-| `void forgetContextResources()` | Verwirft die GL-Namen ohne GL-Aufrufe (`#5560`). | – | – | – |
-
-## `FramebufferProbe`
-
-```text
-final class FramebufferProbe
-```
-
-Analysen auf top-down RGBA8-Puffern eines Framebuffers: Luminanz-Histogramm, RGB-Parade und Pipetten-Abtastung (`#1381`, `#1399`). Die Luminanz nutzt ganzzahlige Gewichte `54 / 183 / 19`, die sich exakt zu `256` summieren. Ein vollweißer Pixel ergibt daher exakt den Wert `255`, also Luminanz `1.0` im rechten Randbereich des Histogramms.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `BINS` | `int` | `256` | Anzahl der Histogramm-Bins pro Kanal. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int[] lumaHistogram(byte[] rgba)` | Berechnet das Luminanz-Histogramm über alle Pixel. | `rgba`: top-down RGBA8-Bytes, Länge `width * height * 4` | 256 Bins, Index ist die Luminanz `0..255` | – |
-| `static int[][] rgbParade(byte[] rgba)` | Berechnet die RGB-Parade: je ein Histogramm für Rot, Grün und Blau. | `rgba`: top-down RGBA8-Bytes | Array `[rot, grün, blau]` mit je 256 Bins | – |
-| `static int luma(int r, int g, int b)` | Liefert die Luminanz eines Pixels mit ganzzahligen Gewichten. | `r`: Rotkanal `0..255`<br>`g`: Grünkanal `0..255`<br>`b`: Blaukanal `0..255` | Luminanz `0..255` | – |
-| `static int[] sampleRgb(byte[] topDownRgba, int width, int height, float logicalX, float logicalY, float scale)` | Tastet die Farbe an einer logischen Fensterposition ab, z. B. nach einem Mausklick. Die Position liegt im Ursprung oben links, wie GLFW sie liefert. Sie wird mit dem Skalierungsfaktor (Retina) in Framebuffer-Pixel umgerechnet. Der Framebuffer-Puffer ist bereits top-down, eine weitere Spiegelung entfällt. | `topDownRgba`: top-down RGBA8-Bytes des Framebuffers<br>`width`: Framebuffer-Breite in Pixeln<br>`height`: Framebuffer-Höhe in Pixeln<br>`logicalX`: logische X-Koordinate im Fenster<br>`logicalY`: logische Y-Koordinate im Fenster, Ursprung oben<br>`scale`: Framebuffer-Pixel je logischer Einheit, z. B. `2.0` auf Retina | Farbe als `{r, g, b}` | `IllegalArgumentException`: wenn die Position außerhalb des Puffers liegt |
-| `static String toHex(int[] rgb)` | Formatiert eine RGB-Farbe als Hex-Wert in Kleinbuchstaben. | `rgb`: Farbe als `{r, g, b}` | z. B. `"#1a2b3c"` | – |
-
-## `FrameGraph2D`
-
-```text
-final class FrameGraph2D
-```
-
-Deklarativer Render-Graph für 2D-Render-Pässe (`#1422`). Pässe deklarieren, welche Texturen sie lesen und schreiben; die Ausführungsreihenfolge ergibt sich daraus als DAG (Kahn-Sortierung, bei Gleichstand Deklarationsreihenfolge). `compile(Set)` erkennt Zyklen (`FrameGraphCycleException` mit Zykluspfad), entfernt Pässe ohne Beitrag zu einem importierten Ziel oder Seiteneffekt, handelt je transienter Textur das Format aus (Präferenz des Schreibers ∩ Akzeptanz aller Leser ∩ Gerätefähigkeit, bevorzugt ein Format, für das bereits eine freie physische Textur existiert), berechnet Lebensdauern und legt transiente Texturen mit disjunkter Lebensdauer und gleichem Deskriptor auf dieselbe physische FBO-Textur (Aliasing). Zwischen Schreib- und Lesezugriffen werden Barrieren eingeplant. Die Planung ist rein CPU-seitig und headless; `Compiled#execute()` ruft die Pass-Callbacks in Reihenfolge auf, die dann die physischen Texturindizes auf GL-FBOs abbilden. Regeln: Jede transiente Textur hat genau einen schreibenden Pass (SSA-Form); importierte Texturen (z. B. der Backbuffer) haben höchstens einen Schreiber und werden nie aliasiert.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FrameGraph2D()` | Erzeugt einen leeren Render-Graphen. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `FrameGraph2D aliasAwareFormatNegotiation(boolean enabled)` | Schaltet die aliasing-bewusste Formataushandlung um (Standard: an). Aus = stets das erste passende Format. | `enabled`: `true` für aliasing-bewusste Wahl | dieser Graph | – |
-| `FrameGraph2D.ResourceHandle createTexture(String name, int width, int height, GpuTextureFormat... preferred)` | Deklariert eine transiente Textur, deren Speicher der Graph verwaltet. | `name`: Name<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`preferred`: Formatpräferenzen des Schreibers, absteigend (mindestens eine) | Handle | `IllegalArgumentException`: bei ungültigen Abmessungen oder ohne Format |
-| `FrameGraph2D.ResourceHandle importTexture(String name, int width, int height, GpuTextureFormat format)` | Importiert eine extern verwaltete Textur (z. B. Backbuffer); sie wird nie aliasiert. | `name`: Name<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`format`: festes Format | Handle | – |
-| `FrameGraph2D.Pass addPass(String name, FrameGraph2D.PassExecutor executor)` | Deklariert einen Pass. | `name`: eindeutiger Name<br>`executor`: Callback | Pass zur Deklaration der Zugriffe | `IllegalArgumentException`: bei doppeltem Namen |
-| `FrameGraph2D.Compiled compile(Set<GpuTextureFormat> supportedFormats)` | Kompiliert den Graphen: Validierung, Zyklenerkennung, Culling, Sortierung, Formataushandlung, Aliasing und Barrierenplanung. | `supportedFormats`: vom Gerät unterstützte Render-Target-Formate | kompilierter Ausführungsplan | `FrameGraphCycleException`: bei zirkulären Abhängigkeiten<br>`IllegalStateException`: bei mehrfach/nie geschriebenen Texturen oder unlösbarer Formataushandlung |
-
-## `FrameGraph2D.Access`
-
-```text
-static final enum FrameGraph2D.Access
-```
-
-Zugriffszustand einer Textur für die Barrierenplanung.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `UNDEFINED` | Inhalt undefiniert (frisch allokiert oder durch Aliasing verworfen). |
-| `RENDER_TARGET_WRITE` | Als Render-Target-/Color-Attachment beschrieben. |
-| `SHADER_READ` | Als Textur im Shader gelesen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static FrameGraph2D.Access[] values()` | – | – | – | – |
-| `static FrameGraph2D.Access valueOf(String name)` | – | `name` | – | – |
-
-## `FrameGraph2D.Barrier`
-
-```text
-static final record FrameGraph2D.Barrier
-```
-
-Eingeplante Zustandsbarriere vor einem Pass.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `resource` | `String` | virtuelle Textur |
-| `physical` | `String` | physischer Schlüssel (`"T<n>"` für transiente, `"import:<name>"` für importierte) |
-| `before` | `FrameGraph2D.Access` | Zustand vor der Barriere |
-| `after` | `FrameGraph2D.Access` | Zustand nach der Barriere |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Barrier(String resource, String physical, FrameGraph2D.Access before, FrameGraph2D.Access after)` | – | `resource`<br>`physical`<br>`before`<br>`after` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String resource()` | – | – | – | – |
-| `String physical()` | – | – | – | – |
-| `FrameGraph2D.Access before()` | – | – | – | – |
-| `FrameGraph2D.Access after()` | – | – | – | – |
-
-## `FrameGraph2D.Compiled`
-
-```text
-final class FrameGraph2D.Compiled
-```
-
-Kompilierter, ausführbarer Plan.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<String> passOrder()` | Liefert die Ausführungsreihenfolge der verbliebenen Pässe. | – | Pass-Namen in Reihenfolge | – |
-| `List<String> culledPasses()` | Liefert die entfernten Pässe (ohne Beitrag zu einem Ziel oder Seiteneffekt). | – | Pass-Namen | – |
-| `int transientResourceCount()` | Liefert die Anzahl der genutzten transienten (virtuellen) Texturen = FBO-Allokationen ohne Aliasing. | – | Anzahl | – |
-| `int physicalTextureCount()` | Liefert die Anzahl der physischen Texturen nach Aliasing = tatsächliche FBO-Allokationen. | – | Anzahl | – |
-| `List<FrameGraph2D.PhysicalTexture> physicalTextures()` | Liefert die physischen Texturen. | – | unveränderliche Liste | – |
-| `double allocationReduction()` | Liefert die relative Einsparung an FBO-Allokationen gegenüber einer Allokation je transienter Textur. | – | Anteil `0..1` | – |
-| `int physicalIndex(FrameGraph2D.ResourceHandle handle)` | Liefert den physischen Index einer Textur. | `handle`: virtuelle Textur | Index, `-1` für importierte oder entfernte | – |
-| `GpuTextureFormat format(FrameGraph2D.ResourceHandle handle)` | Liefert das ausgehandelte Format. | `handle`: virtuelle Textur | Format oder `null`, wenn ungenutzt | – |
-| `int[] lifetime(FrameGraph2D.ResourceHandle handle)` | Liefert die Lebensdauer als Pass-Indizes der Ausführungsreihenfolge. | `handle`: virtuelle Textur | `{erster, letzter}`, `{-1, -1}` wenn ungenutzt | – |
-| `List<FrameGraph2D.Barrier> barriersBefore(String passName)` | Liefert die vor einem Pass einzuplanenden Barrieren. | `passName`: Pass-Name | Barrieren (leer bei unbekanntem/entferntem Pass) | – |
-| `void execute()` | Führt alle Pässe in Reihenfolge aus. | – | – | – |
-
-## `FrameGraph2D.FrameGraphCycleException`
-
-```text
-static final class FrameGraph2D.FrameGraphCycleException extends IllegalStateException
-```
-
-Ausnahme für zirkuläre Pass-Abhängigkeiten.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<String> cycle()` | Liefert den gefundenen Zyklus als Pass-Namen. | – | Zykluspfad, erster und letzter Eintrag identisch | – |
-
-## `FrameGraph2D.Pass`
-
-```text
-final class FrameGraph2D.Pass
-```
-
-Deklarierter Pass; Zugriffe werden fluent ergänzt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String name()` | Liefert den Pass-Namen. | – | Name | – |
-| `FrameGraph2D.Pass reads(FrameGraph2D.ResourceHandle handle, GpuTextureFormat... accepted)` | Deklariert einen Lesezugriff. | `handle`: gelesene Textur<br>`accepted`: akzeptierte Formate (leer = beliebig) | dieser Pass | – |
-| `FrameGraph2D.Pass writes(FrameGraph2D.ResourceHandle handle)` | Deklariert einen Schreibzugriff (Color-Attachment; mehrere Schreibziele = MRT). | `handle`: geschriebene Textur | dieser Pass | – |
-| `FrameGraph2D.Pass sideEffect()` | Markiert den Pass als Seiteneffekt (wird nie entfernt, z. B. Readback oder Screenshot). | – | dieser Pass | – |
-
-## `FrameGraph2D.PassContext`
-
-```text
-static interface FrameGraph2D.PassContext
-```
-
-Ausführungskontext eines Passes.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String passName()` | Liefert den Namen des laufenden Passes. | – | Pass-Name | – |
-| `int physicalTexture(FrameGraph2D.ResourceHandle handle)` | Liefert den physischen Texturindex einer transienten Textur (`-1` für importierte). | `handle`: virtuelle Textur | physischer Index | – |
-| `GpuTextureFormat format(FrameGraph2D.ResourceHandle handle)` | Liefert das ausgehandelte Format einer Textur. | `handle`: virtuelle Textur | Format | – |
-
-## `FrameGraph2D.PassExecutor`
-
-```text
-static interface FrameGraph2D.PassExecutor
-```
-
-Callback eines Passes.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void execute(FrameGraph2D.PassContext context)` | Führt den Pass aus. | `context`: Ausführungskontext | – | – |
-
-## `FrameGraph2D.PhysicalTexture`
-
-```text
-static final record FrameGraph2D.PhysicalTexture
-```
-
-Physische Textur (ein FBO-Color-Attachment) nach dem Aliasing.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `index` | `int` | physischer Index |
-| `width` | `int` | Breite in Pixeln |
-| `height` | `int` | Höhe in Pixeln |
-| `format` | `GpuTextureFormat` | ausgehandeltes Format |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PhysicalTexture(int index, int width, int height, GpuTextureFormat format)` | – | `index`<br>`width`<br>`height`<br>`format` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long bytes()` | Liefert den Speicherbedarf der Textur. | – | Bytes | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int index()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `GpuTextureFormat format()` | – | – | – | – |
-
-## `FrameGraph2D.ResourceHandle`
-
-```text
-static final record FrameGraph2D.ResourceHandle
-```
-
-Handle einer virtuellen Textur im Graphen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `int` | fortlaufende ID |
-| `name` | `String` | Anzeigename |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ResourceHandle(int id, String name)` | – | `id`<br>`name` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int id()` | – | – | – | – |
-| `String name()` | – | – | – | – |
-
-## `FrameGraph3D`
-
-```text
-final class FrameGraph3D
-```
-
-Deklarativer Render-Graph für 3D-Render-Pässe (`#1622`). Baut auf `FrameGraph2D` auf (Sortierung, Zyklenerkennung, Culling, Formataushandlung, Lebensdauer-Analyse und transientes Aliasing werden wiederverwendet) und ergänzt, was 3D-Pässe zusätzlich brauchen: • Pass-Kategorien (`PassKind`: Depth-Prepass, Shadow, Light-Culling, Forward+/G-Buffer, Lighting, Volumetrics, Post-FX, Present), • getrennte Color- und Depth-Targets (`GpuTextureFormat#isDepth()`) mit der Regel „höchstens ein Depth-Attachment je Pass“, • VRAM-Bilanz: Speicherbedarf mit und ohne Aliasing (`Compiled#vramSavings()`). Transiente Targets mit disjunkter Lebensdauer und gleichem Deskriptor (Größe, Format) erhalten dasselbe physische Textur-Handle (`Compiled#physicalHandle(FrameGraph2D.ResourceHandle)`). Die Ausführungsreihenfolge folgt den Datenabhängigkeiten, bei Gleichstand der Deklarationsreihenfolge — wer z. B. Shadow-Kaskaden und deren Auflösung in eine Screen-Space-Schattenmaske verschränkt deklariert, lässt alle Kaskaden auf eine physische Shadow-Map fallen. Die Planung ist headless; das Abbilden der physischen Handles auf GL-FBOs übernehmen die Pass-Callbacks.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FrameGraph3D()` | Erzeugt einen leeren 3D-Render-Graphen. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `FrameGraph2D.ResourceHandle createColorTarget(String name, int width, int height, GpuTextureFormat... preferred)` | Deklariert ein transientes Color-Target. | `name`: Name<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`preferred`: Formatpräferenzen (keine Tiefenformate) | Handle | `IllegalArgumentException`: bei Tiefenformaten, fehlendem Format oder ungültiger Größe |
-| `FrameGraph2D.ResourceHandle createDepthTarget(String name, int width, int height, GpuTextureFormat... preferred)` | Deklariert ein transientes Depth-Target (Tiefenpuffer oder Shadow-Map). | `name`: Name<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`preferred`: Formatpräferenzen (nur Tiefenformate) | Handle | `IllegalArgumentException`: bei Farbformaten, fehlendem Format oder ungültiger Größe |
-| `FrameGraph2D.ResourceHandle importTarget(String name, int width, int height, GpuTextureFormat format)` | Importiert ein extern verwaltetes Target (Backbuffer, History-Puffer); es wird nie aliasiert. | `name`: Name<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`format`: festes Format | Handle | – |
-| `FrameGraph3D.Pass addPass(String name, FrameGraph3D.PassKind kind, FrameGraph2D.PassExecutor executor)` | Deklariert einen Pass. | `name`: eindeutiger Name<br>`kind`: Kategorie<br>`executor`: Callback | Pass zur Deklaration der Zugriffe | `IllegalArgumentException`: bei doppeltem Namen |
-| `FrameGraph3D.Compiled compile(Set<GpuTextureFormat> supportedFormats)` | Kompiliert den Graphen (siehe `FrameGraph2D#compile(Set)`). | `supportedFormats`: vom Gerät unterstützte Formate (Color und Depth) | kompilierter Plan | `FrameGraph2D.FrameGraphCycleException`: bei zirkulären Abhängigkeiten<br>`IllegalStateException`: bei SSA-Verletzungen oder unlösbarer Formataushandlung |
+| `float soleCenterY()` | – | – | – | – |
+| `float pitchRad()` | – | – | – | – |
+| `float heelHeightY()` | – | – | – | – |
+| `float toeHeightY()` | – | – | – | – |
+| `float maxPenetration()` | – | – | – | – |
+| `float minContactGap()` | – | – | – | – |

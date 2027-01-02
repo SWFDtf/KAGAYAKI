@@ -65,12 +65,20 @@ dependencies {
     implementation 'org.lwjgl:lwjgl-opengl'
     implementation 'org.lwjgl:lwjgl-openal'
     implementation 'org.lwjgl:lwjgl-stb'
+    // Kapitel 19: Vulkan-Anbindung und Shader-Übersetzung nach SPIR-V.
+    implementation 'org.lwjgl:lwjgl-vulkan'
+    implementation 'org.lwjgl:lwjgl-shaderc'
 
     runtimeOnly "org.lwjgl:lwjgl::${lwjglNatives}"
     runtimeOnly "org.lwjgl:lwjgl-glfw::${lwjglNatives}"
     runtimeOnly "org.lwjgl:lwjgl-opengl::${lwjglNatives}"
     runtimeOnly "org.lwjgl:lwjgl-openal::${lwjglNatives}"
     runtimeOnly "org.lwjgl:lwjgl-stb::${lwjglNatives}"
+    runtimeOnly "org.lwjgl:lwjgl-shaderc::${lwjglNatives}"
+    // lwjgl-vulkan hat nur für macOS Natives (MoltenVK); sonst liefert das System den Vulkan-Loader.
+    if (isMac) {
+        runtimeOnly "org.lwjgl:lwjgl-vulkan::${lwjglNatives}"
+    }
 
     implementation 'org.joml:joml:1.10.8'
     implementation 'com.google.code.gson:gson:2.11.0'
@@ -1097,7 +1105,7 @@ publishing {
                 // LWJGL-Natives aller Desktop-Plattformen; runtimeOnly enthält nur die des Build-Rechners.
                 withXml {
                     def dependencyNodes = asNode().dependencies[0]
-                    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-openal', 'lwjgl-stb'].each { module ->
+                    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-openal', 'lwjgl-stb', 'lwjgl-shaderc'].each { module ->
                         ['natives-windows', 'natives-windows-arm64', 'natives-linux', 'natives-linux-arm64',
                          'natives-macos', 'natives-macos-arm64'].findAll { it != lwjglNatives }.each { platform ->
                             def node = dependencyNodes.appendNode('dependency')
@@ -1107,6 +1115,14 @@ publishing {
                             node.appendNode('classifier', platform)
                             node.appendNode('scope', 'runtime')
                         }
+                    }
+                    ['natives-macos', 'natives-macos-arm64'].findAll { it != lwjglNatives }.each { platform ->
+                        def node = dependencyNodes.appendNode('dependency')
+                        node.appendNode('groupId', 'org.lwjgl')
+                        node.appendNode('artifactId', 'lwjgl-vulkan')
+                        node.appendNode('version', lwjglVersion)
+                        node.appendNode('classifier', platform)
+                        node.appendNode('scope', 'runtime')
                     }
                 }
             }
@@ -1182,12 +1198,14 @@ configurations {
 
 dependencies {
     releaseNatives platform("org.lwjgl:lwjgl-bom:${lwjglVersion}")
-    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-openal', 'lwjgl-stb'].each { module ->
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-openal', 'lwjgl-stb', 'lwjgl-shaderc'].each { module ->
         ['natives-windows', 'natives-windows-arm64', 'natives-linux', 'natives-linux-arm64',
          'natives-macos', 'natives-macos-arm64'].each { platform ->
             releaseNatives "org.lwjgl:${module}::${platform}"
         }
     }
+    releaseNatives "org.lwjgl:lwjgl-vulkan::natives-macos"
+    releaseNatives "org.lwjgl:lwjgl-vulkan::natives-macos-arm64"
 }
 
 tasks.register('releaseLibraryJar', Jar) {

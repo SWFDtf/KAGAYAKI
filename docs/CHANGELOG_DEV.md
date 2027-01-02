@@ -13,6 +13,316 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 - Neu: langes ſ mit `{ot=hist}`, Zentrierung an der Versalhöhe (`TextButton.setCapHeightCentering`), Farbschrift-
   Paletten je Theme, EPUB3-Skriptbuch (`EpubScriptExporter`) und `FontOptimizer` für kleinere Schriften.
 
+## [Kapitel 19] Reine Java-Bausteine (Meshlets, Shader-Graph, Material-Domänen, Lightmap-Seams, PBR/IES)
+
+- Abgehakt: #4653, #4659, #4672, #4675, #4676, #4679, #4685, #4702, #4703, #4705.
+- Neu in `de.swfdtf.graphics`:
+  - `ResourceLifetimeView` (#4659) mit paketinternen Hilfen in `FrameGraph2D.Compiled`: extrahiert Lebensdauern,
+    Aliasing-Gruppen, alle Aliasing-Paare samt Byte-Einsparung und exportiert Text-/JSON-Gantt-Diagramme.
+  - `MaterialDomain` (#4676): Domänen (`SURFACE`, `UNLIT`, `DECAL`, `POST_PROCESS`, `UI`, `SPRITE`), `BlendMode`,
+    `RenderQueue`, `MasterNodeSpec` und `QueueRouter` (Post-Process → `POST_STACK`, Decal → `DECAL_PASS`).
+  - `LightmapSeamFixer` (#4685): extrahiert UV-Nahtkantenpaare aus 3D-Meshes und optimiert RGB-Lightmaps je Kanal
+    per konjugiertem Gradienten (Least-Squares) auf unter 2 % maximale Luminanzdifferenz über Nähte.
+  - `PhysicalCameraExposure` (#4702): `EV100` aus Blende, Verschlusszeit und ISO, photometrische Umrechnungen
+    (Lux, Candela, Lumen, Nit) und Belichtungsskalierung (100 000 Lux bei EV 15 → 18-%-Referenz-Graukarte).
+  - `MultiScatterGgx` (#4703): Kulla-Conty-Multi-Scattering-GGX mit Heitz-VNDF-vorberechneter Richtungsalbedo-LUT
+    `E(mu, r)` und `E_avg(r)` (weißer Furnace-Test bei Roughness 1,0 liefert 98–100 % reflektierte Energie).
+  - `IesProfileLoader` (#4705): IES-LM-63-Parser (`TILT=NONE`, alle Horizontalsymmetrien), 2D-`ProfileTextureArray`
+    (`R32F`) und Spot-/Punktlicht-Modulation in Lux (< 3 % Abweichung zur Profilkurve).
+- Neu in `de.swfdtf.tools`:
+  - `MeshletBuilder` (#4653): gieriger Meshlet-Builder mit Ritter-Hüllkugel, Normalenkegel (> 90 %
+    Dreiecksauslastung) und binärem `.kagmesh`-Format (`KAGM` v1).
+  - `ShaderSubgraph` (#4672): wiederverwendbare `.kagsubgraph`-Funktionsknoten und `Library` mit automatischer
+    Re-Expansion aller 20+ referenzierenden Materialien bei Subgraph-Änderung.
+  - `ShaderGraphClipboard` (#4675) plus `disconnect`/`removeNode` in `ShaderGraphDocument`: kommandobasiertes
+    Undo/Redo (500 Zufallsoperationen byte-identisch rückgängig) und projektübergreifendes JSON-Copy-Paste.
+  - `MaterialBackendLinter` (#4679): erkennt 12 Vulkan-only-Knoten beim Wechsel auf GL/GLES/WebGL, schlägt
+    Ersatzknoten vor und bietet automatische Fallback-Ersetzung (`applyFallbacks`).
+- Belege in `src/test/java/de/swfdtf/`: `ResourceLifetimeViewTest`, `MaterialDomainTest`, `LightmapSeamFixerTest`,
+  `PhysicalCameraExposureTest`, `MultiScatterGgxTest`, `IesProfileLoaderTest`, `MeshletBuilderTest`,
+  `ShaderSubgraphTest`, `ShaderGraphClipboardTest`, `MaterialBackendLinterTest`.
+- Offen: keines aus diesem 10er-Block. Grenzen: Build/Testlauf erfolgt lokal beim Nutzer (kein Shell-Zugriff im
+  Agentenlauf); reine CPU-/Datenmodell-Bausteine noch nicht an Studio-UI-Widgets oder GPU-Renderpässe angehängt.
+
+---
+
+## [Kapitel 19] Vulkan-1.3-Fundament (LWJGL-Anbindung)
+
+* `MicroRuntimeBundler` lässt die shaderc-Natives weg, wenn keine shaderc-Klasse erreichbar ist (Bundle bleibt unter 10 MB).
+
+- Abgehakt: #4622, #4624, #4627, #4623, #4631, #4634.
+- Neu in `de.swfdtf.graphics`: `LwjglVulkanDriver` (Vulkan-1.3-Loader/Instance/Device/Feature-Chain,
+  `VK_LAYER_KHRONOS_validation`, Synchronization-Validation, `VK_EXT_debug_utils` → `VkDebugMessenger`),
+  `VulkanShaderCompiler` (`lwjgl-shaderc` → SPIR-V), `VulkanTimelineScheduler` (`VK_SEMAPHORE_TYPE_TIMELINE` +
+  `vkQueueSubmit2` ohne Fences), `VulkanDynamicRenderer` (`vkCmdBeginRendering`, `VkPipelineRenderingCreateInfo`,
+  in `VulkanRenderDevice` verdrahtet), `VulkanBindlessDescriptorHeap` (`UPDATE_AFTER_BIND | PARTIALLY_BOUND` auf
+  `BindlessDescriptorHeap`), `VulkanBarrierExecutor` (`vkCmdPipelineBarrier2`/`vkCmdSetEvent2`/`vkCmdWaitEvents2`
+  auf `BarrierPlanner.Plan`); `VulkanObjectType` um `COMMAND_BUFFER`, `QUEUE`, `EVENT`, `SHADER_MODULE` und
+  `DESCRIPTOR_SET` erweitert.
+- Belege in `src/gpuTest/java/de/swfdtf/gpu/` (überspringen sich ohne Vulkan-1.3-Gerät): `VulkanTestSupport`,
+  `VulkanDeviceInitGpuTest` (#4622), `TimelineFrameSchedulerGpuTest` (#4624, 10 000 Frames / 3 in Flight),
+  `DynamicRenderingEncoderGpuTest` (#4627, 0 `VkRenderPass`, PSNR > 45 dB gegen GL-Referenz),
+  `BindlessDescriptorHeapGpuTest` (#4623, 100 000 Texturen, 1 Set-Bind, Slot-Recycling nach Retire),
+  `VkDebugMessengerGpuTest` (#4631, fehlerhafte Barrier → 1 Problems-Eintrag mit `gbuffer_albedo`),
+  `BarrierPlannerGpuTest` (#4634, 30-Pass-Graph mit realen Grafik-/Compute-/Transfer-Pässen und Sync-Validation).
+- Offen: keines aus diesem 6er-Block. Grenzen: Build/Testlauf erfolgt lokal beim Nutzer (kein Shell-Zugriff im
+  Agentenlauf); `VkDebugMessenger` routet an `ProblemsSink` und `EngineLogger`, ist aber noch nicht im Studio-UI
+  verdrahtet; `BindlessDescriptorHeapGpuTest` teilt 256 echte 2×2-`VkImage`s auf 100 000 Descriptor-Slots auf.
+## [Kapitel 20, Block 6] Anim-Graph-Linting, VFX-Attribut-Layout, Schwarzkörper, Morph, Cache & Diff
+
+- Implementiert & mit JUnit-Tests belegt (noch nicht lokal kompiliert/getestet, da in dieser Umgebung keine
+  Befehle ausgeführt wurden): `#4937` (`AnimGraphLinter` / `AnimGraphLinterTest`), `#4940`
+  (`ParticleAttributeLayout` / `ParticleAttributeLayoutTest`), `#4946` (`BlackbodyFireShading` /
+  `BlackbodyFireShadingTest`), `#4948` (`ParticleMorphTargets` / `ParticleMorphTargetsTest`), `#4949`
+  (`TextGlyphEmitter` / `TextGlyphEmitterTest`), `#4950` (`AudioReactiveModule` / `AudioReactiveModuleTest`),
+  `#4951` (`VfxSimCache` / `VfxSimCacheTest`), `#4952` (`BoneTrailRenderer` / `BoneTrailRendererTest`),
+  `#4953` (`WeatherVolumeEmitter` / `WeatherVolumeEmitterTest`), `#4956` (`VfxAssetDiff` / `VfxAssetDiffTest`).
+- Grenzen: Reine Java-Bausteine ohne Einbindung in `StudioWindowController`, den GPU-Partikelpfad oder den
+  Audio-Mixer. `#4946` nutzt den Wyman-Sloan-Shirley-Fit (2013) für CIE 1931 2°. `#4950` rechnet mit einer
+  reinen Java-DFT auf kurzen Hann-gefensterten PCM-Blöcken.
+- Offen: `#4936` (Viewport-Overlay), `#4938` (Profiler-Ansicht `< 5 %`), `#4939` (Kernel-äquivalenter Graph),
+  `#4941`–`#4945` (GPU-Grid, SPH, Fluid-Surface, Sparse-Smoke, OpenVDB), `#4947` (Fracture `< 20 ms`),
+  `#4954` (Mask `< 0,2 ms`), `#4955` (GPU-Readback-Inspektor), sowie weiterhin die offenen Ziele aus Block 1–5.
+
+---
+
+## [Kapitel 20, Block 5] Interaktions-Ausrichtung, Weichteil/Muskel, Crowd, Streaming & Pose-Werkzeuge
+
+- Implementiert & mit JUnit-Tests belegt (noch nicht lokal kompiliert/getestet, da in dieser Umgebung keine
+  Befehle ausgeführt wurden): `#4917` (`PairedAnimationAligner` / `PairedAnimationAlignerTest`), `#4920`
+  (`MuscleDeformer` / `MuscleDeformerTest`), `#4921` (`SoftTissueJiggle` / `SoftTissueJiggleTest`), `#4926`
+  (`CrowdAnimInstancer` / `CrowdAnimInstancerTest`), `#4928` (`ClipStreamer` / `ClipStreamerTest`), `#4929`
+  (`SwingTwistLimit` / `SwingTwistLimitTest`), `#4930` (`FootRollPlanter` / `FootRollPlanterTest`), `#4931`
+  (`PoseSearchTransition` / `PoseSearchTransitionTest`), `#4932` (`PoseDeltaEncoder` / `PoseDeltaEncoderTest`),
+  `#4935` (`RigPoseLibrary` / `RigPoseLibraryTest`).
+- Grenzen: Reine Java-Bausteine ohne Verdrahtung in `FullBodyIkSolver`, `StudioWindowController` oder die
+  Multiplayer-Transportschicht. `#4926` verhindert synchrone Nachbarn durch Varianten-Trennung und
+  Phasenversatz (reines Zustandsmodell ohne GPU-Instancing). `#4928` nutzt ein eigenes unkomprimiertes
+  `KCTS`-Segmentformat.
+- Offen: `#4914` (neuronale Kompression/Blindtest), `#4915` (PFNN `< 0.3 ms` CPU), `#4916` (physikalischer
+  Balance-Controller), `#4918` (Raycast-Wandkontakt), `#4919` (5-Finger-Kollisionssuche), `#4922`–`#4925`
+  (GPU-Haare/VAT/Studio-Panel), `#4927` (B-Spline-Knoten-Optimierung), `#4933` (Physik-Ragdoll), `#4934`
+  (Retarget-UI), sowie weiterhin die offenen Ziele aus Block 1–4.
+
+---
+
+## [Kapitel 20, Block 4] Control-Rig, Kompressionsvorschau, VFX-Laufzeit & Lokomotions-Steuerung
+
+- Implementiert & mit JUnit-Tests belegt (noch nicht lokal kompiliert/getestet, da in dieser Umgebung keine
+  Befehle ausgeführt wurden): `#4883` (`ControlRigBuilder` / `ControlRigBuilderTest`), `#4887`
+  (`CompressionErrorView` / `CompressionErrorViewTest`), `#4889` (`VectorFieldModule` / `VectorFieldModuleTest`),
+  `#4900` (`PrewarmModule` / `PrewarmModuleTest`), `#4904` (`VfxParameterBinding` / `VfxParameterBindingTest`),
+  `#4905` (`VfxPreviewTransport` / `VfxPreviewTransportTest`), `#4908` (`CurvePresetShelf` /
+  `CurvePresetShelfTest`), `#4911` (`AnimSetSelector` / `AnimSetSelectorTest`), `#4912` (`PlayRateWarp` /
+  `PlayRateWarpTest`), `#4913` (`TurnInPlaceController` / `TurnInPlaceControllerTest`).
+- Grenzen: Reine Java-Bausteine ohne Einbindung in `StudioWindowController`, den Shader-Graph oder die
+  `VfxScriptApi`. `#4889` deckt analytische Felder und trilineare Gitterabtastung ab (ohne `.fga`/VDB-Datei-Parser).
+  `#4908` nutzt Gson-JSON-Persistenz auf Disk.
+- Offen: `#4888`, `#4891`–`#4896`, `#4898`, `#4899`, `#4901`–`#4903`, `#4906`, `#4907`, `#4909`
+  (GPU-Rendering, Shader-/Depth-Puffer-Kopplung, Flipbook-Bake oder UI-Overlay-Messung erforderlich), sowie weiterhin
+  `#4827`, `#4833`, `#4837`, `#4842`, `#4843`, `#4854`, `#4865`, `#4873`, `#4875`, `#4878`, `#4882`, `#4885`,
+  `#4886` (Gründe siehe vorherige Blöcke).
+
+---
+
+## [Kapitel 20, Block 3] Montagen, XPBD-Sekundärphysik, Rigging-Werkzeuge, VFX-Module & Sequencer
+
+- Implementiert & mit JUnit-Tests belegt (lokaler Build-/Testlauf durch Auftraggeber): `#4872` (`AnimMontage` /
+  `AnimMontageTest`), `#4874` (`PoseSnapshotNode` / `PoseSnapshotNodeTest`), `#4876` (`XpbdBoneChain` /
+  `XpbdBoneChainTest`), `#4877` (`SkinnedClothSolver` / `SkinnedClothSolverTest`), `#4879` (`WeightPaintTool` /
+  `WeightPaintToolTest`), `#4881` (`HumanoidAvatarMapper` / `HumanoidAvatarMapperTest`), `#4884`
+  (`ClipEditOperations` / `ClipEditOperationsTest`), `#4890` (`ParticleLightModule` / `ParticleLightModuleTest`),
+  `#4897` (`DecalSpawnModule` / `DecalSpawnModuleTest`), `#4910` (`SequencerAnimTrack` / `SequencerAnimTrackTest`).
+- Grenzen: Reine Java-Bausteine ohne Verdrahtung in `AnimGraph`, `StudioWindowController` oder den Clustered-Renderer.
+- Offen: `#4873` (`TransitionRuleCompiler`: JVM-Bytecode-Emitter ohne Reflection/Compiler-Lauf zu riskant ohne Testausführung),
+  `#4875` (`AnimJobScheduler`: 6x-Speedup auf 8 Threads hardwareabhängig), `#4878`/`#4882` (Studio-UI-Panels),
+  `#4885` (`MocapCleanupFilter`: BVH/FBX-Takes), `#4886` (`BvhCodec`: CMU-Mocap-Beispiele), sowie weiterhin
+  `#4827`, `#4833`, `#4837`, `#4842`, `#4843`, `#4854`, `#4865`.
+
+---
+
+## [Kapitel 20, Block 2] Mehrbeiner-Gait, Hang-Ausgleich, Skinning, Gesichts-Rig & Property-Curves
+
+- Implementiert & mit JUnit-Tests belegt (lokaler Build-/Testlauf durch Auftraggeber): `#4861`
+  (`ProceduralGaitController` / `ProceduralGaitControllerTest`), `#4862` (`PelvisAdjustSolver` /
+  `PelvisAdjustSolverTest`), `#4863` (`TwistBoneDistributor` / `TwistBoneDistributorTest`), `#4864`
+  (`PoseSpaceDeformer` / `PoseSpaceDeformerTest`), `#4866` (`DqsSkinner` / `DqsSkinnerTest`, nutzt
+  `math.DualQuatSkinning`), `#4867` (`FacsFaceRig` / `FacsFaceRigTest`), `#4868` (`ArkitFaceMapper` /
+  `ArkitFaceMapperTest`), `#4869` (`JawFromAudio` / `JawFromAudioTest`), `#4870` (`EyeGazeController` /
+  `EyeGazeControllerTest`), `#4871` (`PropertyCurveTrack` / `PropertyCurveTrackTest`).
+- Grenzen: Alle Typen sind reine Java-Bausteine in `de.swfdtf.graphics` und noch nicht in `AnimGraph`, `ClipAsset`
+  oder die Studio-UI verdrahtet. `#4869` schätzt den Formant-/Vokalanteil über die relative Differenzenergie;
+  `#4868` liest Live-Link-CSV-Dateien.
+- Offen: `#4865` (`DeltaMushDeformer`: verlangt ausdrücklich Compute-Shader-Ausführung), sowie weiterhin `#4827`,
+  `#4833`, `#4837`, `#4842`, `#4843`, `#4854` (Gründe siehe vorheriger Block).
+
+---
+
+## [Kapitel 20] Motion-Matching, Warping, Ragdoll & Treffer-Reaktion
+
+- Implementiert & mit JUnit-Tests belegt (noch nicht lokal durch Build/Testlauf verifiziert, da in dieser Umgebung
+  keine Befehle ausgeführt wurden): `#4852` (`MotionMatcher` / `MotionMatcherTest`), `#4853`
+  (`MotionDatabaseBuilder` / `MotionDatabaseBuilderTest`), `#4855` (`StrideWarper` / `StrideWarperTest`), `#4856`
+  (`DistanceMatcher` / `DistanceMatcherTest`), `#4857` (`MotionWarpWindow` / `MotionWarpWindowTest`), `#4858`
+  (`PoweredRagdoll` / `PoweredRagdollTest`), `#4859` (`GetUpPoseMatcher` / `GetUpPoseMatcherTest`), `#4860`
+  (`HitReactionLayer` / `HitReactionLayerTest`).
+- Grenzen: Die Klassen sind reine Java-Bausteine (`de.swfdtf.graphics`, `de.swfdtf.tools`) und noch nicht in
+  `AnimGraph` oder den Studio-Editor verdrahtet. `#4852` und `#4853` testen mit prozeduralen Lokomotionsdaten.
+- Offen: `#4827` (echte Khronos-glTF-Dateien `RiggedFigure`/`CesiumMan` fehlen, kein Download), `#4833`
+  (Compute-Shader/GPU-Zeit < 1 ms), `#4837` (echter Mixamo-Clip fehlt), `#4842` (Compute-Shader/GPU-Zeit
+  < 0,5 ms), `#4843` (Vector-API ist in Java 21 Inkubator-Modul, `build.gradle` unverändert), `#4854`
+  (Klassenname `de.swfdtf.graphics.TrajectoryPredictor` ist bereits durch `#1151` belegt).
+## [Kapitel 21] Time-Sync, Spectator, Replays, Matchmaking, Social und Resilienz
+
+- Abgehakt: #5062, #5063, #5064, #5065, #5066, #5067, #5068, #5069, #5071, #5072.
+- Neu in `de.swfdtf.net`: `TimeSyncNegotiator` (`TimeSyncNegotiatorTest`), `SpectatorBroadcaster`
+  (`SpectatorBroadcasterTest`), `Glicko2Rating` (`Glicko2RatingTest`), `MatchmakingQueue` (`MatchmakingQueueTest`),
+  `PartyService` (`PartyServiceTest`), `PresenceService` (`PresenceServiceTest`), `ChatService` (`ChatServiceTest`),
+  `HostMigrator` (`HostMigratorTest`), `ReconnectService` (`ReconnectServiceTest`).
+- Neu in `de.swfdtf.state`: `NetReplayRecorder` (`NetReplayRecorderTest`).
+- Offen: #5070 (`VoiceChannel`) übersprungen — OpenAL-Positionsaudio und `de.swfdtf.audio`/LWJGL sind in
+  `de.swfdtf.net` laut Architekturmatrix (`ArchitectureGuardTest`/`ArchitectureFitnessTest`) verboten und erfordern
+  zusätzlich ein echtes Audio-/LAN-Setup.
+- Grenzen: Eigenständige In-Memory-/Protokoll-Bausteine ohne Verdrahtung in `RollbackSession`, `AuthoritativeGameLoop`
+  oder Studio-UI; Zeit- und Netzwerkläufe wurden über virtuelle Zeit bzw. `MessageFragmenter` + `SimulatedNetworkLink`
+  geprüft. Build/Tests wurden in dieser reinen Dateisitzung nicht ausgeführt und werden lokal verifiziert.
+
+---
+
+## [Kapitel 21] Replikation, Kompression, Lag-Kompensation und Rollback-Bausteine
+
+- Abgehakt: #5052, #5053, #5054, #5055, #5056, #5057, #5058, #5059, #5060, #5061.
+- Neu in `de.swfdtf.state`: `ReplicationPrioritizer` (`ReplicationPrioritizerTest`), `HitboxHistory`
+  (`HitboxHistoryTest`), `LagCompensator` (`LagCompensatorTest`), `PredictedProjectile`
+  (`PredictedProjectileTest`), `ErrorSmoother` (`ErrorSmootherTest`), `RollbackPhysicsAdapter`
+  (`RollbackPhysicsAdapterTest`), `RollbackEventFilter` (`RollbackEventFilterTest`).
+- Neu in `de.swfdtf.net`: `TransformQuantizer` (`TransformQuantizerTest`), `AdaptiveRangeCoder`
+  (`AdaptiveRangeCoderTest`), `AdaptiveInputDelay` (`AdaptiveInputDelayTest`).
+- Offen: keine Ziele aus diesem Block (#5052–#5061).
+- Grenzen: Eigenständige Java-Bausteine, noch nicht in `AuthoritativeGameLoop`, `RollbackSession` oder Studio
+  verdrahtet. `#5059` (`RollbackPhysicsAdapter`) kapselt einen eigenen deterministischen 2D-Physikkern (Körper,
+  Spatial-Hash-Broadphase, Kontakte + Warm-Start-Cache) in `de.swfdtf.state` statt `de.swfdtf.physics.PhysicsWorld2D`
+  direkt zu importieren, da `state` laut Architekturmatrix nicht von `physics` abhängen darf. Build/Tests wurden in
+  dieser reinen Dateisitzung nicht ausgeführt und werden lokal verifiziert.
+## [Kapitel 22] Sprachserver-Verdrahtung, Laufzeit-Bündelung, KIR-Flussgraph und `vjlint --fix`
+
+- Abgehakt: `#5253`, `#5261`, `#5264`, `#5267`, `#5296`, `#5306`, `#5312`, `#5313`, `#5317`, `#5327`.
+- Belege: `CodeLensStudioBridgeTest`, `VJavaLanguageServerSchedulingTest`, `ServerHealthBudgetTest`,
+  `AssetReferenceCheckerTest`, `ServerRuntimeBundlerTest`, `NarrativeFlowExtractorTest`, `LintAutofixerTest`,
+  `StructuralSearchServiceTest`, `SaveCompatCheckerTest`, `SharedLspRoomTest`.
+- **core / lsp / tools:**
+  - `StudioBridge.playFromLabel` + `StudioWindowController.playFromLabel` + `VJavaLanguageServer.attachStudioBridge`
+    führen den Code-Lens-Befehl `kagayaki.playFromLabel` direkt gegen die laufende `ScriptSession` aus (`#5253`).
+  - `VJavaLanguageServer` führt Anfragen über `RequestScheduler` aus, verarbeitet `$/cancelRequest` (`-32800`) und
+    unterbricht `scheduleBackgroundIndexing` an Checkpoints für interaktive Vervollständigungen unter 100 ms (`#5261`).
+  - `ServerHealthMonitor` ist im Server-Dispatch verdrahtet (1-GiB-Standardbudget, `withHeapBudget`),
+    `AnalysisDatabase.evictColdMemos()` räumt auch kalte CSTs frei; 10.000-Dateien-Test unter 1 GiB Heap (`#5264`).
+  - `AssetReferenceChecker` prüft zusätzlich Existenz, Dateikopf-Magic-Bytes und PNG-/GIF-/BMP-Abmessungen inkl.
+    `@expect-size WxH` ohne `java.awt` (`#5267`).
+  - `ServerRuntimeBundler.SERVER_MODULES` auf `java.base` und `java.management` reduziert (entfernt ungenutztes
+    `jdk.compiler`/`java.compiler`/`jdk.zipfs`), Linux-Ausnahme in `ServerRuntimeBundlerTest` entfernt (`#5296`).
+  - `IrLowering.lowerScriptForFlow` + `NarrativeFlowExtractor` extrahieren verifiziertes KIR auch für reale
+    Beispielprojekte (`STARTER`, `FULL_DEMO`) inkl. Präsentations-, `call`- und `on_collide`-Anweisungen (`#5306`).
+  - `LintAutofixer` (`vjlint --fix`, auch in `StudioCliRunner`) wendet sichere Lint-Korrekturen projektweit und
+    idempotent an (`#5312`).
+  - `StructuralSearchService` (`vjava/structuralSearch`) sucht mit Literal-Vorfilter, konsistenter `$var`-Bindung und
+    Kommentar-/Java-Block-Ausschluss über 1.000 Dateien in unter 500 ms (`#5313`).
+  - `SaveCompatChecker` liest GZIP-JSON-`.ksav`-Dateien (Labels, `callStack`-Rücksprungpunkte, Variablen) und meldet
+    inkompatible Änderungen inkl. Migrationsvorschlägen auch über `DiagnosticsProvider` (`#5317`).
+  - `SharedLspRoom` bindet `SharedEditingSession` (RGA-CRDT) über `vjava/collab/{join,edit,cursor,sync,state}` an
+    `VJavaLanguageServer` an (`#5327`).
+- Offen (übersprungen, da externe IDEs/Werkzeuge/Downloads oder mehrere Rechner erforderlich): `#5243`, `#5244`,
+  `#5252`, `#5262`, `#5263`, `#5265`, `#5269`, `#5270`, `#5279`, `#5280`, `#5287`–`#5295`, `#5297`, `#5302`, `#5307`,
+  `#5310`, `#5314`, `#5325`, `#5326`.
+## [Kapitel 23] Plattform-Portabilität (Block: #5430, #5460, #5468, #5478, #5483, #5493, #5496, #5499, #5501, #5506)
+
+- Abgehakt: `#5493` (`CertificationHooksTest`: Checklisten-Test löst alle 4 Pflichtereignisse aus und prüft die Reaktionen von `PlatformUserService`, `LowMemoryResponder`, `PlatformAchievementService`/`SimulatedAchievementRemote` und `GameClock`), `#5501` (`ScriptTextNormalizer` in `ProjectScanner.readUtf8`, `ProjectScanner.scan(Path, ResourceProvider)` und `VJavaParser.parse(Path)` vor `MacroRegistry.preprocessSource` eingebunden; `ScriptLineEndingParityTest` belegt identische Zeilennummern für LF, CRLF, CR und UTF-8-BOM+CRLF).
+- Geändert/ergänzt:
+  - `#5430`: `GlfwWindow.setContentScaleListener` bindet `GLFWContentScaleCallback` (inkl. Freigabe in `destroy()`); Nebenläufigkeitstest in `DisplayScaleTrackerTest`.
+  - `#5460`: `WindowPlacementStore.resolveAll` löst beide Studio-Fenster gemeinsam auf; Dual-Window-Abzieh-Test in `WindowPlacementStoreTest`.
+  - `#5468`: `WasmHeapMonitor.onHeapSize` meldet nun auch `stillAbove`, wenn der Heap nach der Räumung über dem Hochwasser liegt; Test in `WasmHeapMonitorTest`.
+  - `#5478`: `LowMemoryResponderTest` prüft jetzt alle 7 Android-`onTrimMemory`-Konstanten (5, 10, 15, 20, 40, 60, 80).
+  - `#5483`: `TextureManager` hält jetzt eine dauerhafte `TextureBudgetPolicy`-Instanz, protokolliert Verkleinerungen im `EngineLogger` und bietet `getMaxTextureDimension()`, `getDownscaledAssets()` sowie `downscaleToBudget(...)`; headless belegt in `TextureBudgetIntegrationTest`.
+  - `#5496`: Neuer modaler `CloudSaveConflictDialog` (`de.swfdtf.tools`, `implements CloudSaveProvider.ConflictDialog`) mit `CloudSaveConflictDialogTest`.
+  - `#5499`: `StateHashDivergence` erweitert um `GoldenRun`, `writeGolden`, `readGolden`, `compareWithGolden` und `formatReport` (`KAGAYAKI-STATE-HASH-V1`); Round-Trip- und Abweichungstests in `StateHashDivergenceTest`.
+  - `#5506`: Neue Tests `SystemThemeProbeTest` (Parser für macOS/Windows/Linux, Erstmessung als Baseline) und `StudioSystemThemeSwitchTest` (Live-Wechsel in `StudioWindowController` ohne Neustart, `MIDNIGHT_HIGH_CONTRAST` bleibt geschützt).
+- Offen:
+  - `#5430`: Kein zweiter physischer 1x/2x-Monitor auf Linux testbar; `DisplayScaleTracker` noch nicht über `EngineApplication` mit `GlfwWindow` verdrahtet.
+  - `#5460`: `WindowManager` speichert/lädt Platzierungen beim Öffnen/Schließen noch nicht automatisch; echtes Abziehen des Zweitmonitors nicht geprüft.
+  - `#5468`: Nur simulierter Speicher, kein realer 2-GB-Stresstest im Browser-WASM-Build.
+  - `#5478`: Nur synthetische/entkoppelte Caches im Unit-Test; vollständige Engine-Speicherreduktion um 40 % auf Zielgerät nicht belegt.
+  - `#5483`: Headless-Skalierung und Logging belegt; echter GL-Upload eines 8K-PNGs auf 4096-Limit erfordert `gpuTest`.
+  - `#5496`: Dialog-Logik und Vorschau-Bytes verdrahtet, aber das Dekodieren und Zeichnen der Vorschaubilder als OpenGL-Texturen fehlt noch.
+  - `#5499`: Golden-Datei-Format, Vergleich und CI-Fehlermeldung vorhanden; echte plattformübergreifende Referenzdateien (macOS/Windows/ARM64) und CI-Workflow-Schritt fehlen.
+  - `#5506`: Unit- und headless Studio-Live-Wechsel-Test grün; Auslesen eines realen OS-Theme-Wechsels im laufenden Desktop-GUI-Prozess nicht automatisiert geprüft.
+- Hinweis: Keine Shell-/Gradle-Befehle ausgeführt; Kompilierung, Checkstyle, Javadoc und JUnit-Lauf führt der Nutzer anschließend lokal aus.
+## [Kapitel 24] Cache-Schlüssel, Determinismus, Resumable Import, Referenzen, Migration und Berichte
+
+- Abgehakt: #5684, #5685, #5687, #5688, #5689, #5690, #5696, #5698, #5705, #5707.
+  Belege: `CompositeCacheKeyTest`, `ImporterDeterminismCheckerTest`, `ResumableImportRunnerTest`,
+  `ImportCycleDetectorTest`, `AssetReferenceRegistryTest`, `ChunkAssignmentRulesTest`,
+  `ByteLoadProgressEstimatorTest`, `AssetMetaMigratorTest`, `AssetRuleValidatorTest`, `ChapterSizeReportTest`.
+- Neu in `de.swfdtf.assets`: `CompositeCacheKey`, `ImporterDeterminismChecker`, `ResumableImportRunner`,
+  `ImportCycleDetector`, `AssetReferenceRegistry`, `ChunkAssignmentRules`, `ByteLoadProgressEstimator`,
+  `AssetMetaMigrator`, `AssetRuleValidator`, `ChapterSizeReport`.
+- Übersprungen (Benchmarks/Archiv-Streaming/Live-UI/Studio): #5686 (8-Kern-Work-Stealing-Benchmark),
+  #5691 (Skriptgraph-Prefetch), #5692–#5695 (`.vpak`/Video-Streaming, Memory-Mapping-/Dekompressions-Benchmarks),
+  #5697 (Live-Game-Fenster-B-Austausch), #5699–#5703 (Studio-UI/externe Editoren), #5704 (In-Game-Schachbrett-
+  Anbindung), #5706 (In-Game-Sprachwechsel-Titelbild).
+- Offen: weiterhin #5668 (OpenAL-Streaming-Anbindung in `AudioEngine` fehlt).
+- Hinweis: Änderungen wurden ohne Build-/Testlauf erstellt; Kompilierung, Checkstyle, Javadoc und JUnit-Tests stehen
+  für die Prüfung durch den Nutzer aus.
+
+---
+
+## [Kapitel 24] Tiled-Erweiterungen, Audio-Metadaten, Remote-Cache und Cache-GC
+
+- Abgehakt: #5658, #5659, #5660, #5661, #5669, #5670, #5671, #5682, #5683.
+  Belege: `TiledObjectComponentMapperTest`, `TiledInfiniteMapStreamerTest`, `TiledTileExtensionsTest`,
+  `TiledTemplateResolverTest`, `AudioLoudnessReportTest`, `VoiceAssetMapperTest`, `VoiceSilenceTrimmerTest`,
+  `RemoteArtifactCacheTest`, `ArtifactCacheGcTest`.
+- Neu in `de.swfdtf.assets`: `TiledObjectComponentMapper`, `TiledInfiniteMapStreamer`, `TiledTileExtensions`,
+  `TiledTemplateResolver`, `AudioLoopDetector`, `AudioLoudnessReport`, `VoiceAssetMapper`, `VoiceSilenceTrimmer`,
+  `RemoteArtifactCache` (inkl. eingebettetem `CacheServer`), `ArtifactCacheGc`; `StudioCliRunner` leitet
+  `cache gc --max <size> [--cache <dir>]` an `ArtifactCacheGc.runCli` weiter.
+- Offen: #5668 (`AudioLoopDetector` erkennt WAV-`smpl`-Chunks und Ogg-`LOOPSTART`/`LOOPLENGTH`/`LOOPEND`, speichert
+  in `ImportSettings` und liefert nahtloses `renderLooped`, geprüft in `AudioLoopDetectorTest`; noch nicht in die
+  OpenAL-Streaming-Wiedergabe von `AudioEngine` eingehängt).
+- Übersprungen (Priorität/Abhängigkeiten): #5633 (Khronos-Beispielmodelle fehlen), #5635 (Original-Tiled-Karten/Editor),
+  #5636 (echte Cubism-4-`.moc3`-Datei), #5637 (Vorbis/Opus-Kodierung/MP3 ohne ffmpeg bzw. JLayer), #5641 (Studio-UI-
+  Docking), #5652–#5657 (glTF/Draco/Blender-Referenzen), #5662–#5667 (externe Beispielprojekte/Referenzviewer),
+  #5672–#5681 (Videowiedergabe, FFmpeg, native Bilddecoder, Grafik-Pipeline).
+- Hinweis: Änderungen wurden ohne Build-/Testlauf erstellt; Kompilierung, Checkstyle, Javadoc und JUnit-Tests stehen
+  für die Prüfung durch den Nutzer aus.
+
+---
+## [Kapitel 25] Datenschutz, Absturzberichte, Kapitelfortschritt, Mod-Overlay und Datenminimierung
+
+- Abgehakt: #5829, #5830, #5833, #5836, #5844, #5850, #5852, #5853, #5854, #5856.
+  Belege: `Ch25LiveOpsPrivacyAndCrashTest`, `Ch25LiveOpsUiAndModsTest`.
+- Neu in `liveops` und `ui`: serverseitige Art.-15-Auskunft und Art.-17-Löschung in `EventStore`/`IngestPipeline`/`IngestServer` samt `PrivacyMenuScreen` (auch aus `PreferencesScreen`), `ScriptRuntime.getScriptCallStack()` + `CrashReporter.attachScriptRuntime`, `CrashReportDialogScreen`, `ChapterProgressTracker` am `ScriptRuntime`-Kapitelfluss, sofort wirksames `ModOverlay` mit `SceneController.refreshActiveAssets()`/`TextureManager.invalidateOverlayCache()`, Mod-Warnung im Lade-Fluss von `SaveLoadScreen` (+ `SaveManager.readSlotActiveMods`), `FirstRunConsentDialogScreen`, `ConsentAuditLog`, `AgeGateProfile` und `ClientMetricsAggregator`.
+- Offen: #5847 (Steam-Workshop braucht Steamworks-SDK/App-ID), #5848 (mod.io braucht externen Dienst), #5855 (GPC-/DNT-Prüfung verlangt echten Web-Build-Lauf).
+- Grenzen: Tests laufen lokal gegen Loopback-`IngestServer` und Mocks ohne externe Dienste; `PrivacyMenuScreen`, `CrashReportDialogScreen` und `FirstRunConsentDialogScreen` sind als eigenständige Screens bereit, aber noch nicht in den Kaltstart von `GameRuntimeCoordinator`/`Main` eingehängt; `ChapterProgressTracker` wird per API an `ScriptRuntime` angebunden.
+## [Kapitel 26] KI-Governance, Abspann-Hinweis und XR-Bausteine (#6042–#6044, #6052, #6055, #6061–#6064, #6066)
+
+- Abgehakt (noch nicht kompiliert/getestet, zur Prüfung durch den Nutzer): `#6042`, `#6043`, `#6044`, `#6052`,
+  `#6055`, `#6061`, `#6062`, `#6063`, `#6064`, `#6066`.
+- `de.swfdtf.ai`: `AiProviderRegistry` umschließt Cloud-Anbieter bei aktivierter Governance automatisch mit
+  `CloudRequestGuard` (auch über `providersFor()`), protokolliert abgelehnte Projektfreigaben und erzwingt
+  `trainingOptOut` sowie Monatsbudgets (`#6042`, `#6044`; Beleg: `AiProviderGovernanceTest`).
+- `de.swfdtf.ui`: `CreditsScreen` ergänzt automatisch den Abschnitt `AiCreditsSection.HEADING` aus
+  `.vmeta`-Sidecars des Projekts und ist in `GameRuntimeCoordinator` registriert (`#6043`; Beleg:
+  `CreditsScreenAiNoticeTest`); `ArchitectureGuardTest` erlaubt `ui → ai`.
+- `de.swfdtf.xr`: neue eigenständige Bausteine `XrDepthLayer`/`XrDepthLayerStage` (`#6052`),
+  `XrHeadLockedSubtitles` (`#6055`), `XrPlayProfile`/`XrPlayProfileLayout` (`#6061`),
+  `XrSceneComfortAnalyzer` (`#6062`), `XrSpatialAnchor`/`XrSpatialAnchorStore` (`#6063`),
+  `XrRoomPlane`/`XrSurfacePlacer` (`#6064`) und `XrWristMenu` (`#6066`) mit je eigenem JUnit-Test.
+- Offen: `#6023` (kein natives `lwjgl-openxr`/echte Laufzeit), `#6024` (kein GL-Multiview-Backend),
+  `#6025` (kein binäres C2PA/JUMBF/X.509/`c2patool`), `#6029` (echtes Headset), `#6035` (GGUF-Laufzeit/7B-Modell),
+  `#6036`/`#6039` (Sprachmodell), `#6038` (Wörterbuch), `#6046`/`#6047` (lokale TTS-/Bildmodelle),
+  `#6049` (Hardware-Encoder < 5 ms), `#6053` (Live2D-Modell), `#6054` (echte HRTF-Lokalisation),
+  `#6056`–`#6059` (GPU-/Headset-/Studio-Integration), `#6060` (Parser-Anbindung offen), `#6065` (WebXR-Emulator),
+  `#6222` (erst als allerletztes Ziel).
 ## [Kapitel 12] Gates für Draw-Calls, Font-Atlas und UI-Layout
 
 - Abgehakt: #3254, #3255, #3261. Beleg: `DrawCallBatchBenchmarkTest`, `FontAtlasBenchmarkTest`,

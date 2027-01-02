@@ -77,6 +77,17 @@ thread-sicher; alles läuft auf dem Frame-Thread.
 | `XrFoveationPass` | `final class` | GL: feste/blickgeführte Foveation (`#6033`). |
 | `XrPassthroughLayer` | `record` | ARGB-Ebene (Figur oder Textbox) mit Position auf der Bildfläche (`#6034`). |
 | `XrPassthroughSimulator` | `final class` | Software-Passthrough: Ebenen über ein Kamerabild blenden, transparente Überlagerung (`#6034`). |
+| `XrDepthLayer` | `record` | Tiefengestaffelte 2D-Ebene (Tiefe, Größe, Versatz, `worldPose`) (`#6052`). |
+| `XrDepthLayerStage` | `final class` | Tiefensortierte Bühne mit NDC-Projektion und Parallaxe-Messung (`#6052`). |
+| `XrHeadLockedSubtitles` | `final class` | Kopfgebundene Untertitel mit exponentieller Glättung, Winkelgeschwindigkeitslimit, Totzone und waagerechtem Horizont (`#6055`). |
+| `XrPlayProfile` | `enum` | Nutzungsprofile `SEATED`, `STANDING`, `ROOM_SCALE` mit Augenhöhe, Abstand und Radius (`#6061`). |
+| `XrPlayProfileLayout` (+ `Layout`) | `final class` / `record` | Berechnet Bühnenhöhe und Objektplatzierung passend zur Augenhöhe des Profils (`#6061`). |
+| `XrSceneComfortAnalyzer` (+ `Severity`, `CameraKeyframe`, `EffectSample`, `ComfortWarning`, `ComfortReport`) | `final class` / `enum` / `record`s | Bewertet Kamerafahrten und Effekte auf Rotation, Roll, Beschleunigung und starke Effekte (`#6062`). |
+| `XrSpatialAnchor` | `record` | Persistenter räumlicher Anker (ID, Pose, Raumkennung, Zeitpunkt) (`#6063`). |
+| `XrSpatialAnchorStore` | `final class` | Atomarer JSON-Speicher für räumliche Anker über Neustarts hinweg (`#6063`). |
+| `XrRoomPlane` (+ `Kind`) | `record` / `enum` | Erkannte ebene Raumfläche (Boden, Tisch, Wand, Decke) mit Standflächenprüfung (`#6064`). |
+| `XrSurfacePlacer` | `final class` | Platziert Figuren/Requisiten auf Boden oder Tisch mit Ausrichtung zum Betrachter (`#6064`). |
+| `XrWristMenu` (+ `Action`, `State`) | `final class` / `record`s | Handgelenk-Panel mit Hysterese, weichem Ein-/Ausblenden, Schnellmenü und Lesefortschritt (`#6066`). |
 
 ## Öffentliche API-Signaturen
 

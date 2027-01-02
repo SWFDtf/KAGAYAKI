@@ -10,7 +10,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 - `de.swfdtf.state` (`StateStore`, `PersistentAccess` in `LayeredImage`, `SceneController`)
 - `de.swfdtf.audio` (`LipSyncAnalyzer` in `LayeredImage`; `AudioEngine` in `Scene3DAnimationAndPhysicsServices`)
 - `de.swfdtf.vfx` (`ParticleDevice`, `WaterCausticsPass`, `VolumetricLight2D` in den VFX-GL-Klassen)
-- Externe Bibliotheken: `org.lwjgl.glfw.*`, `org.lwjgl.opengl.*`, `org.lwjgl.stb.*` (`STBImage`, `STBImageWrite`, `STBTruetype`, `STBTTFontinfo`), `org.lwjgl.system.*`, `org.joml.Matrix4f`.
+- Externe Bibliotheken: `org.lwjgl.glfw.*`, `org.lwjgl.opengl.*`, `org.lwjgl.vulkan.*`, `org.lwjgl.util.shaderc.*`, `org.lwjgl.stb.*` (`STBImage`, `STBImageWrite`, `STBTruetype`, `STBTTFontinfo`), `org.lwjgl.system.*`, `org.joml.Matrix4f`.
 
 ## Enthaltene Typen
 
@@ -68,11 +68,11 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `SpriteNode` | `class` | VN-Sprite-Knoten (`extends SceneNode`) mit `imageTag`/`attributes`/`assetPath`-Metadaten sowie nativer Unterstützung für `Texture`, `NineSliceDrawable` und `CustomDisplayable`. |
 | `LayeredImage` | `class` | Mehrstufiges Composite-Sprite (`implements CustomDisplayable`) aus `VJavaAst.LayeredImageDef` oder `Builder` mit `always`-, `group`- (inkl. `0.20s`-Crossfade und `LipSyncAnalyzer`-Mundformen) und `if`-Ebenen. |
 | `LayeredImage.LayerRenderInfo` & `Builder` | `record` / `final class` | Render-Snapshot einer einzelnen aktiven Ebene (`assetPath`, `alpha`) sowie Fluent-Builder zur programmatischen `LayeredImage`-Erstellung. |
-| `SceneController` | `final class` | High-Level-Bühnensteuerung (`scene` in `@->{ ... }<<`) für tag-basiertes `setScene`, `showSprite` (mit Positions-/Transform-Erhalt und `LayeredImage`-Erstellung/-Aktualisierung), `hideSprite`, `update(dt)` sowie Bild-/Transform-/`LayeredImage`-Registry. |
+| `SceneController` | `final class` | High-Level-Bühnensteuerung (`scene` in `@->{ ... }<<`) für tag-basiertes `setScene`, `showSprite` (mit Positions-/Transform-Erhalt und `LayeredImage`-Erstellung/-Aktualisierung), `hideSprite`, `update(dt)`, Bild-/Transform-/`LayeredImage`-Registry sowie sofortige Asset-Aktualisierung nach Mod-Overlay-Wechsel (`refreshActiveAssets`, `getEffectiveBackgroundPath`, `#5844`). |
 | `SceneController.StageEntry` & `StageSnapshot` | `record` | Unveränderliche Schnappschüsse einzelner Bühnen-Sprites und des gesamten Bühnenzustands (Hintergrund + aktive Sprites) für deterministisches M4-Rollback und Save/Load. |
 | `CustomDisplayable` | `interface` | Erweiterbarer Vertrag (`update`, `render`, `getPreferredWidth`, `getPreferredHeight`) für prozedurale Grafik, Partikel oder Live-Gauges in Java oder `.vjava`-`@->{ ... }<<`-Blöcken. |
 | `Texture` | `final class` | OpenGL-2D-Textur-Handle im Premultiplied-`RGBA8`-Format (`GL_LINEAR`, `GL_CLAMP_TO_EDGE`) inklusive CPU-Premultiplication (`premultiplyRgba`) und Fallback-Markierung. |
-| `TextureManager` | `final class` | Reiner `STBImage`/`STBImageWrite`-Textur-Loader, kanonischer Pfad-Cache, PNG-Exporter (`writePng`) und prozeduraler Magenta/Dunkelviolett-Schraffur-Fallback bei fehlenden/defekten Assets. |
+| `TextureManager` | `final class` | Reiner `STBImage`/`STBImageWrite`-Textur-Loader, kanonischer Pfad-Cache, PNG-Exporter (`writePng`), Pfad-Overlay-Auflösung/Cache-Invalidierung (`resolveAssetPath`, `invalidateOverlayCache`, `#5844`) und prozeduraler Magenta/Dunkelviolett-Schraffur-Fallback bei fehlenden/defekten Assets. |
 | `NineSliceDrawable` | `final class` | 9-Slice-Panel-Renderer (`SliceQuad`) für skalierbare Dialogboxen/UI-Rahmen mit proportionalem Clamping bei kleinen Zielgrößen und Pivot-Rotation. |
 | `ShaderProgram` | `final class` | GLSL-Shader-Compiler/-Linker für OpenGL 3.3 Core mit Uniform-Location-Caching und Typ-Helfern (`mat4`, `vec4`, `vec2`, `float`, `int`). |
 | `Framebuffer` | `final class` | Offscreen-OpenGL-FBO mit `RGBA8`-Farbtextur (`GL_LINEAR`, `GL_CLAMP_TO_EDGE`), Resize-Support und Top-to-Bottom-RGBA-Readback (`readPixelsRgba`). |
@@ -198,6 +198,18 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `VulkanDriver` (+ `QueueRequest`, `FeatureStruct`, `VulkanException`) | `interface` | P0-Welle 18 (`#4622`): Loader-SPI (`createInstance`, `enumeratePhysicalDevices`, `createDevice` mit Feature-Chain, `createObject`/`destroyObject`, `destroyDevice`, `destroyInstance`, `validationMessages`); keine `lwjgl-vulkan`-Abhängigkeit. |
 | `HeadlessVulkanDriver` | `final class` | P0-Welle 18 (`#4622`): headless Referenztreiber (`lavapipe()`: CPU-Gerät Vulkan 1.3, eine Familie; `missingLoader()`), Validation-Prüfungen (Leaks bei `vkDestroyDevice`/`vkDestroyInstance`, Feature/Extension/Queue-Fehler), Objektzähler je Typ. |
 | `VulkanDevice` (+ `QueueFamilies`, `VulkanUnavailableException`) | `final class` | P0-Welle 18 (`#4622`): Instance → Gerätewahl (≥ 1.3, Merkmale, diskret > integriert > virtuell > CPU) → Queue-Familien (Grafik, asynchrones Compute, dediziertes Transfer) → logisches Gerät mit Feature-Chain; `close()` räumt Kind-Objekte, Gerät, Instance. |
+| `LwjglVulkanDriver` | `final class` | Kapitel 19 (`#4622`, `#4631`): echte LWJGL-Vulkan-1.3-Implementierung von `VulkanDriver` mit Feature-Chain (`Vulkan12Features`/`Vulkan13Features`), `VK_LAYER_KHRONOS_validation`, Synchronization-Validation (`VK_EXT_validation_features`), `VK_EXT_debug_utils`-Anbindung an `VkDebugMessenger` und `vkSetDebugUtilsObjectNameEXT`. |
+| `VulkanShaderCompiler` (+ `Stage`) | `final class` | Kapitel 19 (`#4623`, `#4627`, `#4634`): kompiliert GLSL 450 über `lwjgl-shaderc` nach Vulkan-1.3-SPIR-V und erzeugt `VkShaderModule`s. |
+| `VulkanTimelineScheduler` (+ `FrameSlot`) | `final class` | Kapitel 19 (`#4624`): echte Vulkan-1.3-Timeline-Semaphoren (`VK_SEMAPHORE_TYPE_TIMELINE`), `vkWaitSemaphores` und `vkQueueSubmit2` mit Sync2-Stage-Masks für Frames-in-Flight und asynchrone Uploads ohne Fences. |
+| `VulkanDynamicRenderer` | `final class` | Kapitel 19 (`#4627`): führt `DynamicRenderingEncoder.Command`s per `vkCmdBeginRendering` und `VkPipelineRenderingCreateInfo` (ohne `VkRenderPass`/`VkFramebuffer`) auf der GPU aus und liest in `RenderTarget` zurück. |
+| `VulkanBindlessDescriptorHeap` (+ `Limits`) | `final class` | Kapitel 19 (`#4623`): echtes globales `UPDATE_AFTER_BIND | PARTIALLY_BOUND`-Descriptor-Set (Sampled-Images, Storage-Buffer, Sampler) auf Basis von `BindlessDescriptorHeap` mit gebündeltem `vkUpdateDescriptorSets`. |
+| `VulkanBarrierExecutor` (+ `ImageResource`) | `final class` | Kapitel 19 (`#4634`): führt `BarrierPlanner.Plan` per `vkCmdPipelineBarrier2`, `vkCmdSetEvent2` und `vkCmdWaitEvents2` auf einem `VkCommandBuffer` aus. |
+| `ResourceLifetimeView` (+ `ResourceSpan`, `AliasingPair`, `AliasingGroup`) | `final class` | Kapitel 19 (`#4659`): Lebensdauer- und Aliasing-Analyse auf `FrameGraph2D.Compiled`/`FrameGraph3D.Compiled` mit allen Aliasing-Paaren, Byte-Einsparungen und Gantt-Export (Text/JSON). |
+| `MaterialDomain` (+ `BlendMode`, `RenderQueue`, `MasterNodeInput`, `MasterNodeSpec`, `MaterialDescriptor`, `QueueRouter`) | `enum` | Kapitel 19 (`#4676`): Material-Domänen (`SURFACE`, `UNLIT`, `DECAL`, `POST_PROCESS`, `UI`, `SPRITE`), Blend-Modi, Master-Knoten und automatischer Render-Queue-Router (`POST_STACK`, `DECAL_PASS`, …). |
+| `LightmapSeamFixer` (+ `SeamEdge`, `Result`) | `final class` | Kapitel 19 (`#4685`): extrahiert UV-Nahtkanten aus 3D-Meshes und gleicht Lightmap-Texel je Kanal per konjugiertem Gradienten (Least-Squares) auf unter 2 % Luminanzdifferenz an. |
+| `PhysicalCameraExposure` (+ `CalibrationMode`, `CameraSettings`) | `final class` | Kapitel 19 (`#4702`): `EV100` aus Blende, Verschlusszeit und ISO, photometrische Umrechnungen (Lux, Candela, Lumen, Nit) und Belichtungsskalierung (100 000 Lux bei EV 15 → 18-%-Graukarte). |
+| `MultiScatterGgx` | `final class` | Kapitel 19 (`#4703`): energieerhaltender Kulla-Conty-Multi-Scattering-GGX-BRDF mit per Heitz-VNDF vorberechneter Richtungsalbedo-LUT `E(mu, r)` und `E_avg(r)` (Furnace-Test 98–100 % bei Roughness 1,0). |
+| `IesProfileLoader` (+ `IesProfile`, `ProfileTextureArray`) | `final class` | Kapitel 19 (`#4705`): IES-LM-63-Parser (`TILT=NONE`, alle Horizontalsymmetrien), 2D-Profil-Texturarray (`R32F`) und Spot-/Punktlicht-Modulation in Lux. |
 | `BindlessDescriptorHeap` (+ `DescriptorType`, `Binding`) | `final class` | P0-Welle 18 (`#4623`): globales `UPDATE_AFTER_BIND`/`PARTIALLY_BOUND`-Set mit je bis 500 000 Sampled-Images/Storage-Buffern/Samplern, 32-Bit-Handles (Typ/Generation/Index), verzögerte Freigabe bis `retireFrames`. |
 | `TimelineSemaphore` | `final class` | P0-Welle 18 (`#4624`): monotone 64-Bit-Timeline (`signal`, `await`, `value`). |
 | `SynchronizationValidator` (+ `HazardType`, `Hazard`) | `final class` | P0-Welle 18 (`#4624`): headless Synchronization-Validation (Read-after-Write / Write-after-Read über Inhaltsversionen und laufende GPU-Zugriffe). |
@@ -205,7 +217,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `TlsfAllocator` | `final class` | P0-Welle 18 (`#4625`): TLSF-Suballokator (64×16 Freilisten, O(1)-Bitmap-Suche, Größenklassen-Rundung ≤ 1/16, begrenzte Adresspräferenz, sofortiges Verschmelzen), allokationsfrei. |
 | `VkMemoryAllocator` (+ `MemoryBudget`, `DeviceMemory`, `SimulatedDeviceMemory`, `Allocation`) | `final class` | P0-Welle 18 (`#4625`): 256-MiB-Pages je Memory-Type mit TLSF, Dedicated-Heuristik (≥ halbe Page oder `prefersDedicated`), Budgetprüfung per `VK_EXT_memory_budget`-SPI, gepackte `long`-Handles, Fragmentierungs-/Verschnitt-Kennzahlen. |
 | `DynamicRenderingEncoder` (+ `LoadOp`, `StoreOp`, `ImageLayout`, `ClearValue`, `AttachmentInfo`, `RenderingInfo`, `Command`-Records) | `final class` | P0-Welle 18 (`#4627`): `vkCmdBeginRendering` direkt aus `FrameGraph3D`-Pässen (Attachments, physische Images, Load/Store aus Lebensdauern, Sync2-Barrieren), ohne Render-Pass-/Framebuffer-Objekte; `replay` führt headless auf dem `SoftwareRasterizer` aus. |
-| `VulkanRenderDevice` | `final class` | P0-Welle 18 (`#4626`, `#4627`): `core.RenderDevice` „VK13“ über `VulkanDevice` + `DynamicRenderingEncoder` (Pipeline je Blend-Modus, Viewport-Y-Flip), Shader-Dialekt `GLSL_450_VULKAN`. |
+| `VulkanRenderDevice` | `final class` | P0-Welle 18 / Kapitel 19 (`#4626`, `#4627`): `core.RenderDevice` „VK13“ (`AutoCloseable`) über `VulkanDevice` + `DynamicRenderingEncoder` (mit `LwjglVulkanDriver` echt per `VulkanDynamicRenderer`, sonst headless `SoftwareRasterizer`), Shader-Dialekt `GLSL_450_VULKAN`. |
 | `SkeletonAsset` | `final class` | P0-Welle 19 (`#4822`, `#4827`): unveränderliches 3D-Skelett mit fester, topologisch sortierter Bone-Reihenfolge (Elternindex < Bone-Index), lokaler Bind-Pose (10 Floats je Bone) und inversen Bind-Matrizen; Modell-/Skinning-Matrizen, Serialisierung `KSKL`. |
 | `PoseBuffer` | `final class` | P0-Welle 19 (`#4822`): SoA-Posen off-heap (`ByteBuffer.allocateDirect`, 16-Byte-ausgerichtet): je Pose ein Block aus 10 Kanal-Arrays (`TX…SZ`) zu `boneStride` (Vielfaches von 4) Floats; Bulk-Block-I/O, allokationsfreier Blend (lerp + kürzester nlerp) einzeln, für alle Posen seriell oder parallel über `core.JobSystem`. |
 | `PoseSource` | `interface` | P0-Welle 19 (`#4823`, `#4824`): abtastbare Animationsquelle (`duration`, `boneCount`, `sample(time, PoseBuffer, pose)`), thread-sicher lesbar. |
@@ -460,6 +472,33 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `SquashStretchDeformer` | `final class` | #1095: volumenwahrendes Squash-and-Stretch; `Zoom`. |
 | `LookAheadCamera2D` | `final class` | #1096: Kamera-Vorlauf mit Flip-Deadzone und Glättung. |
 | `FormationMovement2D` | `final class` | #1097: Keil-, Kreis- und Eskort-Slots; `Slot`, `Pose`. |
+| `ProceduralGaitController` (+ `TerrainSampler`, `LegConfig`, `LegState`, `BodyPose`) | `final class` | Kapitel 20 (`#4861`): Schrittplanung für Mehrbeiner mit Gangphasen, Schritt-Raycast, penetrationsfreiem Fußbogen und Körperneigung. |
+| `PelvisAdjustSolver` (+ `Result`) | `final class` | Kapitel 20 (`#4862`): Beckenabsenkung mit Knie-Winkelgrenze, Oberkörper-Hangneigung und `RigPose`-Bein-IK. |
+| `TwistBoneDistributor` | `final class` | Kapitel 20 (`#4863`): Swing-Twist-Zerlegung und Verteilung auf Hilfs-Bones gegen Candy-Wrapper-Artefakte. |
+| `PoseSpaceDeformer` | `final class` | Kapitel 20 (`#4864`): Gaußsche RBF-Interpolation für Korrektur-Blendshapes aus Trainingsposen. |
+| `DqsSkinner` | `final class` | Kapitel 20 (`#4866`): Dual-Quaternion-Skinning auf Basis von `math.DualQuatSkinning` mit automatischem LBS-Fallback bei Skalierung. |
+| `FacsFaceRig` (+ `ActionUnit`, `UnitMapping`) | `final class` | Kapitel 20 (`#4867`): FACS-Action-Units auf Blendshape-Gewichte und Kiefer-Öffnungswinkel. |
+| `ArkitFaceMapper` (+ `LiveLinkFrame`) | `final class` | Kapitel 20 (`#4868`): Kanonisches ARKit-52-Mapping und Live-Link-CSV-Import. |
+| `JawFromAudio` | `final class` | Kapitel 20 (`#4869`): Kieferöffnung aus RMS-Pegel und Tiefton-/Vokalanteil mit Attack/Release-Glättung. |
+| `EyeGazeController` | `final class` | Kapitel 20 (`#4870`): Prozedurale Sakkaden, Fixationen, Lidmitnahme und Blinzelintervalle (Standard 4 s). |
+| `PropertyCurveTrack` (+ `Interpolation`, `Keyframe`) | `final class` | Kapitel 20 (`#4871`): Keyframe-Kurven (`STEP`/`LINEAR`/`CUBIC_HERMITE`) für Material-, Licht- und Blendshape-Eigenschaften. |
+| `AnimMontage` (+ `Section`, `Playback`) | `final class` | Kapitel 20 (`#4872`): Abschnittbasierte Clip-Sequenzen mit Eingabefenstern, Slot-Layer und Blend-In/Out. |
+| `PoseSnapshotNode` | `final class` | Kapitel 20 (`#4874`): Bitidentisches Sichern und Wiederherstellen von Posen inkl. Übergangs-Blend. |
+| `XpbdBoneChain` (+ `CapsuleCollider`) | `final class` | Kapitel 20 (`#4876`): XPBD-Sekundärphysik für 3D-Ketten mit Substepping und Kapsel-Kollidern. |
+| `SkinnedClothSolver` | `final class` | Kapitel 20 (`#4877`): XPBD-Stoffgitter mit Max-Distance-Skin-Constraints, Biegung, Selbstkollision, Wind und Kapseln. |
+| `SequencerAnimTrack` (+ `Segment`) | `final class` | Kapitel 20 (`#4910`): Deterministische Cutscene-Animations-Spur mit Blend-Kurven und Root-Offsets. |
+| `AnimSetSelector` (+ `Variant`) | `final class` | Kapitel 20 (`#4911`): Gameplay-Tag-basierte Auswahl und Überblendung von Clip-Varianten ohne Graph-Duplikation. |
+| `PlayRateWarp` (+ `Result`) | `final class` | Kapitel 20 (`#4912`): Geklemmte Playrate-Skalierung kombiniert mit `StrideWarper` gegen Fußrutschen. |
+| `TurnInPlaceController` (+ `TurnDirection`, `RootRotationCurve`) | `final class` | Kapitel 20 (`#4913`): Standdrehung bei Winkeldifferenz über Schwelle entlang einer Root-Rotation-Kurve. |
+| `PairedAnimationAligner` (+ `Transform`, `AlignmentResult`) | `final class` | Kapitel 20 (`#4917`): Richtet zwei Charaktere an gemeinsamen Kontakt-Bones auf den Kontaktframe aus. |
+| `MuscleDeformer` (+ `MuscleSpec`, `MuscleState`) | `final class` | Kapitel 20 (`#4920`): Volumenerhaltende Ellipsoid-Muskel-Simulation mit Kontraktion und Jiggle-Feder. |
+| `SoftTissueJiggle` | `final class` | Kapitel 20 (`#4921`): Shape-Matching-Weichteilcluster mit konfigurierbarer Abklingzeit und Dämpfungsmaß. |
+| `CrowdAnimInstancer` (+ `InstanceState`) | `final class` | Kapitel 20 (`#4926`): Hash-basierte Varianten- und Phasenwahl mit Nachbarschafts-Entzerrung für Crowds. |
+| `ClipStreamer` | `final class` | Kapitel 20 (`#4928`): Segmentbasiertes Disk-Streaming (`KCTS`) langer Clips mit begrenztem LRU-Cache (Standard 8 MiB). |
+| `SwingTwistLimit` | `final class` | Kapitel 20 (`#4929`): Ellipsenförmige Swing-Kegel- und Twist-Gelenkgrenze für lokale Quaternionen. |
+| `FootRollPlanter` (+ `HeightQuery`, `Placement`) | `final class` | Kapitel 20 (`#4930`): Fersen-/Zehen-Bodenanpassung für Schrägen und Treppenkanten ohne Durchdringung. |
+| `PoseSearchTransition` (+ `SearchResult`) | `final class` | Kapitel 20 (`#4931`): Sucht den Frame mit geringster Pose-Distanz im Ziel-Clip als Übergangspunkt. |
+| `PoseDeltaEncoder` (+ `ParamRange`, `AnimState`) | `final class` | Kapitel 20 (`#4932`): Kompakte Netzwerk-Kodierung von Zustands-ID und 16-Bit-quantisierten Parameter-Deltas. |
 | `NurbsCurve2D` | `final class` | #1132: rationale B-Spline-Kurven, exakte Kreise/Ellipsen/Parabeln. |
 | `ClothoidTransition2D` | `final class` | #1133: Gerade–Klothoide–Bogen mit stetiger Krümmung. |
 | `OffsetSpline2D` | `final class` | #1134: Parallelkurven mit Schleifenbereinigung. |
@@ -584,6 +623,15 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `WaypointEdgeClamp` | `final class` | HUD-Platzierung von Zielen: elliptische Randklemmung, hinter der Kamera unten am Rand, Höhenpfeil (`#1777`). |
 | `SphericalHarmonicsL2` (+ `SkyFunction`) | `final class` | CPU-Projektion der Himmelsstrahlung auf 9 SH-Koeffizienten je RGB-Kanal, Irradianz über Lambert-Faltung (`#1809`, teilweise: keine GPU-Zeitmessung, keine Architektur-Beleuchtung). |
 | `RelightOptimizer` (+ `Result`) | `final class` / `record` | Gradientenabstieg für Lichtintensitäten gegen ein Zielbild, relativer Farbfehler < 5 % in höchstens 200 Schritten (`#1815`, teilweise: Lichtpositionen und Probe-Gewichte nicht optimiert). |
+| `MotionMatcher` (+ `Match`, `SearchScratch`) | `final class` | `#4852`: Balancierter KD-Baum in Blattreihenfolge für allokationsfreie Feature-Suche mit Tags und Selbst-Ausschluss. |
+| `StrideWarper` | `final class` | `#4855`: Orientierungs- und Stride-Warping für Zweibeiner mit Beckenabsenkung und `RigPose`-Zwei-Gelenk-IK. |
+| `DistanceMatcher` | `final class` | `#4856`: Clip-Zeit-Auswahl per binärer Suche auf der kumulativen horizontalen Root-Distanz für Start/Stopp. |
+| `MotionWarpWindow` (+ `WarpedPose`, `Target`) | `final class` | `#4857`: Additives Root-Motion-Warping (linear/Smoothstep) in markierten Zeitfenstern für exakte Ziel-Landungen. |
+| `PoweredRagdoll` | `final class` | `#4858`: PD-Motoren je Gelenk mit Substepping und Smoothstep-Rückkehr nach Trefferimpulsen. |
+| `GetUpPoseMatcher` (+ `LyingOrientation`, `MatchResult`) | `final class` | `#4859`: Erkennt Bauch-/Rückenlage aus dem Referenz-Bone, wählt passenden Aufsteh-Clip samt `alignYaw` und Pose-Blend. |
+| `HitReactionLayer` | `final class` | `#4860`: Additive gedämpfte Drehfederschwingung je Bone aus `r × impulse` mit Ketten-Falloff. |
+
+Hinweis: `#4854` (`TrajectoryPredictor`) bleibt offen, da der Klassenname in `de.swfdtf.graphics` bereits durch `#1151` belegt ist.
 | `TransientVisual` | `@interface` | Field is looks only: not saved, not part of state checksums (`#2317`). |
 
 ## Öffentliche API-Signaturen

@@ -1,8 +1,195 @@
-# `de.swfdtf.graphics`: CleanPixelRotate bis DichromacySimulation
+# `de.swfdtf.graphics`: CdlodTerrain.GridMesh bis Deferred2DRenderer.SurfaceSampler
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `CdlodTerrain.GridMesh`
+
+```text
+static final record CdlodTerrain.GridMesh
+```
+
+Regelmäßiges Gitter-Mesh für das Instancing.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `quads` | `int` | Quads je Seite |
+| `positions` | `float[]` | Gitterpositionen `(gx, gz)` je Vertex in Quad-Einheiten |
+| `indices` | `int[]` | Dreiecksindizes (Diagonale je Quad von `(i, j)` nach `(i+1, j+1)`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GridMesh(int quads, float[] positions, int[] indices)` | – | `quads`<br>`positions`<br>`indices` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int vertexCount()` | Anzahl Vertices. | – | `(quads + 1)²` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int quads()` | – | – | – | – |
+| `float[] positions()` | – | – | – | – |
+| `int[] indices()` | – | – | – | – |
+
+## `CdlodTerrain.SelectedNode`
+
+```text
+static final record CdlodTerrain.SelectedNode
+```
+
+Ein ausgewählter Knoten bzw. Knotenviertel.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `double` | Welt-X der Ecke |
+| `z` | `double` | Welt-Z der Ecke |
+| `size` | `double` | Kantenlänge |
+| `lod` | `int` | Stufe (bestimmt Vertex-Abstand und Morph-Bereich) |
+| `quads` | `int` | Quads je Seite (`gridDim` oder `gridDim / 2` für Viertel) |
+| `minY` | `float` | minimale Höhe in der Fläche |
+| `maxY` | `float` | maximale Höhe in der Fläche |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SelectedNode(double x, double z, double size, int lod, int quads, float minY, float maxY)` | – | `x`<br>`z`<br>`size`<br>`lod`<br>`quads`<br>`minY`<br>`maxY` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double spacing()` | Vertex-Abstand. | – | `size / quads` | – |
+| `boolean contains(double px, double pz)` | Ob ein Punkt in der Fläche liegt (Ränder eingeschlossen). | `px`: Welt X<br>`pz`: Welt Z | `true`, wenn enthalten | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double x()` | – | – | – | – |
+| `double z()` | – | – | – | – |
+| `double size()` | – | – | – | – |
+| `int lod()` | – | – | – | – |
+| `int quads()` | – | – | – | – |
+| `float minY()` | – | – | – | – |
+| `float maxY()` | – | – | – | – |
+
+## `CdlodTerrainRenderer`
+
+```text
+final class CdlodTerrainRenderer
+```
+
+GPU-instanziierter OpenGL-Renderer für `CdlodTerrain` (`#3825`). Zeichnet die CDLOD-Auswahl mit genau zwei instanziierten Draw-Calls (volles Gitter und Viertelgitter) über `CdlodTerrain#VERTEX_SHADER_GLSL` / `CdlodTerrain#FRAGMENT_SHADER_GLSL`; die Höhenkarte liegt als `R32F`-Textur mit linearer Filterung vor. `captureVertices` führt denselben Vertex-Shader per Transform-Feedback aus und liefert die gemorphten Weltpositionen aller Gitter-Vertices — die Grundlage des Shader-Unit-Tests auf echter GPU (lückenlose LOD-Übergänge, keine T-Junctions). Benötigt einen aktuellen GL-Kontext (3.3 Core oder neuer).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CdlodTerrainRenderer(CdlodTerrain terrain)` | Kompiliert die Shader und lädt Höhenkarte und Gitter-Meshes hoch. | `terrain`: Terrain | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setHoleMask(TerrainHoleMask mask)` | Aktiviert eine Lochmaske (`#3839`): Fragmente in markierten Zellen werden verworfen, Nachbarzellen bleiben unverändert. Spätere Änderungen an der Maske werden beim nächsten `draw` hochgeladen. | `mask`: Maske mit `samplesX - 1` × `samplesZ - 1` Zellen oder `null` zum Abschalten | – | `IllegalArgumentException`: wenn die Zellzahl nicht zur Höhenkarte passt |
+| `int draw(List<CdlodTerrain.SelectedNode> selection, double camX, double camY, double camZ, float[] viewProjection)` | Zeichnet die Auswahl mit zwei instanziierten Draw-Calls in den aktuell gebundenen Framebuffer. | `selection`: Auswahl aus `CdlodTerrain#select`<br>`camX`: Kamera X (für Morphing)<br>`camY`: Kamera Y<br>`camZ`: Kamera Z<br>`viewProjection`: View-Projection-Matrix (16 Floats, spaltenweise) | Anzahl der abgesetzten Draw-Calls | – |
+| `float[][] captureVertices(List<CdlodTerrain.SelectedNode> selection, double camX, double camY, double camZ)` | Führt den Vertex-Shader per Transform-Feedback für alle Gitter-Vertices der Auswahl aus. | `selection`: Auswahl aus `CdlodTerrain#select`<br>`camX`: Kamera X<br>`camY`: Kamera Y<br>`camZ`: Kamera Z | je Knoten (in Auswahl-Reihenfolge) `(quads+1)²` Vertices zeilenweise (`gz` außen) mit je `(x, y, z)` der gemorphten Weltposition | – |
+| `float heightMin()` | Kleinste Höhe der Höhenkarte (unteres Ende von `uHeightRange`). | – | Höhe | – |
+| `float heightMax()` | Größte Höhe der Höhenkarte (oberes Ende von `uHeightRange`). | – | Höhe | – |
+| `void dispose()` | Gibt alle GL-Ressourcen frei. | – | – | – |
+
+## `ChaikinPathSmoother`
+
+```text
+final class ChaikinPathSmoother
+```
+
+Chaikin-Corner-Cutting für Gitterpfade (Ziel `#1190`). Jede Kante `A→B` wird durch `Q = A + t·(B−A)` und `R = A + (1−t)·(B−A)` ersetzt. Ein Durchlauf wird nur übernommen, wenn kein neues Segment eine gesperrte Zelle im offenen Inneren schneidet (exakter Segment-gegen-Zelle-Test statt Punktproben). Sonst wird `t` halbiert; ist auch dann kein gültiger Schnitt möglich, bleibt der Durchlauf aus und der Pfad unverändert.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double[] smooth(double[] xy, int iterations, ChaikinPathSmoother.BlockedCell blocked)` | Glättet einen Polygonzug über mehrere Chaikin-Durchläufe. | `xy`: Stützpunkte als flaches Array `x0, y0, x1, y1, …` in Zellkoordinaten, mindestens zwei Punkte<br>`iterations`: Anzahl der Durchläufe, nicht negativ<br>`blocked`: Sperrprüfung der Zellen | geglättete Stützpunkte; bei gesperrtem Schnitt die unveränderte Eingabe (als Kopie) | `IllegalArgumentException`: bei ungültigen Argumenten |
+
+## `ChaikinPathSmoother.BlockedCell`
+
+```text
+static interface ChaikinPathSmoother.BlockedCell
+```
+
+Prüft, ob eine Gitterzelle gesperrt ist.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isBlocked(int x, int y)` | Liefert `true`, wenn die Zelle begehbar nicht ist. | `x`: Zellen-Index in x-Richtung, Zelle `x` umfasst `[x, x+1)`<br>`y`: Zellen-Index in y-Richtung | `true` bei gesperrter Zelle | – |
+
+## `ChannelPackerCli`
+
+```text
+final class ChannelPackerCli
+```
+
+Kommandozeilen-Werkzeug, das Graustufen-Maps verlustfrei in eine RGBA-Datei packt (`#1597`). Belegung: Rot = Roughness, Grün = Metallic, Blau = AO, Alpha = Height. Fehlt ein Eingabekanal, wird er mit dem konfigurierbaren Default-Wert gefüllt (Standard `255`). Die Eingaben werden per Kanal übernommen, ohne Umrechnung, daher ist das Ergebnis verlustfrei. Aufruf: `--out ziel.png [--roughness r.png] [--metallic m.png] [--ao a.png] [--height h.png] [--default-roughness 0..255] [--default-metallic 0..255] [--default-ao 0..255] [--default-height 0..255]`. Exit-Code `0` bei Erfolg, `1` bei Ein-/Ausgabefehlern, `2` bei Aufruffehlern.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `EXIT_OK` | `int` | `0` | Exit-Code bei Erfolg. |
+| `EXIT_IO` | `int` | `1` | Exit-Code bei Ein-/Ausgabefehlern. |
+| `EXIT_USAGE` | `int` | `2` | Exit-Code bei fehlerhaftem Aufruf. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Einstiegspunkt der Kommandozeile. | `args`: Kommandozeilen-Argumente | – | – |
+| `static int run(String[] args, PrintStream out, PrintStream err)` | Führt das Werkzeug aus und liefert den Exit-Code. | `args`: Kommandozeilen-Argumente<br>`out`: Ausgabe für Hinweise<br>`err`: Ausgabe für Fehler | Exit-Code `EXIT_OK`, `EXIT_IO` oder `EXIT_USAGE` | – |
+
+## `CinematicLetterboxController`
+
+```text
+final class CinematicLetterboxController
+```
+
+Controller for smoothly animated top and bottom cinematic letterbox bars in logical `1920x1080` display coordinates.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_BAR_HEIGHT` | `float` | `120.0` | Default cinematic letterbox bar height in logical `1920x1080` pixels. |
+| `DEFAULT_TRANSITION_SECONDS` | `double` | `0.45` | Default transition duration in seconds used by `engageDefault()`. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CinematicLetterboxController()` | Creates a `CinematicLetterboxController` initialized in the inactive state (`barHeight = 0.0f`). | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void engage(float barHeight, double transitionSeconds)` | Animates the letterbox bars toward `barHeight` over `transitionSeconds`. | `barHeight`: target height of each bar in logical pixels (`>= 0.0f`)<br>`transitionSeconds`: animation duration in seconds (`>= 0.0`) | – | `IllegalArgumentException`: if `barHeight < 0.0f` or non-finite, or if `transitionSeconds < 0.0` or non-finite |
+| `void engageDefault()` | Animates the letterbox bars to `DEFAULT_BAR_HEIGHT` over `DEFAULT_TRANSITION_SECONDS`. | – | – | – |
+| `void release(double transitionSeconds)` | Animates the letterbox bars back to `0.0f` over `transitionSeconds`. | `transitionSeconds`: retraction duration in seconds (`>= 0.0`) | – | `IllegalArgumentException`: if `transitionSeconds < 0.0` or non-finite |
+| `void update(double deltaSeconds)` | Advances the letterbox animation by `deltaSeconds`. | `deltaSeconds`: elapsed frame time in seconds (`>= 0.0`) | – | `IllegalArgumentException`: if `deltaSeconds < 0.0` or non-finite |
+| `float getCurrentBarHeight()` | Returns the current interpolated height of each letterbox bar in logical pixels. | – | current bar height (`>= 0.0f`) | – |
+| `boolean isActive()` | Returns whether the letterbox bars are currently visible or animating toward a non-zero height. | – | `true` if `currentBarHeight > 0.0f` or `targetBarHeight > 0.0f` | – |
+| `Rect2f getTopBarRect(float logicalWidth)` | Computes the top letterbox bar rectangle spanning `[0, logicalWidth] x [0, currentBarHeight]`. | `logicalWidth`: logical viewport width in pixels (`> 0.0f`) | top bar `Rect2f` | `IllegalArgumentException`: if `logicalWidth <= 0.0f` or non-finite |
+| `Rect2f getBottomBarRect(float logicalWidth, float logicalHeight)` | Computes the bottom letterbox bar rectangle anchored to the bottom of the logical viewport. | `logicalWidth`: logical viewport width in pixels (`> 0.0f`)<br>`logicalHeight`: logical viewport height in pixels (`> 0.0f`) | bottom bar `Rect2f` | `IllegalArgumentException`: if either dimension is `<= 0.0f` or non-finite |
 
 ## `CleanPixelRotate`
 
@@ -97,6 +284,44 @@ Unkomprimierter, gleichmäßig abgetasteter Animations-Clip (`#4824`, `#4827`). 
 | `boolean equals(Object o)` | – | `o` | – | – |
 | `int hashCode()` | – | – | – | – |
 | `String toString()` | – | – | – | – |
+
+## `ClipStreamer`
+
+```text
+final class ClipStreamer implements PoseSource, AutoCloseable
+```
+
+Segmentbasiertes Disk-Streaming langer Cutscene-Clips mit fest begrenztem LRU-Vorlade-Puffer (`#4928`). Liest unkomprimierte Animationssegmente im Format `KCTS` direkt per `FileChannel` on-demand und verdrängt älteste Segmente automatisch, sodass die konfigurierte Speichergrenze (Standard 8 MiB) niemals überschritten wird.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_MAX_CACHE_BYTES` | `long` | `8388608` | Standard-Speicherbudget: 8 MiB. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ClipStreamer(Path file)` | Öffnet eine gestreamte Cutscene-Datei mit dem Standard-Budget von 8 MiB. | `file`: Pfad zur `.kcts`-Datei | `IOException`: bei Lese- oder Formatfehlern |
+| `ClipStreamer(Path file, long maxCacheBytes)` | Öffnet eine gestreamte Cutscene-Datei mit konfigurierbarer Speicher-Obergrenze. | `file`: Pfad zur `.kcts`-Datei<br>`maxCacheBytes`: maximaler Cache-Speicher in Bytes (&gt; 0) | `IOException`: bei Lese- oder Formatfehlern |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int boneCount()` | – | – | – | – |
+| `int frameCount()` | Liefert die Gesamtanzahl der Frames. | – | Frames | – |
+| `int segmentCount()` | Liefert die Anzahl der Segmente in der Datei. | – | Segmente | – |
+| `float frameRate()` | Liefert die Abtastrate in Hz. | – | Frames pro Sekunde | – |
+| `float duration()` | – | – | – | – |
+| `long usedCacheBytes()` | Liefert die aktuell im LRU-Cache belegte Byte-Zahl. | – | belegte Bytes (&le; `maxCacheBytes()`) | – |
+| `long maxCacheBytes()` | Liefert das konfigurierte Speicherbudget in Bytes. | – | Budget in Bytes | – |
+| `long diskReads()` | Liefert die Anzahl der bisher durchgeführten Segment-Ladevorgänge von Disk. | – | Disk-Reads | – |
+| `void prefetch(float timeSeconds)` | Lädt das Segment für die angegebene Zeit vorab in den Cache. | `timeSeconds`: Zielzeitpunkt in Sekunden | – | – |
+| `void sample(float time, PoseBuffer out, int pose)` | – | `time`<br>`out`<br>`pose` | – | – |
+| `void close()` | – | – | – | `IOException` |
+| `static void writeClip(ClipAsset clip, Path target, int segmentFrames)` | Schreibt einen `ClipAsset` als segmentierte `.kcts`-Datei. | `clip`: Quell-Clip<br>`target`: Zieldatei<br>`segmentFrames`: Frames pro Segment (&ge; 1) | – | `IOException`: bei Schreibfehlern |
 
 ## `ClothCape3D`
 
@@ -945,6 +1170,65 @@ Screen-Space Contact Shadows per Micro-Raymarch (`#1651`) für 2.5D-Figuren und 
 | `double bias()` | Liefert den Bias. | – | Mindesttiefendifferenz | – |
 | `double thickness()` | Liefert die maximale Trefferdicke. | – | Tiefendifferenz | – |
 | `double strength()` | Liefert die Stärke. | – | Stärke `0..1` | – |
+
+## `CrowdAnimInstancer`
+
+```text
+final class CrowdAnimInstancer
+```
+
+Instanziertes Crowd-Animations-Zustandsmodell mit zeitlichen Offsets und Hash-basierter Variantenwahl (`#4926`). Vermeidet synchrone Bewegungen benachbarter Statisten, indem jede Figur deterministisch per SplitMix64-Hash eine Animationsvariante, eine Phasenverschiebung (mit expliziter Nachbarschafts-Entzerrung im Gitter) und eine leichte Temposkalierung erhält.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CrowdAnimInstancer(int columns, int rows, int variantCount, float clipDuration, long seed)` | Erzeugt ein Crowd-Setup für ein 2D-Gitter aus `columns * rows` Figuren. | `columns`: Spaltenanzahl (&ge; 1)<br>`rows`: Zeilenanzahl (&ge; 1)<br>`variantCount`: Anzahl Animationsvarianten (&ge; 1)<br>`clipDuration`: Länge eines Zyklus in Sekunden (&gt; 0)<br>`seed`: deterministischer Seed | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `CrowdAnimInstancer.InstanceState sample(int index, float globalTimeSeconds)` | Berechnet den Animationszustand einer Figur zum Zeitpunkt `globalTimeSeconds`. | `index`: Instanzindex in `[0, instanceCount())`<br>`globalTimeSeconds`: globale Zeit in Sekunden | Instanzzustand | – |
+| `static float phaseDistance(float a, float b)` | Berechnet den kürzesten zyklischen Phasenabstand in `[0, 0.5]`. | `a`: Phase A in `[0, 1)`<br>`b`: Phase B in `[0, 1)` | Abstand | – |
+| `int instanceCount()` | Liefert die Anzahl der Instanzen. | – | Instanzanzahl | – |
+| `int variantCount()` | Liefert die Anzahl der Varianten. | – | Variantenanzahl | – |
+| `float clipDuration()` | Liefert die Zyklusdauer in Sekunden. | – | Sekunden | – |
+
+## `CrowdAnimInstancer.InstanceState`
+
+```text
+static final record CrowdAnimInstancer.InstanceState
+```
+
+Abgetasteter Animationszustand einer Crowd-Instanz.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `variantIndex` | `int` | gewählte Varianten-ID in `[0, variantCount)` |
+| `localTime` | `float` | lokale Clip-Zeit in `[0, clipDuration)` |
+| `normalizedPhase` | `float` | normierte Phase in `[0, 1)` |
+| `speedScale` | `float` | Wiedergabegeschwindigkeitsfaktor |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `InstanceState(int variantIndex, float localTime, float normalizedPhase, float speedScale)` | – | `variantIndex`<br>`localTime`<br>`normalizedPhase`<br>`speedScale` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int variantIndex()` | – | – | – | – |
+| `float localTime()` | – | – | – | – |
+| `float normalizedPhase()` | – | – | – | – |
+| `float speedScale()` | – | – | – | – |
 
 ## `CrtFilterPass`
 
@@ -1891,333 +2175,3 @@ Liefert ein Oberflächen-Sample für Sprite-UVs.
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `void sample(float u, float v, float[] out)` | Schreibt das Sample an `(u, v)` in `out` (Layout siehe `S_*`-Konstanten). | `u`: horizontale Texturkoordinate `0..1`<br>`v`: vertikale Texturkoordinate `0..1`<br>`out`: Zielpuffer der Länge `SAMPLE_FLOATS` | – | – |
-
-## `DeferredHybridPath`
-
-```text
-final class DeferredHybridPath
-```
-
-Render-Graph-Planung des Deferred-Hybrid-Pfads für lichtintensive Innenräume (`#1631`). Beide Pfade teilen sich Lichtgitter, Transparenz-Pass und Nachbearbeitung und unterscheiden sich nur im Erzeuger des opaken HDR-Bildes: • `RenderPath#FORWARD_PLUS`: `lightCulling` → `forwardPlusOpaque` (Clustered Forward+, schreibt HDR und Tiefe); • `RenderPath#DEFERRED_HYBRID`: `lightCulling` → `gbuffer` (drei Ziele, `GBufferPacking`, plus Tiefe) → `deferredLighting` (liest G-Buffer und Tiefe, rekonstruiert die Position, beleuchtet mit `PbrLighting`); • gemeinsam: `forwardTransparent` (separater Forward-Pass für Transparenzen über dem opaken Bild, mit Tiefentest gegen dieselbe Tiefe) → `tonemap` (schreibt den importierten Backbuffer). Ein Wechsel des Pfads erzeugt einen neuen Plan über denselben Graphen-Baukasten — Ziele, Backbuffer und alle Pässe ab dem opaken HDR-Bild bleiben identisch. Die Planung ist headless; die GL-Ausführung übernimmt `DeferredHybridRenderer` über die Pass-Callbacks.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `PASS_LIGHT_CULLING` | `String` | `"lightCulling"` | Pass-Name: Clustered-Light-Culling. |
-| `PASS_FORWARD_OPAQUE` | `String` | `"forwardPlusOpaque"` | Pass-Name: opaker Forward+-Pass. |
-| `PASS_GBUFFER` | `String` | `"gbuffer"` | Pass-Name: G-Buffer-Pass. |
-| `PASS_DEFERRED_LIGHTING` | `String` | `"deferredLighting"` | Pass-Name: Deferred-Beleuchtung. |
-| `PASS_TRANSPARENT` | `String` | `"forwardTransparent"` | Pass-Name: Forward-Pass für Transparenzen. |
-| `PASS_TONEMAP` | `String` | `"tonemap"` | Pass-Name: Tonemapping in den Backbuffer. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static FrameGraph3D.Compiled plan(DeferredHybridPath.RenderPath path, int width, int height, Function<String, FrameGraph2D.PassExecutor> executors, Set<GpuTextureFormat> device)` | Plant und kompiliert den Render-Graphen eines Pfads. | `path`: Beleuchtungspfad<br>`width`: Breite der Ziele<br>`height`: Höhe der Ziele<br>`executors`: liefert je Pass-Name den Callback<br>`device`: vom Gerät unterstützte Formate | kompilierter Plan | `IllegalStateException`: wenn das Gerät kein passendes Format anbietet |
-
-## `DeferredHybridPath.RenderPath`
-
-```text
-static final enum DeferredHybridPath.RenderPath
-```
-
-Auswahl des Beleuchtungspfads.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `FORWARD_PLUS` | Clustered Forward+ für alles. |
-| `DEFERRED_HYBRID` | G-Buffer + Deferred-Beleuchtung für Opakes, Forward für Transparenzen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static DeferredHybridPath.RenderPath[] values()` | – | – | – | – |
-| `static DeferredHybridPath.RenderPath valueOf(String name)` | – | `name` | – | – |
-
-## `DeferredHybridRenderer`
-
-```text
-final class DeferredHybridRenderer implements AutoCloseable
-```
-
-GL-4.1-Ausführung der beiden Beleuchtungspfade von `DeferredHybridPath` (`#1631`): Clustered Forward+ und Deferred-Hybrid (drei G-Buffer-Ziele `RGB10_A2`/`RGBA16F`/`RGBA16F` plus Tiefe, separater Forward-Pass für Transparenzen). Beide Pfade nutzen `PbrLighting#GLSL`, dieselben Lichter (`ClusteredForwardPlus`-Cluster, Texture-Buffer wie in `ClusteredForwardPlusRenderer`) und denselben Transparenz- und Tonemapping-Pass; die Pass-Callbacks (`executors`) werden vom Render-Graph aufgerufen. Geometrie: View-Space-Vertices mit `{@value #FLOATS_PER_VERTEX}` Floats (`pos(3), normal(3), albedo(3), roughness/metallic/ao(3), emissive(3)`), Dreiecksindizes. Projektion: perspektivisch mit klassischer Tiefe (`[-1, 1]`, symmetrisches Frustum). Benötigt einen aktuellen GL-Kontext.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `FLOATS_PER_VERTEX` | `int` | `15` | Floats je Vertex. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DeferredHybridRenderer(int width, int height)` | Legt Ziele, Shader und Puffer an. | `width`: Breite<br>`height`: Höhe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setOpaqueMesh(float[] vertices, int[] indices)` | Setzt die opake Geometrie. | `vertices`: View-Space-Vertices (`{@value #FLOATS_PER_VERTEX}` Floats je Vertex)<br>`indices`: Dreiecksindizes | – | – |
-| `void setTransparentMesh(float[] vertices, int[] indices, float alpha)` | Setzt die transparente Geometrie (wird im Forward-Pass über das opake Bild geblendet; Rückseiten werden verworfen, die Vorderseiten haben Gegenuhrzeigersinn-Windung). | `vertices`: View-Space-Vertices (`{@value #FLOATS_PER_VERTEX}` Floats je Vertex)<br>`indices`: Dreiecksindizes<br>`alpha`: Deckkraft `0..1` | – | – |
-| `void setLights(ClusteredForwardPlus lights)` | Setzt das Lichtgitter; `lightCulling` baut es und lädt es in die Texture-Buffer. | `lights`: Lichtgitter mit eingetragenen Lichtern | – | – |
-| `int hdrTexture()` | Liefert die HDR-Textur (nach `forwardTransparent` das fertige HDR-Bild). | – | GL-Textur-ID (`RGBA16F`) | – |
-| `int[] gbufferTextures()` | Liefert die Texturen des G-Buffers. | – | `RT0, RT1, RT2` | – |
-| `int depthTexture()` | Liefert die Tiefentextur. | – | GL-Textur-ID (`DEPTH_COMPONENT32F`) | – |
-| `Function<String, FrameGraph2D.PassExecutor> executors(float[] projectionMatrix, int target)` | Erzeugt die Pass-Callbacks für `DeferredHybridPath#plan`; sie rendern mit der angegebenen Projektion und schreiben das tonemappte Bild in das Ziel-FBO. | `projectionMatrix`: Projektionsmatrix (16 Floats, spaltenweise, symmetrisches Frustum)<br>`target`: Ziel-FBO (`RGBA8`, gleiche Größe) | Callback-Zuordnung nach Pass-Name | – |
-| `void close()` | – | – | – | – |
-
-## `DepthNormalOutlinePass`
-
-```text
-final class DepthNormalOutlinePass implements AutoCloseable
-```
-
-Tuschelinien konstanter Pixelbreite per Sobel-Kantenerkennung auf linearer Tiefe und Normalen (`#1737`). Eingabe ist eine Textur mit Normale in RGB und linearer Tiefe in A.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DepthNormalOutlinePass()` | Übersetzt den Shader; braucht einen aktiven GL-Kontext. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void render(int normalDepth, int color, int lineWidth, int targetFbo, int width, int height)` | Zeichnet die Linien über das Farbbild. | `normalDepth`: Normale und lineare Tiefe<br>`color`: Farbbild<br>`lineWidth`: Breite in Pixeln, 1 bis 3<br>`targetFbo`: Ziel<br>`width`: Breite<br>`height`: Höhe | – | – |
-| `void close()` | – | – | – | – |
-
-## `DepthPeelingPass`
-
-```text
-final class DepthPeelingPass implements AutoCloseable
-```
-
-Depth-Peeling für halbtransparente 2D-Layer zwischen 3D-Geometrie (`#1671`): Jede Runde hält die vorderste noch nicht verarbeitete Schicht vor der opaken Tiefe fest; die Schichten werden von vorn nach hinten über das opake Bild komponiert, unabhängig von der Zeichenreihenfolge. Der Fragment-Shader der transparenten Geometrie bindet `GLSL` ein, ruft zuerst `peel()` auf und gibt premultiplied Alpha aus.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `PEEL_UNIT` | `int` | `6` | Textureinheit der vorherigen Peel-Tiefe (`uPeelDepth`). |
-| `OPAQUE_UNIT` | `int` | `7` | Textureinheit der opaken Tiefe (`uOpaqueDepth`). |
-| `GLSL` | `String` | `"uniform sampler2D uPeelDepth; uniform sampler2D uOpaqueDepth; void peel() { ivec2 px = ivec2(gl_FragCoord.xy); if (gl_FragCoord.z <= texelFetch(uPeelDepth, px, 0).r + 1e-6 \|\| gl_FragCoord.z >= texelFetch(uOpaqueDepth, px, 0).r) { discard; } } "` | GLSL-Baustein `void peel()`. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DepthPeelingPass(int width, int height, int layers)` | Legt die Ziele an. | `width`: Breite<br>`height`: Höhe<br>`layers`: Anzahl der Peel-Runden | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void render(int targetFbo, int opaqueDepth, Runnable transparent)` | Komponiert die transparente Geometrie in das Ziel, das bereits die opake Farbe enthält. | `targetFbo`: Ziel<br>`opaqueDepth`: Tiefentextur der opaken Geometrie<br>`transparent`: zeichnet alle transparenten Objekte mit ihrem eigenen Programm | – | – |
-| `void close()` | – | – | – | – |
-
-## `DeviceAddressBuffer`
-
-```text
-final class DeviceAddressBuffer
-```
-
-Buffer mit 64-Bit-Geräteadresse (`#4649`, `VK_KHR_buffer_device_address`): Shader lesen Vertex-, Instanz- und Materialdaten über Zeiger (Vertex-Pulling) statt über Vertex-Input-Bindings. Die Adresse wird von `DeviceAddressSpace` vergeben; ohne echtes Vulkan liegt der Inhalt in einem Java-`ByteBuffer`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long address()` | Liefert die 64-Bit-Geräteadresse (`vkGetBufferDeviceAddress`). | – | Adresse des ersten Bytes | – |
-| `int size()` | Liefert die Größe in Bytes. | – | Größe | – |
-| `ByteBuffer data()` | Liefert den Inhalt (Little Endian, absolute Zugriffe verwenden). | – | Puffer | – |
-| `void putFloats(int byteOffset, float... values)` | Schreibt Floats ab einem Byte-Offset. | `byteOffset`: Offset<br>`values`: Werte | – | – |
-| `void putInts(int byteOffset, int... values)` | Schreibt Ints ab einem Byte-Offset. | `byteOffset`: Offset<br>`values`: Werte | – | – |
-
-## `DeviceAddressSpace`
-
-```text
-final class DeviceAddressSpace
-```
-
-Simulierter GPU-Adressraum (`#4649`): vergibt 64-Bit-Adressen für `DeviceAddressBuffer` und löst Zeigerzugriffe auf, wie es die GPU bei `buffer_reference`-Zugriffen täte. Erfordert das aktivierte Merkmal `VulkanFeature#BUFFER_DEVICE_ADDRESS`. Es ist kein echtes Vulkan beteiligt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `BASE_ADDRESS` | `long` | `4294967296` | Erste vergebene Adresse; bewusst oberhalb von 32 Bit, damit Zeiger wirklich 64 Bit breit sein müssen. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DeviceAddressSpace(VulkanDevice device)` | Erzeugt den Adressraum für ein Gerät. | `device`: Gerät | `IllegalStateException`: wenn `bufferDeviceAddress` nicht aktiviert ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `DeviceAddressBuffer allocate(int size)` | Legt einen Buffer mit eigener Adresse an. | `size`: Größe in Bytes (&gt; 0) | Buffer | – |
-| `void free(DeviceAddressBuffer buffer)` | Gibt einen Buffer frei; seine Adresse wird danach ungültig. | `buffer`: Buffer | – | – |
-| `float loadFloat(long address)` | Liest einen Float über eine Geräteadresse. | `address`: 64-Bit-Adresse | Wert | `IllegalArgumentException`: bei ungültiger Adresse |
-| `int loadInt(long address)` | Liest einen Int über eine Geräteadresse. | `address`: 64-Bit-Adresse | Wert | `IllegalArgumentException`: bei ungültiger Adresse |
-| `int liveBufferCount()` | Zahl lebender Buffer. | – | Anzahl | – |
-
-## `DeviceLostHandler`
-
-```text
-final class DeviceLostHandler
-```
-
-Device-Lost-Erkennung und Recovery (`#4648`): Fängt `VK_ERROR_DEVICE_LOST` während eines Frames, schreibt einen `DeviceLostReport` mit dem letzten Pass-Namen (aus dem `BreadcrumbTrail`) in das Crash-Verzeichnis und versucht erst eine Neuinitialisierung des Renderers, danach den OpenGL-Rückfall.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DeviceLostHandler(Path crashDirectory, BreadcrumbTrail trail, DeviceLostHandler.RendererControl control, int maxRestartAttempts)` | Erzeugt den Handler. | `crashDirectory`: Verzeichnis für Reports<br>`trail`: Breadcrumb-Marker der Pässe<br>`control`: Renderer-Steuerung<br>`maxRestartAttempts`: Zahl der Neuinitialisierungsversuche vor dem GL-Fallback (mindestens 0) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean isDeviceLost(Throwable error)` | Prüft, ob eine Ausnahme einem `VK_ERROR_DEVICE_LOST` entspricht. | `error`: Ausnahme | `true` bei Geräteverlust (auch als Ursache verschachtelt) | – |
-| `DeviceLostHandler.Outcome runFrame(Runnable frame)` | Führt einen Frame aus und behandelt einen Geräteverlust. | `frame`: Frame-Arbeit (die Pässe schreiben Marker in den Trail) | Ergebnis; andere Ausnahmen als Geräteverlust werden weitergereicht | – |
-
-## `DeviceLostHandler.Outcome`
-
-```text
-static final record DeviceLostHandler.Outcome
-```
-
-Ergebnis eines Frames.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `status` | `DeviceLostHandler.Status` | Status |
-| `report` | `DeviceLostReport` | Report oder `null` bei `Status#OK` |
-| `reportFile` | `Path` | geschriebene Report-Datei oder `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Outcome(DeviceLostHandler.Status status, DeviceLostReport report, Path reportFile)` | – | `status`<br>`report`<br>`reportFile` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `DeviceLostHandler.Status status()` | – | – | – | – |
-| `DeviceLostReport report()` | – | – | – | – |
-| `Path reportFile()` | – | – | – | – |
-
-## `DeviceLostHandler.RendererControl`
-
-```text
-static interface DeviceLostHandler.RendererControl
-```
-
-Steuerung des Renderers für die Wiederherstellung.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void reinitialize()` | Zerstört das verlorene Gerät und baut Instanz, Gerät und Ressourcen neu auf. | – | – | `VulkanDriver.VulkanException`: wenn das Gerät weiterhin nicht nutzbar ist |
-| `boolean activateGlFallback()` | Schaltet auf den OpenGL-Renderer um. | – | `true`, wenn ein Fallback verfügbar ist und aktiviert wurde | – |
-
-## `DeviceLostHandler.Status`
-
-```text
-static final enum DeviceLostHandler.Status
-```
-
-Ergebnisstatus eines Frames.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `OK` | Frame lief fehlerfrei. |
-| `RESTARTED` | Gerät verloren, Renderer wurde neu initialisiert. |
-| `GL_FALLBACK` | Gerät verloren, Neuinitialisierung scheiterte, OpenGL-Rückfall aktiv. |
-| `FAILED` | Gerät verloren und keine Wiederherstellung möglich. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static DeviceLostHandler.Status[] values()` | – | – | – | – |
-| `static DeviceLostHandler.Status valueOf(String name)` | – | `name` | – | – |
-
-## `DeviceLostReport`
-
-```text
-final record DeviceLostReport
-```
-
-Crash-Report nach `VK_ERROR_DEVICE_LOST` (`#4648`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `time` | `Instant` | Zeitpunkt der Erkennung |
-| `message` | `String` | Fehlermeldung des Treibers |
-| `lastPass` | `String` | Pass, der beim Verlust lief (letzter Start-Marker ohne End-Marker), sonst der zuletzt beendete |
-| `lastCompletedPass` | `String` | zuletzt abgeschlossener Pass oder `null` |
-| `markerBackend` | `BreadcrumbTrail.Backend` | verwendete Marker-Quelle |
-| `recentMarkers` | `List<String>` | letzte Marker, älteste zuerst |
-| `recovery` | `String` | gewählte Wiederherstellung (`RESTART`, `GL_FALLBACK`, `NONE`) |
-| `restartAttempts` | `int` | Zahl der Neuinitialisierungsversuche |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DeviceLostReport(Instant time, String message, String lastPass, String lastCompletedPass, BreadcrumbTrail.Backend markerBackend, List<String> recentMarkers, String recovery, int restartAttempts)` | – | `time`<br>`message`<br>`lastPass`<br>`lastCompletedPass`<br>`markerBackend`<br>`recentMarkers`<br>`recovery`<br>`restartAttempts` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String toText()` | Rendert den Report als Text. | – | mehrzeiliger Text | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Instant time()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-| `String lastPass()` | – | – | – | – |
-| `String lastCompletedPass()` | – | – | – | – |
-| `BreadcrumbTrail.Backend markerBackend()` | – | – | – | – |
-| `List<String> recentMarkers()` | – | – | – | – |
-| `String recovery()` | – | – | – | – |
-| `int restartAttempts()` | – | – | – | – |
-
-## `DichromacySimulation`
-
-```text
-final class DichromacySimulation
-```
-
-Simulation von Protanopie, Deuteranopie und Tritanopie als Viewport-Referenz (Kapitel 4, `#1796`). Die Rechnung läuft im linearen RGB-Raum. Sie verwendet die 3x3-Matrizen von Machado, Oliveira und Fernandes (2009) mit Schweregrad 1.0. Jede Zeile summiert sich zu 1, daher bleiben Weiß und Grau erhalten. Die Matrizen sind eine Abweichung von der Vorgabe Brettel/Viénot: Die Brettel-Halbebenen für Tritanopie und die Viénot-LMS-Koeffizienten sind nicht offline gegen eine Referenz geprüft worden. Die Simulation dient nur der Anzeige im Viewport. Export-Pfade rufen sie nicht auf.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int simulate(int argb, DichromacySimulation.Type type)` | Simuliert eine ARGB-Farbe; Alpha bleibt erhalten. | `argb`: ARGB-Farbe mit geradem (nicht vormultipliziertem) Alpha<br>`type`: Simulationsmodus | simulierte ARGB-Farbe | – |
-| `static double[] simulateLinear(double r, double g, double b, DichromacySimulation.Type type)` | Simuliert eine lineare RGB-Farbe mit Werten im Bereich 0 bis 1. | `r`: Rot, linear<br>`g`: Grün, linear<br>`b`: Blau, linear<br>`type`: Simulationsmodus | simulierte Farbe als `{r, g, b}`, auf 0 bis 1 begrenzt | – |

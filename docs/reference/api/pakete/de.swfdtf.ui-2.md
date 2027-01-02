@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: ColorPickerPopover bis FrameBudgetGraph
+# `de.swfdtf.ui`: ColorPickerPopover bis FoldingCodeView
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -504,6 +504,44 @@ Wiederherstellung nach einem Absturz (`#1985`): Grafik zurücksetzen, Mods absch
 | `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
 | `void close()` | – | – | – | – |
 
+## `CrashReportDialogScreen`
+
+```text
+final class CrashReportDialogScreen extends Screen
+```
+
+Absturzdialog mit Datenvorschau, optionalem Kommentarfeld und expliziter Wahl „Senden“ oder „Verwerfen“ (`#5833`). Ohne Klick auf „Senden“ verlässt kein Bericht das Gerät.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"crash_report_dialog"` | Name des Bildschirms im `ScreenManager`. |
+| `PREVIEW_TEXT_ID` | `String` | `"crash-dialog-preview"` | Widget-ID der Datenvorschau. |
+| `COMMENT_INPUT_ID` | `String` | `"crash-dialog-comment"` | Widget-ID des optionalen Kommentarfelds. |
+| `SEND_BUTTON_ID` | `String` | `"crash-dialog-send"` | Widget-ID des Senden-Knopfs. |
+| `DISCARD_BUTTON_ID` | `String` | `"crash-dialog-discard"` | Widget-ID des Verwerfen-Knopfs. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CrashReportDialogScreen(CrashDialogModel model, ConsentGatedTransport gate, ScreenManager screenManager)` | Erzeugt den Absturzdialog für ein `CrashDialogModel`. | `model`: Zustandsmodell mit Bericht und Kommentar<br>`gate`: Einwilligungs-Schranke für den Versand<br>`screenManager`: Screen-Manager (darf in Tests `null` sein) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void updateComment(String text)` | Aktualisiert den optionalen Kommentar und die Datenvorschau, ohne etwas zu senden. | `text`: eingegebener Kommentar | – | – |
+| `void send()` | Sendet den Bericht über die Einwilligungs-Schranke und schließt den Dialog. | – | – | – |
+| `void discard()` | Verwirft den Bericht ohne Netzwerkzugriff und schließt den Dialog. | – | – | – |
+| `TextWidget getPreviewText()` | Liefert die aktuell im Dialog angezeigte Datenvorschau. | – | Vorschau-Textwidget | – |
+| `TextInput getCommentInput()` | Liefert das Kommentar-Eingabefeld. | – | Texteingabe | – |
+| `TextButton getSendButton()` | Liefert den Senden-Knopf. | – | Senden-Knopf | – |
+| `TextButton getDiscardButton()` | Liefert den Verwerfen-Knopf. | – | Verwerfen-Knopf | – |
+| `boolean isSent()` | Gibt an, ob der Bericht erfolgreich übertragen wurde. | – | `true` nach erfolgreichem Versand | – |
+| `boolean isDiscarded()` | Gibt an, ob der Bericht verworfen wurde. | – | `true` nach Klick auf „Verwerfen“ oder `Escape` | – |
+
 ## `CreditsScreen`
 
 ```text
@@ -523,12 +561,15 @@ Smooth vertical scrolling credits screen (`#0374`) with fast-forward support and
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
 | `CreditsScreen()` | Creates a modal `CreditsScreen` (`Z = 400`). | – | – |
+| `CreditsScreen(Path projectRoot)` | Creates a modal `CreditsScreen` bound to a project root so AI-assisted assets from `.vmeta` sidecars are appended automatically (`#6043`). | `projectRoot`: project root directory (nullable) | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `CreditsScreen setSections(List<CreditsScreen.CreditSection> newSections)` | Populates sections for the scrolling credits roll. | `newSections`: ordered credits sections | `this` | – |
+| `CreditsScreen setProjectRoot(Path projectRoot)` | Sets the project root directory used to automatically populate the `{@value AiCreditsSection#HEADING}` section from `.vmeta` provenance sidecars (`#6043`). | `projectRoot`: project root directory (nullable) | `this` | – |
+| `CreditsScreen refreshAiCredits()` | Re-scans the configured project root for `.vmeta` AI provenance sidecars and updates the credits roll accordingly (`#6043`). | – | `this` | `IOException`: if the project directory or a sidecar cannot be read |
+| `CreditsScreen setSections(List<CreditsScreen.CreditSection> newSections)` | Populates sections for the scrolling credits roll. If a project root with AI-provenance sidecars is configured, the `{@value AiCreditsSection#HEADING}` section is appended automatically after `newSections`. | `newSections`: ordered credits sections | `this` | – |
 | `CreditsScreen setOnFinished(Runnable onFinished)` | Configures callback executed when scrolling finishes or user skips out. | `onFinished`: completion callback (nullable) | `this` | – |
 | `CreditsScreen setScrollSpeed(double speedPxPerSec)` | Configures base vertical scroll speed in logical pixels per second. | `speedPxPerSec`: base speed (`> 0`) | `this` | – |
 | `void setFastForward(boolean fastForward)` | Toggles 4x fast-forward scroll multiplier. | `fastForward`: `true` for 4x speed | – | – |
@@ -2475,6 +2516,42 @@ Fenwick-Tree (Binary Indexed Tree) über `double`-Werte für dynamische Zeilenh�
 | `double total()` | Summe aller Werte. | – | Gesamtsumme | – |
 | `int indexOf(double offset)` | Findet den Index, dessen Intervall `[prefixSum(i), prefixSum(i + 1))` den Offset enthält (Binary Lifting, `O(log n)`); setzt nicht-negative Werte voraus. | `offset`: Offset ≥ 0 | Index in `[0, size - 1]` (`size - 1` für Offsets hinter dem Ende, `-1` bei leerem Baum) | – |
 
+## `FirstRunConsentDialogScreen`
+
+```text
+final class FirstRunConsentDialogScreen extends Screen
+```
+
+Gleichwertiger Erststart-Einwilligungsdialog (`#5852`): zeigt „Ablehnen“ und „Zustimmen“ exakt gleich groß und gleich prominent gestaltet, ohne vorausgewählte Opt-in-Optionen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"first_run_consent"` | Name des Bildschirms im `ScreenManager`. |
+| `DECLINE_BUTTON_ID` | `String` | `"consent-decline"` | Widget-ID der Ablehnen-Schaltfläche. |
+| `ACCEPT_BUTTON_ID` | `String` | `"consent-accept"` | Widget-ID der Zustimmen-Schaltfläche. |
+| `BUTTON_WIDTH` | `float` | `240.0` | Einheitliche Breite beider Entscheidungsschaltflächen in logischen Pixeln. |
+| `BUTTON_HEIGHT` | `float` | `48.0` | Einheitliche Höhe beider Entscheidungsschaltflächen in logischen Pixeln. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FirstRunConsentDialogScreen(ConsentManager consent, ScreenManager screenManager)` | Erzeugt den Erststart-Einwilligungsdialog mit Systemuhr. | `consent`: Einwilligungsverwaltung<br>`screenManager`: Screen-Manager (darf in isolierten Tests `null` sein) | – |
+| `FirstRunConsentDialogScreen(ConsentManager consent, ScreenManager screenManager, LongSupplier clockMillis)` | Erzeugt den Erststart-Einwilligungsdialog mit austauschbarer Zeitquelle. | `consent`: Einwilligungsverwaltung<br>`screenManager`: Screen-Manager (darf in isolierten Tests `null` sein)<br>`clockMillis`: Zeitquelle für den Zustimmungszeitpunkt | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void declineAll()` | Lehnt alle optionalen Kategorien ab und schließt den Dialog. | – | – | – |
+| `void acceptSelection()` | Übernimmt ausschließlich die ausdrücklich angehakten Kategorien und schließt den Dialog. | – | – | – |
+| `Map<ConsentCategory, Checkbox> getCategoryCheckboxes()` | Liefert die unveränderliche Zuordnung der Kategorie-Checkboxen. | – | Checkboxen je Kategorie | – |
+| `TextButton getDeclineButton()` | Liefert die Ablehnen-Schaltfläche. | – | Ablehnen-Schaltfläche | – |
+| `TextButton getAcceptButton()` | Liefert die Zustimmen-Schaltfläche. | – | Zustimmen-Schaltfläche | – |
+| `boolean isCompleted()` | Gibt an, ob der Dialog abgeschlossen wurde. | – | `true` nach Zustimmung oder Ablehnung | – |
+
 ## `Fixed`
 
 ```text
@@ -3014,111 +3091,3 @@ Code-Ansicht mit Gutter, Falten (`#1248`) sowie Go-to-Definition und Find-All-Re
 | `Map<Path, List<ProjectSymbolIndex.Occurrence>> findReferences()` | Sucht alle Verweise auf das Symbol an der Cursorposition. | – | Verweise gruppiert nach Datei (leer ohne Symbol) | – |
 | `Map<Path, List<ProjectSymbolIndex.Occurrence>> references()` | Ergebnis der letzten Verweissuche. | – | Verweise gruppiert nach Datei | – |
 | `List<String> shownText()` | Texte der aktuell angezeigten Zeilen, wie sie gezeichnet werden (zugeklappte mit Vorschau). | – | Zeilentexte von oben nach unten | – |
-
-## `FontPairingTester`
-
-```text
-final class FontPairingTester extends Screen
-```
-
-Schrift-Paarungen und Kontrast im Studio (`#2774`, `Shift+K`): Titel-, Oberflächen- und Dialogschrift gleichzeitig vor den Textbox-Hintergründen, mit WCAG-Stufe.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"font_pairing"` | Name in der Screen-Registry. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FontPairingTester(Path projectDir)` | Erzeugt den Tester. | `projectDir`: Projektwurzel; Schriften unter `assets/fonts` und `fonts` bilden die Paarungen | – |
-
-## `FontPairingTester.Level`
-
-```text
-static final enum FontPairingTester.Level
-```
-
-WCAG-Stufe.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `FAIL` | Nicht erreicht. |
-| `AA` | AA. |
-| `AAA` | AAA. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static FontPairingTester.Level[] values()` | – | – | – | – |
-| `static FontPairingTester.Level valueOf(String name)` | – | `name` | – | – |
-
-## `Frame`
-
-```text
-class Frame extends UiNode
-```
-
-Styled panel container defaulting to a Dark-Slate `ThemePalette#PANEL_SURFACE` rounded box with a 1px `ThemePalette#BORDER` outline, or rendering a custom `NineSliceDrawable`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_CORNER_RADIUS` | `float` | `8.0` | Default corner radius in logical pixels. |
-| `DEFAULT_BORDER_THICKNESS` | `float` | `1.0` | Default border thickness in logical pixels. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Frame()` | Creates a `Frame` with Dark-Slate surface and border styling. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Frame setNineSlice(NineSliceDrawable nineSlice)` | Attaches a `NineSliceDrawable` texture frame (or `null` to revert to Dark-Slate box). | `nineSlice`: nine-slice drawable (nullable) | `this` | – |
-| `NineSliceDrawable getNineSlice()` | Returns attached `NineSliceDrawable`, or `null`. | – | attached `NineSliceDrawable`, or `null` | – |
-| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
-
-## `FrameBudgetGraph`
-
-```text
-final class FrameBudgetGraph extends UiNode
-```
-
-CPU-Frame-Budget-Graph über die letzten `{@value #HISTORY}` Frames mit zwei Budgetlinien (`#1244`). Oben stehen die Balken (neuester Frame rechts), unten der Call-Tree des per Klick eingefrorenen Ausreißers. Ausreißer sind Frames über dem Hauptbudget (rot); nur sie sind anklickbar. Die Auswahl hält eine eigene Referenz auf den Frame und bleibt deshalb auch bestehen, wenn dieser aus der Historie herausläuft.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `HISTORY` | `int` | `240` | Anzahl gehaltener Frames. |
-| `GRAPH_FRACTION` | `float` | `0.5` | Anteil der Widget-Höhe, den die Balken belegen. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FrameBudgetGraph()` | Erzeugt einen leeren Graphen mit den Budgets 16,6 ms und 8,3 ms. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `FrameBudgetGraph setBudgetsMillis(double budget, double strict)` | Setzt die beiden Budgetlinien. | `budget`: Hauptbudget in ms (darüber gilt ein Frame als Ausreißer)<br>`strict`: strengeres Budget in ms | `this` | `IllegalArgumentException`: wenn nicht `0 < strict <= budget` gilt |
-| `void addFrame(long durationNanos, List<FrameBudgetGraph.Zone> zones)` | Nimmt einen Frame auf; der älteste fällt nach `{@value #HISTORY}` Frames heraus. | `durationNanos`: Frame-Dauer<br>`zones`: Wurzelzonen des Frames | – | – |
-| `void addFrame(FrameProfiler profiler, long durationNanos)` | Übernimmt den zuletzt beendeten Frame eines `FrameProfiler`. | `profiler`: Profiler nach `FrameProfiler#endFrame()`<br>`durationNanos`: Frame-Dauer | – | – |
-| `List<FrameBudgetGraph.FrameSample> frames()` | Frames der Historie, ältester zuerst. | – | Kopie | – |
-| `String barColorHex(FrameBudgetGraph.FrameSample frame)` | Balkenfarbe eines Frames. | `frame`: Frame | Hex-Farbe: rot über dem Hauptbudget, gelb über dem strengen Budget, sonst grün | – |
-| `Rect2f barBounds(int position)` | Bildschirmrechteck des Balkens eines Frames im aktuellen Layout. | `position`: Position in `frames()` | Rechteck in Canvas-Koordinaten | – |
-| `Rect2f graphBounds()` | Fläche der Balken. | – | oberer Teil der Widget-Grenzen | – |
-| `Optional<FrameBudgetGraph.FrameSample> frozenFrame()` | Eingefrorener Ausreißer. | – | Frame, falls per Klick gewählt | – |
-| `List<String> culpritPath()` | Verursachende Zone des eingefrorenen Frames: die Zone mit der größten Eigenzeit. | – | Pfad von der Wurzel bis zur Zone; leer, wenn nichts eingefroren ist oder die meiste Zeit außerhalb aller Zonen liegt | – |
-| `List<String> detailLines()` | Textzeilen des Call-Trees, wie sie unter dem Graphen gezeichnet werden. | – | Zeilen; die verursachende Zone trägt den Zusatz `<== Ursache` | – |

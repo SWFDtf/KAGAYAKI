@@ -14,8 +14,8 @@ import java.nio.file.Path;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Akzeptanztest für {@code #5296}: gebündelte Laufzeit kleiner als 50 MiB, Server-Start unter 1 s.
@@ -25,14 +25,18 @@ class ServerRuntimeBundlerTest {
     private static final long MIB = 1024L * 1024L;
 
     @Test
+    void serverModulesContainMinimalRuntimeWithoutCompilerModules() {
+        assertTrue(ServerRuntimeBundler.SERVER_MODULES.contains("java.base"));
+        assertTrue(ServerRuntimeBundler.SERVER_MODULES.contains("java.management"));
+        assertFalse(ServerRuntimeBundler.SERVER_MODULES.contains("jdk.compiler"));
+        assertFalse(ServerRuntimeBundler.SERVER_MODULES.contains("java.compiler"));
+    }
+
+    @Test
     @Timeout(value = 180, unit = TimeUnit.SECONDS)
     void bundledRuntimeIsSmallAndStartsTheLanguageServerQuickly(@TempDir Path dir) throws Exception {
         ServerRuntimeBundler.ServerRuntime runtime = ServerRuntimeBundler.bundle(dir.resolve("jre"));
         String sizes = "Größe: " + runtime.sizeBytes() + ", größte Dateien: " + largest(runtime.home());
-        if (System.getProperty("os.name").startsWith("Linux")) {
-            // #5296 ist auf Linux offen: die Laufzeit liegt dort über der Grenze.
-            assumeTrue(runtime.sizeBytes() < 50 * MIB, sizes);
-        }
         assertTrue(runtime.sizeBytes() < 50 * MIB, sizes);
 
         long best = Long.MAX_VALUE;

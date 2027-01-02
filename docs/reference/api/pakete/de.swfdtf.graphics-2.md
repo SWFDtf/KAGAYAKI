@@ -1,8 +1,199 @@
-# `de.swfdtf.graphics`: BarrierPlanner bis CinematicLetterboxController
+# `de.swfdtf.graphics`: AutoExposurePass bis CdlodTerrain
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `AutoExposurePass`
+
+```text
+final class AutoExposurePass
+```
+
+HDR-Luminanz-Histogramm und adaptive Belichtung (`#1434`). Die Luminanz (Rec.&nbsp;709) jedes Pixels wird in ein 256-Bin-Histogramm über `log2(L)` im Bereich `[minEv, maxEv]` einsortiert; Bin 0 nimmt Pixel unterhalb der Mindestluminanz auf und zählt nicht zum Mittelwert. Aus dem (optional an den Rändern beschnittenen) Histogramm ergibt sich die mittlere Log-Luminanz und daraus der Ziel-EV `log2(Lavg / keyValue) + Kompensation`. Die Eye-Adaptation nähert den aktuellen EV exponentiell dem Ziel an (framerate-unabhängig, getrennte Raten für hell und dunkel); der Belichtungsfaktor ist `2^(−EV)`. `HISTOGRAM_COMPUTE_GLSL` enthält den Compute-Shader (GLSL 4.30) der GPU-Variante, `HISTOGRAM_POINT_VERTEX_GLSL` die für OpenGL 4.1 ohne Compute-Shader taugliche Scatter-Variante (ein Punkt je Pixel, additives Blending in ein `256×1`-`R32F`-Ziel). Beide teilen `binOf`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BINS` | `int` | `256` | Anzahl der Histogramm-Bins. |
+| `HISTOGRAM_COMPUTE_GLSL` | `String` | `"#version 430 layout(local_size_x = 16, local_size_y = 16) in; layout(binding = 0, rgba16f) uniform readonly image2D uHdr; layout(std430, binding = 1) buffer Histogram { uint bins[256]; }; uniform float uMinEv; uniform float uInvRangeEv; shared uint localBins[256]; void main() { localBins[gl_LocalInvocationIndex] = 0u; barrier(); ivec2 size = imageSize(uHdr); if (gl_GlobalInvocationID.x < uint(size.x) && gl_GlobalInvocationID.y < uint(size.y)) { vec3 c = imageLoad(uHdr, ivec2(gl_GlobalInvocationID.xy)).rgb; float lum = dot(c, vec3(0.2126, 0.7152, 0.0722)); uint bin = 0u; if (lum > 1e-9) { float t = clamp((log2(lum) - uMinEv) * uInvRangeEv, 0.0, 1.0); bin = uint(t * 254.0 + 1.0); } atomicAdd(localBins[bin], 1u); } barrier(); atomicAdd(bins[gl_LocalInvocationIndex], localBins[gl_LocalInvocationIndex]); } "` | Compute-Shader (GLSL 4.30): Histogramm mit Workgroup-lokalem Zwischenhistogramm. |
+| `HISTOGRAM_POINT_VERTEX_GLSL` | `String` | `"#version 330 core uniform sampler2D uHdr; uniform float uMinEv; uniform float uInvRangeEv; void main() { ivec2 size = textureSize(uHdr, 0); ivec2 p = ivec2(gl_VertexID % size.x, gl_VertexID / size.x); vec3 c = texelFetch(uHdr, p, 0).rgb; float lum = dot(c, vec3(0.2126, 0.7152, 0.0722)); float bin = 0.0; if (lum > 1e-9) { float t = clamp((log2(lum) - uMinEv) * uInvRangeEv, 0.0, 1.0); bin = floor(t * 254.0 + 1.0); } gl_Position = vec4((bin + 0.5) / 256.0 * 2.0 - 1.0, 0.0, 0.0, 1.0); gl_PointSize = 1.0; } "` | Vertex-Shader (GLSL 3.30) der Scatter-Variante: ein Punkt je Texel, Position = Bin im 256×1-Ziel. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AutoExposurePass()` | Erzeugt den Pass mit Standardwerten: Bereich `−9..+9` EV, Adaptionsraten 8 /s (heller) und 4 /s (dunkler), keine Histogramm-Beschneidung, keine Kompensation. | – | – |
+| `AutoExposurePass(double minEv, double maxEv, double speedUp, double speedDown, double lowPercent, double highPercent, double compensationEv)` | Erzeugt den Pass mit eigener Konfiguration. | `minEv`: untere Grenze der Log2-Luminanz<br>`maxEv`: obere Grenze der Log2-Luminanz<br>`speedUp`: Adaptionsrate in `1/s`, wenn die Szene heller wird<br>`speedDown`: Adaptionsrate in `1/s`, wenn die Szene dunkler wird<br>`lowPercent`: untere Beschneidung (Anteil `0..1` der dunkelsten Pixel, die ignoriert werden)<br>`highPercent`: obere Grenze (Anteil `0..1`; `0,95` ignoriert die hellsten 5 %)<br>`compensationEv`: Belichtungskorrektur in EV | `IllegalArgumentException`: bei ungültigem Bereich oder Raten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double luminance(double r, double g, double b)` | Liefert die Rec.-709-Luminanz. | `r`: Rot (linear)<br>`g`: Grün (linear)<br>`b`: Blau (linear) | Luminanz | – |
+| `int binOf(double lum)` | Ordnet eine Luminanz einem Bin zu (identisch zur GLSL-Variante). | `lum`: Luminanz (linear) | Bin `0..255` (0 = praktisch schwarz) | – |
+| `double binCenterEv(int bin)` | Liefert den Log2-Luminanzwert der Mitte eines Bins. | `bin`: Bin `1..255` | `log2(L)` der Bin-Mitte | – |
+| `int[] buildHistogram(float[] rgb, int stride, int pixelCount)` | Baut das Histogramm aus RGB-Pixeln. | `rgb`: linearer HDR-Puffer `r,g,b` je Pixel (oder `r,g,b,a` mit `stride 4`)<br>`stride`: Kanäle je Pixel (`3` oder `4`)<br>`pixelCount`: Anzahl der Pixel | Histogramm mit `{@value #BINS}` Zählern | – |
+| `double averageLogLuminanceEv(int[] hist)` | Berechnet die mittlere Log2-Luminanz (EV) aus dem Histogramm ohne Bin 0 und mit Beschneidung. | `hist`: Histogramm mit `{@value #BINS}` Zählern | mittlere `log2(L)`; `minEv`, wenn alle Pixel schwarz sind | – |
+| `double targetEvOf(int[] hist)` | Berechnet den Ziel-EV einer Szene: `log2(Lavg / 0,18) + Kompensation`. | `hist`: Histogramm | Ziel-EV | – |
+| `double update(int[] hist, double dt)` | Führt einen Adaptionsschritt aus. Der erste Aufruf springt direkt auf das Ziel. | `hist`: Histogramm der aktuellen Szene<br>`dt`: Frame-Zeit in Sekunden | aktueller (adaptierter) EV | – |
+| `double targetEv()` | Liefert den aktuellen Ziel-EV der letzten Messung. | – | Ziel-EV | – |
+| `double currentEv()` | Liefert den adaptierten EV. | – | aktueller EV | – |
+| `double exposureMultiplier()` | Liefert den Belichtungsfaktor, mit dem die HDR-Farbe multipliziert wird. | – | `2^(−EV)` | – |
+| `double minEv()` | Liefert die untere Grenze der Log2-Luminanz. | – | `minEv` | – |
+| `double maxEv()` | Liefert die obere Grenze der Log2-Luminanz. | – | `maxEv` | – |
+
+## `AutoPivotAnalyzer`
+
+```text
+final class AutoPivotAnalyzer
+```
+
+Ermittelt die unterste solide Pixelzeile eines Charakters als Fuß-Pivot (`#1589`). Ein Pixel gilt als solide, wenn sein Alpha-Wert den Schwellwert erreicht. Der Pivot liegt auf der untersten solchen Zeile, horizontal auf der Mitte der soliden Pixel dieser Zeile. Dort wird der Kontaktschatten gesetzt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Optional<AutoPivotAnalyzer.Pivot> findPivot(int[] argb, int width, int height, int alphaThreshold)` | Sucht den Fuß-Pivot in einem `ARGB`-Pixelfeld. | `argb`: Pixel als `ARGB`, zeilenweise<br>`width`: Breite in Pixeln, positiv<br>`height`: Höhe in Pixeln, positiv<br>`alphaThreshold`: Mindest-Alpha für ein solides Pixel, `0..255` | Pivot, leer wenn kein solides Pixel existiert | – |
+| `static List<AutoPivotAnalyzer.Result> analyzeFolder(Path folder, int alphaThreshold)` | Analysiert alle PNG-Dateien eines Ordners in alphabetischer Reihenfolge. | `folder`: Ordner mit Charakter-Sprites im PNG-Format<br>`alphaThreshold`: Mindest-Alpha für ein solides Pixel, `0..255` | ein Ergebnis je Datei | `IOException`: wenn der Ordner oder eine Datei nicht gelesen werden kann |
+
+## `AutoPivotAnalyzer.Pivot`
+
+```text
+static final record AutoPivotAnalyzer.Pivot
+```
+
+Fuß-Pivot eines Sprites.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `int` | horizontale Mitte der untersten soliden Zeile |
+| `y` | `int` | Index der untersten soliden Zeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Pivot(int x, int y)` | – | `x`<br>`y` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int x()` | – | – | – | – |
+| `int y()` | – | – | – | – |
+
+## `AutoPivotAnalyzer.Result`
+
+```text
+static final record AutoPivotAnalyzer.Result
+```
+
+Ergebnis für eine Datei.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `Path` | analysierte Datei |
+| `pivot` | `Optional<AutoPivotAnalyzer.Pivot>` | gefundener Pivot, leer wenn kein solides Pixel existiert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(Path file, Optional<AutoPivotAnalyzer.Pivot> pivot)` | – | `file`<br>`pivot` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path file()` | – | – | – | – |
+| `Optional<AutoPivotAnalyzer.Pivot> pivot()` | – | – | – | – |
+
+## `AutoTileMeshBuilder`
+
+```text
+final class AutoTileMeshBuilder
+```
+
+Baut aus 47-Tile-Blob-Masken ein einziges indiziertes Dreiecksnetz mit abgeschrägten Außenecken (`#1523`). Eingabe sind kanonische 8-Nachbar-Masken (Bits N=1, NE=2, E=4, SE=8, S=16, SW=32, W=64, NW=128, wie `world.BlobAutoTiler`); `-1` bedeutet leere Zelle. Eine Ecke wird abgeschrägt, wenn beide angrenzenden Kanten-Nachbarn fehlen. Vertex: `x, y, u, v` (y nach unten).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `VERTEX_FLOATS` | `int` | `4` | Floats je Vertex. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AutoTileMeshBuilder.Mesh build(int[] masks, int width, int height, float tileSize, float bevel, IntUnaryOperator maskToTile, int atlasCols, int atlasRows)` | Trianguliert ein Raster. | `masks`: Masken zeilenweise (`width * height`), `-1` = leer<br>`width`: Spalten<br>`height`: Zeilen<br>`tileSize`: Kachelgröße in Welteinheiten<br>`bevel`: Abschrägung als Anteil der Kachel (`0..0.5`)<br>`maskToTile`: kanonische Maske → Kachelindex im Atlas<br>`atlasCols`: Atlas-Spalten<br>`atlasRows`: Atlas-Zeilen | Netz | – |
+
+## `AutoTileMeshBuilder.GpuBuffer`
+
+```text
+static final class AutoTileMeshBuilder.GpuBuffer implements AutoCloseable
+```
+
+Statische GPU-Puffer eines Netzes; Attribut 0 = Position, Attribut 1 = UV.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GpuBuffer(AutoTileMeshBuilder.Mesh mesh)` | Lädt ein Netz als `GL_STATIC_DRAW` hoch. | `mesh`: Netz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void draw()` | Zeichnet das gesamte Netz mit genau einem Draw-Call. | – | – | – |
+| `void close()` | – | – | – | – |
+
+## `AutoTileMeshBuilder.Mesh`
+
+```text
+static final record AutoTileMeshBuilder.Mesh
+```
+
+Fertiges Netz.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `vertices` | `float[]` | Vertexdaten |
+| `indices` | `int[]` | Dreiecksindizes |
+| `tiles` | `int` | Zahl der belegten Zellen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Mesh(float[] vertices, int[] indices, int tiles)` | – | `vertices`<br>`indices`<br>`tiles` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float[] vertices()` | – | – | – | – |
+| `int[] indices()` | – | – | – | – |
+| `int tiles()` | – | – | – | – |
 
 ## `BarrierPlanner`
 
@@ -2545,190 +2736,3 @@ CDLOD-Quadtree-Terrain (Continuous Distance-Dependent Level of Detail, nach Stru
 | `static CdlodTerrain.GridMesh gridMesh(int quads)` | Erzeugt das gemeinsame Gitter-Mesh für das Instancing. | `quads`: Quads je Seite (`>= 1`) | Mesh mit `(quads+1)²` Vertices und `6·quads²` Indizes | – |
 | `static float[] instanceData(List<CdlodTerrain.SelectedNode> nodes)` | Instanzpuffer für einen instanziierten Draw-Call: je Knoten `(x, z, spacing, lod)`. | `nodes`: Knoten (z. B. nur volle Knoten oder nur Viertel, je Gitter-Mesh ein Draw-Call) | Puffer der Länge `nodes.size() · INSTANCE_FLOATS` | – |
 | `float[] morphUniforms()` | Uniform-Werte `uMorph` (je Stufe `(morphStart, morphEnd)`). | – | Puffer der Länge `2 · lodCount` | – |
-
-## `CdlodTerrain.GridMesh`
-
-```text
-static final record CdlodTerrain.GridMesh
-```
-
-Regelmäßiges Gitter-Mesh für das Instancing.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `quads` | `int` | Quads je Seite |
-| `positions` | `float[]` | Gitterpositionen `(gx, gz)` je Vertex in Quad-Einheiten |
-| `indices` | `int[]` | Dreiecksindizes (Diagonale je Quad von `(i, j)` nach `(i+1, j+1)`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GridMesh(int quads, float[] positions, int[] indices)` | – | `quads`<br>`positions`<br>`indices` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int vertexCount()` | Anzahl Vertices. | – | `(quads + 1)²` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int quads()` | – | – | – | – |
-| `float[] positions()` | – | – | – | – |
-| `int[] indices()` | – | – | – | – |
-
-## `CdlodTerrain.SelectedNode`
-
-```text
-static final record CdlodTerrain.SelectedNode
-```
-
-Ein ausgewählter Knoten bzw. Knotenviertel.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `double` | Welt-X der Ecke |
-| `z` | `double` | Welt-Z der Ecke |
-| `size` | `double` | Kantenlänge |
-| `lod` | `int` | Stufe (bestimmt Vertex-Abstand und Morph-Bereich) |
-| `quads` | `int` | Quads je Seite (`gridDim` oder `gridDim / 2` für Viertel) |
-| `minY` | `float` | minimale Höhe in der Fläche |
-| `maxY` | `float` | maximale Höhe in der Fläche |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SelectedNode(double x, double z, double size, int lod, int quads, float minY, float maxY)` | – | `x`<br>`z`<br>`size`<br>`lod`<br>`quads`<br>`minY`<br>`maxY` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double spacing()` | Vertex-Abstand. | – | `size / quads` | – |
-| `boolean contains(double px, double pz)` | Ob ein Punkt in der Fläche liegt (Ränder eingeschlossen). | `px`: Welt X<br>`pz`: Welt Z | `true`, wenn enthalten | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double x()` | – | – | – | – |
-| `double z()` | – | – | – | – |
-| `double size()` | – | – | – | – |
-| `int lod()` | – | – | – | – |
-| `int quads()` | – | – | – | – |
-| `float minY()` | – | – | – | – |
-| `float maxY()` | – | – | – | – |
-
-## `CdlodTerrainRenderer`
-
-```text
-final class CdlodTerrainRenderer
-```
-
-GPU-instanziierter OpenGL-Renderer für `CdlodTerrain` (`#3825`). Zeichnet die CDLOD-Auswahl mit genau zwei instanziierten Draw-Calls (volles Gitter und Viertelgitter) über `CdlodTerrain#VERTEX_SHADER_GLSL` / `CdlodTerrain#FRAGMENT_SHADER_GLSL`; die Höhenkarte liegt als `R32F`-Textur mit linearer Filterung vor. `captureVertices` führt denselben Vertex-Shader per Transform-Feedback aus und liefert die gemorphten Weltpositionen aller Gitter-Vertices — die Grundlage des Shader-Unit-Tests auf echter GPU (lückenlose LOD-Übergänge, keine T-Junctions). Benötigt einen aktuellen GL-Kontext (3.3 Core oder neuer).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CdlodTerrainRenderer(CdlodTerrain terrain)` | Kompiliert die Shader und lädt Höhenkarte und Gitter-Meshes hoch. | `terrain`: Terrain | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setHoleMask(TerrainHoleMask mask)` | Aktiviert eine Lochmaske (`#3839`): Fragmente in markierten Zellen werden verworfen, Nachbarzellen bleiben unverändert. Spätere Änderungen an der Maske werden beim nächsten `draw` hochgeladen. | `mask`: Maske mit `samplesX - 1` × `samplesZ - 1` Zellen oder `null` zum Abschalten | – | `IllegalArgumentException`: wenn die Zellzahl nicht zur Höhenkarte passt |
-| `int draw(List<CdlodTerrain.SelectedNode> selection, double camX, double camY, double camZ, float[] viewProjection)` | Zeichnet die Auswahl mit zwei instanziierten Draw-Calls in den aktuell gebundenen Framebuffer. | `selection`: Auswahl aus `CdlodTerrain#select`<br>`camX`: Kamera X (für Morphing)<br>`camY`: Kamera Y<br>`camZ`: Kamera Z<br>`viewProjection`: View-Projection-Matrix (16 Floats, spaltenweise) | Anzahl der abgesetzten Draw-Calls | – |
-| `float[][] captureVertices(List<CdlodTerrain.SelectedNode> selection, double camX, double camY, double camZ)` | Führt den Vertex-Shader per Transform-Feedback für alle Gitter-Vertices der Auswahl aus. | `selection`: Auswahl aus `CdlodTerrain#select`<br>`camX`: Kamera X<br>`camY`: Kamera Y<br>`camZ`: Kamera Z | je Knoten (in Auswahl-Reihenfolge) `(quads+1)²` Vertices zeilenweise (`gz` außen) mit je `(x, y, z)` der gemorphten Weltposition | – |
-| `float heightMin()` | Kleinste Höhe der Höhenkarte (unteres Ende von `uHeightRange`). | – | Höhe | – |
-| `float heightMax()` | Größte Höhe der Höhenkarte (oberes Ende von `uHeightRange`). | – | Höhe | – |
-| `void dispose()` | Gibt alle GL-Ressourcen frei. | – | – | – |
-
-## `ChaikinPathSmoother`
-
-```text
-final class ChaikinPathSmoother
-```
-
-Chaikin-Corner-Cutting für Gitterpfade (Ziel `#1190`). Jede Kante `A→B` wird durch `Q = A + t·(B−A)` und `R = A + (1−t)·(B−A)` ersetzt. Ein Durchlauf wird nur übernommen, wenn kein neues Segment eine gesperrte Zelle im offenen Inneren schneidet (exakter Segment-gegen-Zelle-Test statt Punktproben). Sonst wird `t` halbiert; ist auch dann kein gültiger Schnitt möglich, bleibt der Durchlauf aus und der Pfad unverändert.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double[] smooth(double[] xy, int iterations, ChaikinPathSmoother.BlockedCell blocked)` | Glättet einen Polygonzug über mehrere Chaikin-Durchläufe. | `xy`: Stützpunkte als flaches Array `x0, y0, x1, y1, …` in Zellkoordinaten, mindestens zwei Punkte<br>`iterations`: Anzahl der Durchläufe, nicht negativ<br>`blocked`: Sperrprüfung der Zellen | geglättete Stützpunkte; bei gesperrtem Schnitt die unveränderte Eingabe (als Kopie) | `IllegalArgumentException`: bei ungültigen Argumenten |
-
-## `ChaikinPathSmoother.BlockedCell`
-
-```text
-static interface ChaikinPathSmoother.BlockedCell
-```
-
-Prüft, ob eine Gitterzelle gesperrt ist.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isBlocked(int x, int y)` | Liefert `true`, wenn die Zelle begehbar nicht ist. | `x`: Zellen-Index in x-Richtung, Zelle `x` umfasst `[x, x+1)`<br>`y`: Zellen-Index in y-Richtung | `true` bei gesperrter Zelle | – |
-
-## `ChannelPackerCli`
-
-```text
-final class ChannelPackerCli
-```
-
-Kommandozeilen-Werkzeug, das Graustufen-Maps verlustfrei in eine RGBA-Datei packt (`#1597`). Belegung: Rot = Roughness, Grün = Metallic, Blau = AO, Alpha = Height. Fehlt ein Eingabekanal, wird er mit dem konfigurierbaren Default-Wert gefüllt (Standard `255`). Die Eingaben werden per Kanal übernommen, ohne Umrechnung, daher ist das Ergebnis verlustfrei. Aufruf: `--out ziel.png [--roughness r.png] [--metallic m.png] [--ao a.png] [--height h.png] [--default-roughness 0..255] [--default-metallic 0..255] [--default-ao 0..255] [--default-height 0..255]`. Exit-Code `0` bei Erfolg, `1` bei Ein-/Ausgabefehlern, `2` bei Aufruffehlern.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `EXIT_OK` | `int` | `0` | Exit-Code bei Erfolg. |
-| `EXIT_IO` | `int` | `1` | Exit-Code bei Ein-/Ausgabefehlern. |
-| `EXIT_USAGE` | `int` | `2` | Exit-Code bei fehlerhaftem Aufruf. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void main(String[] args)` | Einstiegspunkt der Kommandozeile. | `args`: Kommandozeilen-Argumente | – | – |
-| `static int run(String[] args, PrintStream out, PrintStream err)` | Führt das Werkzeug aus und liefert den Exit-Code. | `args`: Kommandozeilen-Argumente<br>`out`: Ausgabe für Hinweise<br>`err`: Ausgabe für Fehler | Exit-Code `EXIT_OK`, `EXIT_IO` oder `EXIT_USAGE` | – |
-
-## `CinematicLetterboxController`
-
-```text
-final class CinematicLetterboxController
-```
-
-Controller for smoothly animated top and bottom cinematic letterbox bars in logical `1920x1080` display coordinates.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_BAR_HEIGHT` | `float` | `120.0` | Default cinematic letterbox bar height in logical `1920x1080` pixels. |
-| `DEFAULT_TRANSITION_SECONDS` | `double` | `0.45` | Default transition duration in seconds used by `engageDefault()`. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CinematicLetterboxController()` | Creates a `CinematicLetterboxController` initialized in the inactive state (`barHeight = 0.0f`). | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void engage(float barHeight, double transitionSeconds)` | Animates the letterbox bars toward `barHeight` over `transitionSeconds`. | `barHeight`: target height of each bar in logical pixels (`>= 0.0f`)<br>`transitionSeconds`: animation duration in seconds (`>= 0.0`) | – | `IllegalArgumentException`: if `barHeight < 0.0f` or non-finite, or if `transitionSeconds < 0.0` or non-finite |
-| `void engageDefault()` | Animates the letterbox bars to `DEFAULT_BAR_HEIGHT` over `DEFAULT_TRANSITION_SECONDS`. | – | – | – |
-| `void release(double transitionSeconds)` | Animates the letterbox bars back to `0.0f` over `transitionSeconds`. | `transitionSeconds`: retraction duration in seconds (`>= 0.0`) | – | `IllegalArgumentException`: if `transitionSeconds < 0.0` or non-finite |
-| `void update(double deltaSeconds)` | Advances the letterbox animation by `deltaSeconds`. | `deltaSeconds`: elapsed frame time in seconds (`>= 0.0`) | – | `IllegalArgumentException`: if `deltaSeconds < 0.0` or non-finite |
-| `float getCurrentBarHeight()` | Returns the current interpolated height of each letterbox bar in logical pixels. | – | current bar height (`>= 0.0f`) | – |
-| `boolean isActive()` | Returns whether the letterbox bars are currently visible or animating toward a non-zero height. | – | `true` if `currentBarHeight > 0.0f` or `targetBarHeight > 0.0f` | – |
-| `Rect2f getTopBarRect(float logicalWidth)` | Computes the top letterbox bar rectangle spanning `[0, logicalWidth] x [0, currentBarHeight]`. | `logicalWidth`: logical viewport width in pixels (`> 0.0f`) | top bar `Rect2f` | `IllegalArgumentException`: if `logicalWidth <= 0.0f` or non-finite |
-| `Rect2f getBottomBarRect(float logicalWidth, float logicalHeight)` | Computes the bottom letterbox bar rectangle anchored to the bottom of the logical viewport. | `logicalWidth`: logical viewport width in pixels (`> 0.0f`)<br>`logicalHeight`: logical viewport height in pixels (`> 0.0f`) | bottom bar `Rect2f` | `IllegalArgumentException`: if either dimension is `<= 0.0f` or non-finite |

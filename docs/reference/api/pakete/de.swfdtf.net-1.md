@@ -1,8 +1,181 @@
-# `de.swfdtf.net`
+# `de.swfdtf.net`: AdaptiveInputDelay bis PacketCrypto.KeyExchange
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `AdaptiveInputDelay`
+
+```text
+final class AdaptiveInputDelay
+```
+
+Dynamisches Input-Delay-Autotuning für Rollback-Netcode (`#5061`): schätzt Einweg-Latenz und Jitter aus laufenden RTT-Messungen asymmetrisch (schnelle Reaktion bei steigender RTT, gedämpftes Absenken mit Hysterese bei sinkender RTT) und passt den Input-Delay so an, dass tiefe Rollbacks über `Config#maxRollbackTicks()` selten bleiben, ohne lokal unnötige Eingabeverzögerung aufzubauen. Zusätzlich können beobachtete Rollback-Tiefen über `recordObservedRollback(int)` gemeldet werden; überschreitet eine Beobachtung die Zielgrenze, wird der Delay unmittelbar angehoben. Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AdaptiveInputDelay()` | Erzeugt einen Autotuner mit Standardkonfiguration. | – | – |
+| `AdaptiveInputDelay(AdaptiveInputDelay.Config config)` | Erzeugt einen Autotuner mit eigener Konfiguration. | `config`: Konfiguration | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int updateRtt(double rttMillis)` | Verarbeitet eine neue RTT-Messung in Millisekunden und aktualisiert den empfohlenen Input-Delay. | `rttMillis`: gemessene Round-Trip-Time in Millisekunden (`>= 0`) | aktualisierter Input-Delay in Ticks | `IllegalArgumentException`: bei negativer oder nicht endlicher RTT |
+| `int recordObservedRollback(int rollbackTicks)` | Meldet die tatsächlich beobachtete Rollback-Tiefe eines Frames. Überschreitet sie `Config#maxRollbackTicks()`, wird der Delay sofort erhöht. | `rollbackTicks`: Anzahl resimulierter Ticks dieses Frames (`>= 0`) | aktueller (ggf. angehobener) Input-Delay in Ticks | – |
+| `int currentDelayTicks()` | Aktuell empfohlener Input-Delay in Ticks. | – | Input-Delay in Ticks | – |
+| `double smoothedRttMillis()` | Geglättete RTT in Millisekunden (`0.0` vor der ersten Messung). | – | RTT in ms | – |
+| `double rttVarianceMillis()` | Geschätzte RTT-Varianz (Jitter) in Millisekunden. | – | Jitter in ms | – |
+| `long observedFrames()` | Anzahl beobachteter Frames aus `recordObservedRollback(int)`. | – | Frame-Anzahl | – |
+| `long deepRollbacks()` | Anzahl beobachteter Frames mit Rollback-Tiefe über `Config#maxRollbackTicks()`. | – | Anzahl tiefer Rollbacks | – |
+| `double deepRollbackRatio()` | Anteil der Frames mit Rollback-Tiefe über `Config#maxRollbackTicks()` im Bereich `[0.0, 1.0]`. | – | Anteil tiefer Rollbacks | – |
+| `long delayIncreases()` | Anzahl bisheriger Delay-Erhöhungen. | – | Erhöhungen | – |
+| `long delayDecreases()` | Anzahl bisheriger Delay-Absenkungen. | – | Absenkungen | – |
+| `AdaptiveInputDelay.Config config()` | Aktive Konfiguration. | – | Konfiguration | – |
+
+## `AdaptiveInputDelay.Config`
+
+```text
+static final record AdaptiveInputDelay.Config
+```
+
+Konfiguration des Autotuners.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `tickDurationMillis` | `double` | Dauer eines Simulationsticks in ms (z. B. `1000.0 / 60.0`) |
+| `minDelayTicks` | `int` | unterer Grenzwert des Input-Delays in Ticks (`>= 0`) |
+| `maxDelayTicks` | `int` | oberer Grenzwert des Input-Delays in Ticks (`>= minDelayTicks`) |
+| `targetRollbackTicks` | `int` | angestrebtes normales Rollback-Budget in Ticks (lässt Spielraum bis zur Grenze) |
+| `maxRollbackTicks` | `int` | Schwellwert tiefer Rollbacks, der unter 1 % gehalten werden soll |
+| `jitterSigma` | `double` | Sicherheitsfaktor auf die RTT-Varianz (Standard 2,5) |
+| `decreaseCooldownTicks` | `int` | Mindestzahl ruhiger Ticks vor einer schrittweisen Absenkung des Delays |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Config(double tickDurationMillis, int minDelayTicks, int maxDelayTicks, int targetRollbackTicks, int maxRollbackTicks, double jitterSigma, int decreaseCooldownTicks)` | Validiert alle Konfigurationsparameter. | `tickDurationMillis`<br>`minDelayTicks`<br>`maxDelayTicks`<br>`targetRollbackTicks`<br>`maxRollbackTicks`<br>`jitterSigma`<br>`decreaseCooldownTicks` | `IllegalArgumentException`: bei ungültigen Grenzen |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AdaptiveInputDelay.Config defaults()` | Standardkonfiguration für 60 Hz: Delay 0..12 Ticks, Ziel-Rollback 3 Ticks, Tief-Rollback-Grenze 6 Ticks, Jitter-Faktor 2,5, Absenk-Hysterese 60 Ticks (1 s). | – | Standardkonfiguration | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double tickDurationMillis()` | – | – | – | – |
+| `int minDelayTicks()` | – | – | – | – |
+| `int maxDelayTicks()` | – | – | – | – |
+| `int targetRollbackTicks()` | – | – | – | – |
+| `int maxRollbackTicks()` | – | – | – | – |
+| `double jitterSigma()` | – | – | – | – |
+| `int decreaseCooldownTicks()` | – | – | – | – |
+
+## `AdaptiveRangeCoder`
+
+```text
+final class AdaptiveRangeCoder
+```
+
+Statistische Entropie-Kodierung mittels Range-/Arithmetik-Coding und adaptiven Frequenzmodellen pro Feld (`#5054`). Jedes Feld eines Snapshots erhält ein eigenes `AdaptiveModel`, das seine Symbolwahrscheinlichkeiten fortlaufend per Fenwick-Baum anpasst (`O(log |A|)` je Symbol) und bei Erreichen der Gesamtfrequenzgrenze skaliert, sodass die Kodierung ohne Überlauf und ohne Vorab-Statistik nahe an der Shannon-Entropie arbeitet. Nicht thread-sicher; Sender und Empfänger müssen dieselbe Modellreihenfolge und -initialisierung nutzen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AdaptiveRangeCoder(int... fieldAlphabets)` | Erzeugt einen mehrfeldigen Snapshot-Kodierer mit je einem adaptiven Modell pro Feld. | `fieldAlphabets`: Alphabetgröße je Feld | `IllegalArgumentException`: bei leerem Schema oder ungültiger Alphabetgröße |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] encodeRecords(int[][] records)` | Kodiert eine Liste von Datensätzen (je Datensatz ein Symbol pro Feld) und setzt die Modelle zuvor zurück. | `records`: Datensätze; jeder Datensatz hat die Länge `fieldCount()` | komprimierte Bytes | – |
+| `int[][] decodeRecords(byte[] encoded, int recordCount)` | Dekodiert eine mit `encodeRecords(int[][])` erzeugte Folge von Datensätzen. | `encoded`: komprimierte Bytes<br>`recordCount`: Anzahl zu lesender Datensätze | rekonstruierte Datensätze | – |
+| `void resetModels()` | Setzt alle Feldmodelle auf ihre gleichverteilte Ausgangslage zurück. | – | – | – |
+| `int fieldCount()` | Anzahl der Felder dieses Kodierers. | – | Feldanzahl | – |
+| `AdaptiveRangeCoder.AdaptiveModel model(int fieldIndex)` | Liefert das adaptive Modell eines Felds. | `fieldIndex`: Feldindex | Feldmodell | – |
+
+## `AdaptiveRangeCoder.AdaptiveModel`
+
+```text
+static final class AdaptiveRangeCoder.AdaptiveModel
+```
+
+Adaptives Frequenzmodell für ein einzelnes Feld (Alphabet `[0, alphabetSize)`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_TOTAL` | `int` | `16384` | Maximale Gesamtfrequenz vor dem Halbieren (14 Bit, überlaufsicher bei 32-Bit-Intervall). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AdaptiveModel(int alphabetSize)` | Erzeugt ein gleichverteilt initialisiertes Modell mit Schrittweite 1. | `alphabetSize`: Anzahl Symbole `[2, 8192]` | – |
+| `AdaptiveModel(int alphabetSize, int increment)` | Erzeugt ein gleichverteilt initialisiertes Modell mit konfigurierbarer Adaptionsgeschwindigkeit. | `alphabetSize`: Anzahl Symbole `[2, 8192]`<br>`increment`: Frequenz-Inkrement je beobachtetem Symbol `[1, 64]` | `IllegalArgumentException`: bei ungültigen Parametern |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void reset()` | Setzt alle Symbolfrequenzen auf 1 zurück. | – | – | – |
+| `int alphabetSize()` | Größe des Alphabets. | – | Anzahl Symbole | – |
+| `int total()` | Aktuelle Summe aller Symbolfrequenzen. | – | Gesamtfrequenz | – |
+| `int frequency(int symbol)` | Aktuelle Frequenz eines Symbols. | `symbol`: Symbol-Index | Frequenz | – |
+| `int cumulativeLow(int symbol)` | Kumulative Untergrenze eines Symbols. | `symbol`: Symbol-Index | Summe der Frequenzen `0 .. symbol - 1` | – |
+| `void observe(int symbol)` | Aktualisiert das Modell nach einem beobachteten Symbol. | `symbol`: Symbol-Index | – | – |
+| `int findSymbol(long scaled)` | Findet das Symbol mit `cumulativeLow(s) <= scaled < cumulativeLow(s) + frequency(s)`. | `scaled`: skalierter Zielwert im Bereich `[0, total)` | Symbol-Index | – |
+
+## `AdaptiveRangeCoder.Decoder`
+
+```text
+static final class AdaptiveRangeCoder.Decoder
+```
+
+Zustandsbehafteter Range-Decoder als Gegenstück zu `Encoder`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Decoder(byte[] data)` | Erzeugt einen Decoder über einem komprimierten Byte-Array. | `data`: komprimierte Bytes aus `Encoder#finish()` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int decodeSymbol(AdaptiveRangeCoder.AdaptiveModel model)` | Dekodiert ein Symbol mithilfe desselben Feldmodells und adaptiert es identisch zum Encoder. | `model`: adaptives Feldmodell | dekodiertes Symbol | – |
+| `int decodeUniform(int alphabetSize)` | Dekodiert einen mit `Encoder#encodeUniform(int, int)` geschriebenen Wert. | `alphabetSize`: Alphabetgröße (`>= 2`) | dekodierter Wert | – |
+
+## `AdaptiveRangeCoder.Encoder`
+
+```text
+static final class AdaptiveRangeCoder.Encoder
+```
+
+Zustandsbehafteter Range-Encoder für beliebig viele Symbole und Modelle.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Encoder()` | Erzeugt einen neuen Encoder. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void encodeSymbol(AdaptiveRangeCoder.AdaptiveModel model, int symbol)` | Kodiert ein Symbol mit dem angegebenen Modell und adaptiert das Modell anschließend. | `model`: adaptives Feldmodell<br>`symbol`: Symbol-Index | – | – |
+| `void encodeUniform(int value, int alphabetSize)` | Kodiert einen gleichverteilten Wert aus `[0, alphabetSize)`. | `value`: Wert<br>`alphabetSize`: Alphabetgröße (`>= 2`) | – | – |
+| `byte[] finish()` | Schließt den Bitstrom ab und liefert die kodierten Bytes. | – | komprimierte Bytes | – |
 
 ## `BitReader`
 
@@ -158,6 +331,209 @@ Bitgenauer Schreiber (`#5026`) über einem wiederverwendbaren `byte[]`: Bits wer
 | `byte[] buffer()` | Zugrunde liegender Puffer. | – | Puffer | – |
 | `static long quantize(float value, float min, float max, int bits)` | Quantisiert einen Float auf `bits` Bits über `[min, max]` (gerundet, geklemmt, NaN → min). | `value`: Wert<br>`min`: Untergrenze<br>`max`: Obergrenze<br>`bits`: Bits `[1, 32]` | quantisierter Wert | – |
 | `static float dequantize(long quantized, float min, float max, int bits)` | Rekonstruiert einen quantisierten Float. | `quantized`: quantisierter Wert<br>`min`: Untergrenze<br>`max`: Obergrenze<br>`bits`: Bits `[1, 32]` | Wert | – |
+
+## `ChatService`
+
+```text
+final class ChatService
+```
+
+Text-Chat-Dienst mit Lobby-, Team- und Privat-Kanälen sowie Moderation (`#5069`): erzwingt ein gleitendes Rate-Limit (bei Überschreitung automatische Stummschaltung für `Config#muteDurationMillis()`, Standard 30 s), individuelle Blocklisten und einen Groß-/Kleinschreibungs-unabhängigen Wortfilter. Alle Zeitprüfungen arbeiten über explizites `nowMillis` (virtuelle Zeit). Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ChatService(ChatService.DeliveryListener deliveryListener)` | Erzeugt einen Chat-Dienst mit Standardkonfiguration. | `deliveryListener`: Empfänger für ausgehende Nachrichten | – |
+| `ChatService(ChatService.Config config, ChatService.DeliveryListener deliveryListener)` | Erzeugt einen Chat-Dienst mit eigener Konfiguration. | `config`: Konfiguration<br>`deliveryListener`: Empfänger für ausgehende Nachrichten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void joinChannel(ChatService.Channel channel, String channelId, int playerId)` | Nimmt einen Spieler in einen Lobby- oder Team-Kanal auf. | `channel`: `Channel#LOBBY` oder `Channel#TEAM`<br>`channelId`: eindeutige Kanal-ID<br>`playerId`: Spieler-ID | – | – |
+| `void leaveChannel(ChatService.Channel channel, String channelId, int playerId)` | Entfernt einen Spieler aus einem Lobby- oder Team-Kanal. | `channel`: Kanaltyp<br>`channelId`: Kanal-ID<br>`playerId`: Spieler-ID | – | – |
+| `void addFilteredWord(String word)` | Fügt ein zu maskierendes Wort zum Wortfilter hinzu (Groß-/Kleinschreibung wird ignoriert). | `word`: gesperrtes Wort | – | – |
+| `void blockPlayer(int blockerId, int blockedId)` | Blockiert Nachrichten von `blockedId` für `blockerId`. | `blockerId`: blockierender Spieler<br>`blockedId`: blockierter Absender | – | – |
+| `void unblockPlayer(int blockerId, int blockedId)` | Hebt eine Blockierung wieder auf. | `blockerId`: blockierender Spieler<br>`blockedId`: ehemals blockierter Absender | – | – |
+| `boolean isBlocked(int blockerId, int senderId)` | Prüft, ob `blockerId` den Spieler `senderId` blockiert hat. | `blockerId`: Empfänger<br>`senderId`: Absender | `true`, wenn blockiert | – |
+| `boolean isMuted(int playerId, long nowMillis)` | Prüft, ob ein Spieler zum Zeitpunkt `nowMillis` stummgeschaltet ist. | `playerId`: Spieler-ID<br>`nowMillis`: aktueller Zeitpunkt in ms | `true`, wenn stummgeschaltet | – |
+| `long mutedUntilMillis(int playerId)` | Ablaufzeitpunkt einer aktiven oder vergangenen Stummschaltung in ms (`0`, falls nie stummgeschaltet). | `playerId`: Spieler-ID | Zeitstempel in ms | – |
+| `ChatService.SendResult send(ChatService.Channel channel, String channelId, int senderId, int recipientId, String rawText, long nowMillis)` | Sendet eine Chat-Nachricht in einen Lobby-, Team- oder Privat-Kanal. | `channel`: Kanaltyp<br>`channelId`: Kanal-ID (bei `Channel#PRIVATE` ignoriert)<br>`senderId`: Absender-ID<br>`recipientId`: Empfänger-ID bei `Channel#PRIVATE` (sonst `-1`)<br>`rawText`: ungefilterter Nachrichtentext<br>`nowMillis`: aktueller Zeitpunkt in ms | Sendeergebnis | – |
+| `ChatService.Config config()` | Aktive Konfiguration. | – | Konfiguration | – |
+
+## `ChatService.Channel`
+
+```text
+static final enum ChatService.Channel
+```
+
+Unterstützte Chat-Kanaltypen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LOBBY` | Öffentlicher Raum- bzw. Lobby-Chat. |
+| `TEAM` | Team-interner Chat. |
+| `PRIVATE` | Direktnachricht zwischen zwei Spielern. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ChatService.Channel[] values()` | – | – | – | – |
+| `static ChatService.Channel valueOf(String name)` | – | `name` | – | – |
+
+## `ChatService.ChatMessage`
+
+```text
+static final record ChatService.ChatMessage
+```
+
+Zugestellte, bereits gefilterte Chat-Nachricht.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `messageId` | `long` | fortlaufende Nachrichten-ID |
+| `channel` | `ChatService.Channel` | Kanaltyp |
+| `channelId` | `String` | Kanal-Kennung (bei `Channel#PRIVATE` leer) |
+| `senderId` | `int` | Absender-ID |
+| `recipientId` | `int` | Empfänger-ID (bei `Channel#PRIVATE`, sonst `-1`) |
+| `text` | `String` | gefilterter Nachrichtentext |
+| `sentAtMillis` | `long` | Sendezeitpunkt in ms |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ChatMessage(long messageId, ChatService.Channel channel, String channelId, int senderId, int recipientId, String text, long sentAtMillis)` | – | `messageId`<br>`channel`<br>`channelId`<br>`senderId`<br>`recipientId`<br>`text`<br>`sentAtMillis` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long messageId()` | – | – | – | – |
+| `ChatService.Channel channel()` | – | – | – | – |
+| `String channelId()` | – | – | – | – |
+| `int senderId()` | – | – | – | – |
+| `int recipientId()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+| `long sentAtMillis()` | – | – | – | – |
+
+## `ChatService.Config`
+
+```text
+static final record ChatService.Config
+```
+
+Konfiguration für Rate-Limit, Stummschaltung und Nachrichtenlänge.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `maxMessagesInWindow` | `int` | maximal erlaubte Nachrichten im Zeitfenster (`>= 1`) |
+| `rateWindowMillis` | `long` | Länge des gleitenden Rate-Limit-Fensters in ms (`>= 1`) |
+| `muteDurationMillis` | `long` | Dauer der automatischen Stummschaltung bei Überschreitung in ms (`>= 1`) |
+| `maxMessageLength` | `int` | maximale Zeichenzahl einer Nachricht (`>= 1`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Config(int maxMessagesInWindow, long rateWindowMillis, long muteDurationMillis, int maxMessageLength)` | Validiert alle Konfigurationsparameter. | `maxMessagesInWindow`<br>`rateWindowMillis`<br>`muteDurationMillis`<br>`maxMessageLength` | `IllegalArgumentException`: bei nicht positiven Werten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ChatService.Config defaults()` | Standardkonfiguration: 5 Nachrichten pro 5 s, 30 s automatische Stummschaltung, max. 500 Zeichen. | – | Standardkonfiguration | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int maxMessagesInWindow()` | – | – | – | – |
+| `long rateWindowMillis()` | – | – | – | – |
+| `long muteDurationMillis()` | – | – | – | – |
+| `int maxMessageLength()` | – | – | – | – |
+
+## `ChatService.DeliveryListener`
+
+```text
+static interface ChatService.DeliveryListener
+```
+
+Empfänger ausgelieferter Chat-Nachrichten.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onMessage(int recipientId, ChatService.ChatMessage message)` | Liefert eine Nachricht an einen einzelnen Empfänger aus. | `recipientId`: Empfänger-Spieler-ID<br>`message`: Nachricht | – | – |
+
+## `ChatService.SendResult`
+
+```text
+static final record ChatService.SendResult
+```
+
+Rückgabewert eines Sendeversuchs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `status` | `ChatService.SendStatus` | Statuscode |
+| `message` | `ChatService.ChatMessage` | erzeugte Nachricht oder `null`, falls nicht zugestellt |
+| `mutedUntilMillis` | `long` | Ablaufzeitpunkt einer Stummschaltung in ms (`0`, falls nicht stummgeschaltet) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SendResult(ChatService.SendStatus status, ChatService.ChatMessage message, long mutedUntilMillis)` | – | `status`<br>`message`<br>`mutedUntilMillis` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `ChatService.SendStatus status()` | – | – | – | – |
+| `ChatService.ChatMessage message()` | – | – | – | – |
+| `long mutedUntilMillis()` | – | – | – | – |
+
+## `ChatService.SendStatus`
+
+```text
+static final enum ChatService.SendStatus
+```
+
+Ergebnisstatus eines Sendeversuchs.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DELIVERED` | Nachricht wurde zugestellt. |
+| `MUTED` | Absender ist derzeit stummgeschaltet. |
+| `RATE_LIMITED_AND_MUTED` | Absender hat das Rate-Limit überschritten und wurde sofort stummgeschaltet. |
+| `BLOCKED` | Empfänger hat den Absender blockiert (bei Privatnachrichten). |
+| `NOT_IN_CHANNEL` | Absender ist kein Mitglied des angegebenen Lobby- oder Team-Kanals. |
+| `EMPTY_MESSAGE` | Leere oder nur aus Leerzeichen bestehende Nachricht. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ChatService.SendStatus[] values()` | – | – | – | – |
+| `static ChatService.SendStatus valueOf(String name)` | – | `name` | – | – |
 
 ## `CongestionController`
 
@@ -714,6 +1090,298 @@ Ein Ereignis der Warteschlange.
 | `long sequence()` | – | – | – | – |
 | `byte[] payload()` | – | – | – | – |
 
+## `Glicko2Rating`
+
+```text
+final record Glicko2Rating
+```
+
+Glicko-2-Bewertungssystem nach Mark E. Glickman (`#5066`): verwaltet Rating (`r`), Rating-Deviation (`RD`) und Volatilität (`σ`) mit exakten Perioden-Updates inklusive Illinois-Verfahren zur Volatilitäts-Konvergenz sowie RD-Zuwachs bei inaktiven Perioden.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rating` | `double` | Rating auf der Glicko-Skala (Startwert `1500.0`) |
+| `ratingDeviation` | `double` | Unsicherheit RD auf der Glicko-Skala (Startwert `350.0`, positiv) |
+| `volatility` | `double` | Volatilität `σ` (Startwert `0.06`, positiv) |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCALE` | `double` | `173.7178` | Skalierungsfaktor zwischen Glicko-1- und Glicko-2-Skala (`400 / ln(10) ≈ 173.7178`). |
+| `DEFAULT_RATING` | `double` | `1500.0` | Standard-Ausgangsrating für neue Spieler. |
+| `DEFAULT_RD` | `double` | `350.0` | Standard-Rating-Deviation für neue Spieler. |
+| `DEFAULT_VOLATILITY` | `double` | `0.06` | Standard-Volatilität für neue Spieler. |
+| `DEFAULT_TAU` | `double` | `0.5` | Standard-Systemkonstante `τ` (typisches Intervall `[0.3, 1.2]`). |
+| `CONVERGENCE_TOLERANCE` | `double` | `1.0E-6` | Konvergenztoleranz `ε` für das Illinois-Verfahren. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Glicko2Rating(double rating, double ratingDeviation, double volatility)` | Validiert die Rating-Komponenten. | `rating`<br>`ratingDeviation`<br>`volatility` | `IllegalArgumentException`: bei nicht endlichen oder nicht positiven Werten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Glicko2Rating initial()` | Standard-Anfangsbewertung eines neuen Spielers (`1500, 350, 0.06`). | – | Anfangsbewertung | – |
+| `double expectedScoreAgainst(Glicko2Rating opponent)` | Erwartete Gewinnwahrscheinlichkeit gegen einen Gegner nach Glicko-2. | `opponent`: Gegner-Bewertung | erwarteter Score in `(0, 1)` | – |
+| `Glicko2Rating updatePeriod(List<Glicko2Rating.MatchResult> results)` | Führt ein Perioden-Update mit der Standard-Systemkonstante `DEFAULT_TAU` aus. | `results`: Liste der Ergebnisse dieser Bewertungsperiode (darf leer sein) | aktualisierte Bewertung | – |
+| `Glicko2Rating updatePeriod(List<Glicko2Rating.MatchResult> results, double tau)` | Führt ein vollständiges Glicko-2-Perioden-Update gemäß Glickmans Algorithmus (Schritte 2–8) aus. | `results`: Liste der Ergebnisse dieser Bewertungsperiode (leer = inaktive Periode)<br>`tau`: Systemkonstante `τ > 0` | aktualisierte Bewertung | `IllegalArgumentException`: bei nicht positivem `tau` |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double rating()` | – | – | – | – |
+| `double ratingDeviation()` | – | – | – | – |
+| `double volatility()` | – | – | – | – |
+
+## `Glicko2Rating.MatchResult`
+
+```text
+static final record Glicko2Rating.MatchResult
+```
+
+Ergebnis einer einzelnen Partie innerhalb einer Bewertungsperiode.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `opponentRating` | `double` | Rating des Gegners |
+| `opponentRd` | `double` | Rating-Deviation des Gegners (`> 0`) |
+| `score` | `double` | Ergebnis aus Sicht des Spielers (`1.0` = Sieg, `0.5` = Remis, `0.0` = Niederlage) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MatchResult(double opponentRating, double opponentRd, double score)` | Validiert die Partie-Daten. | `opponentRating`<br>`opponentRd`<br>`score` | `IllegalArgumentException`: bei ungültigen Werten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Glicko2Rating.MatchResult of(Glicko2Rating opponent, double score)` | Erzeugt ein Partie-Ergebnis direkt aus dem Gegner-Rating. | `opponent`: Gegner-Bewertung<br>`score`: Ergebnis `[0.0, 1.0]` | `MatchResult` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double opponentRating()` | – | – | – | – |
+| `double opponentRd()` | – | – | – | – |
+| `double score()` | – | – | – | – |
+
+## `HostMigrator`
+
+```text
+final class HostMigrator
+```
+
+Host-Migration ohne Spielabbruch (`#5071`): erkennt den Ausfall des aktuellen Hosts per Heartbeat-Timeout, wählt per vollständig deterministischer Regel (dienstältester verbundener Peer, Tie-Break niedrigste RTT, dann niedrigste Peer-ID) ohne zentrale Koordination denselben neuen Host und überträgt den letzten bestätigten Spielzustand an alle verbleibenden Spieler. Nicht thread-sicher; arbeitet mit expliziter virtueller Zeit `nowMillis`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HostMigrator(int initialHostId, long initialTimeMillis)` | Erzeugt einen Host-Migrator mit Standardkonfiguration. | `initialHostId`: anfänglicher Host<br>`initialTimeMillis`: Startzeitpunkt in ms | – |
+| `HostMigrator(int initialHostId, long initialTimeMillis, HostMigrator.Config config)` | Erzeugt einen Host-Migrator mit eigener Konfiguration. | `initialHostId`: anfänglicher Host<br>`initialTimeMillis`: Startzeitpunkt in ms<br>`config`: Konfiguration | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int electHost(Collection<HostMigrator.PeerCandidate> candidates, int failedHostId)` | Deterministische Host-Wahl über eine beliebige Kandidatenmenge: wählt unabhängig von der Reihenfolge stets den dienstältesten verbundenen Peer (Tie-Break: niedrigste RTT, dann niedrigste Peer-ID). | `candidates`: verfügbare Peers<br>`failedHostId`: auszuschließender ausgefallener Host | gewählte Peer-ID oder `-1`, falls kein verbundener Kandidat existiert | – |
+| `void registerPeer(HostMigrator.PeerCandidate candidate)` | Registriert oder aktualisiert einen Teilnehmer. | `candidate`: Teilnehmerdaten | – | – |
+| `void removePeer(int peerId)` | Entfernt einen Teilnehmer. | `peerId`: Peer-ID | – | – |
+| `void onHostHeartbeat(long nowMillis)` | Verbucht ein Lebenszeichen des aktuellen Hosts. | `nowMillis`: aktueller Zeitpunkt in ms | – | – |
+| `void recordConfirmedState(long tick, byte[] snapshotBytes, long stateHash)` | Speichert den zuletzt bestätigten Spielzustand für eine eventuelle Host-Migration. | `tick`: Simulations-Tick<br>`snapshotBytes`: Zustands-Bytes<br>`stateHash`: 64-Bit-Zustands-Hash | – | – |
+| `boolean isHostTimedOut(long nowMillis)` | Prüft, ob der aktuelle Host zum Zeitpunkt `nowMillis` das Heartbeat-Timeout überschritten hat. | `nowMillis`: aktueller Zeitpunkt in ms | `true`, wenn ein Host-Ausfall vorliegt | – |
+| `HostMigrator.MigrationResult checkAndMigrate(long nowMillis, HostMigrator.StateTransferChannel transfer)` | Prüft auf Host-Ausfall und führt bei Timeout die deterministische Neuwahl samt Zustandsübertragung an alle verbleibenden verbundenen Spieler durch. | `nowMillis`: aktueller Zeitpunkt in ms<br>`transfer`: Übertragungskanal für den bestätigten Zustand | Migrationsergebnis (`succeeded == false`, wenn kein Timeout vorlag oder Migration scheiterte) | – |
+| `int currentHostId()` | Aktuelle Host-Peer-ID. | – | Host-ID | – |
+| `HostMigrator.Phase phase()` | Aktuelle Migrationsphase. | – | Phase | – |
+| `long migrationsCompleted()` | Anzahl erfolgreich abgeschlossener Host-Migrationen. | – | Zähler | – |
+| `HostMigrator.ConfirmedState lastConfirmedState()` | Zuletzt bestätigter Spielzustand oder `null`. | – | bestätigter Zustand | – |
+| `HostMigrator.Config config()` | Aktive Konfiguration. | – | Konfiguration | – |
+
+## `HostMigrator.Config`
+
+```text
+static final record HostMigrator.Config
+```
+
+Zeitkonfiguration für Ausfallerkennung und Zustandsübertragung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `hostTimeoutMillis` | `long` | Ausbleibezeit eines Host-Heartbeats bis zur Migration in ms (`>= 1`) |
+| `transferTimeoutMillis` | `long` | maximale Dauer der Zustandsübertragung in ms (`>= 1`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Config(long hostTimeoutMillis, long transferTimeoutMillis)` | Validiert die Zeitgrenzen. | `hostTimeoutMillis`<br>`transferTimeoutMillis` | `IllegalArgumentException`: bei nicht positiven Werten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static HostMigrator.Config defaults()` | Standardkonfiguration: 1500 ms Host-Timeout, 1000 ms Übertragungslimit (zusammen unter 3 s). | – | Standardkonfiguration | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long hostTimeoutMillis()` | – | – | – | – |
+| `long transferTimeoutMillis()` | – | – | – | – |
+
+## `HostMigrator.ConfirmedState`
+
+```text
+static final record HostMigrator.ConfirmedState
+```
+
+Letzter bestätigter Spielzustand, den der neue Host an alle Peers verteilt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `tick` | `long` | bestätigter Simulations-Tick |
+| `snapshotBytes` | `byte[]` | serialisierte Zustandsdaten |
+| `stateHash` | `long` | 64-Bit-Prüfsumme des Zustands |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ConfirmedState(long tick, byte[] snapshotBytes, long stateHash)` | Erstellt eine defensive Kopie der Snapshot-Bytes. | `tick`<br>`snapshotBytes`<br>`stateHash` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long tick()` | – | – | – | – |
+| `byte[] snapshotBytes()` | – | – | – | – |
+| `long stateHash()` | – | – | – | – |
+
+## `HostMigrator.MigrationResult`
+
+```text
+static final record HostMigrator.MigrationResult
+```
+
+Ergebnis eines Migrationsversuchs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `succeeded` | `boolean` | `true`, wenn die Session unter dem neuen Host fortgesetzt wird |
+| `oldHostId` | `int` | ausgefallener Host |
+| `newHostId` | `int` | gewählter neuer Host (`-1` bei Fehlschlag) |
+| `resumedTick` | `long` | Tick des übertragenen bestätigten Zustands (`-1` ohne Zustand) |
+| `durationMillis` | `long` | Gesamtdauer vom letzten Host-Heartbeat bis zur Wiederaufnahme in ms |
+| `activePeers` | `Set<Integer>` | Menge aller fortsetzenden Peers inklusive neuem Host |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MigrationResult(boolean succeeded, int oldHostId, int newHostId, long resumedTick, long durationMillis, Set<Integer> activePeers)` | – | `succeeded`<br>`oldHostId`<br>`newHostId`<br>`resumedTick`<br>`durationMillis`<br>`activePeers` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean succeeded()` | – | – | – | – |
+| `int oldHostId()` | – | – | – | – |
+| `int newHostId()` | – | – | – | – |
+| `long resumedTick()` | – | – | – | – |
+| `long durationMillis()` | – | – | – | – |
+| `Set<Integer> activePeers()` | – | – | – | – |
+
+## `HostMigrator.PeerCandidate`
+
+```text
+static final record HostMigrator.PeerCandidate
+```
+
+Metadaten eines Teilnehmers für die deterministische Host-Wahl.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `peerId` | `int` | eindeutige Peer-ID |
+| `joinedAtMillis` | `long` | Beitrittszeitpunkt in ms (niedriger = dienstälter) |
+| `rttMillis` | `int` | geschätzte Latenz in ms |
+| `connected` | `boolean` | aktueller Verbindungsstatus |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PeerCandidate(int peerId, long joinedAtMillis, int rttMillis, boolean connected)` | – | `peerId`<br>`joinedAtMillis`<br>`rttMillis`<br>`connected` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int peerId()` | – | – | – | – |
+| `long joinedAtMillis()` | – | – | – | – |
+| `int rttMillis()` | – | – | – | – |
+| `boolean connected()` | – | – | – | – |
+
+## `HostMigrator.Phase`
+
+```text
+static final enum HostMigrator.Phase
+```
+
+Lebenszyklus-Phase einer Host-Migration.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ACTIVE` | Aktiver Host liefert regelmäßig Heartbeats. |
+| `ELECTING` | Ausfall erkannt, deterministische Wahl des neuen Hosts. |
+| `TRANSFERRING` | Übertragung des letzten bestätigten Zustands an alle verbleibenden Peers. |
+| `MIGRATED` | Neuer Host hat übernommen und die Session läuft weiter. |
+| `FAILED` | Migration gescheitert (kein Kandidat oder Übertragung fehlgeschlagen). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static HostMigrator.Phase[] values()` | – | – | – | – |
+| `static HostMigrator.Phase valueOf(String name)` | – | `name` | – | – |
+
+## `HostMigrator.StateTransferChannel`
+
+```text
+static interface HostMigrator.StateTransferChannel
+```
+
+Übertragungskanal für den bestätigten Zustand während einer Migration.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long transferTo(int newHostId, int targetPeerId, HostMigrator.ConfirmedState state)` | Überträgt `state` vom neuen Host an `targetPeerId` und liefert die Übertragungsdauer in ms oder einen negativen Wert bei Fehler. | `newHostId`: gewählter neuer Host<br>`targetPeerId`: Ziel-Peer<br>`state`: zu übertragender bestätigter Zustand | Übertragungsdauer in ms (`>= 0`) oder `< 0` bei Fehlschlag | – |
+
 ## `KagTransport`
 
 ```text
@@ -1024,6 +1692,151 @@ In-Memory-Datagramm-Link (`#5022`): zwei über `pair()` verbundene Enden tausche
 | `void send(byte[] data, int length, long nowMillis)` | – | `data`<br>`length`<br>`nowMillis` | – | – |
 | `int receive(byte[] dst, long nowMillis)` | – | `dst`<br>`nowMillis` | – | – |
 | `void close()` | – | – | – | – |
+
+## `MatchmakingQueue`
+
+```text
+final class MatchmakingQueue
+```
+
+Skill-basiertes Matchmaking auf Grundlage von `Glicko2Rating` (`#5065`): trennt Warteschlangen nach Region, erzwingt eine maximale Ping-Grenze, erweitert die zulässige Rating-Differenz linear mit der Wartezeit und hält eingereihte Gruppen (`Ticket#playerIds()`) atomar im selben Team zusammen. Durch Sortierung nach Rating je Region arbeitet `matchmake(long)` in `O(N log N)` und skaliert mühelos auf 10 000 und mehr Spieler. Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MatchmakingQueue()` | Erzeugt eine Warteschlange mit Standardkonfiguration. | – | – |
+| `MatchmakingQueue(MatchmakingQueue.Config config)` | Erzeugt eine Warteschlange mit eigener Konfiguration. | `config`: Konfiguration | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean enqueue(MatchmakingQueue.Ticket ticket)` | Reiht ein Ticket in die Warteschlange ein. | `ticket`: einzureihendes Ticket | `true`, wenn akzeptiert; `false`, wenn Ping zu hoch, Gruppe zu groß, Ticket-ID doppelt oder ein Spieler bereits in der Warteschlange steht | – |
+| `boolean cancel(String ticketId)` | Entfernt ein Ticket aus der Warteschlange. | `ticketId`: Ticket-ID | `true`, wenn das Ticket gefunden und entfernt wurde | – |
+| `double allowedRatingSpread(MatchmakingQueue.Ticket ticket, long nowMillis)` | Berechnet die aktuell erlaubte Rating-Spanne eines Tickets auf Basis seiner Wartezeit. | `ticket`: Ticket<br>`nowMillis`: aktueller Zeitstempel in ms | zulässige Rating-Differenz | – |
+| `List<MatchmakingQueue.Match> matchmake(long nowMillis)` | Führt einen Matchmaking-Durchlauf zum Zeitpunkt `nowMillis` aus und gibt alle gebildeten Matches zurück. | `nowMillis`: aktueller Zeitstempel in ms | Liste neu gebildeter Matches | – |
+| `int ticketCount()` | Anzahl aktuell wartender Tickets. | – | Ticketanzahl | – |
+| `int queuedPlayerCount()` | Anzahl aktuell wartender Spieler über alle Tickets. | – | Spieleranzahl | – |
+| `MatchmakingQueue.Config config()` | Aktive Konfiguration. | – | Konfiguration | – |
+
+## `MatchmakingQueue.Config`
+
+```text
+static final record MatchmakingQueue.Config
+```
+
+Konfiguration einer Matchmaking-Warteschlange.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `teamSize` | `int` | Spieleranzahl je Team (`>= 1`) |
+| `teamCount` | `int` | Anzahl Teams pro Match (`>= 2`) |
+| `initialRatingTolerance` | `double` | anfängliche maximale Rating-Spanne bei Wartezeit 0 (`>= 0`) |
+| `toleranceExpansionPerSecond` | `double` | Zuwachs der erlaubten Rating-Spanne pro Sekunde Wartezeit (`>= 0`) |
+| `maxRatingTolerance` | `double` | Obergrenze der erlaubten Rating-Spanne (`>= initialRatingTolerance`) |
+| `maxPingMillis` | `int` | maximal zulässiger Ping eines Tickets in ms (`>= 1`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Config(int teamSize, int teamCount, double initialRatingTolerance, double toleranceExpansionPerSecond, double maxRatingTolerance, int maxPingMillis)` | Validiert alle Konfigurationsparameter. | `teamSize`<br>`teamCount`<br>`initialRatingTolerance`<br>`toleranceExpansionPerSecond`<br>`maxRatingTolerance`<br>`maxPingMillis` | `IllegalArgumentException`: bei ungültigen Werten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static MatchmakingQueue.Config defaults()` | Standardkonfiguration für 1v1: Starttoleranz 50, +15/s bis max. 400, max. Ping 120 ms. | – | Standardkonfiguration | – |
+| `static MatchmakingQueue.Config forTeams(int teamSize, int teamCount)` | Konfiguration für Teammatchmaking mit vorgegebener Teamgröße und Teamanzahl. | `teamSize`: Spieler je Team<br>`teamCount`: Anzahl Teams | Konfiguration | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int teamSize()` | – | – | – | – |
+| `int teamCount()` | – | – | – | – |
+| `double initialRatingTolerance()` | – | – | – | – |
+| `double toleranceExpansionPerSecond()` | – | – | – | – |
+| `double maxRatingTolerance()` | – | – | – | – |
+| `int maxPingMillis()` | – | – | – | – |
+
+## `MatchmakingQueue.Match`
+
+```text
+static final record MatchmakingQueue.Match
+```
+
+Gebildetes Match mit zugewiesenen Teams.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `matchId` | `long` | fortlaufende Match-ID |
+| `region` | `String` | Region des Matches |
+| `teams` | `List<List<Integer>>` | Liste der Teams (je Team Liste von Spieler-IDs) |
+| `ratingSpread` | `double` | Rating-Differenz zwischen höchstem und niedrigstem Ticket im Match |
+| `createdAtMillis` | `long` | Erstellungszeitpunkt in ms |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Match(long matchId, String region, List<List<Integer>> teams, double ratingSpread, long createdAtMillis)` | – | `matchId`<br>`region`<br>`teams`<br>`ratingSpread`<br>`createdAtMillis` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long matchId()` | – | – | – | – |
+| `String region()` | – | – | – | – |
+| `List<List<Integer>> teams()` | – | – | – | – |
+| `double ratingSpread()` | – | – | – | – |
+| `long createdAtMillis()` | – | – | – | – |
+
+## `MatchmakingQueue.Ticket`
+
+```text
+static final record MatchmakingQueue.Ticket
+```
+
+Warteschlangen-Eintrag für einen einzelnen Spieler oder eine geschlossene Party.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `ticketId` | `String` | eindeutige Ticket-ID |
+| `playerIds` | `List<Integer>` | Spieler-IDs dieses Tickets (unveränderlich, `1 .. teamSize`) |
+| `rating` | `Glicko2Rating` | Glicko-2-Bewertung des Spielers bzw. Gruppenmittelwert |
+| `region` | `String` | Regionskennung (z. B. `"eu"`, `"na"`) |
+| `pingMillis` | `int` | gemessener Ping zur Region in ms (`>= 0`) |
+| `enqueuedAtMillis` | `long` | Eintrittszeitpunkt in ms |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Ticket(String ticketId, List<Integer> playerIds, Glicko2Rating rating, String region, int pingMillis, long enqueuedAtMillis)` | Validiert alle Ticket-Felder und erstellt eine unveränderliche Kopie der Spielerliste. | `ticketId`<br>`playerIds`<br>`rating`<br>`region`<br>`pingMillis`<br>`enqueuedAtMillis` | `IllegalArgumentException`: bei ungültigen Angaben |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static MatchmakingQueue.Ticket solo(int playerId, Glicko2Rating rating, String region, int pingMillis, long enqueuedAtMillis)` | Hilfsfabrik für einen Einzelspieler. | `playerId`: Spieler-ID<br>`rating`: Bewertung<br>`region`: Region<br>`pingMillis`: Ping in ms<br>`enqueuedAtMillis`: Eintrittszeitpunkt in ms | Solo-Ticket | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String ticketId()` | – | – | – | – |
+| `List<Integer> playerIds()` | – | – | – | – |
+| `Glicko2Rating rating()` | – | – | – | – |
+| `String region()` | – | – | – | – |
+| `int pingMillis()` | – | – | – | – |
+| `long enqueuedAtMillis()` | – | – | – | – |
 
 ## `MessageFragmenter`
 
@@ -1856,441 +2669,3 @@ Ein X25519-Schlüsselpaar mit Ableitung der Sitzungsschlüssel.
 | `byte[] sharedSecret(byte[] peerPublic)` | Gemeinsames X25519-Geheimnis. | `peerPublic`: öffentlicher Schlüssel der Gegenstelle (32 Byte) | 32 Byte Geheimnis | `IllegalArgumentException`: bei ungültigem oder niedrig-geordnetem Schlüssel |
 | `PacketCrypto deriveClient(byte[] serverPublic)` | Leitet die Sitzungsschlüssel auf Client-Seite ab. | `serverPublic`: öffentlicher Schlüssel des Servers | Verbindungskontext (sendet mit dem Client→Server-Schlüssel) | – |
 | `PacketCrypto deriveServer(byte[] clientPublic)` | Leitet die Sitzungsschlüssel auf Server-Seite ab. | `clientPublic`: öffentlicher Schlüssel des Clients | Verbindungskontext (sendet mit dem Server→Client-Schlüssel) | – |
-
-## `PacketSocket`
-
-```text
-interface PacketSocket extends AutoCloseable
-```
-
-Adressierter Datagramm-Socket (SPI für `NatPuncher` und `RelayTransport`): anders als der verbindungsorientierte `DatagramLink` kann ein `PacketSocket` an beliebige Adressen senden und liefert die Absenderadresse eingehender Pakete. Das ist für STUN, Hole-Punching und Relay nötig. Implementierung für Tests und Studio: `NatTestbed` (virtuelles Netz mit NAT-Typen).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void sendTo(InetSocketAddress destination, byte[] data, int length)` | Sendet ein Datagramm (darf verloren gehen). | `destination`: Zieladresse<br>`data`: Puffer<br>`length`: Länge ab Index 0 | – | – |
-| `PacketSocket.Datagram receive()` | Empfängt höchstens ein Datagramm, ohne zu blockieren. | – | Datagramm oder `null`, wenn keines anliegt | – |
-| `InetSocketAddress localAddress()` | Lokale Adresse des Sockets (bei Hosts hinter NAT die private Adresse). | – | Adresse | – |
-| `void close()` | Schließt den Socket; weitere Aufrufe sind wirkungslos. | – | – | – |
-
-## `PacketSocket.Datagram`
-
-```text
-static final record PacketSocket.Datagram
-```
-
-Eingegangenes Datagramm.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `source` | `InetSocketAddress` | Absenderadresse, wie sie der Empfänger sieht (nach NAT-Übersetzung) |
-| `data` | `byte[]` | Nutzdaten |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Datagram(InetSocketAddress source, byte[] data)` | – | `source`<br>`data` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `InetSocketAddress source()` | – | – | – | – |
-| `byte[] data()` | – | – | – | – |
-
-## `RelayTransport`
-
-```text
-final class RelayTransport implements DatagramLink
-```
-
-Relay-Fallback (`#5042`) als `DatagramLink`: leitet den Verkehr zweier Clients über einen TURN-artigen `Server`, wenn Hole-Punching (`NatPuncher`) scheitert, und ist für die Spiellogik transparent, weil der Link unverändert unter `KagTransport`, `MessageFragmenter` oder `ConnectionLifecycle` liegt. Pfadwahl (`Path`): Solange der Puncher arbeitet (`PUNCHING`), laufen Nutzdaten bereits über den Relay – die Sitzung wartet also nie auf das Punching. Gelingt es, wechselt der Link auf `DIRECT` (Nutzdaten direkt, Pings alle `Config#pingIntervalMillis()`); scheitert es (z. B. symmetrisches NAT), bleibt es beim Relay (`RELAYED`), ohne dass eine Nachricht verloren geht oder die Sitzung abbricht. Im Zustand `DIRECT` wird der Pfad überwacht: kommt länger als `Config#directTimeoutMillis()` nichts direkt an (NAT-Rebinding, Pfadausfall), schaltet der Link automatisch auf `RELAYED` um; ein darüberliegender zuverlässiger Transport wiederholt die dabei verlorenen Pakete. Der Wechsel ist einseitig und endgültig. Wire-Format: `RELAY_REGISTER = E8 · u64 Sitzung · u32 Client` (alle `Config#registerIntervalMillis()` wiederholt, hält das NAT-Loch zum Relay offen), `RELAY_DATA = E7 · u64 Sitzung · u32 Absender · Nutzdaten`, `DIRECT_DATA = D1 · Nutzdaten`, `DIRECT_PING = D2`. Der Relay sieht Nutzdaten im Klartext; Verschlüsselung gehört in die darüberliegende Schicht (`PacketCrypto`). Nicht thread-sicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RelayTransport(PacketSocket socket, NatPuncher puncher, InetSocketAddress relay, long sessionId, int clientId, RelayTransport.Config config, RelayTransport.PathListener listener)` | Erzeugt den Link. | `socket`: Socket des Clients (derselbe wie beim Puncher)<br>`puncher`: Puncher oder `null` für reinen Relay-Betrieb<br>`relay`: Adresse des Relay-Servers<br>`sessionId`: Sitzungs-ID (beide Clients gleich)<br>`clientId`: eigene Client-ID (innerhalb der Sitzung eindeutig)<br>`config`: Zeitkonfiguration<br>`listener`: Empfänger der Pfadwechsel oder `null` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `RelayTransport.Path path()` | Aktueller Pfad. | – | Pfad | – |
-| `void send(byte[] data, int length, long nowMillis)` | – | `data`<br>`length`<br>`nowMillis` | – | – |
-| `int receive(byte[] dst, long nowMillis)` | – | `dst`<br>`nowMillis` | – | – |
-| `void update(long nowMillis)` | Liest den Socket, treibt den Puncher an, aktualisiert Registrierung, Pings und Pfad. Wird von `send` und `receive` automatisch gerufen, kann aber auch allein zyklisch laufen. | `nowMillis`: aktuelle Zeit | – | – |
-| `void close()` | – | – | – | – |
-| `long directSent()` | Nutzdatenpakete, die direkt gesendet wurden. | – | Anzahl | – |
-| `long relaySent()` | Nutzdatenpakete, die über den Relay gesendet wurden. | – | Anzahl | – |
-| `long directReceived()` | Direkt empfangene Nutzdatenpakete. | – | Anzahl | – |
-| `long relayReceived()` | Über den Relay empfangene Nutzdatenpakete. | – | Anzahl | – |
-| `long fallbacks()` | Zahl der Umschaltungen von `DIRECT` auf `RELAYED` wegen Pfadausfalls. | – | Anzahl | – |
-
-## `RelayTransport.Config`
-
-```text
-static final record RelayTransport.Config
-```
-
-Zeitkonfiguration.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `registerIntervalMillis` | `long` | Abstand der Relay-Registrierung |
-| `pingIntervalMillis` | `long` | Abstand der direkten Pings |
-| `directTimeoutMillis` | `long` | Stille auf dem direkten Pfad bis zum Umschalten auf den Relay |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Config(long registerIntervalMillis, long pingIntervalMillis, long directTimeoutMillis)` | Validiert die Konfiguration. | `registerIntervalMillis`<br>`pingIntervalMillis`<br>`directTimeoutMillis` | `IllegalArgumentException`: bei nicht positiven Zeiten oder Timeout ≤ Ping-Intervall |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static RelayTransport.Config defaults()` | Standard: Registrierung alle 500 ms, Ping alle 250 ms, Umschalten nach 1,5 s Stille. | – | Konfiguration | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long registerIntervalMillis()` | – | – | – | – |
-| `long pingIntervalMillis()` | – | – | – | – |
-| `long directTimeoutMillis()` | – | – | – | – |
-
-## `RelayTransport.Path`
-
-```text
-static final enum RelayTransport.Path
-```
-
-Aktueller Datenpfad.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `PUNCHING` | Punching läuft, Nutzdaten gehen über den Relay. |
-| `DIRECT` | Direkte Verbindung zur Gegenstelle. |
-| `RELAYED` | Dauerhaft über den Relay. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static RelayTransport.Path[] values()` | – | – | – | – |
-| `static RelayTransport.Path valueOf(String name)` | – | `name` | – | – |
-
-## `RelayTransport.PathListener`
-
-```text
-static interface RelayTransport.PathListener
-```
-
-Empfänger von Pfadwechseln.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onPathChanged(RelayTransport.Path from, RelayTransport.Path to)` | Wird bei jedem Pfadwechsel gerufen. | `from`: alter Pfad<br>`to`: neuer Pfad | – | – |
-
-## `RelayTransport.Server`
-
-```text
-static final class RelayTransport.Server
-```
-
-TURN-artiger Relay-Server: ordnet je Sitzung bis zu zwei registrierten Clients ihre zuletzt beobachtete Adresse zu und leitet `RELAY_DATA` an den jeweils anderen weiter.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Server(PacketSocket socket)` | Erzeugt den Server. | `socket`: öffentlicher Socket | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void pump()` | Verarbeitet alle anliegenden Pakete. | – | – | – |
-| `long forwarded()` | Zahl weitergeleiteter Datenpakete. | – | Anzahl | – |
-| `long dropped()` | Zahl verworfener Pakete (unbekannter Absender, zu kurz, dritter Client). | – | Anzahl | – |
-| `int sessions()` | Zahl aktiver Sitzungen. | – | Anzahl | – |
-
-## `RollbackSession`
-
-```text
-final class RollbackSession
-```
-
-GGPO-artige Rollback-Netcode-Session für zwei Peers (`#5025`). Jeder Peer simuliert sofort mit seinem lokalen Input (verzögert um `Config#inputDelay()` Ticks) und einer Vorhersage des Remote-Inputs (letzter bestätigter Wert). Treffen Remote-Inputs ein, die von der Vorhersage abweichen, lädt die Session den Zustand des ersten falschen Ticks aus dem `RollbackStateRing` und resimuliert bis zum aktuellen Tick. Die Zahl vorhergesagter Ticks ist auf `Config#maxPredictionTicks()` begrenzt; ist das Fenster erschöpft, pausiert der Peer (`advanceFrame(int, long)` liefert `false`). Dadurch wird pro Frame nie mehr als `maxPredictionTicks` resimuliert. Inputs laufen redundant über `KagTransport.Channel#UNRELIABLE` (alle noch nicht bestätigten lokalen Inputs in jeder Nachricht, plus Bestätigung der empfangenen Remote-Inputs). Für jeden endgültigen Zustand (alle Inputs davor bestätigt) wird ein XXH3-64-Hash des serialisierten Zustands gebildet und mit dem Hash der Gegenstelle verglichen (`desyncDetected()`). Einschränkungen: genau zwei Spieler, keine Zeitsynchronisation über Frame-Vorsprung (beide Peers müssen mit gleicher Tickrate laufen), Inputs sind 32-Bit-Wörter.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `INPUT_WINDOW` | `int` | `256` | Größe der Input-/Hash-Ringe in Ticks. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RollbackSession(RollbackSession.Game game, KagTransport transport, int localPlayer, RollbackSession.Config config)` | Erzeugt eine Session. | `game`: deterministische Simulation<br>`transport`: Transport zur Gegenstelle<br>`localPlayer`: lokaler Spielerindex (0 oder 1)<br>`config`: Konfiguration | `IllegalArgumentException`: bei ungültigem Spielerindex |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setChecksumListener(RollbackSession.ChecksumListener listener)` | Setzt den Empfänger endgültiger Zustands-Hashes. | `listener`: Empfänger oder `null` | – | – |
-| `boolean advanceFrame(int localInput, long nowMillis)` | Führt einen Frame aus: Netzwerk empfangen, ggf. Rollback + Resimulation, einen Tick mit dem lokalen Input simulieren (falls das Vorhersagefenster es erlaubt), Inputs senden. | `localInput`: lokaler Input dieses Frames (wirkt in Tick `currentTick + inputDelay`)<br>`nowMillis`: aktuelle Zeit in Millisekunden | `true`, wenn ein neuer Tick simuliert wurde; `false`, wenn der Peer warten musste | – |
-| `long currentTick()` | Nächster zu simulierender Tick (= Anzahl simulierter Ticks). | – | Tick | – |
-| `long remoteConfirmedTicks()` | Anzahl lückenlos bekannter Remote-Inputs (Ticks `< remoteConfirmedTicks()` sind bestätigt). | – | Anzahl | – |
-| `long nextUnconfirmedState()` | Erster noch nicht endgültige Zustand. | – | Tick | – |
-| `int lastFrameResimulatedTicks()` | Im letzten Frame resimulierte Ticks. | – | Anzahl | – |
-| `int maxResimulatedTicks()` | Maximum der in einem Frame resimulierten Ticks. | – | Anzahl | – |
-| `long totalRollbacks()` | Anzahl der Rollbacks. | – | Anzahl | – |
-| `long totalResimulatedTicks()` | Summe aller resimulierten Ticks. | – | Anzahl | – |
-| `long stalledFrames()` | Frames, in denen wegen erschöpften Vorhersagefensters nicht simuliert wurde. | – | Anzahl | – |
-| `long checksumsCompared()` | Anzahl verglichener Zustands-Hashes mit der Gegenstelle. | – | Anzahl | – |
-| `boolean desyncDetected()` | Ob ein abweichender Zustands-Hash erkannt wurde. | – | `true` bei Desync | – |
-| `long desyncTick()` | Erster Tick mit abweichendem Hash. | – | Tick oder `-1` | – |
-| `RollbackSession.Config config()` | Konfiguration. | – | Konfiguration | – |
-
-## `RollbackSession.ChecksumListener`
-
-```text
-static interface RollbackSession.ChecksumListener
-```
-
-Empfänger endgültiger Zustands-Hashes.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onConfirmed(long tick, long hash)` | Wird für jeden endgültigen Zustand genau einmal in aufsteigender Tick-Reihenfolge aufgerufen. | `tick`: Tick des Zustands (Zustand vor der Simulation dieses Ticks)<br>`hash`: XXH3-64 des serialisierten Zustands | – | – |
-
-## `RollbackSession.Config`
-
-```text
-static final record RollbackSession.Config
-```
-
-Session-Konfiguration.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `inputDelay` | `int` | Input-Verzögerung in Ticks `[0, 32]` |
-| `maxPredictionTicks` | `int` | maximale Anzahl vorhergesagter Ticks `[1, 32]` |
-| `maxStateBytes` | `int` | maximale Zustandsgröße in Bytes |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Config(int inputDelay, int maxPredictionTicks, int maxStateBytes)` | Validiert die Konfiguration. | `inputDelay`<br>`maxPredictionTicks`<br>`maxStateBytes` | `IllegalArgumentException`: bei ungültigen Werten |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static RollbackSession.Config defaults()` | Standard: 2 Ticks Input-Delay, 8 Ticks Vorhersage, 64 KiB Zustand. | – | Konfiguration | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int inputDelay()` | – | – | – | – |
-| `int maxPredictionTicks()` | – | – | – | – |
-| `int maxStateBytes()` | – | – | – | – |
-
-## `RollbackSession.Game`
-
-```text
-static interface RollbackSession.Game
-```
-
-Vom Spiel bereitgestellte, deterministische Simulation.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void advance(long tick, int[] inputs)` | Simuliert einen Tick. | `tick`: Tick<br>`inputs`: Input je Spieler (Index 0 und 1; nur während des Aufrufs gültig) | – | – |
-| `void saveState(ByteBuffer out)` | Serialisiert den Zustand ab der aktuellen Position (deterministisch, byte-identisch auf allen Peers). | `out`: Zielpuffer | – | – |
-| `void loadState(ByteBuffer in)` | Stellt einen mit `saveState(ByteBuffer)` geschriebenen Zustand wieder her. | `in`: Quellpuffer | – | – |
-
-## `ServerTimeSync`
-
-```text
-final class ServerTimeSync
-```
-
-Serverzeitabgleich gegen Uhrmanipulation (`#5842`). Der Server signiert (Ed25519) `"KAGTIME1" · u64 nonce · i64 serverMillis`; der Client prüft die Signatur gegen den fest eingebauten öffentlichen Schlüssel und verankert die Serverzeit an der monotonen Uhr (`System.nanoTime`), die sich über die Systemuhr nicht verstellen lässt. `trustedNowMillis()` ist damit unabhängig von der Wanduhr. Ereignisse mit Freischaltzeit werden ausschließlich gegen die vertrauenswürdige Zeit geprüft (`isUnlocked(long)`); ohne gültigen Abgleich bleibt alles gesperrt (fail closed). Manipulation erkennt `isSystemClockTampered()`: weicht die Wanduhr um mehr als die Toleranz von der vertrauenswürdigen Zeit ab, gilt sie als verstellt. Replay alter Antworten verhindert eine pro Anfrage frische Nonce (`newChallenge()`) sowie die Ablehnung rückwärts laufender Serverzeit. Nicht thread-sicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ServerTimeSync(PublicKey serverKey, long toleranceMillis)` | Erzeugt einen Abgleich mit den echten Uhren. | `serverKey`: öffentlicher Ed25519-Schlüssel des Servers<br>`toleranceMillis`: erlaubte Abweichung der Wanduhr von der Serverzeit in Millisekunden | – |
-| `ServerTimeSync(PublicKey serverKey, long toleranceMillis, LongSupplier monotonicNanos, LongSupplier wallClockMillis)` | Erzeugt einen Abgleich mit injizierbaren Uhren (Tests). | `serverKey`: öffentlicher Ed25519-Schlüssel des Servers<br>`toleranceMillis`: erlaubte Abweichung der Wanduhr von der Serverzeit in Millisekunden<br>`monotonicNanos`: monotone Uhr<br>`wallClockMillis`: Wanduhr (Systemzeit) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] sign(PrivateKey serverKey, long nonce, long serverMillis)` | Serverseitig: signiert einen Zeitstempel für eine Client-Nonce. | `serverKey`: privater Ed25519-Schlüssel<br>`nonce`: vom Client gesendete Nonce<br>`serverMillis`: Serverzeit in Millisekunden seit der Epoche | Antwort `u64 nonce · i64 serverMillis · signature` | `GeneralSecurityException`: bei Signaturfehlern |
-| `long newChallenge()` | Beginnt einen Abgleich: erzeugt die Nonce, die der Server signieren muss. | – | frische Nonce | – |
-| `boolean accept(byte[] response)` | Verarbeitet eine Serverantwort. | `response`: Antwort aus `sign` | `true`, wenn Signatur, Nonce und Zeitverlauf gültig waren und der Abgleich übernommen wurde | – |
-| `boolean isSynced()` | Gibt an, ob ein gültiger Abgleich vorliegt. | – | `true` nach erfolgreichem `accept` | – |
-| `long trustedNowMillis()` | Vertrauenswürdige Zeit: Server-Anker plus monoton verstrichene Zeit. | – | Millisekunden seit der Epoche | `IllegalStateException`: wenn noch kein Abgleich erfolgte |
-| `boolean isUnlocked(long unlockAtMillis)` | Prüft die Freischaltung eines zukünftigen Ereignisses ausschließlich gegen die vertrauenswürdige Zeit. | `unlockAtMillis`: Freischaltzeit in Serverzeit | `true` nur bei gültigem Abgleich und erreichter Freischaltzeit | – |
-| `long systemClockSkewMillis()` | Abweichung der Systemuhr von der vertrauenswürdigen Zeit. | – | `Wanduhr - vertrauenswürdige Zeit` in Millisekunden | – |
-| `boolean isSystemClockTampered()` | Erkennt eine verstellte Systemuhr. | – | `true`, wenn die Wanduhr mehr als die Toleranz von der Serverzeit abweicht | – |
-
-## `SimulatedNetworkLink`
-
-```text
-final class SimulatedNetworkLink implements DatagramLink
-```
-
-Dekorator für `DatagramLink` (`#5022`): simuliert auf der Sendeseite deterministisch geseedeten Paketverlust, feste Latenz und gleichverteilten Jitter (dadurch auch Umordnung). Zurückgehaltene Pakete werden bei jedem `send`/`receive`-Aufruf (oder `pump(long)`) an den inneren Link weitergegeben, sobald ihre Zustellzeit erreicht ist. Zeit ist die vom Aufrufer übergebene (virtuelle) Millisekundenzeit.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimulatedNetworkLink(DatagramLink inner, long seed, double lossRate, long latencyMillis, long jitterMillis)` | Erzeugt den Simulator. | `inner`: innerer Link<br>`seed`: Seed des Verlust-/Jitter-Zufalls<br>`lossRate`: Verlustwahrscheinlichkeit `[0, 1)`<br>`latencyMillis`: feste Einweg-Latenz<br>`jitterMillis`: zusätzliche gleichverteilte Verzögerung `[0, jitter]` | `IllegalArgumentException`: bei ungültigen Parametern |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void send(byte[] data, int length, long nowMillis)` | – | `data`<br>`length`<br>`nowMillis` | – | – |
-| `int receive(byte[] dst, long nowMillis)` | – | `dst`<br>`nowMillis` | – | – |
-| `void pump(long nowMillis)` | Gibt alle fälligen Pakete an den inneren Link weiter. | `nowMillis`: aktuelle Zeit | – | – |
-| `long sentPackets()` | Anzahl der zum Senden übergebenen Pakete. | – | Anzahl | – |
-| `long droppedPackets()` | Anzahl verworfener Pakete. | – | Anzahl | – |
-| `int inFlight()` | Anzahl noch zurückgehaltener Pakete. | – | Anzahl | – |
-| `void close()` | – | – | – | – |
-
-## `TelemetryTransport`
-
-```text
-final class TelemetryTransport
-```
-
-Gesicherter Telemetrietransport (`#5834`): überträgt Ereignisbündel GZIP-komprimiert per HTTPS ausschließlich über TLS 1.3 an einen konfigurierbaren (auch selbst gehosteten) Endpunkt. Der Client lässt nur das Protokoll `TLSv1.3` zu; ein Server, der nur TLS 1.2 anbietet, scheitert im Handshake. Zertifikatskette, Gültigkeitszeitraum und Hostname werden immer geprüft (HTTPS-Endpoint-Identification); ungültige Zertifikate führen zu einer `IOException`, es wird nie ein Byte Nutzdaten gesendet. Selbst gehostete Endpunkte mit eigener CA werden über einen expliziten Vertrauensspeicher (`KeyStore`) angebunden – eine „alles vertrauen“-Option gibt es bewusst nicht. Zusammen mit `DurableEventQueue` nutzbar über `batchSender()`. Thread-sicher (der `HttpClient` ist es).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `REQUIRED_PROTOCOL` | `String` | `"TLSv1.3"` | Einziges zugelassenes TLS-Protokoll. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TelemetryTransport(URI endpoint, Duration timeout)` | Erzeugt einen Transport mit dem Standard-Vertrauensspeicher der JVM. | `endpoint`: Endpunkt (nur `https`)<br>`timeout`: Zeitlimit für Verbindungsaufbau und Antwort | – |
-| `TelemetryTransport(URI endpoint, Duration timeout, KeyStore trustStore)` | Erzeugt einen Transport mit eigenem Vertrauensspeicher (selbst gehosteter Endpunkt). | `endpoint`: Endpunkt (nur `https`)<br>`timeout`: Zeitlimit für Verbindungsaufbau und Antwort<br>`trustStore`: Vertrauensspeicher mit der CA/dem Zertifikat des Endpunkts; `null` = JVM-Standard | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `URI endpoint()` | Endpunkt dieses Transports. | – | Ziel-URI | – |
-| `static byte[] compress(byte[] bundle)` | Komprimiert ein Ereignisbündel mit GZIP. | `bundle`: unkomprimierte Nutzdaten | GZIP-Bytes | `IOException`: bei Kompressionsfehlern |
-| `void send(byte[] bundle)` | Sendet ein Ereignisbündel komprimiert per HTTPS-POST (`Content-Encoding: gzip`). | `bundle`: unkomprimierte Nutzdaten | – | `IOException`: wenn der Handshake scheitert (TLS &lt; 1.3, ungültiges Zertifikat, falscher Hostname), der Endpunkt nicht erreichbar ist oder nicht mit 2xx antwortet |
-| `DurableEventQueue.BatchSender batchSender()` | Adapter für `DurableEventQueue`: ein Stapel wird als Bündel `u32 count · (u64 sequence · u32 length · payload)*` gesendet. | – | Versand-SPI der Ereigniswarteschlange | – |
-
-## `UdpDatagramLink`
-
-```text
-final class UdpDatagramLink implements DatagramLink
-```
-
-`DatagramLink` über einen nicht blockierenden, verbundenen `DatagramChannel` (`#5022`). `loopbackPair(int)` bindet zwei Kanäle an ephemere Ports von `127.0.0.1` und verbindet sie miteinander; es werden nie feste Ports oder externe Hosts verwendet.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UdpDatagramLink bindLoopback(int maxPacketSize)` | Öffnet einen an einen ephemeren Loopback-Port gebundenen, noch nicht verbundenen Kanal. | `maxPacketSize`: maximale Datagrammgröße | Link | `UncheckedIOException`: bei E/A-Fehlern |
-| `static UdpDatagramLink[] loopbackPair(int maxPacketSize)` | Erzeugt zwei über Loopback miteinander verbundene Links mit ephemeren Ports. | `maxPacketSize`: maximale Datagrammgröße | Array der Länge 2 | `UncheckedIOException`: bei E/A-Fehlern |
-| `void connect(InetSocketAddress remote)` | Verbindet den Kanal mit einer Gegenstelle. | `remote`: Adresse der Gegenstelle | – | `UncheckedIOException`: bei E/A-Fehlern |
-| `InetSocketAddress localAddress()` | Lokale Adresse (inklusive vom Betriebssystem vergebenem Port). | – | Adresse | `UncheckedIOException`: bei E/A-Fehlern |
-| `void send(byte[] data, int length, long nowMillis)` | – | `data`<br>`length`<br>`nowMillis` | – | – |
-| `int receive(byte[] dst, long nowMillis)` | – | `dst`<br>`nowMillis` | – | – |
-| `void close()` | – | – | – | – |
-
-## `WebRtcSignalingServer`
-
-```text
-final class WebRtcSignalingServer implements AutoCloseable
-```
-
-ICE-Signalisierung für WebRTC-Datenkanäle (`#5080`) über den `LobbyService`. Textprotokoll: Der Client sendet `join <raum>` und erhält `joined host` oder `joined guest`. Sobald der Gast beitritt, erhält der Gastgeber `peer`. `signal <daten>` (SDP oder ICE-Kandidat) wird unverändert an die anderen Raummitglieder weitergereicht. Fehler: `error <Ergebnis>`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `WebRtcSignalingServer(int port)` | Startet den Dienst auf dem Loopback-Interface. | `port`: Port; `0` wählt einen freien Port | `IOException`: wenn der Port nicht gebunden werden kann |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int port()` | Gebundener Port. | – | Port | – |
-| `LobbyService lobby()` | Raumverwaltung des Dienstes. | – | Lobby | – |
-| `void close()` | – | – | – | `IOException` |
-
-## `WebSocketTransport`
-
-```text
-final class WebSocketTransport implements DatagramLink
-```
-
-Desktop-Seite des WebSocket-Transports für Browser-Clients (`#5079`). Eine Binärnachricht trägt genau ein Datagramm; darüber läuft unverändert `KagTransport`, dessen drei Kanäle damit dieselbe Semantik wie über UDP haben. Die Browser-Seite ist `de.swfdtf.web.online.BrowserWebSocketTransport`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void send(byte[] data, int length, long nowMillis)` | – | `data`<br>`length`<br>`nowMillis` | – | – |
-| `int receive(byte[] dst, long nowMillis)` | – | `dst`<br>`nowMillis` | – | – |
-| `void close()` | – | – | – | – |
-
-## `WebSocketTransport.Host`
-
-```text
-static final class WebSocketTransport.Host implements AutoCloseable
-```
-
-Annahmestelle für Browser-Clients auf dem Loopback-Interface.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Host(int port)` | Startet die Annahmestelle. | `port`: Port; `0` wählt einen freien Port | `IOException`: wenn der Port nicht gebunden werden kann |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int port()` | Gebundener Port. | – | Port | – |
-| `WebSocketTransport accept(long timeoutMillis)` | Wartet auf den nächsten Client. | `timeoutMillis`: Wartezeit | Transport oder `null` nach Ablauf | `InterruptedException`: bei Unterbrechung |
-| `void close()` | – | – | – | `IOException` |

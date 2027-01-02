@@ -1,5 +1,8 @@
 package de.swfdtf.liveops;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
@@ -62,6 +65,10 @@ public final class IngestServer implements AutoCloseable {
                 }));
         server.createContext(HISTOGRAMS_PATH, exchange -> handlePost(exchange,
                 body -> new Reply(pipeline.ingestHistogram(body) ? 202 : 400, "{}")));
+        server.createContext("/" + PrivacyRequests.EXPORT_PATH, exchange -> handlePost(exchange,
+                this::handlePrivacyExport));
+        server.createContext("/" + PrivacyRequests.DELETION_PATH, exchange -> handlePost(exchange,
+                this::handlePrivacyDelete));
         server.createContext(DASHBOARD_PATH, this::handleDashboard);
         server.start();
     }
@@ -98,6 +105,44 @@ public final class IngestServer implements AutoCloseable {
         IngestServer ingest = new IngestServer(new IngestPipeline(store), port);
         System.out.println("kagayaki-ingest auf 127.0.0.1:" + ingest.port() + ", Speicher " + file);
         new CountDownLatch(1).await();
+    }
+
+    private Reply handlePrivacyExport(String body) throws IOException {
+        String id = parseInstallationId(body);
+        if (id == null) {
+            return new Reply(400, "{\"error\":\"invalid_installation_id\"}");
+        }
+        return new Reply(200, pipeline.exportByInstallationId(id));
+    }
+
+    private Reply handlePrivacyDelete(String body) throws IOException {
+        String id = parseInstallationId(body);
+        if (id == null) {
+            return new Reply(400, "{\"error\":\"invalid_installation_id\"}");
+        }
+        long deleted = pipeline.deleteByInstallationId(id);
+        return new Reply(200, "{\"installationId\":\"" + id + "\",\"deleted\":" + deleted + "}");
+    }
+
+    private static String parseInstallationId(String body) {
+        try {
+            JsonElement el = JsonParser.parseString(body);
+            if (!el.isJsonObject()) {
+                return null;
+            }
+            JsonObject obj = el.getAsJsonObject();
+            JsonElement id = obj.get("installationId");
+            if (id == null || !id.isJsonPrimitive() || !id.getAsJsonPrimitive().isString()) {
+                return null;
+            }
+            String value = id.getAsString().strip();
+            if (value.isEmpty() || value.length() > 64 || value.indexOf('"') >= 0 || value.indexOf('\\') >= 0) {
+                return null;
+            }
+            return value;
+        } catch (RuntimeException malformed) {
+            return null;
+        }
     }
 
     private void handleDashboard(HttpExchange exchange) throws IOException {

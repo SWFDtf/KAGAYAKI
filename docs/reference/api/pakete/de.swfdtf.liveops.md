@@ -4,6 +4,183 @@
 
 [Alle Pakete](index.md)
 
+## `AgeGateProfile`
+
+```text
+final class AgeGateProfile
+```
+
+Altersabfrage mit Jugendschutzprofil (`#5854`). Spieler unter dem konfigurierten Mindestalter (Standard `{@value #DEFAULT_MINIMUM_AGE}` Jahre nach Art. 8 DSGVO) werden in das Jugendschutzprofil versetzt: Sämtliche optionalen Datenübertragungen (Telemetrie, Absturzberichte, Ankündigungen) sowie Community-Funktionen werden dauerhaft deaktiviert und auch gegen nachträgliche Freigabeversuche gesperrt. Gespeichert wird ausschließlich das Prüfergebnis, nicht das genaue Alter.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_MINIMUM_AGE` | `int` | `16` | Standard-Mindestalter in Jahren. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AgeGateProfile()` | Erzeugt ein Profil mit dem Standard-Mindestalter (`{@value #DEFAULT_MINIMUM_AGE}` Jahre). | – | – |
+| `AgeGateProfile(int minimumAge)` | Erzeugt ein Profil mit konfigurierbarem Mindestalter. | `minimumAge`: Mindestalter in Jahren (`>= 1`) | `IllegalArgumentException`: bei `minimumAge < 1` |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int minimumAge()` | Konfiguriertes Mindestalter in Jahren. | – | Mindestalter | – |
+| `void submitAge(int ageYears)` | Wertet das eingegebene Alter aus. Liegt es unter `minimumAge()`, wird das Jugendschutzprofil aktiviert und ein angebundener `ConsentManager` sofort vollständig widerrufen. | `ageYears`: eingegebenes Alter in Jahren (`>= 0`) | – | `IllegalArgumentException`: bei negativem Alter |
+| `void enforceOn(ConsentManager consent)` | Erzwingt das Jugendschutzprofil auf einem `ConsentManager`: Solange der Jugendschutz aktiv ist (einschließlich vor abgeschlossener Altersabfrage), werden alle Kategorien widerrufen und erneute Freigaben sofort rückgängig gemacht. | `consent`: Einwilligungsverwaltung | – | – |
+| `boolean isAgeVerified()` | Ob eine Altersabfrage bereits durchgeführt wurde. | – | `true` nach `submitAge(int)` | – |
+| `boolean isMinorProtected()` | Ob das Jugendschutzprofil aktiv ist (auch solange noch kein Alter angegeben wurde). | – | `true`, wenn das Alter unter dem Mindestalter liegt oder nicht geprüft wurde | – |
+| `boolean isOptionalDataAllowed()` | Ob optionale Datenübertragungen (Telemetrie, Absturzberichte, Feeds) grundsätzlich erlaubt sind. | – | `true` nur bei erfülltem Mindestalter | – |
+| `boolean isFeatureAllowed(AgeGateProfile.CommunityFeature feature)` | Ob eine Community-Funktion erlaubt ist. | `feature`: geprüfte Funktion | `true` nur außerhalb des Jugendschutzprofils | – |
+| `void save(Path file)` | Speichert ausschließlich das Ergebnis der Altersprüfung (kein Geburtsdatum, kein genaues Alter). | `file`: Zieldatei | – | `IOException`: bei Schreibfehlern |
+| `static AgeGateProfile load(Path file, int minimumAge)` | Lädt das gespeicherte Jugendschutzprofil; bei fehlender Datei oder geändertem Mindestalter gilt sicherheitshalber Jugendschutz aktiv. | `file`: Quelldatei<br>`minimumAge`: aktuelles Mindestalter | Profil | – |
+
+## `AgeGateProfile.CommunityFeature`
+
+```text
+static final enum AgeGateProfile.CommunityFeature
+```
+
+Community-Funktionen, die im Jugendschutzprofil gesperrt werden.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MODS` | Mod-Browser und Community-Mods. |
+| `RATINGS` | Mod-Bewertungen und Kommentare. |
+| `GALLERY` | Community-Screenshotgalerie. |
+| `ANNOUNCEMENTS` | Neuigkeiten- und Community-Feeds. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AgeGateProfile.CommunityFeature[] values()` | – | – | – | – |
+| `static AgeGateProfile.CommunityFeature valueOf(String name)` | – | `name` | – | – |
+
+## `ChapterProgressTracker`
+
+```text
+final class ChapterProgressTracker
+```
+
+Bindet Kapitelfortschritts-Ereignisse (`TelemetryEvents.ChapterProgress`) an den Kapitelfluss einer `ScriptRuntime` (`#5836`). Beim Betreten eines registrierten Kapitel-Startlabels wird für das vorherige aktive Kapitel `TelemetryEvents.ChapterStep#COMPLETE` und für das neue Kapitel `TelemetryEvents.ChapterStep#START` erzeugt. Beim Skriptende wird das laufende Kapitel abgeschlossen; bei Endungs-Labels wird zusätzlich `TelemetryEvents.ChapterStep#ENDING` gemeldet. Alle Sendungen laufen ausschließlich über `TelemetryRecorder` (also nur bei aktiver Einwilligung).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ChapterProgressTracker(TelemetryRecorder recorder, Map<String, Integer> chapterStartLabels, Set<String> endingLabels)` | Erstellt einen Tracker mit den Start-Labels der Kapitel und optionalen Endungs-Labels. | `recorder`: Telemetrie-Recorder (einwilligungsgeschützt)<br>`chapterStartLabels`: Zuordnung Start-Labelname → Kapitelindex<br>`endingLabels`: Labelnamen, die ein Ende markieren (darf leer sein) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ChapterProgressTracker attach(ScriptRuntime runtime)` | Hängt diesen Tracker an eine `ScriptRuntime`, sodass Labelwechsel und Skriptende automatisch Fortschrittsereignisse erzeugen. | `runtime`: aktive Skript-Laufzeit | `this` | – |
+| `void onLabelEntered(String labelName)` | Reagiert auf ein betretenes Skript-Label. | `labelName`: betretenes Label | – | – |
+| `void onScriptEnded()` | Schließt ein noch laufendes Kapitel am Skriptende ab. | – | – | – |
+| `int emittedCount()` | Anzahl bisher erfolgreich (mit Einwilligung) gesendeter Fortschrittsereignisse. | – | Anzahl gesendeter Ereignisse | – |
+
+## `ClientMetricsAggregator`
+
+```text
+final class ClientMetricsAggregator
+```
+
+Clientseitige Datenminimierung (`#5856`): aggregiert Messwerte lokal zu Zählern und Histogrammen in Minuten-Zeitfenstern, bevor sie über die Einwilligungs-Schranke übertragen werden. Es werden niemals Einzelereignisse und niemals Zeitstempel unterhalb einer vollen Minute (`{@value #BUCKET_MILLIS}` ms) gespeichert oder übertragen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BUCKET_MILLIS` | `long` | `60000` | Minimale Zeitauflösung der übertragenen Aggregate (1 Minute). |
+| `AGGREGATES_PATH` | `String` | `"/v1/aggregates"` | Ingest-Pfad für aggregierte Client-Metriken. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ClientMetricsAggregator()` | Erstellt einen leeren Aggregator. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static long truncateToMinute(long timestampMillis)` | Rundet einen Zeitstempel abwärts auf die volle Minute (`{@value #BUCKET_MILLIS}` ms). | `timestampMillis`: Zeitstempel in Millisekunden | Minuten-Zeitstempel (stets ganzzahliges Vielfaches von `{@value #BUCKET_MILLIS}`) | – |
+| `void recordCounter(String metric, long delta, long nowMillis)` | Addiert einen Zählerwert im passenden Minutenfenster. | `metric`: Metrikname (`snake_case`)<br>`delta`: Zuwachs (`>= 0`)<br>`nowMillis`: lokaler Zeitstempel in Millisekunden (wird sofort auf volle Minuten gekürzt) | – | – |
+| `void recordHistogramSample(String metric, long valueMicros, long nowMillis)` | Fügt eine Dauer-Messung (in Mikrosekunden) in das lokale Histogramm des Minutenfensters ein. | `metric`: Metrikname (`snake_case`)<br>`valueMicros`: Messwert in Mikrosekunden (`>= 0`)<br>`nowMillis`: lokaler Zeitstempel in Millisekunden (wird sofort auf volle Minuten gekürzt) | – | – |
+| `int pendingBucketCount()` | Anzahl gepufferter Minutenfenster. | – | Anzahl Minutenfenster | – |
+| `long pendingSampleCount()` | Anzahl bisher lokal verdichteter Einzelmessungen seit dem letzten Versand. | – | Anzahl verdichteter Einzelmessungen | – |
+| `byte[] encodePayload()` | Kodiert die lokal aggregierten Zähler und Histogramme als JSON ohne Einzelereignisse oder Sub-Minuten-Zeitstempel. | – | UTF-8-JSON-Nutzdaten | – |
+| `boolean flush(ConsentGatedTransport transport)` | Überträgt alle gesammelten Aggregate über die Einwilligungs-Schranke und leert den lokalen Puffer bei Erfolg. | `transport`: einwilligungsgeschützte Übertragung | `true`, wenn Daten übertragen wurden; `false` bei leerem Puffer oder fehlender Einwilligung | `IOException`: bei Transportfehlern |
+
+## `ConsentAuditLog`
+
+```text
+final class ConsentAuditLog
+```
+
+Lokales Einwilligungsprotokoll mit Datenschutztext-Version (`#5853`). Protokolliert für jede Zustimmung oder jeden Widerruf Zeitpunkt, `ConsentCategory`, Entscheidung und Version des angezeigten Datenschutztexts. Ändert sich die Version des Datenschutztexts, meldet `requiresReconsent(String)` `true`, sodass eine erneute Einwilligung eingeholt wird.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ConsentAuditLog()` | Erstellt ein leeres Protokoll. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ConsentAuditLog.Entry record(ConsentCategory category, boolean granted, String policyTextVersion, long timestampMillis)` | Hängt eine Einwilligungsentscheidung an das Protokoll an. | `category`: betroffene Kategorie<br>`granted`: `true` bei Zustimmung, `false` bei Widerruf<br>`policyTextVersion`: Version des Datenschutztexts<br>`timestampMillis`: Zeitpunkt in Millisekunden | erzeugter Eintrag | – |
+| `void attachTo(ConsentManager manager, String policyTextVersion, LongSupplier clockMillis, Path persistFile)` | Bindet das Protokoll an einen `ConsentManager`, sodass jede Änderung automatisch mit Zeitstempel und Datenschutztext-Version vermerkt (und optional sofort gespeichert) wird. | `manager`: Einwilligungsverwaltung<br>`policyTextVersion`: aktuelle Version des Datenschutztexts<br>`clockMillis`: Zeitquelle<br>`persistFile`: optionale Speicherdatei (darf `null` sein) | – | – |
+| `List<ConsentAuditLog.Entry> entries()` | Liefert alle protokollierten Einträge in zeitlicher Aufzeichnungsreihenfolge. | – | unveränderliche Kopie der Einträge | – |
+| `Optional<ConsentAuditLog.Entry> latestFor(ConsentCategory category)` | Liefert den jüngsten Eintrag für eine Kategorie. | `category`: Kategorie | jüngster Eintrag oder leer | – |
+| `boolean requiresReconsent(String currentPolicyTextVersion)` | Prüft, ob für die angegebene Datenschutztext-Version erneut zur Zustimmung aufgefordert werden muss. | `currentPolicyTextVersion`: aktuelle Version des Datenschutztexts | `true`, wenn kein Eintrag vorliegt oder der jüngste Eintrag zu einer anderen Textversion gehört | – |
+| `boolean requiresReconsent(ConsentCategory category, String currentPolicyTextVersion)` | Prüft für eine einzelne Kategorie, ob eine gültige Entscheidung zur aktuellen Textversion vorliegt. | `category`: Kategorie<br>`currentPolicyTextVersion`: aktuelle Datenschutztext-Version | `true`, wenn die Kategorie für diese Textversion erneut bestätigt werden muss | – |
+| `void save(Path file)` | Speichert das Protokoll atomar als UTF-8-Datei. | `file`: Zieldatei | – | `IOException`: bei Schreibfehlern |
+| `static ConsentAuditLog load(Path file)` | Lädt ein lokal gespeichertes Protokoll; bei fehlender Datei entsteht ein leeres Protokoll. | `file`: Quelldatei | geladenes Protokoll | `IOException`: bei Lesefehlern |
+
+## `ConsentAuditLog.Entry`
+
+```text
+static final record ConsentAuditLog.Entry
+```
+
+Ein unveränderlicher Protokolleintrag.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `timestampMillis` | `long` | Zeitpunkt der Entscheidung in Millisekunden seit Epoch |
+| `category` | `ConsentCategory` | betroffene Kategorie |
+| `granted` | `boolean` | `true` = zugestimmt, `false` = abgelehnt/widerrufen |
+| `policyTextVersion` | `String` | Kennung der Datenschutztext-Version (z. B. `"2026-01-v1"`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(long timestampMillis, ConsentCategory category, boolean granted, String policyTextVersion)` | Prüft Pflichtfelder. | `timestampMillis`<br>`category`<br>`granted`<br>`policyTextVersion` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long timestampMillis()` | – | – | – | – |
+| `ConsentCategory category()` | – | – | – | – |
+| `boolean granted()` | – | – | – | – |
+| `String policyTextVersion()` | – | – | – | – |
+
 ## `ConsentCategory`
 
 ```text
@@ -259,6 +436,7 @@ Absturzerfassung mit In-Prozess-Handler und Wächterprozess (`#5824`). `install(
 | `CrashReport reportFor(Thread thread, Throwable error)` | Baut einen Bericht für eine Ausnahme. | `thread`: betroffener Thread<br>`error`: Ausnahme | vollständiger Bericht | – |
 | `void attachLogger(EngineLogger engineLogger)` | Hinterlegt das Engine-Log, dessen letzte Zeilen in jeden Bericht wandern (`#5830`). | `engineLogger`: Logger, `null` entfernt ihn | – | – |
 | `void attachScriptStack(Supplier<List<String>> provider)` | Hinterlegt die Quelle des vJava-Aufrufstapels (oberste Zeile zuerst, z. B. `ch02.vjava:118 label`). | `provider`: Quelle, `null` setzt den Standard (leerer Stapel) zurück | – | – |
+| `void attachScriptRuntime(ScriptRuntime runtime)` | Bindet eine `ScriptRuntime` direkt als Quelle für den vJava-Aufrufstapel (`#5830`). | `runtime`: aktive Skript-Laufzeit, `null` entfernt die Bindung | – | – |
 | `Path writeReport(CrashReport report)` | Schreibt einen Bericht in das Absturzverzeichnis. | `report`: Bericht | geschriebene Datei | `IOException`: bei Schreibfehlern |
 | `void markCleanShutdown()` | Markiert ein sauberes Herunterfahren (der Wächter sichert dann keinen Bericht) und meldet den Handler ab. | – | – | `IOException`: wenn die Marke nicht geschrieben werden kann |
 | `void close()` | Entspricht `markCleanShutdown()`. | – | – | `IOException`: wenn die Marke nicht geschrieben werden kann |
@@ -299,6 +477,9 @@ Speicher für validierte Ingest-Zeilen (`#5835`). Konfigurierbar: Arbeitsspeiche
 | `void flush()` | Schreibt ausstehende Zeilen auf den Datenträger. | – | – | `IOException`: bei Schreibfehlern |
 | `long count()` | Anzahl gespeicherter Zeilen. | – | Anzahl | – |
 | `List<String> lines()` | Gibt alle gespeicherten Zeilen zurück (nur für Speicher im Arbeitsspeicher und Tests). | – | Kopie der Zeilen | – |
+| `List<String> findByInstallationId(String installationId)` | Liefert alle gespeicherten Zeilen, die einer Installations-ID zugeordnet sind (Art. 15 DSGVO, `#5829`). | `installationId`: pseudonyme Installations-ID | zugeordnete Zeilen | `IOException`: bei Lesefehlern |
+| `long deleteByInstallationId(String installationId)` | Entfernt alle gespeicherten Zeilen einer Installations-ID dauerhaft (Art. 17 DSGVO, `#5829`). | `installationId`: pseudonyme Installations-ID | Anzahl entfernter Zeilen | `IOException`: bei Schreibfehlern |
+| `static boolean matchesInstallationId(String line, String installationId)` | Prüft, ob eine gespeicherte JSON-Zeile die angegebene `installationId` trägt. | `line`: JSON-Zeile<br>`installationId`: gesuchte Installations-ID | `true` bei exakter Übereinstimmung | – |
 | `void close()` | Schließt den Speicher. | – | – | `IOException`: bei Schreibfehlern |
 
 ## `EventStore.FileStore`
@@ -323,6 +504,8 @@ Anhängende Datei, eine Zeile je Ereignis (Append-only).
 | `void flush()` | – | – | – | `IOException` |
 | `long count()` | – | – | – | – |
 | `List<String> lines()` | – | – | – | – |
+| `List<String> findByInstallationId(String installationId)` | – | `installationId` | – | `IOException` |
+| `long deleteByInstallationId(String installationId)` | – | `installationId` | – | `IOException` |
 | `void close()` | – | – | – | `IOException` |
 
 ## `EventStore.MemoryStore`
@@ -347,6 +530,8 @@ Speicher im Arbeitsspeicher.
 | `void flush()` | – | – | – | – |
 | `long count()` | – | – | – | – |
 | `List<String> lines()` | – | – | – | – |
+| `List<String> findByInstallationId(String installationId)` | – | `installationId` | – | – |
+| `long deleteByInstallationId(String installationId)` | – | `installationId` | – | – |
 | `void close()` | – | – | – | – |
 
 ## `FrameHistogram`
@@ -420,6 +605,8 @@ Verarbeitung eingehender Ereignisse des Ingest-Servers (`#5835`): validiert gege
 | :--- | :--- | :--- | :--- | :--- |
 | `IngestPipeline.Result ingestEvents(String ndjson)` | Verarbeitet einen NDJSON-Stapel (eine Ereignis-Zeile je Zeile). | `ndjson`: Stapel mit Zeilen getrennt durch `\n` | Anzahl gespeicherter und verworfener Zeilen | `IOException`: bei Schreibfehlern im Speicher |
 | `boolean ingestHistogram(String json)` | Verarbeitet ein Frame-Zeit-Aggregat einer Szene (`#5839`). | `json`: Paket gemäß `FrameHistogram#toPacket(int)` | `true`, wenn das Paket gespeichert wurde | `IOException`: bei Schreibfehlern im Speicher |
+| `String exportByInstallationId(String installationId)` | Exportiert alle gespeicherten Ereignisse einer Installations-ID als JSON (Art. 15 DSGVO, `#5829`). | `installationId`: pseudonyme Installations-ID | JSON-Dokument mit `installationId`, `count` und `events` | `IOException`: bei Lesefehlern im Speicher |
+| `long deleteByInstallationId(String installationId)` | Entfernt alle gespeicherten Ereignisse einer Installations-ID (Art. 17 DSGVO, `#5829`). | `installationId`: pseudonyme Installations-ID | Anzahl gelöschter Ereignisse | `IOException`: bei Schreibfehlern im Speicher |
 | `String dashboardJson()` | Liefert das Dashboard als JSON: Auswahlverteilung je Menü, Sitzungsdaten, Kapitelfortschritt, Histogramme. | – | JSON-Text | – |
 
 ## `IngestPipeline.Result`
@@ -1104,7 +1291,8 @@ Hängt aktive Mods als zusätzliche Ebenen in das `VirtualFileSystem` ein (`#584
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `void apply(List<InstalledMod> loadOrder)` | Ersetzt alle Mod-Ebenen. | `loadOrder`: aktive Mods in Ladereihenfolge | – | – |
+| `void addChangeListener(Runnable listener)` | Registriert einen Beobachter, der nach jeder Änderung der Mod-Ebenen sofort aufgerufen wird (`#5844`). | `listener`: Rückruf bei Aktivieren oder Deaktivieren von Mods | – | – |
+| `void apply(List<InstalledMod> loadOrder)` | Ersetzt alle Mod-Ebenen und benachrichtigt registrierte Beobachter sofort. | `loadOrder`: aktive Mods in Ladereihenfolge | – | – |
 | `UnaryOperator<Path> pathOverlay(Path baseRoot)` | Pfad-Umleitung für Lader, die mit Dateipfaden arbeiten (z. B. `TextureManager.setPathOverlay`). Dateien unterhalb von `baseRoot`, die eine Mod-Ebene enthält, werden auf deren Datei umgeleitet. | `baseRoot`: Wurzel der Originaldateien | Umleitung; unverändert, wenn keine Ebene die Datei enthält | – |
 
 ## `ModProvider`
@@ -1798,6 +1986,7 @@ Sendet Telemetrie-Ereignisse ausschließlich über die Einwilligungs-Schranke (`
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
 | `TelemetryRecorder(ConsentGatedTransport transport)` | Erstellt den Recorder über einer einwilligungsgeschützten Übertragung. | `transport`: einwilligungsgeschützte Übertragung | – |
+| `TelemetryRecorder(ConsentGatedTransport transport, InstallationId installationId)` | Erstellt den Recorder mit optionaler pseudonymer Installations-ID im Umschlag (`#5829`). Anonyme Ereignisse (`TelemetryEvents.ChoiceSelected`) tragen die ID nie. | `transport`: einwilligungsgeschützte Übertragung<br>`installationId`: pseudonyme Installations-ID oder `null` | – |
 
 **Methoden**
 

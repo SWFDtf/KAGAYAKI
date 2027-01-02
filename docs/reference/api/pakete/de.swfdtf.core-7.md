@@ -1,8 +1,60 @@
-# `de.swfdtf.core`: SwitchScanEngine.PositionedTarget bis ZoomAnchor
+# `de.swfdtf.core`: SwitchScanEngine.Config.Builder bis ZoomAnchor
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SwitchScanEngine.Config.Builder`
+
+```text
+static final class SwitchScanEngine.Config.Builder
+```
+
+Fluent-Builder für `Config`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SwitchScanEngine.Config.Builder mode(SwitchScanEngine.ScanMode value)` | Setzt den Bedienmodus. | `value`: Modus | dieser Builder | – |
+| `SwitchScanEngine.Config.Builder strategy(SwitchScanEngine.ScanStrategy value)` | Setzt die Scan-Strategie. | `value`: Strategie | dieser Builder | – |
+| `SwitchScanEngine.Config.Builder scanIntervalSeconds(double value)` | Setzt das Auto-Scan-Intervall in Sekunden. | `value`: Intervall in Sekunden | dieser Builder | – |
+| `SwitchScanEngine.Config.Builder loopLimit(int value)` | Setzt das Loop-Limit (`0` = unbegrenzt). | `value`: Durchläufe | dieser Builder | – |
+| `SwitchScanEngine.Config.Builder pauseSlotEnabled(boolean value)` | Aktiviert oder deaktiviert den Pause-/Zurück-Slot am Durchlaufende. | `value`: `true` für Pause-Slot | dieser Builder | – |
+| `SwitchScanEngine.Config.Builder debounceSeconds(double value)` | Setzt die Taster-Entprellzeit in Sekunden. | `value`: Entprellzeit in Sekunden | dieser Builder | – |
+| `SwitchScanEngine.Config build()` | Erzeugt die Konfiguration. | – | Konfiguration | – |
+
+## `SwitchScanEngine.FocusGraph`
+
+```text
+static final record SwitchScanEngine.FocusGraph
+```
+
+Strukturierter UI-Fokus-Graph für die Switch-Steuerung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rows` | `List<SwitchScanEngine.ScanRow>` | Zeilen des Graphen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FocusGraph(List<SwitchScanEngine.ScanRow> rows)` | Kopiert die Zeilen unveränderlich. | `rows`: Zeilen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SwitchScanEngine.FocusGraph linear(List<SwitchScanEngine.ScanTarget> items)` | Erzeugt einen einzeiligen linearen Graphen. | `items`: Ziele in Scan-Reihenfolge | Fokus-Graph | – |
+| `static SwitchScanEngine.FocusGraph matrix(List<SwitchScanEngine.ScanRow> rows)` | Erzeugt einen Matrix-Graphen aus expliziten Zeilen. | `rows`: Zeilen | Fokus-Graph | – |
+| `static SwitchScanEngine.FocusGraph fromPositioned(List<SwitchScanEngine.PositionedTarget> targets, float rowTolerancePx)` | Gruppiert positionierte UI-Widgets anhand ihrer Y-Koordinate in Zeilen und sortiert jede Zeile nach X. | `targets`: positionierte Ziele<br>`rowTolerancePx`: maximaler Y-Abstand derselben Zeile in logischen Pixeln | Matrix-Graph | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<SwitchScanEngine.ScanRow> rows()` | – | – | – | – |
 
 ## `SwitchScanEngine.PositionedTarget`
 

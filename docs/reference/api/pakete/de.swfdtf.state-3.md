@@ -1,8 +1,412 @@
-# `de.swfdtf.state`: PerSlotNonceGenerator bis SaveSlotData.SavedMod
+# `de.swfdtf.state`: NpcNavProgress bis RgaSequence.Op
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `NpcNavProgress`
+
+```text
+final record NpcNavProgress
+```
+
+Persistierter Patrouillenfortschritt eines NPC (`#1108`): Wegpunktindex, Bogenlänge und verbleibende Pausenzeit.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `npcId` | `long` | stabile NPC-Kennung |
+| `waypointIndex` | `int` | Index des zuletzt passierten Wegpunkts |
+| `arcLength` | `double` | zurückgelegte Bogenlänge auf dem `NavPath` |
+| `pauseRemaining` | `int` | verbleibende Pausenzeit in Ticks |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAGIC` | `int` | `1263423537` | Format-Magic des Binärformats (`"KNP1"`). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `NpcNavProgress(long npcId, int waypointIndex, double arcLength, int pauseRemaining)` | – | `npcId`<br>`waypointIndex`<br>`arcLength`<br>`pauseRemaining` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] encodeAll(List<NpcNavProgress> progress)` | Kodiert eine Liste von Fortschritten. | `progress`: Fortschritte aller NPCs einer Szene | kodierte Bytes (Magic, Anzahl, je Eintrag fester Satz) | – |
+| `static List<NpcNavProgress> decodeAll(byte[] data)` | Dekodiert eine mit `encodeAll(List)` erzeugte Liste. | `data`: kodierte Bytes | Fortschritte in gespeicherter Reihenfolge | `IllegalArgumentException`: bei falschem Magic |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long npcId()` | – | – | – | – |
+| `int waypointIndex()` | – | – | – | – |
+| `double arcLength()` | – | – | – | – |
+| `int pauseRemaining()` | – | – | – | – |
+
+## `ObjectiveTrigger`
+
+```text
+sealed interface ObjectiveTrigger
+```
+
+Reaktive Bindung eines Quest-Ziels an ein Eingangsereignis des `QuestEventBus` (`#4043`). Ein Trigger liefert je passendem Ereignis das Fortschritts-Inkrement (`0` = passt nicht). Dieselben Trigger dienen als Fehlschlag-Auslöser (`QuestDefinition.Objective#failTrigger()`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Class<? extends QuestEvent> eventType()` | Liefert den gebundenen Ereignistyp. | – | Ereignistyp | – |
+| `int increment(QuestEvent event)` | Liefert das Inkrement für ein Ereignis. | `event`: Ereignis | Inkrement (`0`, wenn das Ereignis nicht passt) | – |
+
+## `ObjectiveTrigger.DialogueFlagObjective`
+
+```text
+static final record ObjectiveTrigger.DialogueFlagObjective implements ObjectiveTrigger
+```
+
+Erfüllt, wenn ein Dialog-Flag auf `true` gesetzt wird.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `flag` | `String` | Flag-Name |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DialogueFlagObjective(String flag)` | Prüft die Komponenten. | `flag` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Class<? extends QuestEvent> eventType()` | – | – | – | – |
+| `int increment(QuestEvent event)` | – | `event` | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String flag()` | – | – | – | – |
+
+## `ObjectiveTrigger.ItemObjective`
+
+```text
+static final record ObjectiveTrigger.ItemObjective implements ObjectiveTrigger
+```
+
+Zählt erhaltene Gegenstände.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `itemId` | `String` | Gegenstands-ID |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ItemObjective(String itemId)` | Prüft die Komponenten. | `itemId` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Class<? extends QuestEvent> eventType()` | – | – | – | – |
+| `int increment(QuestEvent event)` | – | `event` | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String itemId()` | – | – | – | – |
+
+## `ObjectiveTrigger.KillObjective`
+
+```text
+static final record ObjectiveTrigger.KillObjective implements ObjectiveTrigger
+```
+
+Zählt besiegte Entitäten, deren Typ oder ID `target` entspricht.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `target` | `String` | Entitätstyp oder -ID |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `KillObjective(String target)` | Prüft die Komponenten. | `target` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Class<? extends QuestEvent> eventType()` | – | – | – | – |
+| `int increment(QuestEvent event)` | – | `event` | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String target()` | – | – | – | – |
+
+## `ObjectiveTrigger.LocationObjective`
+
+```text
+static final record ObjectiveTrigger.LocationObjective implements ObjectiveTrigger
+```
+
+Erfüllt beim Betreten eines Ortes.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `locationId` | `String` | Orts-ID |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LocationObjective(String locationId)` | Prüft die Komponenten. | `locationId` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Class<? extends QuestEvent> eventType()` | – | – | – | – |
+| `int increment(QuestEvent event)` | – | `event` | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String locationId()` | – | – | – | – |
+
+## `ObservableFilteredList`
+
+```text
+final class ObservableFilteredList<K, E> extends AbstractList<E>
+```
+
+Gefilterte und sortierte Sicht auf eine Liste (`#1860`). Eine Einzeländerung findet alte und neue Position per binärer Suche (`O(log n)` Vergleiche) statt neu zu sortieren. Elemente sind unveränderlich zu behandeln: Änderungen kommen als neue Instanz mit gleichem Schlüssel.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ObservableFilteredList(Function<? super E, ? extends K> key, Predicate<? super E> filter, Comparator<? super E> comparator)` | Erzeugt eine leere Sicht. | `key`: stabiler Schlüssel eines Elements<br>`filter`: Prädikat<br>`comparator`: Sortierung; Gleichstände behalten die Einfügereihenfolge | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addListener(ObservableFilteredList.Listener listener)` | Registriert einen Beobachter. | `listener`: Beobachter | – | – |
+| `void upsert(E item)` | Fügt ein Element ein oder ersetzt das mit gleichem Schlüssel. | `item`: Element | – | – |
+| `void removeKey(K itemKey)` | Entfernt ein Element. | `itemKey`: Schlüssel | – | – |
+| `void sync(Collection<? extends E> source)` | Gleicht mit dem Stand der Quellliste ab; nur geänderte Elemente werden umsortiert. | `source`: Quellliste | – | – |
+| `void sync(StateStore store, String path, Class<E> type)` | Gleicht mit einer Liste im `StateStore` ab; fehlt sie, wird die Sicht leer. | `store`: Variablen<br>`path`: Name der Listen-Variable<br>`type`: Elementtyp | – | – |
+| `E get(int index)` | – | `index` | – | – |
+| `int size()` | – | – | – | – |
+
+## `ObservableFilteredList.Listener`
+
+```text
+static interface ObservableFilteredList.Listener
+```
+
+Beobachter einzelner Änderungen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void changed(int oldIndex, int newIndex)` | Ein Element hat die Sicht verlassen, betreten oder die Position gewechselt. | `oldIndex`: alte Position oder `-1`<br>`newIndex`: neue Position oder `-1` | – | – |
+
+## `ObservedRemoveSet`
+
+```text
+final class ObservedRemoveSet<E>
+```
+
+Observed-remove set for cloud sync of collections (`#2273`). A remove only cancels the additions it has seen, so merging is commutative, associative and idempotent. Not thread-safe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ObservedRemoveSet()` | Creates an empty set. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void add(E element)` | Adds an element. | `element`: element | – | – |
+| `void remove(E element)` | Removes the additions of an element known here. | `element`: element | – | – |
+| `void merge(ObservedRemoveSet<E> other)` | Takes over the state of another replica. | `other`: replica | – | – |
+| `Set<E> elements()` | Present elements. | – | copy | – |
+
+## `OfflineSyncOutboxQueue`
+
+```text
+final class OfflineSyncOutboxQueue implements AutoCloseable
+```
+
+Persistent outbox for sync operations with idempotency keys and jittered exponential backoff (`#2276`). Operations are journalled in a `WriteAheadSaveLog` and removed once the endpoint accepted them. A lost acknowledgement leads to a second send with the same key; the endpoint has to ignore known keys.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static OfflineSyncOutboxQueue open(Path file, DoubleSupplier random)` | Opens the outbox and restores unsent operations. | `file`: journal file<br>`random`: jitter source in `[0, 1)` | outbox | `IOException`: on file errors |
+| `String enqueue(byte[] payload)` | Stores an operation durably. | `payload`: operation | its idempotency key | `IOException`: on file errors |
+| `int flush(OfflineSyncOutboxQueue.Endpoint endpoint, long nowMillis)` | Sends pending operations in order unless a backoff is running. | `endpoint`: receiver<br>`nowMillis`: current time | number of operations acknowledged | `IOException`: if the journal cannot be written |
+| `int size()` | Number of unsent operations. | – | count | – |
+| `long nextAttemptMillis()` | Earliest time of the next attempt. | – | time in milliseconds, 0 if none is scheduled | – |
+| `void close()` | – | – | – | `IOException` |
+
+## `OfflineSyncOutboxQueue.Endpoint`
+
+```text
+static interface OfflineSyncOutboxQueue.Endpoint
+```
+
+Receiving side.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void apply(String key, byte[] payload)` | Applies one operation; must ignore a key it has already applied. | `key`: idempotency key<br>`payload`: operation | – | `IOException`: if unreachable or the answer got lost |
+
+## `PersistentAccess`
+
+```text
+interface PersistentAccess
+```
+
+Contract for global cross-save persistent storage exposed as `persistent` inside `@->{ ... }<<` Java script blocks. Stores custom persistent variables, seen dialogue line hashes (for unread/read Skip), unlocked CG gallery entries, music tracks, reached story endings, and unlocked achievements.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void set(String key, Object value)` | Stores a global persistent variable. | `key`: property key<br>`value`: property value | – | – |
+| `Object get(String key)` | Retrieves a global persistent variable or `null`. | `key`: property key | stored value or `null` | – |
+| `Object getOrDefault(String key, Object defaultValue)` | Retrieves a global persistent variable or `defaultValue`. | `key`: property key<br>`defaultValue`: fallback value | stored or fallback value | – |
+| `boolean has(String key)` | Returns whether `key` is defined in persistent storage. | `key`: property key | `true` if present | – |
+| `void markLineRead(String lineId)` | Marks a dialogue line identifier as read across all save files. | `lineId`: canonical line identifier | – | – |
+| `boolean isLineRead(String lineId)` | Returns whether a dialogue line identifier was previously read. | `lineId`: canonical line identifier | `true` if read | – |
+| `void unlockCg(String cgId)` | Unlocks a CG gallery entry by ID. | `cgId`: CG identifier | – | – |
+| `boolean isCgUnlocked(String cgId)` | Returns whether a CG gallery entry is unlocked. | `cgId`: CG identifier | `true` if unlocked | – |
+| `void unlockTrack(String trackId)` | Unlocks a music room track by ID/path. | `trackId`: track identifier | – | – |
+| `boolean isTrackUnlocked(String trackId)` | Returns whether a music room track is unlocked. | `trackId`: track identifier | `true` if unlocked | – |
+| `void unlockEnding(String endingId)` | Records a reached story ending by ID. | `endingId`: ending identifier | – | – |
+| `boolean isEndingUnlocked(String endingId)` | Returns whether a story ending has been reached. | `endingId`: ending identifier | `true` if reached | – |
+| `void unlockAchievement(String achievementId)` | Unlocks an achievement by ID. | `achievementId`: achievement identifier | – | – |
+| `boolean isAchievementUnlocked(String achievementId)` | Returns whether an achievement is unlocked. | `achievementId`: achievement identifier | `true` if unlocked | – |
+| `Set<String> getUnlockedCgs()` | Returns an immutable view of unlocked CG IDs. | – | immutable view of unlocked CG IDs | – |
+| `Set<String> getUnlockedTracks()` | Returns an immutable view of unlocked track IDs. | – | immutable view of unlocked track IDs | – |
+| `Set<String> getUnlockedEndings()` | Returns an immutable view of unlocked ending IDs. | – | immutable view of unlocked ending IDs | – |
+| `Set<String> getUnlockedAchievements()` | Returns an immutable view of unlocked achievement IDs. | – | immutable view of unlocked achievement IDs | – |
+
+## `PersistentRedBlackTree`
+
+```text
+final class PersistentRedBlackTree<K extends Comparable<? super K>, V>
+```
+
+Immutable sorted map as left-leaning red-black tree with path copying (`#2313`). Reads allocate nothing.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static <K extends Comparable<? super K>, V> PersistentRedBlackTree<K, V> empty()` | The empty map. | – | empty map | – |
+| `int size()` | Number of entries. | – | size | – |
+| `V get(K key)` | Looks a key up. | `key`: key | value or `null` | – |
+| `PersistentRedBlackTree<K, V> put(K key, V value)` | Adds or replaces an entry. | `key`: key<br>`value`: value | new map | – |
+| `PersistentRedBlackTree<K, V> remove(K key)` | Removes a key. | `key`: key | new map, or this one if the key is absent | – |
+| `void forRange(K from, K to, BiConsumer<? super K, ? super V> action)` | Visits the entries from `from` (inclusive) to `to` (exclusive) in order. | `from`: lower bound<br>`to`: upper bound<br>`action`: receiver | – | – |
+
+## `PersistentState`
+
+```text
+final class PersistentState implements PersistentAccess
+```
+
+Tier 3 cross-save persistent storage implementing `PersistentAccess` and backed by GZIP-compressed JSON at `saves/persistent.dat`. Persists global custom properties, read dialogue line IDs, unlocked CGs, music room tracks, reached endings, and unlocked achievements atomically across save slots and game sessions.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FILE_NAME` | `String` | `"persistent.dat"` | Standard persistent storage file name inside the saves directory. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PersistentState()` | Creates an empty `PersistentState`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PersistentState load(Path savesDir)` | Loads persistent data from `savesDir/persistent.dat`, returning a fresh instance if the file does not exist yet. | `savesDir`: saves directory path (must not be `null`) | loaded or fresh `PersistentState` | `IOException`: if the file exists but cannot be read, decompressed, or parsed |
+| `static PersistentState load(Path savesDir, ClassLoader optionalUserClassLoader)` | Loads persistent data from `savesDir/persistent.dat` with an optional user classloader for custom serialized classes, returning a fresh instance if the file does not exist yet. | `savesDir`: saves directory path (must not be `null`)<br>`optionalUserClassLoader`: optional classloader for `__vjavaClass` objects (nullable) | loaded or fresh `PersistentState` | `IOException`: if the file exists but cannot be read, decompressed, or parsed |
+| `void bindSavesDir(Path savesDir)` | Binds this `PersistentState` to `savesDir` so critical unlocks and flags flush immediately to disk without requiring an explicit save call. | `savesDir`: saves directory path (nullable to disable auto-flush) | – | – |
+| `Path getBoundSavesDir()` | Returns the bound saves directory used for immediate unlock flushing, if any. | – | bound saves directory path, or `null` | – |
+| `void save(Path savesDir)` | Atomically writes all persistent data as GZIP-compressed JSON to `savesDir/persistent.dat`. | `savesDir`: saves directory path (must not be `null`) | – | `IOException`: if creating directories or writing/moving the file fails |
+| `void set(String key, Object value)` | – | `key`<br>`value` | – | – |
+| `Object get(String key)` | – | `key` | – | – |
+| `Object getOrDefault(String key, Object defaultValue)` | – | `key`<br>`defaultValue` | – | – |
+| `boolean has(String key)` | – | `key` | – | – |
+| `void markLineRead(String lineId)` | – | `lineId` | – | – |
+| `boolean isLineRead(String lineId)` | – | `lineId` | – | – |
+| `void unlockCg(String cgId)` | – | `cgId` | – | – |
+| `boolean isCgUnlocked(String cgId)` | – | `cgId` | – | – |
+| `void unlockTrack(String trackId)` | – | `trackId` | – | – |
+| `boolean isTrackUnlocked(String trackId)` | – | `trackId` | – | – |
+| `void unlockEnding(String endingId)` | – | `endingId` | – | – |
+| `boolean isEndingUnlocked(String endingId)` | – | `endingId` | – | – |
+| `void unlockAchievement(String achievementId)` | – | `achievementId` | – | – |
+| `boolean isAchievementUnlocked(String achievementId)` | – | `achievementId` | – | – |
+| `Set<String> getUnlockedCgs()` | – | – | – | – |
+| `Set<String> getUnlockedTracks()` | – | – | – | – |
+| `Set<String> getUnlockedEndings()` | – | – | – | – |
+| `Set<String> getUnlockedAchievements()` | – | – | – | – |
+| `Set<String> getReadLines()` | Returns an immutable view of all read dialogue line identifiers. | – | immutable view of all read dialogue line identifiers | – |
+| `Map<String, Object> getDataSnapshot()` | Returns an immutable copy of all custom persistent key-value pairs. | – | immutable copy of all custom persistent key-value pairs | – |
+| `void clear()` | Clears all stored persistent variables, read line records, and unlocks in memory. | – | – | – |
+
+## `PersistentStateTrie`
+
+```text
+final class PersistentStateTrie
+```
+
+Persistenter, unveränderlicher State-Graph als 32-Wege-Hash-Array-Mapped-Trie (HAMT) mit Copy-on-Write und Structural-Sharing (`#2223`). Jeder innere Knoten trägt eine 32-Bit-Bitmap und ein dicht gepacktes Kind-Array (Popcount-Indizierung). Eine Mutation kopiert nur den Pfad von der Wurzel zum geänderten Blatt (≤ 7 Knoten); alle übrigen Knoten werden geteilt. `fork()` ist O(1) und kopiert nichts. Instanzen sind unveränderlich und damit thread-sicher. Schlüssel dürfen nicht `null` sein, Werte schon.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PersistentStateTrie empty()` | Leerer Trie. | – | leerer Trie | – |
+| `static PersistentStateTrie of(Map<String, ?> values)` | Baut einen Trie aus einer Map. | `values`: Ausgangswerte | Trie mit allen Einträgen | – |
+| `PersistentStateTrie put(String key, Object value)` | Liefert eine neue Version mit gesetztem Wert (Pfad-Kopie, Rest geteilt). | `key`: Schlüssel<br>`value`: Wert (darf `null` sein) | neue Version, oder `this`, falls der Wert bereits identisch gesetzt ist | – |
+| `PersistentStateTrie remove(String key)` | Liefert eine neue Version ohne den Schlüssel. | `key`: Schlüssel | neue Version, oder `this`, falls der Schlüssel fehlt | – |
+| `Object get(String key)` | Liest einen Wert. | `key`: Schlüssel | Wert oder `null` | – |
+| `boolean containsKey(String key)` | Prüft, ob ein Schlüssel vorhanden ist. | `key`: Schlüssel | `true`, falls vorhanden | – |
+| `int size()` | Anzahl der Einträge. | – | Eintragszahl | – |
+| `PersistentStateTrie fork()` | O(1)-Snapshot-Fork: eine neue Handle-Instanz, die dieselbe Wurzel teilt (keine Tiefenkopie). | – | Fork mit identischer Wurzel | – |
+| `boolean sharesRootWith(PersistentStateTrie other)` | Prüft, ob zwei Versionen exakt dieselbe Wurzel teilen. | `other`: andere Version | `true` bei identischer Wurzel | – |
+| `void forEach(BiConsumer<String, Object> action)` | Iteriert alle Einträge (Reihenfolge durch die Hash-Struktur bestimmt, aber deterministisch). | `action`: Callback | – | – |
+| `int nodeCount()` | Anzahl aller Knoten (innere Knoten und Blätter) dieser Version. | – | Knotenzahl | – |
+| `static double sharedNodeRatio(PersistentStateTrie previous, PersistentStateTrie next)` | Anteil der Knoten von `next`, die identisch (per Referenz) aus `previous` übernommen wurden. | `previous`: ältere Version<br>`next`: neuere Version | geteilter Anteil in `[0, 1]` | – |
 
 ## `PerSlotNonceGenerator`
 
@@ -51,6 +455,145 @@ Counter for statistics across devices (`#2274`): each device only grows its own 
 | `void add(String device, long delta)` | Changes the counter on one device. | `device`: device id<br>`delta`: positive or negative change | – | – |
 | `void merge(PnCounterStateValue other)` | Takes over the state of another replica. | `other`: replica | – | – |
 | `long value()` | Current value. | – | sum of increases minus sum of decreases | – |
+
+## `PredictedProjectile`
+
+```text
+final class PredictedProjectile
+```
+
+Client-seitige Projektilvorhersage und Abgleich mit Server-Projektilen über Spawn-IDs (`#5057`): Beim lokalen Schuss wird sofort ein vorhergesagtes Projektil mit eindeutiger `spawnId` erzeugt. Trifft später der autoritative Server-Spawn mit derselben `spawnId` ein, verschmilzt das bestehende Projektil nahtlos ohne Doppel-Spawn und ohne sichtbaren Positionssprung (der visuelle Versatz klingt exponentiell ab). Unbestätigte Vorhersagen verfallen nach `predictionTimeoutSeconds`. Nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_TIMEOUT_SECONDS` | `double` | `0.5` | Standard-Ablaufzeit unbestätigter Projektilvorhersagen in Sekunden. |
+| `DEFAULT_BLEND_RATE` | `double` | `18.0` | Standard-Abklingrate des visuellen Versatzes beim Verschmelzen (1/s). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PredictedProjectile()` | Erzeugt einen Projektil-Vorhersage-Verwalter mit Standardparametern. | – | – |
+| `PredictedProjectile(double predictionTimeoutSeconds, double mergeBlendRate)` | Erzeugt einen Projektil-Vorhersage-Verwalter. | `predictionTimeoutSeconds`: Ablaufzeit unbestätigter Vorhersagen in Sekunden (`> 0`)<br>`mergeBlendRate`: exponentielle Abklingrate des visuellen Versatzes in `1/s` (`> 0`) | `IllegalArgumentException`: bei nicht positiven Parametern |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long spawnPredicted(Vec3 origin, Vec3 velocity, double nowSeconds)` | Spawnt sofort ein lokal vorhergesagtes Projektil und vergibt eine eindeutige `spawnId`. | `origin`: Startposition<br>`velocity`: Startgeschwindigkeit in m/s<br>`nowSeconds`: aktuelle Client-Zeit in Sekunden | vergebene `spawnId` zur Übermittlung an den Server | – |
+| `boolean reconcileServerSpawn(long spawnId, int serverEntityId, Vec3 serverPosition, Vec3 serverVelocity, double serverAgeSeconds, double nowSeconds)` | Gleicht einen autoritativen Server-Projektil-Spawn mit lokalen Vorhersagen ab. Existiert bereits ein Projektil mit derselben `spawnId`, werden Server-ID, Position und Geschwindigkeit nahtlos übernommen, ohne ein zweites Projektil oder ein weiteres sichtbares Spawn-Ereignis auszulösen. | `spawnId`: vom Schützen mitgesendete Spawn-ID (`<= 0` für fremde Projektile)<br>`serverEntityId`: autoritative Entitäts-ID des Servers (`>= 0`)<br>`serverPosition`: autoritative Position<br>`serverVelocity`: autoritative Geschwindigkeit<br>`serverAgeSeconds`: Alter des Projektils auf dem Server in Sekunden (`>= 0`)<br>`nowSeconds`: aktuelle Client-Zeit in Sekunden | `true`, wenn ein vorhergesagtes Projektil verschmolzen wurde; `false` bei neuem Fremd-Spawn | – |
+| `boolean reconcileServerUpdate(int serverEntityId, Vec3 serverPosition, Vec3 serverVelocity)` | Aktualisiert ein bereits bekanntes Server-Projektil unter Erhalt der visuellen Stetigkeit. | `serverEntityId`: Server-Entitäts-ID<br>`serverPosition`: autoritative Position<br>`serverVelocity`: autoritative Geschwindigkeit | `true`, wenn das Projektil existiert | – |
+| `boolean despawnServer(int serverEntityId)` | Entfernt ein Projektil anhand seiner Server-Entitäts-ID. | `serverEntityId`: Server-Entitäts-ID | `true`, wenn ein Projektil entfernt wurde | – |
+| `void step(double dtSeconds, double nowSeconds)` | Simuliert alle aktiven Projektile um `dtSeconds` vorwärts, lässt Verschmelzungsversätze abklingen und bereinigt abgelaufene unbestätigte Vorhersagen. | `dtSeconds`: Zeitschritt in Sekunden (`>= 0`)<br>`nowSeconds`: aktuelle Zeit in Sekunden | – | – |
+| `PredictedProjectile.Snapshot bySpawnId(long spawnId)` | Momentaufnahme eines Projektils über seine `spawnId`. | `spawnId`: client-seitige Spawn-ID | Snapshot oder `null` | – |
+| `PredictedProjectile.Snapshot byServerEntityId(int serverEntityId)` | Momentaufnahme eines Projektils über seine Server-Entitäts-ID. | `serverEntityId`: autoritative Entitäts-ID | Snapshot oder `null` | – |
+| `List<PredictedProjectile.Snapshot> activeProjectiles()` | Unveränderliche Liste aller aktuell aktiven Projektile. | – | aktive Projektile | – |
+| `PredictedProjectile.Stats stats()` | Aktuelle Diagnosezähler. | – | Statistik | – |
+
+## `PredictedProjectile.Authority`
+
+```text
+static final enum PredictedProjectile.Authority
+```
+
+Autoritätsstatus eines verfolgten Projektils.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `PREDICTED` | Lokal vorhergesagt, noch nicht vom Server bestätigt. |
+| `CONFIRMED` | Vorhergesagt und mit einem autoritativen Server-Projektil verschmolzen. |
+| `REMOTE` | Autoritativer Spawn eines anderen Spielers ohne lokale Vorhersage. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PredictedProjectile.Authority[] values()` | – | – | – | – |
+| `static PredictedProjectile.Authority valueOf(String name)` | – | `name` | – | – |
+
+## `PredictedProjectile.Snapshot`
+
+```text
+static final record PredictedProjectile.Snapshot
+```
+
+Unveränderliche Momentaufnahme eines aktiven Projektils.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `spawnId` | `long` | client-seitige Korrelations-ID (`0` bei rein fremden Projektilen) |
+| `serverEntityId` | `int` | autoritative Server-Entitäts-ID (`-1`, solange unbestätigt) |
+| `position` | `Vec3` | logische (vorhergesagte oder autoritative) Position |
+| `visualPosition` | `Vec3` | geglättete Darstellungsposition |
+| `velocity` | `Vec3` | Geschwindigkeit in m/s |
+| `ageSeconds` | `double` | Alter des Projektils in Sekunden |
+| `authority` | `PredictedProjectile.Authority` | Autoritätsstatus |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Snapshot(long spawnId, int serverEntityId, Vec3 position, Vec3 visualPosition, Vec3 velocity, double ageSeconds, PredictedProjectile.Authority authority)` | – | `spawnId`<br>`serverEntityId`<br>`position`<br>`visualPosition`<br>`velocity`<br>`ageSeconds`<br>`authority` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long spawnId()` | – | – | – | – |
+| `int serverEntityId()` | – | – | – | – |
+| `Vec3 position()` | – | – | – | – |
+| `Vec3 visualPosition()` | – | – | – | – |
+| `Vec3 velocity()` | – | – | – | – |
+| `double ageSeconds()` | – | – | – | – |
+| `PredictedProjectile.Authority authority()` | – | – | – | – |
+
+## `PredictedProjectile.Stats`
+
+```text
+static final record PredictedProjectile.Stats
+```
+
+Diagnosezähler für Spawn- und Verschmelzungsvorgänge.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `activeCount` | `int` | aktuell aktive Projektile |
+| `predictedSpawns` | `long` | Anzahl lokal vorhergesagter Spawns |
+| `mergedSpawns` | `long` | Anzahl nahtlos verschmolzener Server-Bestätigungen |
+| `remoteSpawns` | `long` | Anzahl fremder Projektile ohne lokale Vorhersage |
+| `expiredPredictions` | `long` | Anzahl abgelaufener unbestätigter Vorhersagen |
+| `visibleSpawnEvents` | `long` | Gesamtzahl sichtbarer Spawn-Ereignisse (bleibt beim Verschmelzen unverändert) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Stats(int activeCount, long predictedSpawns, long mergedSpawns, long remoteSpawns, long expiredPredictions, long visibleSpawnEvents)` | – | `activeCount`<br>`predictedSpawns`<br>`mergedSpawns`<br>`remoteSpawns`<br>`expiredPredictions`<br>`visibleSpawnEvents` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int activeCount()` | – | – | – | – |
+| `long predictedSpawns()` | – | – | – | – |
+| `long mergedSpawns()` | – | – | – | – |
+| `long remoteSpawns()` | – | – | – | – |
+| `long expiredPredictions()` | – | – | – | – |
+| `long visibleSpawnEvents()` | – | – | – | – |
 
 ## `PredictionReconciler`
 
@@ -1807,6 +2350,136 @@ Annotation-Prozessor (`#5035`): erzeugt für jede Klasse mit `Replicated`-Felder
 | `boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv)` | – | `annotations`<br>`roundEnv` | – | – |
 | `static String adapterSimpleName(String qualifiedName, String packageName)` | Name der Adapter-Klasse ohne Paket (verschachtelte Klassen: `Outer_InnerReplicaAdapter`). | `qualifiedName`: voll qualifizierter Klassenname<br>`packageName`: Paketname (`""` für das Standardpaket) | einfacher Klassenname des Adapters | – |
 
+## `ReplicationPrioritizer`
+
+```text
+final class ReplicationPrioritizer
+```
+
+Prioritäts-Akkumulator für das Snapshot-Budget (`#5052`): verteilt ein begrenztes Byte-Budget pro Tick nach Distanz, Wichtigkeit und Wartezeit auf relevante Entitäten. Nicht gesendete Entitäten sammeln weiter Priorität und erhalten kurz vor Ablauf der maximalen Wartezeit einen Starvation-Boost, sodass keine relevante Entität dauerhaft verhungert. Nach dem Versand wird der Akkumulator einer Entität auf null zurückgesetzt. Nicht mehr relevante Entitäten werden aus dem internen Zustand entfernt. Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReplicationPrioritizer()` | Erzeugt einen Priorisierer mit Standardkonfiguration. | – | – |
+| `ReplicationPrioritizer(ReplicationPrioritizer.Config config)` | Erzeugt einen Priorisierer mit gegebener Konfiguration. | `config`: Konfiguration | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ReplicationPrioritizer.Allocation select(List<ReplicationPrioritizer.EntitySnapshotInfo> relevantEntities, int budgetBytes, double nowSeconds)` | Wählt unter dem gegebenen Byte-Budget die zu replizierenden Entitäten für den Zeitpunkt `nowSeconds`. | `relevantEntities`: Liste der für diesen Client relevanten Entitäten<br>`budgetBytes`: verfügbares Budget in Bytes (`>= 0`)<br>`nowSeconds`: monoton wachsende Simulationszeit in Sekunden | Auswahl samt verbrauchtem Budget und maximaler Rest-Wartezeit | `IllegalArgumentException`: bei negativem Budget oder ungültiger Zeit |
+| `double stalenessSeconds(int entityId, double nowSeconds)` | Zeit in Sekunden seit dem letzten Versand einer verfolgten Entität. | `entityId`: Entitäts-ID<br>`nowSeconds`: aktueller Zeitpunkt in Sekunden | Wartezeit in Sekunden oder `-1.0`, wenn die Entität nicht verfolgt wird | – |
+| `double accumulatorOf(int entityId)` | Aktueller Akkumulatorwert einer verfolgten Entität. | `entityId`: Entitäts-ID | Akkumulatorwert oder `0.0` bei unbekannter Entität | – |
+| `int trackedCount()` | Anzahl aktuell verfolgter relevanter Entitäten. | – | Anzahl | – |
+| `ReplicationPrioritizer.Config config()` | Aktive Konfiguration. | – | Konfiguration | – |
+| `void reset()` | Löscht alle Akkumulatoren und setzt die Zeitbasis zurück. | – | – | – |
+
+## `ReplicationPrioritizer.Allocation`
+
+```text
+static final record ReplicationPrioritizer.Allocation
+```
+
+Ergebnis einer Budget-Verteilung für einen Tick.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `entityIds` | `int[]` | ausgewählte Entitäts-IDs in absteigender Prioritätsreihenfolge |
+| `bytesUsed` | `int` | verbrauchte Bytes (`<= budgetBytes`) |
+| `maxStalenessSeconds` | `double` | größte verbleibende Wartezeit aller relevanten Entitäten nach diesem Tick |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Allocation(int[] entityIds, int bytesUsed, double maxStalenessSeconds)` | – | `entityIds`<br>`bytesUsed`<br>`maxStalenessSeconds` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int[] entityIds()` | – | – | – | – |
+| `int bytesUsed()` | – | – | – | – |
+| `double maxStalenessSeconds()` | – | – | – | – |
+
+## `ReplicationPrioritizer.Config`
+
+```text
+static final record ReplicationPrioritizer.Config
+```
+
+Konfiguration des Prioritäts-Akkumulators.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `distanceScale` | `double` | Distanzskala in Weltraumeinheiten für den Abfall `1 / (1 + d / scale)` |
+| `waitWeightPerSecond` | `double` | linearer Wartezeit-Multiplikator je Sekunde seit dem letzten Update |
+| `maxWaitSeconds` | `double` | Ziel-Höchstwartezeit in Sekunden, vor deren Ablauf ein Boost greift |
+| `starvationBoost` | `double` | zusätzliche Priorität bei Annäherung an `maxWaitSeconds` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Config(double distanceScale, double waitWeightPerSecond, double maxWaitSeconds, double starvationBoost)` | Validiert die Konfigurationswerte. | `distanceScale`<br>`waitWeightPerSecond`<br>`maxWaitSeconds`<br>`starvationBoost` | `IllegalArgumentException`: bei ungültigen Parametern |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ReplicationPrioritizer.Config defaults()` | Standardkonfiguration (Skala 25 m, Wartegewicht 2/s, Ziel-Maximalwartezeit 1,0 s, Boost 1000). | – | Standardkonfiguration | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double distanceScale()` | – | – | – | – |
+| `double waitWeightPerSecond()` | – | – | – | – |
+| `double maxWaitSeconds()` | – | – | – | – |
+| `double starvationBoost()` | – | – | – | – |
+
+## `ReplicationPrioritizer.EntitySnapshotInfo`
+
+```text
+static final record ReplicationPrioritizer.EntitySnapshotInfo
+```
+
+Beschreibung einer für den aktuellen Tick relevanten Entität.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `entityId` | `int` | eindeutige Entitäts-ID |
+| `distance` | `double` | Abstand zum Betrachter (`>= 0`) |
+| `importance` | `double` | Basiswichtigkeit (`> 0`) |
+| `byteCost` | `int` | serialisierte Größe dieses Updates in Bytes (`> 0`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EntitySnapshotInfo(int entityId, double distance, double importance, int byteCost)` | Validiert die Entitätsangaben. | `entityId`<br>`distance`<br>`importance`<br>`byteCost` | `IllegalArgumentException`: bei ungültigen Werten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int entityId()` | – | – | – | – |
+| `double distance()` | – | – | – | – |
+| `double importance()` | – | – | – | – |
+| `int byteCost()` | – | – | – | – |
+
 ## `Revertable`
 
 ```text
@@ -2070,525 +2743,3 @@ Operation für den Austausch zwischen Repliken. Bei einer Einfügung ist `after`
 | `RgaSequence.Id after()` | – | – | – | – |
 | `T value()` | – | – | – | – |
 | `boolean delete()` | – | – | – | – |
-
-## `RollbackAudioCrossfader`
-
-```text
-final class RollbackAudioCrossfader
-```
-
-Crossfades voice or music when the timeline jumps, with a Hann window shorter than 25 ms (`#2316`). Every output sample is a weighted mean of two earlier samples, so no jump can push it above the source peaks.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RollbackAudioCrossfader(int sampleRate, int millis)` | Creates a crossfader. | `sampleRate`: samples per second<br>`millis`: fade length, 1 to 24 | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static long sampleOffset(long tick, int ticksPerSecond, int sampleRate)` | Sample position that belongs to a logic tick. | `tick`: tick since the start of the voice or track<br>`ticksPerSecond`: logic rate<br>`sampleRate`: samples per second | sample index | – |
-| `void jump(float[] samples, int offset)` | Continues at another place, also while an earlier fade still runs. | `samples`: mono samples of the target<br>`offset`: start index in them | – | – |
-| `void render(float[] out)` | Produces the next samples; silence behind the end of the source. | `out`: receives the samples | – | – |
-
-## `RollbackStateRing`
-
-```text
-final class RollbackStateRing
-```
-
-Rollback-Snapshot-Ringpuffer (`#5024`): hält die serialisierten Spielzustände der letzten `N` Ticks in einem einzigen Off-Heap-Puffer (`ByteBuffer#allocateDirect(int)`). Jeder Zustand wird in Seiten fester Größe („Komponenten“) zerlegt; Seiten, die sich gegenüber dem vorherigen Snapshot nicht geändert haben, werden per Referenzzähler geteilt (Copy-on-Write) statt kopiert. Speichern und Laden arbeiten mit absoluten Bulk-Kopien und allokieren nach der Konstruktion nichts mehr. Wird ein Tick gespeichert, der kleiner oder gleich dem neuesten gespeicherten Tick ist (Resimulation nach einem Rollback), verwirft der Ring zuvor alle Snapshots ab diesem Tick. Ist der Ring voll, wird der älteste verdrängt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_PAGE_SIZE` | `int` | `4096` | Standard-Seitengröße in Bytes. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RollbackStateRing(int capacity, int maxStateBytes)` | Erzeugt einen Ring mit Standard-Seitengröße. | `capacity`: Anzahl gehaltener Ticks<br>`maxStateBytes`: maximale Zustandsgröße in Bytes | – |
-| `RollbackStateRing(int capacity, int maxStateBytes, int pageSize)` | Erzeugt einen Ring. | `capacity`: Anzahl gehaltener Ticks (mindestens 1)<br>`maxStateBytes`: maximale Zustandsgröße in Bytes (mindestens 1)<br>`pageSize`: Seitengröße in Bytes (Vielfaches von 8) | `IllegalArgumentException`: bei ungültigen Parametern oder zu großem Pool |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void save(long tick, ByteBuffer state)` | Speichert den Zustand eines Ticks aus `[position, limit)` von `state`; die Position bleibt unverändert. | `tick`: Tick<br>`state`: Quellpuffer (heap oder direct) | – | `IllegalArgumentException`: wenn der Zustand größer als `maxStateBytes` ist |
-| `int load(long tick, ByteBuffer dst)` | Lädt den Zustand eines Ticks an die aktuelle Position von `dst` und rückt diese um die Länge vor. | `tick`: Tick<br>`dst`: Zielpuffer mit ausreichend freiem Platz | Länge in Bytes oder `-1`, wenn der Tick nicht (mehr) gespeichert ist | – |
-| `boolean contains(long tick)` | Prüft, ob ein Tick gespeichert ist. | `tick`: Tick | `true`, wenn vorhanden | – |
-| `int length(long tick)` | Länge des gespeicherten Zustands eines Ticks. | `tick`: Tick | Länge oder `-1` | – |
-| `long oldestTick()` | Ältester gespeicherter Tick. | – | Tick oder `Long#MIN_VALUE`, wenn leer | – |
-| `long newestTick()` | Neuester gespeicherter Tick. | – | Tick oder `Long#MIN_VALUE`, wenn leer | – |
-| `void clear()` | Verwirft alle Snapshots. | – | – | – |
-| `int size()` | Anzahl gespeicherter Ticks. | – | Anzahl | – |
-| `int capacity()` | Maximale Anzahl gespeicherter Ticks. | – | Kapazität | – |
-| `int pageSize()` | Seitengröße in Bytes. | – | Seitengröße | – |
-| `int freePages()` | Anzahl freier Seiten im Off-Heap-Pool. | – | freie Seiten | – |
-| `int poolBytes()` | Gesamtgröße des Off-Heap-Pools in Bytes. | – | Bytes | – |
-| `int lastSaveCopiedPages()` | Seiten, die beim letzten `save(long, ByteBuffer)` kopiert wurden. | – | kopierte Seiten | – |
-| `long pagesCopied()` | Insgesamt kopierte Seiten. | – | Anzahl | – |
-| `long pagesShared()` | Insgesamt per Copy-on-Write geteilte Seiten. | – | Anzahl | – |
-
-## `Romanizer`
-
-```text
-final class Romanizer
-```
-
-Lesespur in lateinischer Schrift für Lernende (`#2767`): Kana nach Hepburn, Hangul Silbe für Silbe nach der Revidierten Romanisierung (ohne Lautangleichung). Wortgrenzen kommen aus den Leerzeichen des Skripts und der Interpunktion; Kanji bleiben stehen.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean applies(String text)` | Ob der Text Kana oder Hangul enthält. | `text`: Text | `true`, wenn es etwas zu umschreiben gibt | – |
-| `static String romanize(String text)` | Umschreibt Kana und Hangul. | `text`: Dialogzeile | Lesespur; leer, wenn nichts umzuschreiben ist | – |
-
-## `RouteCompletionCalculator`
-
-```text
-final class RouteCompletionCalculator
-```
-
-Completion of a story as the share of reachable choice edges that were taken (`#2269`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double percent(Set<TimelineNode.ChoiceEdge> reachable, Set<TimelineNode.ChoiceEdge> visited)` | Discovery percentage with one decimal, rounded down, so 100.0 means nothing is missing. | `reachable`: every reachable choice edge of the project<br>`visited`: edges taken at least once; unknown edges are ignored | 0.0 to 100.0; 100.0 for a project without choices | – |
-
-## `SaveBundleIntegrityScrubber`
-
-```text
-final class SaveBundleIntegrityScrubber
-```
-
-Checks stored chunk files against their BLAKE3 hashes and restores damaged ones (`#2352`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SaveBundleIntegrityScrubber.Restorer backupFiles()` | The default source: the file next to it with the suffix `.bak`. | – | restorer | – |
-| `static SaveBundleIntegrityScrubber.Report scrub(Map<Path, ContentHash> expected, SaveBundleIntegrityScrubber.Restorer restorer)` | Verifies all files. Run from an idle thread. | `expected`: hash per file<br>`restorer`: source of good copies | report | `IOException`: on write errors |
-
-## `SaveBundleIntegrityScrubber.Report`
-
-```text
-static final record SaveBundleIntegrityScrubber.Report
-```
-
-Result of one pass.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `restored` | `List<Path>` | files repaired |
-| `lost` | `List<Path>` | damaged or missing files without a good copy |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(List<Path> restored, List<Path> lost)` | – | `restored`<br>`lost` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<Path> restored()` | – | – | – | – |
-| `List<Path> lost()` | – | – | – | – |
-
-## `SaveBundleIntegrityScrubber.Restorer`
-
-```text
-static interface SaveBundleIntegrityScrubber.Restorer
-```
-
-Source of a good copy, for example the `.bak` file or the cloud.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `byte[] fetch(Path file)` | Fetches a copy. | `file`: damaged file | content, or `null` if none is available | `IOException`: on read errors |
-
-## `SaveInspectorDecryptionCli`
-
-```text
-final class SaveInspectorDecryptionCli
-```
-
-Decrypts a `SealedSaveEnvelope` for bug analysis (`#2287`). Usage: `decrypt --key-file <file> [--format json] <save>`. The key file holds a `RecoveryKeyCode`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `USAGE` | `int` | `64` | Wrong arguments (`EX_USAGE`). |
-| `DATA_ERROR` | `int` | `65` | Manipulated or unreadable data (`EX_DATAERR`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int run(String[] args, PrintStream out, PrintStream err)` | Command line without `System.exit`. | `args`: arguments<br>`out`: JSON output<br>`err`: error output | exit code | – |
-| `static void main(String[] args)` | Process entry. | `args`: see `run` | – | – |
-
-## `SaveManager`
-
-```text
-final class SaveManager
-```
-
-Tier 2 save/load manager persisting `SaveSlotData` as atomic GZIP-compressed JSON files (`saves/<slotId>.ksav`) with embedded LWJGL-STB PNG thumbnails and reflective custom `@->{ ... }<<` class serialization via `SaveValueCodec`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SAVE_EXTENSION` | `String` | `".ksav"` | File extension for KAGAYAKI save slot files. |
-| `BACKUP_EXTENSION` | `String` | `".bak"` | Backup suffix appended to save slot files when creating safety backups on overwrite. |
-| `QUICK_SAVE_SLOT` | `String` | `"quick"` | Reserved slot ID for Quick-Save / Quick-Load. |
-| `AUTO_SAVE_PREFIX` | `String` | `"auto_"` | Prefix for rotating Auto-Save slots (`auto_1`..`auto_3`). |
-| `DEFAULT_AUTO_SAVE_SLOTS` | `int` | `3` | Number of rotating Auto-Save slots maintained by `autoSave(SaveSlotData)`. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SaveManager(Path savesDir)` | Creates a `SaveManager` targeting `savesDir` with `{@value #DEFAULT_AUTO_SAVE_SLOTS}` rotating auto-save slots. | `savesDir`: directory storing `.ksav` files (must not be `null`) | – |
-| `SaveManager(Path savesDir, int autoSaveSlotCount)` | Creates a `SaveManager` targeting `savesDir` with a configurable number of rotating auto-save slots. | `savesDir`: directory storing `.ksav` files (must not be `null`)<br>`autoSaveSlotCount`: number of rotating auto-save slots (`>= 1`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] encodeRgbaToPng(int width, int height, byte[] rgbaBytes)` | Encodes tightly packed top-to-bottom straight RGBA8 pixel bytes into an in-memory PNG byte array using LWJGL `STBImageWrite#stbi_write_png_to_func` (without temporary files or `java.awt`). | `width`: image width in pixels (`> 0`)<br>`height`: image height in pixels (`> 0`)<br>`rgbaBytes`: tightly packed RGBA8 pixels (`4 * width * height` bytes) | encoded PNG bytes | – |
-| `static byte[] encodeRgbaToPng(int width, int height, byte[] rgbaBytes, boolean flipVertically)` | Encodes tightly packed RGBA8 pixel bytes into an in-memory PNG byte array using LWJGL `STBImageWrite#stbi_write_png_to_func`, optionally flipping rows vertically (useful for bottom-up OpenGL pixel buffers). | `width`: image width in pixels (`> 0`)<br>`height`: image height in pixels (`> 0`)<br>`rgbaBytes`: tightly packed RGBA8 pixels (`4 * width * height` bytes)<br>`flipVertically`: `true` to flip image vertically during encoding | encoded PNG bytes | – |
-| `static String slotIdForPage(int pageIndex, int slotIndexInPage, int slotsPerPage)` | Computes the canonical 1-based slot identifier for a paginated slot grid (e.g., page `0`, index `0` with `6` slots/page returns `"slot_1"`). | `pageIndex`: 0-based page index (`>= 0`)<br>`slotIndexInPage`: 0-based index within the page (`0 <= idx < slotsPerPage`)<br>`slotsPerPage`: number of slots per page (`> 0`) | canonical slot ID (`"slot_<n>"`) | – |
-| `void saveSlot(String slotId, String customName, SaveSlotData data)` | Saves `data` to `savesDir/<slotId>.ksav` atomically, updating slot ID and custom name in the persisted `SaveMetadata`. | `slotId`: target slot identifier (must not be `null` or contain path separators)<br>`customName`: optional custom save name overriding metadata name (may be `null`)<br>`data`: save slot payload (must not be `null`) | – | `IOException`: if serialization or atomic file writing fails |
-| `void saveSlot(String slotId, SaveSlotData data)` | Saves `data` to `savesDir/<slotId>.ksav`, preserving any existing custom name in `data.metadata()`. | `slotId`: target slot identifier<br>`data`: save slot payload | – | `IOException`: if writing fails |
-| `SaveSlotData loadSlot(String slotId)` | Loads a full `SaveSlotData` snapshot from `savesDir/<slotId>.ksav` using the default context/application classloader. | `slotId`: slot identifier | loaded `SaveSlotData` | `IOException`: if the slot does not exist, is corrupt, or custom class reconstruction fails |
-| `SaveSlotData loadSlot(String slotId, ClassLoader optionalUserClassLoader)` | Loads a full `SaveSlotData` snapshot from `savesDir/<slotId>.ksav`, resolving custom `@->{ ... }<<` `VJavaUserTypes` classes via `optionalUserClassLoader`. | `slotId`: slot identifier<br>`optionalUserClassLoader`: optional classloader containing compiled user types (nullable) | loaded `SaveSlotData` | `IOException`: if the slot does not exist, is corrupt, or custom class reconstruction fails |
-| `Optional<SaveSlotData.SaveMetadata> readSlotMetadata(String slotId)` | Reads only the `SaveMetadata` header (including PNG thumbnail bytes) for `slotId`, avoiding deserialization of custom variable classes. | `slotId`: slot identifier | metadata if the slot exists, or `Optional#empty()` if missing | `IOException`: if the slot file exists but is corrupt or unreadable |
-| `List<SaveSlotData.SaveMetadata> listPageSlots(int pageIndex, int slotsPerPage)` | Lists metadata for existing 1-based slots on `pageIndex` (e.g., page `0` with `6` slots checks `slot_1`..`slot_6` in ascending order). | `pageIndex`: 0-based page index (`>= 0`)<br>`slotsPerPage`: number of slots per page (`> 0`) | immutable list of metadata for existing slots on that page | `IOException`: if an existing slot file on that page is corrupt or unreadable |
-| `void quickSave(SaveSlotData data)` | Saves to the dedicated Quick-Save slot (`"quick"`). | `data`: save slot payload | – | `IOException`: if saving fails |
-| `SaveSlotData quickLoad(ClassLoader optionalUserClassLoader)` | Loads the Quick-Save slot (`"quick"`) using `optionalUserClassLoader`. | `optionalUserClassLoader`: optional classloader for custom user types (nullable) | loaded `SaveSlotData` | `IOException`: if the quick-save does not exist or cannot be loaded |
-| `SaveSlotData quickLoad()` | Loads the Quick-Save slot (`"quick"`) using the default classloader. | – | loaded `SaveSlotData` | `IOException`: if the quick-save does not exist or cannot be loaded |
-| `String autoSave(SaveSlotData data)` | Saves to rotating Auto-Save slots (`"auto_1"`..`"auto_<count>"`) and returns the chosen slot identifier. | `data`: save slot payload | slot identifier written (e.g., `"auto_1"`) | `IOException`: if saving fails |
-| `boolean deleteSlot(String slotId)` | Deletes a save slot file if it exists. | `slotId`: slot identifier | `true` if the slot existed and was deleted, `false` if it did not exist | `IOException`: if deletion fails |
-| `boolean slotExists(String slotId)` | Checks whether a save slot file currently exists on disk. | `slotId`: slot identifier | `true` if `savesDir/<slotId>.ksav` exists as a regular file | – |
-| `Path getSavesDir()` | Returns the normalized saves directory path. | – | normalized saves directory path | – |
-| `int getAutoSaveSlotCount()` | Returns the configured rotating auto-save slot count. | – | configured rotating auto-save slot count | – |
-
-## `SaveMigrationDryRunCli`
-
-```text
-final class SaveMigrationDryRunCli
-```
-
-Tries the schema migration on a folder of player saves without changing any of them (`#2346`). Command line: `migrate --dry-run <dir>`; the game's `SaveMigrationStep`s are found with `ServiceLoader`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int run(String[] args, SaveMigrationService migration, PrintStream out)` | Command line without `System.exit`. | `args`: see class description<br>`migration`: registered migration steps<br>`out`: report: one line per broken save, then PASS and FAIL counts per schema version | 0 all pass, 1 at least one fails, 2 wrong usage | – |
-| `static void main(String[] args)` | Process entry. | `args`: see class description | – | – |
-
-## `SaveMigrationService`
-
-```text
-final class SaveMigrationService
-```
-
-Orchestrates ordered, validated schema migrations across `SaveMigrationStep`s for `SaveSlotData` snapshots, tracking version and migration trail metadata cleanly.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_BASE_VERSION` | `int` | `1` | Default base version assumed for unversioned `SaveSlotData` snapshots. |
-| `VERSION_VARIABLE_KEY` | `String` | `"__saveVersion"` | Variable key storing the integer save schema version inside `SaveSlotData#variables()`. |
-| `MIGRATION_TRAIL_KEY` | `String` | `"__migrationTrail"` | Variable key storing the ordered list of executed migration transitions (e.g., `"1->2"`). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SaveMigrationService()` | Creates a `SaveMigrationService` with `DEFAULT_BASE_VERSION`. | – | – |
-| `SaveMigrationService(int baseVersion)` | Creates a `SaveMigrationService` with a custom base version for unversioned saves. | `baseVersion`: default schema version when none is explicitly embedded (`>= 0`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SaveMigrationService registerStep(SaveMigrationStep step)` | Registers a `SaveMigrationStep` into the migration pipeline. | `step`: migration step to register (must not be `null`) | this service for fluent registration | – |
-| `SaveMigrationService registerSteps(Collection<? extends SaveMigrationStep> steps)` | Registers all provided `SaveMigrationStep` instances. | `steps`: collection of steps to register (must not be `null`) | this service for fluent registration | – |
-| `void validateChain()` | Validates that all registered migration steps form a gap-free contiguous chain. | – | – | `IllegalStateException`: if a gap or discontinuity exists between registered steps |
-| `boolean isChainValid()` | Returns whether the currently registered steps form a valid contiguous chain. | – | `true` if valid, `false` if broken | – |
-| `int getTargetVersion()` | Returns the latest target version reachable by this migration pipeline. | – | highest `toVersion()` among registered steps, or base version if none are registered | – |
-| `List<SaveMigrationStep> getSteps()` | Returns an unmodifiable list of registered steps sorted by `fromVersion()` ascending. | – | immutable sorted list of migration steps | – |
-| `int detectVersion(SaveSlotData input)` | Detects the schema version of `input` from `VERSION_VARIABLE_KEY`, numeric `SaveMetadata#gameVersion()`, or falls back to this service's base version. | `input`: save slot snapshot (must not be `null`) | detected save schema version | – |
-| `static SaveSlotData withVersion(SaveSlotData input, int version)` | Returns a copy of `input` tagged with `VERSION_VARIABLE_KEY` set to `version`. | `input`: source save slot snapshot (must not be `null`)<br>`version`: schema version (`>= 0`) | updated copy of `SaveSlotData` | – |
-| `SaveSlotData migrateToLatest(SaveSlotData input)` | Migrates `input` sequentially through all applicable `SaveMigrationStep`s up to `getTargetVersion()`, recording the updated version and migration trail cleanly without mutating `input`. | `input`: source save slot snapshot (must not be `null`) | migrated `SaveSlotData` at `getTargetVersion()` | `IllegalStateException`: if the migration chain is invalid, `input` has a newer version than `getTargetVersion()`, or no path exists from `input`'s version |
-
-## `SaveMigrationStep`
-
-```text
-interface SaveMigrationStep
-```
-
-Single deterministic version-to-version migration step transforming a `SaveSlotData` snapshot from `fromVersion()` to `toVersion()`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int fromVersion()` | Returns the source save schema version accepted by this migration step. | – | source version (`>= 0`) | – |
-| `int toVersion()` | Returns the target save schema version produced by this migration step. | – | target version (`> fromVersion()`) | – |
-| `SaveSlotData migrate(SaveSlotData input)` | Migrates `input` from `fromVersion()` to `toVersion()` without mutating the caller's original state unexpectedly. | `input`: source save slot snapshot | migrated `SaveSlotData` | – |
-
-## `SaveModCompatibility`
-
-```text
-final class SaveModCompatibility
-```
-
-Vergleicht die im Spielstand gespeicherte Mod-Liste mit den aktuell aktiven Mods (`#5850`). Liefert verständliche Warnungen mit Anzeigenamen; der Spielstand selbst wird nicht verändert. Ohne gespeicherte Mod-Liste (ältere Spielstände) wird nichts geprüft.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> warnings(List<SaveSlotData.SavedMod> saved, List<SaveSlotData.SavedMod> active)` | Prüft fehlende, abweichende und zusätzlich aktive Mods. | `saved`: Mod-Liste aus dem Spielstand<br>`active`: aktuell aktive Mods mit Version und Anzeigename | Warnungen in stabiler Reihenfolge (leer = kompatibel oder keine Liste gespeichert) | – |
-
-## `SaveRecord`
-
-```text
-@interface SaveRecord
-```
-
-Markiert einen Java-Record als Save-Datentyp (`#2249`). `SchemaRegistryCompiler` erzeugt dafür zur Compile-Zeit einen reflektionsfreien `BinaryCodec`-Adapter `<Name>BinaryCodec` im selben Paket; jede Komponente braucht eine `FieldId`.
-
-## `SaveRepository`
-
-```text
-interface SaveRepository
-```
-
-Storage SPI interface (without `I`-prefix) encapsulating raw save-slot byte persistence for filesystem, in-memory test, and sandboxed web/portable deployments (`#0571`, `#0587`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `VALID_SLOT_ID` | `Pattern` | – | Validation regex preventing path traversal outside the save root. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String validateSlotId(String slotId)` | Validates a slot identifier, rejecting `null`, blanks, path separators, and `..` traversal sequences (`#0571`). | `slotId`: candidate slot identifier | validated slot identifier | – |
-| `void write(String slotId, byte[] bytes)` | Persists encoded save bytes atomically for `slotId`, rotating previous bytes into backup storage when supported. | `slotId`: validated slot identifier<br>`bytes`: encoded payload bytes | – | `IOException`: if persistence fails |
-| `Optional<byte[]> read(String slotId)` | Reads primary payload bytes for `slotId`. | `slotId`: validated slot identifier | payload bytes if present | `IOException`: if reading fails |
-| `Optional<byte[]> readBackup(String slotId)` | Reads backup (`.bak`) bytes for `slotId` when primary recovery is required. | `slotId`: validated slot identifier | backup payload bytes if present | `IOException`: if reading fails |
-| `boolean exists(String slotId)` | Returns whether a primary save payload exists for `slotId`. | `slotId`: validated slot identifier | `true` if the slot exists | `IOException`: if probing storage fails |
-| `boolean delete(String slotId)` | Deletes primary (and optionally backup) payload for `slotId`. | `slotId`: validated slot identifier | `true` if an entry was removed | `IOException`: if deletion fails |
-| `List<String> listSlotIds()` | Lists all valid stored slot identifiers. | – | list of slot identifiers | `IOException`: if listing storage fails |
-
-## `SaveRepository.FileSaveRepository`
-
-```text
-static final class SaveRepository.FileSaveRepository implements SaveRepository
-```
-
-Atomic local-disk `SaveRepository` using temp+fsync+atomic move, per-slot write locks (`#0588`), `.bak` rotation, and orphaned `.tmp` cleanup (`#0535`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FileSaveRepository(Path rootDir)` | Creates a `FileSaveRepository` rooted at `rootDir`. | `rootDir`: directory storing `.ksav` and `.bak` files | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int cleanupOrphanedTempFiles(Path savesDir)` | Deletes orphaned `.tmp` fragments in `savesDir` while keeping valid save, JSON, and `.bak` files untouched (`#0535`). | `savesDir`: saves directory to sweep | count of removed orphaned `.tmp` files | `IOException`: if directory iteration fails |
-| `void write(String slotId, byte[] bytes)` | – | `slotId`<br>`bytes` | – | `IOException` |
-| `Optional<byte[]> read(String slotId)` | – | `slotId` | – | `IOException` |
-| `Optional<byte[]> readBackup(String slotId)` | – | `slotId` | – | `IOException` |
-| `boolean exists(String slotId)` | – | `slotId` | – | – |
-| `boolean delete(String slotId)` | – | `slotId` | – | `IOException` |
-| `List<String> listSlotIds()` | – | – | – | `IOException` |
-
-## `SaveRepository.InMemorySaveRepository`
-
-```text
-static final class SaveRepository.InMemorySaveRepository implements SaveRepository
-```
-
-Pure RAM `SaveRepository` implementation for fast zero-I/O unit tests and sandboxes (`#0587`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `InMemorySaveRepository()` | Creates an empty `InMemorySaveRepository`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void write(String slotId, byte[] bytes)` | – | `slotId`<br>`bytes` | – | – |
-| `Optional<byte[]> read(String slotId)` | – | `slotId` | – | – |
-| `Optional<byte[]> readBackup(String slotId)` | – | `slotId` | – | – |
-| `boolean exists(String slotId)` | – | `slotId` | – | – |
-| `boolean delete(String slotId)` | – | `slotId` | – | – |
-| `List<String> listSlotIds()` | – | – | – | – |
-
-## `SaveRunArchiver`
-
-```text
-final class SaveRunArchiver
-```
-
-Moves a finished run into a compressed `.varchive` and brings it back on demand (`#2387`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void archive(Path run, Path archive)` | Packs the files of a run and removes the originals once the archive is complete. | `run`: directory with the files of one run, no subdirectories<br>`archive`: target file | – | `IOException`: on file errors |
-| `static void restore(Path archive, Path run)` | Unpacks an archive; it stays in place. | `archive`: `.varchive`<br>`run`: target directory | – | `IOException`: on file errors or an entry that is not a plain file name |
-
-## `SaveSizeAnomalyGuard`
-
-```text
-final class SaveSizeAnomalyGuard
-```
-
-Warns about runaway state growth while there is still memory left (`#2340`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CODE` | `String` | `"KSTATE042"` | Diagnostic code of the warnings. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SaveSizeAnomalyGuard(int maxKeys, int maxElements, long maxBytes)` | Creates a guard. | `maxKeys`: allowed number of keys<br>`maxElements`: allowed entries per list or map<br>`maxBytes`: allowed encoded size | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<String> check(Map<String, ?> state, long encodedBytes)` | Checks the state of one save tick. Costs one look per key. | `state`: live state<br>`encodedBytes`: size of the last encoded payload | warnings, empty if within limits | – |
-
-## `SaveSlotBadges`
-
-```text
-final class SaveSlotBadges
-```
-
-Player badges such as stickers, route icons or a favourite star, stored in the authenticated metadata of a `SealedSaveEnvelope`, so that they travel with the file (`#2391`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] encode(Set<String> badges)` | Encodes badges. | `badges`: badge ids without line breaks | metadata bytes | – |
-| `static Set<String> peek(byte[] file)` | Reads the badges of a sealed file without the key. Only `SealedSaveEnvelope#open` proves them unchanged. | `file`: sealed save | badge ids | `SealedSaveEnvelope.OpenException`: if the file is damaged |
-
-## `SaveSlotData`
-
-```text
-final record SaveSlotData
-```
-
-Immutable save-slot model persisted as GZIP-compressed JSON (`.ksav`) by `SaveManager`. Stores slot metadata (including PNG thumbnail bytes), deep variable state, decoupled script execution coordinates/stage snapshot, dialogue history entries, and optional voice playback bookmark offset without importing `de.swfdtf.parser`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `metadata` | `SaveSlotData.SaveMetadata` | save-slot header metadata and optional PNG thumbnail |
-| `variables` | `Map<String, Object>` | saved `StateStore` variable map |
-| `scriptPosition` | `SaveSlotData.SavedScriptPosition` | saved script execution coordinates and `SceneController.StageSnapshot` |
-| `historyEntries` | `List<HistoryLog.HistoryEntry>` | saved dialogue backlog entries |
-| `voiceBookmark` | `SaveSlotData.SavedVoiceBookmark` | optional active voice bookmark state (nullable) |
-| `activeMods` | `List<SaveSlotData.SavedMod>` | Mods, die beim Speichern aktiv waren (nullable, `#5850`) |
-| `journal` | `String` | Notizblock des Spielers als JSON, leer wenn keiner (`#1972`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SaveSlotData(SaveSlotData.SaveMetadata metadata, Map<String, Object> variables, SaveSlotData.SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries, SaveSlotData.SavedVoiceBookmark voiceBookmark)` | Konstruktor ohne Mod-Liste (vor `#5850` gespeicherte Daten). | `metadata`: save-slot header metadata<br>`variables`: saved variable map<br>`scriptPosition`: saved script execution coordinates<br>`historyEntries`: saved dialogue history entries<br>`voiceBookmark`: optional active voice bookmark state (nullable) | – |
-| `SaveSlotData(SaveSlotData.SaveMetadata metadata, Map<String, Object> variables, SaveSlotData.SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries, SaveSlotData.SavedVoiceBookmark voiceBookmark, List<SaveSlotData.SavedMod> activeMods)` | Snapshot ohne Notizblock. | `metadata`: Kopfdaten<br>`variables`: Spielvariablen<br>`scriptPosition`: Skriptstand<br>`historyEntries`: Verlauf<br>`voiceBookmark`: Sprachaufnahme<br>`activeMods`: aktive Mods | – |
-| `SaveSlotData(SaveSlotData.SaveMetadata metadata, Map<String, Object> variables, SaveSlotData.SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries)` | Backwards-compatible 4-argument constructor without a voice bookmark. | `metadata`: save-slot header metadata<br>`variables`: saved variable map<br>`scriptPosition`: saved script execution coordinates<br>`historyEntries`: saved dialogue history entries | – |
-| `SaveSlotData(SaveSlotData.SaveMetadata metadata, Map<String, Object> variables, SaveSlotData.SavedScriptPosition scriptPosition, List<HistoryLog.HistoryEntry> historyEntries, SaveSlotData.SavedVoiceBookmark voiceBookmark, List<SaveSlotData.SavedMod> activeMods, String journal)` | Defensively normalizes variable, history and mod collections. | `metadata`<br>`variables`<br>`scriptPosition`<br>`historyEntries`<br>`voiceBookmark`<br>`activeMods`<br>`journal` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SaveSlotData withMetadata(SaveSlotData.SaveMetadata updatedMetadata)` | Returns a copy of this save slot with replaced `SaveMetadata`. | `updatedMetadata`: replacement metadata | updated `SaveSlotData` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `SaveSlotData.SaveMetadata metadata()` | – | – | – | – |
-| `Map<String, Object> variables()` | – | – | – | – |
-| `SaveSlotData.SavedScriptPosition scriptPosition()` | – | – | – | – |
-| `List<HistoryLog.HistoryEntry> historyEntries()` | – | – | – | – |
-| `SaveSlotData.SavedVoiceBookmark voiceBookmark()` | – | – | – | – |
-| `List<SaveSlotData.SavedMod> activeMods()` | – | – | – | – |
-| `String journal()` | – | – | – | – |
-
-## `SaveSlotData.SavedMod`
-
-```text
-static final record SaveSlotData.SavedMod
-```
-
-Mod, der beim Speichern aktiv war (`#5850`). Der Anzeigename steht im Spielstand, damit eine Warnung auch dann einen lesbaren Namen nennen kann, wenn der Mod nicht mehr installiert ist.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | Mod-ID |
-| `version` | `String` | Version, z. B. `1.2.0` |
-| `name` | `String` | Anzeigename aus dem Manifest |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SavedMod(String id, String version, String name)` | – | `id`<br>`version`<br>`name` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String version()` | – | – | – | – |
-| `String name()` | – | – | – | – |

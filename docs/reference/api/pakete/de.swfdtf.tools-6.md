@@ -1,8 +1,1045 @@
-# `de.swfdtf.tools`: PlatformSmokeRunner.Step bis SavegameFuzzCorpus.Format
+# `de.swfdtf.tools`: PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils bis QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils`
+
+```text
+static final class PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils
+```
+
+Content-addressable asset deduplication helper (`#0789`) and deterministic/streaming VPAK utilities (`#0774`, `#0775`, `#0779`, `#0780`, `#0800`, `#0801`, `#0815`, `#0828`, `#0829`, `#0842`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ArchiveSecurityAndPerfUtils()` | Creates an `ArchiveSecurityAndPerfUtils`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isPreCompressedMedia(String relativePath)` | Returns whether an asset format is already compressed so archivers use Store mode (`#0774`). | `relativePath`: archive path | `true` for PNG/OGG/JPEG/WEBP media | – |
+| `static byte[] readFileRangeStreaming(Path file, long offset, int length)` | Reads a specific byte range from disk via `FileChannel` without buffering the whole file (`#0775`, `#0829`). | `file`: source file path<br>`offset`: byte start offset (`>= 0`)<br>`length`: byte count to read (`>= 0`) | exact read bytes | `IOException`: if read fails |
+| `static PackagingAndDistributionServices.PackagingReport analyzeAndCompressParallel(Map<String, byte[]> filesByPath, Set<String> excludedPaths, int threadCount)` | Compresses entries in parallel over `threadCount` workers keeping deterministic sorted TOC order and zeroed timestamps, returning bit-identical output SHA-256 across runs (`#0779`, `#0800`, `#0807`, `#0811`, `#0816`). | `filesByPath`: sorted/arbitrary map of relative path -&gt; raw bytes<br>`excludedPaths`: optional unused paths omitted from release pack (`#0811`)<br>`threadCount`: worker threads (`>= 1`) | `PackagingReport` summary | `IOException`: if parallel compression fails |
+| `static Map<String, String> buildContentDeduplicationIndex(Map<String, byte[]> logicalFiles)` | Deduplicates identical asset byte payloads via SHA-256 content-addressable storage while preserving all logical archive path bindings (`#0789`). | `logicalFiles`: map of logical path -&gt; raw bytes | map of logical path -&gt; shared SHA-256 content hash | – |
+| `static Map<String, byte[]> applyDeltaPatch(Map<String, byte[]> currentEntries, String actualBaseSha, PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils.DeltaPatchBundle patch)` | Applies a `DeltaPatchBundle` strictly verifying base SHA-256 before mutating entries (`#0780`). | `currentEntries`: existing base archive map<br>`actualBaseSha`: computed SHA-256 hex digest of base archive<br>`patch`: patch delta bundle | patched sorted entry map | – |
+| `static KeyPair generateEd25519KeyPair()` | Generates a Java 21 native `Ed25519` signing keypair (`#0815`). | – | `KeyPair` using Ed25519 | – |
+| `static byte[] signEd25519(byte[] data, PrivateKey privateKey)` | Signs arbitrary archive bytes with Ed25519 (`#0815`). | `data`: archive bytes<br>`privateKey`: signing key | Ed25519 signature bytes | – |
+| `static void verifyEd25519OrThrow(byte[] data, byte[] signature, PublicKey publicKey)` | Verifies archive Ed25519 signature, throwing `SecurityException` on tampering (`#0815`). | `data`: archive bytes<br>`signature`: signature bytes<br>`publicKey`: verification public key | – | – |
+| `static List<Path> extractZipSafely(Path zipPath, Path targetDir, long maxUncompressedBytes, PackagingAndDistributionServices.ExtractionProgressListener listener)` | Extracts ZIP project/mod template enforcing Zip-Slip protection (`#0801`), ZIP bomb byte limit (`#0842`), and optional progress callback (`#0828`). | `zipPath`: input ZIP archive<br>`targetDir`: destination directory<br>`maxUncompressedBytes`: bomb limit across all entries before allocation<br>`listener`: optional extraction progress callback | list of extracted target files | `IOException`: if archive exceeds limits, escapes destination, or I/O fails |
+| `static String sha256Hex(byte[] bytes)` | Computes lowercase SHA-256 hex digest. | `bytes`: payload bytes | 64-char SHA-256 hex string | – |
+
+## `PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils.DeltaPatchBundle`
+
+```text
+static final record PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils.DeltaPatchBundle
+```
+
+Delta manifest pairing base archive SHA-256 against changed/deleted entry lists (`#0780`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `baseArchiveSha256` | `String` | required SHA-256 hex digest of v1.0.0 base archive |
+| `updatedPayloads` | `Map<String, byte[]>` | changed or added entries map |
+| `deletedPaths` | `List<String>` | removed entry paths |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DeltaPatchBundle(String baseArchiveSha256, Map<String, byte[]> updatedPayloads, List<String> deletedPaths)` | – | `baseArchiveSha256`<br>`updatedPayloads`<br>`deletedPaths` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String baseArchiveSha256()` | – | – | – | – |
+| `Map<String, byte[]> updatedPayloads()` | – | – | – | – |
+| `List<String> deletedPaths()` | – | – | – | – |
+
+## `PackagingAndDistributionServices.ExtractionProgressListener`
+
+```text
+static interface PackagingAndDistributionServices.ExtractionProgressListener
+```
+
+Extraction progress listener callback (`#0828`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onEntryProgress(int currentEntry, int totalEntries, String fileName)` | Invoked before extracting each archive entry. | `currentEntry`: 1-based current index<br>`totalEntries`: total entry count<br>`fileName`: normalized entry path | – | – |
+
+## `PackagingAndDistributionServices.LauncherAndComplianceGenerator`
+
+```text
+static final class PackagingAndDistributionServices.LauncherAndComplianceGenerator
+```
+
+Generates OS-tuned launcher scripts, third-party legal attributions, troubleshooting HTML, store/build manifests, GitHub Actions CI YAML, and crash reports (`#0777`, `#0782`, `#0786`, `#0788`, `#0803`–`#0805`, `#0809`, `#0818`, `#0821`, `#0826`, `#0837`, `#0841`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LauncherAndComplianceGenerator()` | Creates a `LauncherAndComplianceGenerator`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String buildUnixLauncherScript(int maxHeapMb, boolean enablePerfOverlay)` | Generates POSIX shell launcher script with Java &gt;= 21 guard, G1GC tuning, optional macOS `-XstartOnFirstThread`, optional `--perf-overlay`, and `"$@"` arg passthrough (`#0777`, `#0803`, `#0809`, `#0821`, `#0841`). | `maxHeapMb`: configured `-Xmx` size in MiB<br>`enablePerfOverlay`: default perf overlay toggle | bash script string | – |
+| `static String buildWindowsBatchLauncher(int maxHeapMb)` | Generates Windows batch launcher with `%*` passthrough and G1GC flags (`#0777`, `#0821`). | `maxHeapMb`: configured max heap in MiB | batch script content | – |
+| `static String buildThirdPartyNoticeText(String projectTitle)` | Generates third-party open-source `NOTICE.txt` synchronizing versions from `build.gradle` (`#0782`, `#0837`). | `projectTitle`: project display name | formatted attribution notice | – |
+| `static String buildOfflineTroubleshootingHtml(String gameTitle)` | Builds offline diagnostic `TROUBLESHOOTING.html` containing zero network/telemetry links (`#0805`). | `gameTitle`: title of exported game | self-contained HTML help page | – |
+| `static String buildStoreManifestJson(Path projectDir, String title, String defaultLang)` | Generates `store_manifest.json` deriving supported languages from `tl/` and default language (`#0826`). | `projectDir`: root directory<br>`title`: project title<br>`defaultLang`: base language | formatted JSON manifest | `IOException`: if directory read fails |
+| `static Path writeCrashReport(Path targetDir, String engineVersion, String gitCommit, Throwable failure)` | Writes standalone crash report file containing EngineVersion, OS, Java version, and stacktrace (`#0786`, `#0818`). | `targetDir`: output folder<br>`engineVersion`: KAGAYAKI version<br>`gitCommit`: commit hash (nullable)<br>`failure`: captured exception | written report file path | `IOException`: if writing fails |
+| `static String buildStarterGithubActionsWorkflow()` | Generates starter GitHub Actions CI workflow YAML for automated linting &amp; Gradle checks (`#0788`). | – | YAML workflow content | – |
+
+## `PackagingAndDistributionServices.PackagingReport`
+
+```text
+static final record PackagingAndDistributionServices.PackagingReport
+```
+
+Packaging throughput and media size summary (`#0807`, `#0816`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rawBytes` | `long` | total uncompressed bytes |
+| `compressedBytes` | `long` | total packed payload bytes |
+| `elapsedMs` | `long` | wall-clock duration in milliseconds |
+| `topLargestPaths` | `List<String>` | top-10 largest relative entry paths |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PackagingReport(long rawBytes, long compressedBytes, long elapsedMs, List<String> topLargestPaths)` | – | `rawBytes`<br>`compressedBytes`<br>`elapsedMs`<br>`topLargestPaths` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double compressionRatio()` | Computes compression ratio in `[0, 1]` (lower = smaller output). | – | compressed / raw ratio | – |
+| `double throughputMbPerSec()` | Computes throughput in MiB/s. | – | packaging throughput | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long rawBytes()` | – | – | – | – |
+| `long compressedBytes()` | – | – | – | – |
+| `long elapsedMs()` | – | – | – | – |
+| `List<String> topLargestPaths()` | – | – | – | – |
+
+## `PackagingAndDistributionServices.PlatformTarget`
+
+```text
+static final enum PackagingAndDistributionServices.PlatformTarget
+```
+
+Target OS distribution filter trimming unused native libraries (`#0776`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MACOS_ONLY` | macOS Intel + ARM64 only. |
+| `WINDOWS_ONLY` | Windows x64 + ARM64 only. |
+| `LINUX_ONLY` | Linux x64 + ARM64 only. |
+| `ALL_DESKTOP` | All desktop OSes combined. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PackagingAndDistributionServices.PlatformTarget[] values()` | – | – | – | – |
+| `static PackagingAndDistributionServices.PlatformTarget valueOf(String name)` | – | `name` | – | – |
+| `boolean includesClassifier(String classifier)` | Returns whether a dependency native classifier should be bundled for this target (`#0776`). | `classifier`: e.g. `"natives-windows"` | `true` if needed | – |
+
+## `PackagingAndDistributionServices.PortabilityAndReleaseValidator`
+
+```text
+static final class PackagingAndDistributionServices.PortabilityAndReleaseValidator
+```
+
+Cross-platform filename/portability checks, lockfile concurrency protection, isolated Studio temp build dirs, Git release-notes formatter, update manifest parser, demo edition filter, and `build.gradle` version &amp; LWJGL native sync verification (`#0790`, `#0792`, `#0795`, `#0802`, `#0819`, `#0820`, `#0825`, `#0832`, `#0834`–`#0836`, `#0843`, `#0844`, `#0846`, `#0849`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PortabilityAndReleaseValidator()` | Creates a `PortabilityAndReleaseValidator`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Optional<FileChannel> tryAcquireSaveDirLock(Path lockFile)` | Acquires exclusive project lockfile protecting `saves/` against dual-instance writes (`#0790`). | `lockFile`: target lockfile path | opened channel holding exclusive `FileLock` if free, empty if already locked | `IOException`: if opening lockfile fails |
+| `static Path allocateIsolatedBuildDir(Path baseTempDir, String projectName)` | Returns unique isolated temporary compile/workspace path preventing multi-instance collision (`#0846`). | `baseTempDir`: base temp dir<br>`projectName`: project key | normalized isolated path containing PID &amp; UUID suffix | – |
+| `static List<String> auditCrossPlatformFilenames(List<String> referencedPaths, Set<String> actualDiskPaths)` | Detects case-sensitive path mismatches between referenced paths and physical disk files (`#0835`) plus Windows reserved filenames (`#0836`). | `referencedPaths`: logical paths referenced by scripts<br>`actualDiskPaths`: actual relative file paths on filesystem | list of portability error strings | – |
+| `static void assertSafeExportOutputDir(Path projectRoot, Path outputDir)` | Prevents recursive export directly into project root except inside `projectRoot/dist/` (`#0820`). | `projectRoot`: normalized project dir<br>`outputDir`: normalized export dir | – | – |
+| `static boolean verifyExportedPackage(Path distDir)` | Verifies exported standalone `dist/` directory integrity (\`game.vpak\`, launchers, POSIX exec flag) (`#0795`, `#0802`, `#0832`). | `distDir`: distribution output folder | true if required artifacts exist and archive opens cleanly | `IOException`: if reading archive fails |
+| `static List<String> auditBuildGradleSync(String buildGradleText, String expectedVersion)` | Checks build.gradle for exact project version and all 6 LWJGL native module lines (`#0825`, `#0849`). | `buildGradleText`: full `build.gradle` content<br>`expectedVersion`: expected project version of `build.gradle` | list of missing checks (empty when fully synced) | – |
+| `static String formatReleaseNotesFromCommits(List<String> commitSubjects)` | Groups commit subject lines into structured Release Notes sections (`feat:`, `fix:`, `docs:`) (`#0843`). | `commitSubjects`: raw commit subject lines | Markdown release notes string | – |
+| `static Optional<String> checkUpdateManifestOfflineSafe(String manifestJson, String currentVersion)` | Parses optional offline-safe auto-updater JSON manifest without performing network I/O (`#0844`). | `manifestJson`: raw JSON or null/blank if offline<br>`currentVersion`: running game version | newer version tag if explicitly present and strictly higher | – |
+| `static List<String> filterDemoEditionPaths(List<String> allPaths, Set<String> allowedChapters)` | Filters paths for \`--edition=demo\` builds keeping only allowed demo chapters (`#0792`). | `allPaths`: all archive paths<br>`allowedChapters`: demo chapter filename tokens | kept archive paths | – |
+| `static List<Path> upgradeLegacyProjectWithBackups(Path projectRoot, Map<String, String> missingScreens)` | Upgrades legacy project folder backing up existing scripts cleanly before adding missing screens (`#0834`). | `projectRoot`: project root<br>`missingScreens`: map of relative screen path -&gt; default content to create if absent | list of newly created or backed-up files | `IOException`: if filesystem update fails |
+| `static Set<String> listRelativeFiles(Path rootDir)` | Recursively collects regular file relative paths inside `rootDir` safely (`#0813`). | `rootDir`: project root directory | sorted set of Unix relative paths | `IOException`: if tree walk fails |
+
+## `PaletteExtractor`
+
+```text
+final class PaletteExtractor
+```
+
+Dominante 5-Farben-Palette per Median-Cut und Ähnlichkeitssuche in OKLab (`#1283`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `COLORS` | `int` | `5` | Farben je Palette. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> extract(PngImageCodec.Image image)` | Extrahiert die Palette aus den deckenden Pixeln, häufigste Farbe zuerst. | `image`: Bild | bis zu `{@value #COLORS}` Farben `#rrggbb` | – |
+| `static double[] oklab(String hex)` | OKLab-Koordinaten einer Farbe. | `hex`: `#rrggbb` | L, a, b | – |
+| `static List<String> rank(List<String> reference, Map<String, List<String>> candidates)` | Sortiert Kandidaten nach farblicher Nähe zur Referenz. | `reference`: Referenzpalette<br>`candidates`: Pfad zu Palette | Pfade, ähnlichste zuerst | – |
+| `static void exportCharacter(Path file, String id, String displayName, List<String> palette)` | Schreibt die Palette als `Character`-Definition: erste Farbe als `color`, zweite als `outline_color`, alle Swatches als Kommentar. | `file`: Zielskript<br>`id`: Charakter-ID<br>`displayName`: Anzeigename<br>`palette`: Palette (nicht leer) | – | `IOException`: bei Schreibfehlern |
+
+## `ParallelLocAudit`
+
+```text
+final class ParallelLocAudit
+```
+
+Prüft Übersetzungsdateien aller Sprachen parallel auf virtuellen Threads (`#2739`): leere Übersetzungen und verlorene Tags oder Platzhalter. Unveränderte Dateien (gleicher Hash) werden nicht erneut geprüft.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ParallelLocAudit()` | Neue Prüfung mit leerem Cache. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<ParallelLocAudit.Finding> audit(Path root)` | Prüft alle `.vjava`-Dateien eines Ordners, typisch `tl/`. | `root`: Ordner | Befunde in Dateireihenfolge | `IOException`: bei Lesefehlern |
+| `int checkedFiles()` | Beim letzten Lauf wirklich geprüfte Dateien. | – | Anzahl | – |
+
+## `ParallelLocAudit.Finding`
+
+```text
+static final record ParallelLocAudit.Finding
+```
+
+Ein Befund.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `Path` | Datei |
+| `line` | `int` | Zeile ab 1 |
+| `message` | `String` | Beschreibung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(Path file, int line, String message)` | – | `file`<br>`line`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `ParticleEditorPanel`
+
+```text
+final class ParticleEditorPanel
+```
+
+Modell des Partikel-Editors mit Modul-Stack (`#4844`): Module hinzufügen, umordnen, entfernen und parametrieren. Parameteränderungen wirken auf eine laufende Vorschau-Instanz in `VfxWorld`, ohne den Effekt neu zu starten. Für Parameter mit Live-Setter (`SPAWN_RATE.rate` über `setSpawnRate`, `INIT_COLOR.color` über `setTint`) geschieht das direkt; alle anderen Parameter melden `Applied#restartRequired()`, weil der Simulationsstand sonst nicht konsistent wäre. Die Reihenfolge der Stufen `SPAWN → INIT → UPDATE → RENDER` wird bei jeder Änderung geprüft. Noch nicht eingebaut: die grafische Studio-Ansicht. Dieses Modell ist die Grundlage für ein Panel mit Kurven-Editoren.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `LIVE_BUDGET_MILLIS` | `double` | `50.0` | Schwelle, unterhalb derer eine Parameteränderung als sofort wirksam gilt (Millisekunden). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ParticleEditorPanel(VfxWorld world, EmitterAsset initial, long seed)` | Erzeugt das Panel und startet eine Vorschau-Instanz des Effekts. | `world`: CPU-Laufzeit für die Vorschau<br>`initial`: Ausgangs-Emitter<br>`seed`: Zufallsstartwert der Vorschau | `NullPointerException`: bei fehlenden Argumenten<br>`IllegalArgumentException`: bei ungültiger Stufenreihenfolge |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int previewHandle()` | Liefert das Handle der Vorschau-Instanz. | – | Instanz-Handle | – |
+| `List<VfxModule> modules()` | Liefert die aktuelle Modulliste in Stack-Reihenfolge. | – | unveränderliche Kopie | – |
+| `int addModule(VfxModuleType type)` | Fügt ein Modul mit Standardparametern ein, nach allen Modulen gleicher oder früherer Stufe. | `type`: Modultyp | Index des eingefügten Moduls | – |
+| `void removeModule(int index)` | Entfernt ein Modul. | `index`: Index im Stack | – | – |
+| `void moveModule(int from, int to)` | Verschiebt ein Modul. Die Stufenreihenfolge muss danach gültig bleiben. | `from`: Quellindex<br>`to`: Zielindex | – | `IllegalArgumentException`: wenn die Stufenreihenfolge verletzt würde |
+| `ParticleEditorPanel.Applied setParam(int index, String name, VfxParam value)` | Setzt einen Parameter eines Moduls und wendet ihn auf die laufende Vorschau an, wenn ein Live-Setter existiert. | `index`: Modulindex<br>`name`: Parametername<br>`value`: neuer Wert | Ergebnis mit Dauer der Anwendung | `IllegalArgumentException`: bei unbekanntem Parameter oder Typfehler |
+| `EmitterAsset asset()` | Liefert den Emitter mit dem aktuellen Modul-Stack, etwa zum Speichern als `.kagvfx`. | – | neuer Emitter-Wert mit gleichem Kopf | – |
+
+## `ParticleEditorPanel.Applied`
+
+```text
+static final record ParticleEditorPanel.Applied
+```
+
+Ergebnis einer Parameteränderung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `liveApplied` | `boolean` | `true`, wenn die Änderung auf die laufende Vorschau angewendet wurde |
+| `restartRequired` | `boolean` | `true`, wenn der Parameter nur über einen Neustart wirkt |
+| `nanos` | `long` | Dauer der Anwendung in Nanosekunden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Applied(boolean liveApplied, boolean restartRequired, long nanos)` | – | `liveApplied`<br>`restartRequired`<br>`nanos` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean liveApplied()` | – | – | – | – |
+| `boolean restartRequired()` | – | – | – | – |
+| `long nanos()` | – | – | – | – |
+
+## `ParticlePresets`
+
+```text
+final class ParticlePresets
+```
+
+Mitgelieferte Partikel-Presets für den Editor (`#1328`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static EmitterAsset snowGentle()` | Sanfter Schneefall. | – | Emitter `snow_gentle` | – |
+
+## `PatchChainPlanner`
+
+```text
+final class PatchChainPlanner
+```
+
+Berechnet im Updater den Download-kleinsten Weg durch verfügbare `.vpatch`-Kanten (`#2843`). Jede Kante beschreibt einen Patch von einer Version zur nächsten bzw. direkt zu einer späteren Version (zusammengefasster Direkt-Patch). Die Kosten einer Kante sind ihre Download-Größe in Bytes. Der Algorithmus ist Dijkstra mit deterministischer Tie-Break-Reihenfolge (weniger Schritte, dann Versionsname). Ein Direkt-Patch wird gewählt, wenn er billiger ist als jede Kette über Zwischenversionen; das Zusammensetzen der Patch-Bytes selbst übernimmt `VpakDeltaPatcher` und ist hier nicht enthalten. Zustandslos und thread-sicher.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Optional<PatchChainPlanner.Plan> plan(Collection<PatchChainPlanner.Edge> edges, String from, String to)` | Sucht den Pfad mit minimaler Gesamtgröße von `from` nach `to`. | `edges`: verfügbare Patch-Kanten<br>`from`: installierte Version<br>`to`: Zielversion | bester Pfad oder leer, wenn keiner existiert | `ArithmeticException`: wenn die Summe der Kosten einen `long` überläuft |
+
+## `PatchChainPlanner.Edge`
+
+```text
+static final record PatchChainPlanner.Edge
+```
+
+Gerichtete Patch-Kante.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `from` | `String` | Ausgangsversion |
+| `to` | `String` | Zielversion |
+| `bytes` | `long` | Download-Größe des Patches in Bytes |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Edge(String from, String to, long bytes)` | Validiert die Kante. | `from`<br>`to`<br>`bytes` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String from()` | – | – | – | – |
+| `String to()` | – | – | – | – |
+| `long bytes()` | – | – | – | – |
+
+## `PatchChainPlanner.Plan`
+
+```text
+static final record PatchChainPlanner.Plan
+```
+
+Gefundener Patch-Pfad.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `versions` | `List<String>` | Versionen entlang des Pfads, Start zuerst |
+| `totalBytes` | `long` | Summe der Download-Größen aller Kanten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Plan(List<String> versions, long totalBytes)` | Erzeugt einen unveränderlichen Plan. | `versions`<br>`totalBytes` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int hops()` | Anzahl der anzuwendenden Patches. | – | Anzahl der Kanten im Pfad | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<String> versions()` | – | – | – | – |
+| `long totalBytes()` | – | – | – | – |
+
+## `PerformanceBenchmarkRunner`
+
+```text
+final class PerformanceBenchmarkRunner
+```
+
+Deterministic micro-benchmark runner measuring core KAGAYAKI subsystem throughput for regression tracking and generating `docs/BENCHMARKS.md` (`#0947`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PerformanceBenchmarkRunner()` | Creates a new `PerformanceBenchmarkRunner`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PerformanceBenchmarkRunner.BenchmarkSuiteReport runAll()` | Executes all reproducible KAGAYAKI micro-benchmarks and returns the structured report. | – | measured `BenchmarkSuiteReport` | – |
+| `String formatMarkdown(PerformanceBenchmarkRunner.BenchmarkSuiteReport report)` | Formats a `BenchmarkSuiteReport` into Markdown suitable for `docs/BENCHMARKS.md`. | `report`: benchmark report to format (must not be `null`) | formatted Markdown report | – |
+| `void writeMarkdown(Path outputPath, PerformanceBenchmarkRunner.BenchmarkSuiteReport report)` | Writes the formatted benchmark Markdown report to `outputPath`. | `outputPath`: target Markdown file path (must not be `null`)<br>`report`: benchmark suite report (must not be `null`) | – | `IOException`: if creating directories or writing fails |
+| `static void main(String[] args)` | CLI entrypoint executing benchmarks and writing `docs/BENCHMARKS.md` (or a custom path). | `args`: optional first argument overriding destination Markdown file path | – | `IOException`: if writing the report fails |
+
+## `PerformanceBenchmarkRunner.BenchmarkMetric`
+
+```text
+static final record PerformanceBenchmarkRunner.BenchmarkMetric
+```
+
+Single measured benchmark metric entry.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | descriptive benchmark identifier |
+| `iterations` | `int` | measured loop count |
+| `totalNanos` | `long` | total elapsed nanoseconds over the measured iterations |
+| `avgMicros` | `double` | average latency per iteration in microseconds |
+| `opsPerSecond` | `double` | throughput in operations per second |
+| `notes` | `String` | workload context description |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BenchmarkMetric(String name, int iterations, long totalNanos, double avgMicros, double opsPerSecond, String notes)` | Validates non-negative counts and finite timings. | `name`<br>`iterations`<br>`totalNanos`<br>`avgMicros`<br>`opsPerSecond`<br>`notes` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int iterations()` | – | – | – | – |
+| `long totalNanos()` | – | – | – | – |
+| `double avgMicros()` | – | – | – | – |
+| `double opsPerSecond()` | – | – | – | – |
+| `String notes()` | – | – | – | – |
+
+## `PerformanceBenchmarkRunner.BenchmarkSuiteReport`
+
+```text
+static final record PerformanceBenchmarkRunner.BenchmarkSuiteReport
+```
+
+Aggregated benchmark suite execution report with host environment metadata.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `engineVersion` | `String` | KAGAYAKI engine version string |
+| `javaVersion` | `String` | JVM runtime version |
+| `osName` | `String` | operating system name |
+| `osArch` | `String` | processor architecture |
+| `metrics` | `List<PerformanceBenchmarkRunner.BenchmarkMetric>` | ordered immutable list of benchmark metrics |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BenchmarkSuiteReport(String engineVersion, String javaVersion, String osName, String osArch, List<PerformanceBenchmarkRunner.BenchmarkMetric> metrics)` | Enforces non-null metadata and immutable metric list. | `engineVersion`<br>`javaVersion`<br>`osName`<br>`osArch`<br>`metrics` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String engineVersion()` | – | – | – | – |
+| `String javaVersion()` | – | – | – | – |
+| `String osName()` | – | – | – | – |
+| `String osArch()` | – | – | – | – |
+| `List<PerformanceBenchmarkRunner.BenchmarkMetric> metrics()` | – | – | – | – |
+
+## `PerformanceBudgetGate`
+
+```text
+final class PerformanceBudgetGate
+```
+
+CI-Performance-Budget-Gate (`#3232`, Messbasis `#3231`): liest das JMH-JSON-Profil (`./gradlew jmh`), vergleicht jede Messung mit einer gespeicherten Baseline und markiert Einbrüche über `DEFAULT_THRESHOLD_PERCENT` Prozent als Fehler (Exit-Code `EXIT_REGRESSION`). Verglichen werden die Primärmetrik (Zeit je Operation bzw. Durchsatz, Richtung je nach JMH-Modus) und, falls in der Baseline vorhanden, die Allokationsrate `gc.alloc.rate.norm` (Bytes je Operation; Wachstum um mehr als die Schwelle und mehr als `ALLOCATION_NOISE_FLOOR_BYTES`). Fehlt eine Baseline-Messung im aktuellen Profil, schlägt das Gate ebenfalls fehl. Eine Baseline gilt nur für die Umgebung, auf der sie aufgenommen wurde (`environment()`); bei abweichender Umgebung wird der Vergleich ohne Fehler übersprungen, außer `strict` ist gesetzt. Die „Varianz“ eines Profils ist die relative Standardabweichung (Variationskoeffizient in Prozent) der Iterationsmesswerte über alle Forks; `varianceViolations(List, double)` prüft sie gegen `MAX_VARIANCE_PERCENT`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BASELINE_SCHEMA` | `String` | `"kagayaki.perf-baseline/v1"` | Kennung des Baseline-Formats. |
+| `DEFAULT_THRESHOLD_PERCENT` | `double` | `5.0` | Standard-Schwelle für Regressionen in Prozent. |
+| `MAX_VARIANCE_PERCENT` | `double` | `3.0` | Höchste zulässige relative Standardabweichung eines Profils in Prozent. |
+| `ALLOCATION_NOISE_FLOOR_BYTES` | `double` | `1024.0` | Absoluter Mindestzuwachs in Bytes je Operation, ab dem eine Allokationsregression zählt (die gemessene Rate schwankt bei kleinen Allokationen um mehrere hundert Bytes, ohne dass sich der Code geändert hat). |
+| `EXIT_REGRESSION` | `int` | `2` | Exit-Code: Regression oder Varianzverletzung. |
+| `EXIT_USAGE` | `int` | `1` | Exit-Code: falsche Aufrufargumente oder unlesbare Dateien. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String environment()` | Beschreibt die laufende Umgebung für Baselines. | – | `os.name/os.arch/<Kerne> cores/java <Feature-Version>` | – |
+| `static List<PerformanceBudgetGate.Measurement> parseJmh(String json)` | Liest ein JMH-JSON-Profil. | `json`: Inhalt von `-rf json` | Messungen in Dateireihenfolge | `IllegalArgumentException`: wenn das JSON kein JMH-Profil ist |
+| `static List<PerformanceBudgetGate.Measurement> parseJmh(Path file)` | Liest ein JMH-JSON-Profil aus einer Datei. | `file`: Profildatei | Messungen | `IOException`: bei Lesefehlern |
+| `static List<String> varianceViolations(List<PerformanceBudgetGate.Measurement> measurements, double maxPercent)` | Liefert alle Messungen, deren relative Standardabweichung die Grenze erreicht oder überschreitet. | `measurements`: Messungen<br>`maxPercent`: Grenze in Prozent | lesbare Meldungen (leer = alle unter der Grenze) | – |
+| `static String baselineJson(List<PerformanceBudgetGate.Measurement> measurements, String environment, double thresholdPercent)` | Erzeugt das JSON einer Baseline aus einem Profil. | `measurements`: Messungen<br>`environment`: Aufnahmeumgebung<br>`thresholdPercent`: Schwelle in Prozent | JSON-Text | – |
+| `static PerformanceBudgetGate.Baseline parseBaseline(String json)` | Liest eine Baseline. | `json`: Baseline-JSON | Baseline | `IllegalArgumentException`: bei falschem Schema |
+| `static PerformanceBudgetGate.Verdict compare(List<PerformanceBudgetGate.Measurement> current, PerformanceBudgetGate.Baseline baseline, String environment, boolean strict)` | Vergleicht ein Profil mit der Baseline. | `current`: aktuelle Messungen<br>`baseline`: Baseline<br>`environment`: aktuelle Umgebung (siehe `environment()`)<br>`strict`: `true`: auch bei fremder Umgebung vergleichen | Urteil | – |
+| `static String describe(PerformanceBudgetGate.Verdict verdict)` | Formatiert ein Urteil für die Konsole. | `verdict`: Urteil | mehrzeiliger Bericht | – |
+| `static int runCli(String[] args, PrintStream out)` | Kommandozeile: `compare <profil.json> <baseline.json> [--strict]`, `update <profil.json> <baseline.json>` oder `variance <profil.json>`. | `args`: Argumente<br>`out`: Ausgabe | Exit-Code (`0`, `EXIT_USAGE` oder `EXIT_REGRESSION`) | – |
+| `static void main(String[] args)` | Einstiegspunkt für Gradle (`perfGate`). | `args`: siehe `runCli(String[], PrintStream)` | – | – |
+
+## `PerformanceBudgetGate.Baseline`
+
+```text
+static final record PerformanceBudgetGate.Baseline
+```
+
+Gespeicherte Baseline.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `environment` | `String` | Aufnahmeumgebung |
+| `thresholdPercent` | `double` | Regressionsschwelle in Prozent |
+| `entries` | `SortedMap<String, PerformanceBudgetGate.Measurement>` | Messwerte je Benchmark-Name |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Baseline(String environment, double thresholdPercent, SortedMap<String, PerformanceBudgetGate.Measurement> entries)` | Kopiert die Einträge unveränderlich. | `environment`<br>`thresholdPercent`<br>`entries` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String environment()` | – | – | – | – |
+| `double thresholdPercent()` | – | – | – | – |
+| `SortedMap<String, PerformanceBudgetGate.Measurement> entries()` | – | – | – | – |
+
+## `PerformanceBudgetGate.Finding`
+
+```text
+static final record PerformanceBudgetGate.Finding
+```
+
+Befund zu einer Messung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `benchmark` | `String` | Benchmark-Name |
+| `status` | `PerformanceBudgetGate.Status` | Ergebnis |
+| `baselineScore` | `double` | Baseline-Wert |
+| `currentScore` | `double` | aktueller Wert (`Double#NaN` bei `Status#MISSING`) |
+| `regressionPercent` | `double` | Verschlechterung in Prozent (negativ = besser) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(String benchmark, PerformanceBudgetGate.Status status, double baselineScore, double currentScore, double regressionPercent)` | – | `benchmark`<br>`status`<br>`baselineScore`<br>`currentScore`<br>`regressionPercent` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean failing()` | Gibt an, ob der Befund das Gate fehlschlagen lässt. | – | `true` bei Regression, Allokationsregression oder fehlender Messung | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String benchmark()` | – | – | – | – |
+| `PerformanceBudgetGate.Status status()` | – | – | – | – |
+| `double baselineScore()` | – | – | – | – |
+| `double currentScore()` | – | – | – | – |
+| `double regressionPercent()` | – | – | – | – |
+
+## `PerformanceBudgetGate.Measurement`
+
+```text
+static final record PerformanceBudgetGate.Measurement
+```
+
+Eine Messung aus dem JMH-Profil.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `benchmark` | `String` | vollqualifizierter Benchmark-Name |
+| `mode` | `String` | JMH-Modus (`avgt`, `thrpt`, `sample`, `ss`) |
+| `unit` | `String` | Einheit der Primärmetrik |
+| `score` | `double` | Mittelwert der Primärmetrik |
+| `relativeStdDevPercent` | `double` | relative Standardabweichung der Iterationswerte in Prozent |
+| `allocBytesPerOp` | `double` | Allokation in Bytes je Operation oder `Double#NaN` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Measurement(String benchmark, String mode, String unit, double score, double relativeStdDevPercent, double allocBytesPerOp)` | Prüft Pflichtfelder. | `benchmark`<br>`mode`<br>`unit`<br>`score`<br>`relativeStdDevPercent`<br>`allocBytesPerOp` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean higherIsBetter()` | Gibt an, ob ein höherer Wert besser ist. | – | `true` bei Durchsatz-Modi | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String benchmark()` | – | – | – | – |
+| `String mode()` | – | – | – | – |
+| `String unit()` | – | – | – | – |
+| `double score()` | – | – | – | – |
+| `double relativeStdDevPercent()` | – | – | – | – |
+| `double allocBytesPerOp()` | – | – | – | – |
+
+## `PerformanceBudgetGate.Status`
+
+```text
+static final enum PerformanceBudgetGate.Status
+```
+
+Ergebnis eines Einzelvergleichs.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OK` | Innerhalb des Budgets. |
+| `IMPROVED` | Schneller als die Baseline (informativ). |
+| `REGRESSION` | Zeit/Durchsatz verschlechtert sich um mehr als die Schwelle. |
+| `ALLOCATION_REGRESSION` | Allokationsrate wächst um mehr als die Schwelle. |
+| `MISSING` | Benchmark der Baseline fehlt im Profil. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PerformanceBudgetGate.Status[] values()` | – | – | – | – |
+| `static PerformanceBudgetGate.Status valueOf(String name)` | – | `name` | – | – |
+
+## `PerformanceBudgetGate.Verdict`
+
+```text
+static final record PerformanceBudgetGate.Verdict
+```
+
+Gesamturteil.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `findings` | `List<PerformanceBudgetGate.Finding>` | Befunde je Baseline-Eintrag |
+| `skipped` | `boolean` | `true`, wenn der Vergleich wegen fremder Umgebung übersprungen wurde |
+| `note` | `String` | Hinweistext bei `skipped`, sonst leer |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Verdict(List<PerformanceBudgetGate.Finding> findings, boolean skipped, String note)` | Kopiert die Befunde unveränderlich. | `findings`<br>`skipped`<br>`note` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean passed()` | Gibt an, ob das Gate besteht. | – | `true`, wenn übersprungen oder kein Befund fehlschlägt | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<PerformanceBudgetGate.Finding> findings()` | – | – | – | – |
+| `boolean skipped()` | – | – | – | – |
+| `String note()` | – | – | – | – |
+
+## `PitestBudgetGate`
+
+```text
+final class PitestBudgetGate
+```
+
+Paketweites Qualitäts-Gate für PITest-Mutationsberichte (`mutations.xml`, `#3227`). Liest die Ergebnisse des PITest-Gradle-Plugins (`info.solidsoft.pitest`), aggregiert getötete (`KILLED` und `TIMED_OUT`) gegen alle bewerteten Mutanten je Java-Paket und bricht mit Exit-Code `1` ab, sobald ein konfiguriertes Paket fehlt oder sein Budget unterschreitet. Zudem bildet `selectChangedTargets(List, List)` geänderte Quell- oder Testdateien für inkrementelle PITest-Läufe auf Klassenfilter ab.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_BUDGETS` | `Map<String, Double>` | – | Standardbudgets für den CI-Gate-Lauf: mindestens 85 % getötete Mutanten in `core` und `state`. |
+| `EXIT_OK` | `int` | `0` | Exit-Code bei erfüllten Budgets. |
+| `EXIT_BUDGET_FAILED` | `int` | `1` | Exit-Code bei verfehltem Budget oder fehlendem Zielpaket. |
+| `EXIT_USAGE` | `int` | `2` | Exit-Code bei ungültigen Argumenten oder nicht lesbarem XML-Bericht. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Map<String, PitestBudgetGate.PackageStats> parseReport(Path xmlFile)` | Parst einen PITest-`mutations.xml`-Bericht und aggregiert die Ergebnisse je Paket. | `xmlFile`: Pfad zur `mutations.xml` | Statistiken je Paket | `IOException`: bei Lese- oder XML-Syntaxfehlern |
+| `static Map<String, PitestBudgetGate.PackageStats> parseReport(InputStream input)` | Parst einen PITest-`mutations.xml`-Stream (XXE-gesichert) und aggregiert je Paket. | `input`: XML-Eingabestrom | Statistiken je Paket | `IOException`: bei Lese- oder XML-Syntaxfehlern |
+| `static PitestBudgetGate.GateResult evaluate(Map<String, PitestBudgetGate.PackageStats> stats, Map<String, Double> budgets)` | Prüft die aggregierten Paketstatistiken gegen die geforderten Mindest-Kill-Ratios. | `stats`: Statistiken je Paket<br>`budgets`: Mindest-Kill-Ratios im Bereich `[0.0, 1.0]` | Prüfergebnis mit Exit-Code und fehlgeschlagenen Paketen | – |
+| `static List<String> selectChangedTargets(List<String> changedPaths, List<String> configuredTargets)` | Wählt für einen inkrementellen PITest-Lauf jene Klassen aus `configuredTargets` aus, deren Quelldatei oder zugehöriger `*Test`-Name in `changedPaths` vorkommt. | `changedPaths`: geänderte Repository-Pfade (z. B. aus `git diff --name-only`)<br>`configuredTargets`: konfigurierte vollqualifizierte Zielklassennamen | gefilterte, duplikatfreie Klassenliste in Konfigurationsreihenfolge | – |
+| `static void main(String[] args)` | CI-Einstieg; beendet die JVM mit dem Ergebnis-Exit-Code. | `args`: `[--xml <pfad>] [--budget <paket>=<ratio>]...` | – | – |
+| `static int run(String[] args, PrintStream out, PrintStream err)` | Führt die Budgetprüfung programmatisch aus. | `args`: Argumente (`--xml <pfad>`, `--budget <paket>=<ratio>`)<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | Exit-Code (`EXIT_OK`, `EXIT_BUDGET_FAILED` oder `EXIT_USAGE`) | – |
+
+## `PitestBudgetGate.GateResult`
+
+```text
+static final record PitestBudgetGate.GateResult
+```
+
+Gesamtergebnis einer Budgetprüfung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `stats` | `Map<String, PitestBudgetGate.PackageStats>` | Statistiken je gefundenem Paket |
+| `budgets` | `Map<String, Double>` | geforderte Mindest-Kill-Ratios je Paket |
+| `failingPackages` | `List<String>` | Pakete, die fehlen oder ihr Budget unterschreiten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GateResult(Map<String, PitestBudgetGate.PackageStats> stats, Map<String, Double> budgets, List<String> failingPackages)` | Erstellt unveränderliche Kopien. | `stats`: Statistiken je Paket<br>`budgets`: geforderte Budgets<br>`failingPackages`: verfehlte Pakete | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int exitCode()` | Liefert den Prozess-Exit-Code (`0` bei Erfolg, `1` bei Verstoß). | – | Exit-Code | – |
+| `String describe()` | Formatiert einen kompakten, menschenlesbaren Bericht. | – | mehrzeilige Zusammenfassung | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, PitestBudgetGate.PackageStats> stats()` | – | – | – | – |
+| `Map<String, Double> budgets()` | – | – | – | – |
+| `List<String> failingPackages()` | – | – | – | – |
+
+## `PitestBudgetGate.PackageStats`
+
+```text
+static final record PitestBudgetGate.PackageStats
+```
+
+Aggregierte Mutationsstatistik eines Pakets.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `packageName` | `String` | Java-Paketname |
+| `killed` | `int` | getötete Mutanten (`KILLED` oder `TIMED_OUT`) |
+| `survived` | `int` | überlebende Mutanten (`SURVIVED`) |
+| `noCoverage` | `int` | unabgedeckte Mutanten (`NO_COVERAGE`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PackageStats(String packageName, int killed, int survived, int noCoverage)` | Prüft Invarianten. | `packageName`: Java-Paketname<br>`killed`: getötete Mutanten<br>`survived`: überlebende Mutanten<br>`noCoverage`: unabgedeckte Mutanten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int total()` | Gesamtzahl der bewerteten Mutanten. | – | `killed + survived + noCoverage` | – |
+| `double killRatio()` | Anteil getöteter Mutanten im Intervall `[0.0, 1.0]`. | – | Kill-Ratio (`0.0` bei `total() == 0`) | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String packageName()` | – | – | – | – |
+| `int killed()` | – | – | – | – |
+| `int survived()` | – | – | – | – |
+| `int noCoverage()` | – | – | – | – |
+
+## `PlatformCodecHints`
+
+```text
+final class PlatformCodecHints
+```
+
+Kontextbezogene Plattformhinweise für Videoreferenzen im vJava-Quelltext (`#5572`). Erkannt werden Dateinamen in String-Literalen, deren Endung im Browser nicht zuverlässig abspielbar ist (`.mkv`, `.avi`, `.wmv`, `.flv`, `.mov`). Die Prüfung ist eine textuelle Heuristik: sie kennt weder den Codec innerhalb des Containers noch die Zielplattform im Detail.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<PlatformCodecHints.Hint> scanSource(String fileName, String source)` | Sucht nicht webfähige Videoreferenzen in einem Quelltext. | `fileName`: Anzeigename der Datei für die Hinweise<br>`source`: vollständiger Quelltext | Hinweise in Zeilenreihenfolge, leer wenn keine Referenz gefunden wurde | – |
+
+## `PlatformCodecHints.Hint`
+
+```text
+static final record PlatformCodecHints.Hint
+```
+
+Hinweis zu einer Fundstelle.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `String` | Anzeigename der Datei |
+| `line` | `int` | Zeilennummer ab 1 |
+| `extension` | `String` | gefundene Dateiendung |
+| `message` | `String` | Hinweistext |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Hint(String file, int line, String extension, String message)` | – | `file`<br>`line`<br>`extension`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String extension()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `PlatformProfileResolver`
+
+```text
+final class PlatformProfileResolver
+```
+
+Löst vererbbare Plattformprofile aus `profiles/*.toml` auf (`#5584`). Jede Datei enthält Zeilen der Form `schluessel = "wert"`; Leerzeilen und `#`-Kommentare sind erlaubt. Der optionale Schlüssel `extends` nennt ein Basisprofil im selben Verzeichnis. Das Profil übernimmt dessen Werte und überschreibt nur die eigenen Schlüssel. Zyklen, fehlende Basisprofile und ungültige Zeilen werden mit einer `IOException` abgewiesen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PROFILE_DIR` | `String` | `"profiles"` | Verzeichnis der Profildateien relativ zur Projektwurzel. |
+| `EXTENDS_KEY` | `String` | `"extends"` | Schlüssel, der das Basisprofil nennt; wird nicht in die Effektivwerte übernommen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlatformProfileResolver(Path projectRoot)` | Erzeugt einen Auflöser für ein Projekt. | `projectRoot`: Projektwurzel, unterhalb derer `profiles/` liegt | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Map<String, String> resolve(String profile)` | Liefert die Effektivwerte eines Profils einschließlich aller geerbten Schlüssel. | `profile`: Profilname ohne Dateiendung, z. B. `steamdeck` | unveränderliche Werte ohne `extends` | `IOException`: bei fehlendem Profil, Zyklus, ungültigem Namen oder ungültiger Zeile |
+
+## `PlatformScreenshotGallery`
+
+```text
+final class PlatformScreenshotGallery
+```
+
+Plattformvergleichs-Galerie für eine Szene (`#5570`). Sie hält die Screenshots derselben Szene je Plattform, schaltet zwischen ihnen um und berechnet ein Differenzbild. Ein Szenenordner enthält je Plattform eine Datei `<plattform>.png`. Die Galerie ist das Modell hinter der Oberfläche; eine Anzeige in der Studio-Oberfläche ist hier nicht enthalten.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlatformScreenshotGallery(String scene, List<PlatformScreenshotGallery.Shot> shots)` | Erzeugt eine Galerie. | `scene`: Szenenname<br>`shots`: Screenshots in Anzeigereihenfolge; mindestens einer, Plattformnamen eindeutig, gleiche Größe | `IllegalArgumentException`: bei leerer Liste, doppelter Plattform oder abweichender Bildgröße |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PlatformScreenshotGallery load(Path sceneDir)` | Lädt alle `<plattform>.png` eines Szenenordners in alphabetischer Reihenfolge. | `sceneDir`: Ordner der Szene | Galerie mit der Szene als Name | `IOException`: bei Lesefehlern oder ungültigen PNG-Dateien |
+| `String scene()` | Szenenname. | – | Name der Szene | – |
+| `List<String> platforms()` | Plattformen in Anzeigereihenfolge. | – | unveränderliche Liste der Plattformnamen | – |
+| `PlatformScreenshotGallery.Shot selected()` | Aktuell angezeigter Screenshot. | – | ausgewählter Screenshot | – |
+| `PlatformScreenshotGallery.Shot select(String platform)` | Wählt eine Plattform aus. | `platform`: Plattformname | ausgewählter Screenshot | `IllegalArgumentException`: wenn die Plattform nicht in der Galerie liegt |
+| `PlatformScreenshotGallery.Shot next()` | Schaltet zur nächsten Plattform weiter; nach der letzten folgt wieder die erste. | – | neu ausgewählter Screenshot | – |
+| `PngImageCodec.Image difference(String first, String second)` | Differenzbild zweier Plattformen: unterschiedliche Pixel rot, gleiche schwarz, jeweils undurchsichtig. | `first`: erste Plattform<br>`second`: zweite Plattform | Differenzbild in derselben Größe | `IllegalArgumentException`: wenn eine Plattform unbekannt ist |
+| `int differingPixels(String first, String second)` | Anzahl der Pixel, die sich zwischen zwei Plattformen unterscheiden. | `first`: erste Plattform<br>`second`: zweite Plattform | Anzahl unterschiedlicher Pixel | `IllegalArgumentException`: wenn eine Plattform unbekannt ist |
+
+## `PlatformScreenshotGallery.Shot`
+
+```text
+static final record PlatformScreenshotGallery.Shot
+```
+
+Screenshot einer Plattform.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `platform` | `String` | Plattformname |
+| `image` | `PngImageCodec.Image` | Pixeldaten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Shot(String platform, PngImageCodec.Image image)` | Prüft die Angaben. | `platform`: Plattformname, nicht leer<br>`image`: Pixeldaten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String platform()` | – | – | – | – |
+| `PngImageCodec.Image image()` | – | – | – | – |
+
+## `PlatformSimulator`
+
+```text
+final class PlatformSimulator
+```
+
+Bildet die Grenzen eines Zielprofils auf dem Desktop ab (`#5485`): Fenstergröße, Safe-Area sowie Warnungen zu Thread-Nutzung in Java-Blöcken und zu großen Texturen. Die Thread-Prüfung ist textbasiert; Texturlimit und Single-Thread werden nur gemeldet, nicht erzwungen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> analyze(TargetProfile profile, VJavaAst.ProjectAst project, Path root)` | Sammelt die Warnungen eines Projekts für ein Profil. | `profile`: Zielprofil<br>`project`: Projekt-AST oder `null`, wenn das Projekt nicht parsebar ist<br>`root`: Projektwurzel | Warnungen | – |
+| `static SafeAreaProvider safeArea(TargetProfile profile)` | Safe-Area-Anbieter für den logischen Canvas 1920×1080. | `profile`: Zielprofil | Anbieter | – |
+| `static int[] windowSize(TargetProfile profile, int maxWidth, int maxHeight)` | Fenstergröße im Seitenverhältnis des Profils, höchstens in den Grenzen und nie größer als das Gerät. | `profile`: Zielprofil<br>`maxWidth`: größte Breite<br>`maxHeight`: größte Höhe | `{Breite, Höhe}` | – |
+
+## `PlatformSmokeRunner`
+
+```text
+final class PlatformSmokeRunner
+```
+
+Plattform-Smoke-Test (`#5447`): führt Boot (Starterprojekt anlegen und Deskriptor laden), Szene laden (Skript-Lint ohne Fehler) und Speichern (Save-Slot schreiben und zurücklesen) headless aus. Das Gesamtbudget beträgt `BUDGET` (60 s); überschreitet ein Schritt es, scheitert der Lauf mit Exitcode `1`. Jeder Schritt läuft auf einem Daemon-Thread, damit ein hängender Schritt den Prozess nicht blockiert. Ein headless Boot startet kein Fenster und keine OpenGL-Kontexte; das ist Aufgabe der GPU-Tests.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BUDGET` | `Duration` | – | Gesamtbudget eines Smoke-Laufs. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PlatformSmokeRunner.Report run(List<PlatformSmokeRunner.Step> steps, Duration budget)` | Führt Schritte nacheinander mit einem gemeinsamen Zeitbudget aus; der erste Fehler beendet den Lauf. | `steps`: Schritte<br>`budget`: Gesamtbudget | Ergebnis | – |
+| `static List<PlatformSmokeRunner.Step> defaultSteps(Path workDir)` | Liefert die drei Standardschritte Boot, Szene laden und Speichern in einem Arbeitsverzeichnis. | `workDir`: leeres oder neu anzulegendes Arbeitsverzeichnis | Schritte | – |
+| `static void main(String[] args)` | Startet den Smoke-Lauf in einem frischen Temp-Verzeichnis und beendet den Prozess mit dem Ergebnis. | `args`: nicht verwendet | – | `IOException`: wenn das Arbeitsverzeichnis nicht angelegt werden kann |
+
+## `PlatformSmokeRunner.Report`
+
+```text
+static final record PlatformSmokeRunner.Report
+```
+
+Gesamtergebnis eines Laufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `os` | `String` | Betriebssystem laut `os.name` |
+| `passed` | `boolean` | `true`, wenn alle Schritte bestanden |
+| `steps` | `List<PlatformSmokeRunner.StepResult>` | Ergebnisse in Ausführungsreihenfolge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(String os, boolean passed, List<PlatformSmokeRunner.StepResult> steps)` | – | `os`<br>`passed`<br>`steps` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String os()` | – | – | – | – |
+| `boolean passed()` | – | – | – | – |
+| `List<PlatformSmokeRunner.StepResult> steps()` | – | – | – | – |
 
 ## `PlatformSmokeRunner.Step`
 
@@ -1971,1228 +3008,3 @@ Aggregated single-template playtest verification record (`#1017`).
 | `int lintWarns()` | – | – | – | – |
 | `boolean endedClean()` | – | – | – | – |
 | `int steps()` | – | – | – | – |
-
-## `QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge`
-
-```text
-static final class QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge
-```
-
-Formats non-intrusive Studio Hub compatibility notices comparing a project's authored engine version with the running Studio version (`#0989`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ProjectVersionCompatibilityBadge()` | Creates a `ProjectVersionCompatibilityBadge`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String formatNotice(String projectVersion, String studioVersion)` | Formats compatibility comparison status label (`#0989`). | `projectVersion`: project authored engine version (nullable)<br>`studioVersion`: running Studio version (defaults to `EngineVersion#VERSION` if null) | readable compatibility string | – |
-
-## `QualityAssuranceAndReleaseServices.RepositoryLinkChecker`
-
-```text
-static final class QualityAssuranceAndReleaseServices.RepositoryLinkChecker
-```
-
-Validates local relative hyperlinks inside Markdown and HTML documentation files (`#0986`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RepositoryLinkChecker()` | Creates a `RepositoryLinkChecker`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink> checkRelativeLinks(Path repoRoot, List<Path> docFiles)` | Verifies all local relative links across `docFiles` exist on disk (`#0986`). | `repoRoot`: repository root path (must not be `null`)<br>`docFiles`: list of Markdown/HTML files to audit | immutable list of unresolved local relative links (empty when healthy) | `IOException`: if reading a doc file fails |
-
-## `QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink`
-
-```text
-static final record QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink
-```
-
-Broken link entry reported by `RepositoryLinkChecker` (`#0986`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `sourceFile` | `String` | document containing the link |
-| `target` | `String` | unresolved relative link target |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `BrokenLink(String sourceFile, String target)` | – | `sourceFile`<br>`target` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `String target()` | – | – | – | – |
-
-## `QualityAssuranceAndReleaseServices.RoadmapProgressReporter`
-
-```text
-static final class QualityAssuranceAndReleaseServices.RoadmapProgressReporter
-```
-
-Parses `ZIELE.md` checklist counts by priority and formats Markdown progress tables for `CHANGELOG_DEV.md` (`#0982`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RoadmapProgressReporter()` | Creates a `RoadmapProgressReporter`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary summarizeZieleMarkdown(Path zielePath)` | Summarizes completed vs. open checklist goals in `zielePath` (`#0982`). | `zielePath`: path to `ZIELE.md` | immutable `RoadmapSummary` | `IOException`: if file reading fails |
-
-## `QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary`
-
-```text
-static final record QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary
-```
-
-Aggregated priority progress statistics (`#0982`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `completedByPriority` | `Map<String, Integer>` | completed count keyed by priority (`P0..P5`) |
-| `openByPriority` | `Map<String, Integer>` | open count keyed by priority (`P0..P5`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RoadmapSummary(Map<String, Integer> completedByPriority, Map<String, Integer> openByPriority)` | Defensively copies summary maps into immutable maps. | `completedByPriority`<br>`openByPriority` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String formatMarkdownTable()` | Formats summary counts as a Markdown table (`#0982`). | – | Markdown progress table | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, Integer> completedByPriority()` | – | – | – | – |
-| `Map<String, Integer> openByPriority()` | – | – | – | – |
-
-## `QualityAssuranceAndReleaseServices.ScreenshotFormatExporter`
-
-```text
-static final class QualityAssuranceAndReleaseServices.ScreenshotFormatExporter
-```
-
-Exports Window B framebuffers cleanly as either lossless PNG or compact JPEG web preview without `java.awt` (`#1011`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScreenshotFormatExporter()` | Creates a `ScreenshotFormatExporter`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] exportLosslessPng(int width, int height, byte[] rgba)` | Encodes RGBA8 pixels losslessly as PNG via STB (`#1011`). | `width`: image width (`> 0`)<br>`height`: image height (`> 0`)<br>`rgba`: RGBA8 pixel array | PNG bytes | – |
-| `static byte[] exportCompactJpegPreview(int width, int height, byte[] rgba, int quality)` | Encodes RGBA8 pixels compactly as JPEG via LWJGL `STBImageWrite` (`#1011`). | `width`: image width (`> 0`)<br>`height`: image height (`> 0`)<br>`rgba`: RGBA8 pixel array<br>`quality`: JPEG quality in `1..100` | compact JPEG bytes | – |
-
-## `QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState`
-
-```text
-static final class QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState
-```
-
-Captures ready Studio layout state automatically saved right after creating a new project (`#1010`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StudioNewProjectAutoLayoutState()` | Creates a `StudioNewProjectAutoLayoutState`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState.ReadyLayout prepareNewProjectLayout(Path projectDir)` | Scans and validates `projectDir` immediately after project creation so Studio stays immediately playable in Window B without manual restart (`#1010`). | `projectDir`: newly generated project root | `ReadyLayout` status | – |
-
-## `QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState.ReadyLayout`
-
-```text
-static final record QualityAssuranceAndReleaseServices.StudioNewProjectAutoLayoutState.ReadyLayout
-```
-
-Post-creation Studio readiness summary (`#1010`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `projectDir` | `Path` | created project root |
-| `lintClean` | `boolean` | `true` when initial scan/lint has 0 errors |
-| `explorerExpanded` | `boolean` | whether left explorer panel opened on project files |
-| `activeTab` | `String` | selected Studio tab identifier |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ReadyLayout(Path projectDir, boolean lintClean, boolean explorerExpanded, String activeTab)` | – | `projectDir`<br>`lintClean`<br>`explorerExpanded`<br>`activeTab` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path projectDir()` | – | – | – | – |
-| `boolean lintClean()` | – | – | – | – |
-| `boolean explorerExpanded()` | – | – | – | – |
-| `String activeTab()` | – | – | – | – |
-
-## `ReachableReleasePacker`
-
-```text
-final class ReachableReleasePacker
-```
-
-Release-Packer mit erreichbarkeitsbasiertem Asset-Ausschluss (`#5651`). Ermittelt mit `AssetReachability` ausgehend von den Skripten, die das Einstiegslabel des Projekts (`entryLabel` in `project.vjava.json`, Standard `start`) definieren, alle erreichbaren Assets und packt per `VpakArchiver#packExcluding` alle übrigen Assets nicht in das `.vpak`. Der Bericht listet jede ausgeschlossene Datei.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ReachableReleasePacker.Result pack(Path projectDir, Path outputVpak, String encryptionKey)` | Packt ein Projekt ohne unreferenzierte Assets; Einstiegsskripte folgen dem Einstiegslabel. | `projectDir`: Projektordner<br>`outputVpak`: Zielarchiv<br>`encryptionKey`: optionale Passphrase (leer/`null` = unverschlüsselt) | Archiveinträge und Bericht | `IOException`: bei Lese-/Schreibfehlern oder wenn kein Skript das Einstiegslabel definiert |
-| `static ReachableReleasePacker.Result pack(Path projectDir, Path outputVpak, String encryptionKey, Collection<String> entryScripts)` | Packt ein Projekt ohne unreferenzierte Assets, ausgehend von expliziten Einstiegsskripten. | `projectDir`: Projektordner<br>`outputVpak`: Zielarchiv<br>`encryptionKey`: optionale Passphrase (leer/`null` = unverschlüsselt)<br>`entryScripts`: projektrelative Einstiegsskripte | Archiveinträge und Bericht | `IOException`: bei Lese-/Schreibfehlern |
-
-## `ReachableReleasePacker.Result`
-
-```text
-static final record ReachableReleasePacker.Result
-```
-
-Ergebnis eines Release-Packlaufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `entries` | `List<VpakArchiver.VpakEntryInfo>` | gepackte Einträge des Archivs |
-| `report` | `AssetReachability.Report` | Erreichbarkeitsbericht mit den ausgeschlossenen Assets |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(List<VpakArchiver.VpakEntryInfo> entries, AssetReachability.Report report)` | – | `entries`<br>`report` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<VpakArchiver.VpakEntryInfo> entries()` | – | – | – | – |
-| `AssetReachability.Report report()` | – | – | – | – |
-
-## `ReadabilityReport`
-
-```text
-final class ReadabilityReport
-```
-
-Flesch-Index je Kapitel (Label) samt den fünf schwersten Dialogzeilen (`#2792`), deutsch nach Amstad. Aufruf: `ReadabilityReport <projekt> de|en [<translate-sprache>]`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<ReadabilityReport.Chapter> analyze(VJavaAst.ProjectAst project, boolean german, String language)` | Bewertet ein Projekt. | `project`: Projekt<br>`german`: deutsche Formel, sonst englische<br>`language`: Name des `translate`-Blocks oder leer für den Quelltext | Kapitel mit Text, in Skriptreihenfolge | – |
-| `static void main(String[] args)` | Kommandozeile. | `args`: siehe Klassenbeschreibung | – | `IOException`: wenn das Projekt nicht lesbar ist |
-
-## `ReadabilityReport.Chapter`
-
-```text
-static final record ReadabilityReport.Chapter
-```
-
-Ergebnis eines Kapitels.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `label` | `String` | Labelname |
-| `score` | `double` | Flesch-Index über alle Zeilen |
-| `hardest` | `List<ReadabilityReport.Line>` | bis zu fünf Zeilen, die schwerste zuerst |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Chapter(String label, double score, List<ReadabilityReport.Line> hardest)` | – | `label`<br>`score`<br>`hardest` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String label()` | – | – | – | – |
-| `double score()` | – | – | – | – |
-| `List<ReadabilityReport.Line> hardest()` | – | – | – | – |
-
-## `ReadabilityReport.Line`
-
-```text
-static final record ReadabilityReport.Line
-```
-
-Eine bewertete Zeile.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `text` | `String` | Dialogtext ohne Tags |
-| `score` | `double` | Flesch-Index, höher ist leichter |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Line(String text, double score)` | – | `text`<br>`score` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String text()` | – | – | – | – |
-| `double score()` | – | – | – | – |
-
-## `RegisterQaCheck`
-
-```text
-final class RegisterQaCheck
-```
-
-`#2729`: meldet Anrede, die nicht zur Höflichkeitsstufe des Sprechers passt. Die Stufe steht in der Konfiguration als `register_<sprecher> = "formal"` oder `"informal"`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<QaFinding> check(VJavaAst.ProjectAst project, String language)` | Prüft die deutschen Übersetzungen eines Projekts. | `project`: Projekt<br>`language`: Name des `translate`-Blocks | Befunde `LQA_REGISTER_MISMATCH` | – |
-
-## `RemoteLocSyncCli`
-
-```text
-final class RemoteLocSyncCli
-```
-
-Gleicht ein Projekt mit einer Weblate-Komponente ab (`#2680`): Quelltexte hochladen, wenn sie sich geändert haben, und nur geprüfte (`approved`) Übersetzungen nach `tl/<lang>/weblate.vjava` holen. Aufruf: `RemoteLocSyncCli push|pull <projekt> <komponenten-url> <sprachkürzel> [<sprache>] [--dry-run]`, die Komponenten-URL in der Form `https://server/api/translations/projekt/komponente`. Das Token steht in der Umgebungsvariable `WEBLATE_TOKEN` und wird nirgends gespeichert.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RemoteLocSyncCli(String component, String token)` | Verbindet mit einer Komponente. | `component`: Komponenten-URL<br>`token`: API-Token | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<String> push(Path project, String sourceCode, boolean dryRun)` | Lädt die Quelltexte hoch, falls sie vom letzten Stand abweichen. | `project`: Projektordner<br>`sourceCode`: Sprachkürzel der Ausgangssprache auf dem Server<br>`dryRun`: nur den Unterschied melden | Unterschied als `+`/`-`-Zeilen, leer wenn nichts zu tun ist | `IOException`: bei Lese-, Netz- oder Serverfehlern<br>`InterruptedException`: bei Abbruch |
-| `List<String> pull(Path project, String code, String language, boolean dryRun)` | Holt die geprüften Übersetzungen. | `project`: Projektordner<br>`code`: Sprachkürzel auf dem Server<br>`language`: Sprachordner im Projekt<br>`dryRun`: nur den Unterschied melden | Zeilen der Datei, die neu sind oder wegfallen | `IOException`: bei Lese-, Netz- oder Serverfehlern<br>`InterruptedException`: bei Abbruch |
-| `static void main(String[] args)` | Kommandozeile. | `args`: siehe Klassenbeschreibung | – | `IOException`: bei Lese-, Netz- oder Serverfehlern<br>`InterruptedException`: bei Abbruch |
-
-## `RenameLocKey`
-
-```text
-final class RenameLocKey
-```
-
-Benennt einen UI-String-Schlüssel projektweit um (`#2793`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Map<String, Integer> rename(Path project, String oldKey, String newKey)` | Ersetzt den Schlüssel in Skripten, Screens, Java-Tests, `tl/`- und Begleitdateien. Ein Treffer ist nur der ganze Schlüssel, nicht ein Teil von `menu.start_game_hint`. Schlägt ein Schreiben fehl, werden die schon geschriebenen Dateien zurückgesetzt. | `project`: Projektordner<br>`oldKey`: bisheriger Schlüssel<br>`newKey`: neuer Schlüssel, darf noch nicht vorkommen | geänderte Dateien, relativ zum Projekt, mit Zahl der Treffer | `IOException`: bei Lese- oder Schreibfehlern |
-| `static void main(String[] args)` | `<projekt> <alt> <neu>`. | `args`: Argumente | – | `IOException`: bei Fehlern |
-
-## `RenderParityReport`
-
-```text
-final class RenderParityReport
-```
-
-Render-Paritätsbericht (`#5510`): vergleicht Pixelpuffer eines Backends mit einem Referenzbild und erzeugt einen HTML-Bericht, in dem abweichende Backends rot markiert sind. Pixel werden als ARGB-`int`-Arrays verglichen, also ohne `javax.imageio`. Eine Abweichung liegt vor, wenn ein Pixel in einem Kanal um mehr als die Toleranz vom Referenzwert abweicht. Die Klasse liefert nur den Vergleich und den Bericht. Die Screenshots aller Backends in CI und ein echter GLES-Lauf sind hier nicht enthalten; das Akzeptanzkriterium braucht diese Eingaben.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static RenderParityReport.Result compare(String backend, int[] reference, int[] actual, int tolerance)` | Vergleicht den Pixelpuffer eines Backends mit der Referenz. | `backend`: Name des Backends<br>`reference`: Referenz-Pixel im ARGB-Format<br>`actual`: Pixel des Backends, gleiche Länge wie die Referenz<br>`tolerance`: größte erlaubte Kanalabweichung je Pixel (0 bis 255) | Vergleichsergebnis | `IllegalArgumentException`: wenn die Längen nicht übereinstimmen oder die Toleranz außerhalb liegt |
-| `static String toHtml(List<RenderParityReport.Result> results)` | Erzeugt den HTML-Bericht. | `results`: Vergleichsergebnisse aller Backends | vollständiges HTML-Dokument; abweichende Zeilen tragen die Klasse `fail` (rot) | – |
-
-## `RenderParityReport.Result`
-
-```text
-static final record RenderParityReport.Result
-```
-
-Vergleichsergebnis eines Backends.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `backend` | `String` | Name des Backends, z. B. `gl33` |
-| `differingPixels` | `long` | Anzahl Pixel über der Toleranz |
-| `maxChannelDelta` | `int` | größte Kanalabweichung über alle Pixel |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(String backend, long differingPixels, int maxChannelDelta)` | – | `backend`<br>`differingPixels`<br>`maxChannelDelta` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean deviating()` | Gibt an, ob das Backend vom Referenzbild abweicht. | – | `true`, wenn mindestens ein Pixel über der Toleranz liegt | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String backend()` | – | – | – | – |
-| `long differingPixels()` | – | – | – | – |
-| `int maxChannelDelta()` | – | – | – | – |
-
-## `RenPyImporter`
-
-```text
-final class RenPyImporter
-```
-
-Ren'Py-Konverter (`#5372`): übersetzt `.rpy`-Skripte in ein vJava-Projekt. Übernommen werden `define`/`Character`, `default`, `image`, Labels (inklusive Durchfallen ins nächste Label), Dialog, Menüs, `jump`/`call`/`return`, Bedingungen, `while`, `scene`/`show`/`hide`/`with`, Audio und einfache `$`-Zuweisungen. Python-Blöcke und nicht einfache Python-Zeilen werden Java-Blöcke, die den Quelltext als Hinweis-Kommentar tragen. Alles Übrige steht als Kommentar im Skript und in den Warnungen. Die GUI-Dateien `gui.rpy`, `screens.rpy`, `options.rpy` und `testcases.rpy` werden nicht konvertiert.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static RenPyImporter.Result convertProject(Path gameDir, Path target)` | Konvertiert ein `game`-Verzeichnis und schreibt das Projekt samt Bildern und Audio. | `gameDir`: Ren'Py-`game`-Verzeichnis<br>`target`: neues Projektverzeichnis | Ergebnis | – |
-
-## `RenPyImporter.Result`
-
-```text
-static final record RenPyImporter.Result
-```
-
-Ergebnis einer Konvertierung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `title` | `String` | Projekttitel |
-| `scripts` | `Map<String, String>` | Dateiname auf vJava-Quelltext |
-| `assets` | `Map<String, Path>` | Projektpfad auf Quelldatei |
-| `warnings` | `List<String>` | nicht oder nur eingeschränkt übernommene Konstrukte |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(String title, Map<String, String> scripts, Map<String, Path> assets, List<String> warnings)` | Kopiert die Sammlungen. | `title`<br>`scripts`<br>`assets`<br>`warnings` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String title()` | – | – | – | – |
-| `Map<String, String> scripts()` | – | – | – | – |
-| `Map<String, Path> assets()` | – | – | – | – |
-| `List<String> warnings()` | – | – | – | – |
-
-## `ReproducibleBuildVerifier`
-
-```text
-final class ReproducibleBuildVerifier
-```
-
-Reproducible-Build-Prüfung für JAR-Artefakte (`#3224`). Schreibt JARs nach denselben Regeln wie die Gradle-Konfiguration (`preserveFileTimestamps = false`, `reproducibleFileOrder = true`, feste Rechte): Manifest zuerst, danach Einträge lexikographisch sortiert, alle Zeitstempel fest auf `1980-02-01T00:00` (DOS-Zeit, zeitzonenunabhängig), keine Extra-Felder, keine Kommentare, kein Build-Datum im Manifest. Zwei unabhängige Builds lassen sich per SHA-256 vergleichen; weichen sie ab, benennt `compare(Path, Path)` die Ursache (Reihenfolge, Zeitstempel oder Inhalt je Eintrag).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CONSTANT_ENTRY_TIME` | `LocalDateTime` | – | Fester Zeitstempel aller Einträge (wie Gradles `CONSTANT_TIME_FOR_ZIP_ENTRIES`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void writeReproducibleJar(Path classesDir, Path jar, String mainClass)` | Packt ein Klassenverzeichnis reproduzierbar in ein JAR. | `classesDir`: Verzeichnis mit Klassen und Ressourcen<br>`jar`: Ziel-JAR<br>`mainClass`: `Main-Class` oder `null` | – | `IOException`: bei Dateifehlern |
-| `static ReproducibleBuildVerifier.Report compare(Path a, Path b)` | Vergleicht zwei Archive bitgenau und benennt bei Abweichung die Ursache. | `a`: Archiv A<br>`b`: Archiv B | Vergleichsbericht | `IOException`: bei Lesefehlern |
-
-## `ReproducibleBuildVerifier.Report`
-
-```text
-static final record ReproducibleBuildVerifier.Report
-```
-
-Vergleichsergebnis zweier Artefakte.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `sha256A` | `String` | SHA-256 von A |
-| `sha256B` | `String` | SHA-256 von B |
-| `differences` | `List<String>` | gefundene Unterschiede (leer, wenn bit-identisch) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(String sha256A, String sha256B, List<String> differences)` | Kopiert die Liste. | `sha256A`: Hash A<br>`sha256B`: Hash B<br>`differences`: Unterschiede | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean identical()` | Ob beide Artefakte bit-identisch sind. | – | `true` bei gleichen SHA-256-Hashes | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String sha256A()` | – | – | – | – |
-| `String sha256B()` | – | – | – | – |
-| `List<String> differences()` | – | – | – | – |
-
-## `ResourceLeakDetector`
-
-```text
-final class ResourceLeakDetector
-```
-
-Leak-Detektor für native Ressourcen (`#1338`): Texturen, OpenAL-Buffer und Listener werden beim Anlegen mit Art, Erzeugungs-Label und Szene erfasst und beim Freigeben abgemeldet. Nach einem Szenenwechsel meldet `leaksAfterSceneChange(String)` alle Handles der geschlossenen Szene, die nie freigegeben wurden. Die Erfassung ist ein expliziter Referenzzähler je Handle und kein GC-basiertes Verfahren; deshalb ist die Meldung deterministisch. Der Detektor ist nicht thread-sicher und gehört dem Studio-/Renderthread.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ResourceLeakDetector()` | Erzeugt einen Detektor ohne offene Handles. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `ResourceLeakDetector.Handle acquire(String kind, String label, String scene)` | Legt ein Handle an und merkt sich seine Erzeugung. | `kind`: Art der Ressource<br>`label`: Erzeugungs-Label<br>`scene`: aktuelle Szene | das neue Handle, das beim Freigeben zu übergeben ist | – |
-| `void release(ResourceLeakDetector.Handle handle)` | Gibt ein Handle frei. Mehrfaches Freigeben ist ein No-Op. | `handle`: zuvor angelegtes Handle | – | – |
-| `int openCount()` | Liefert die Zahl der noch offenen Handles. | – | offene Handles über alle Szenen | – |
-| `List<ResourceLeakDetector.Leak> leaksAfterSceneChange(String closedScene)` | Meldet alle offenen Handles der Szene, die gerade verlassen wurde. Die Handles bleiben erfasst, damit ein späterer Bericht sie erneut findet, bis sie freigegeben werden. | `closedScene`: verlassene Szene | Leaks in Anlagereihenfolge, leer wenn alles freigegeben ist | – |
-
-## `ResourceLeakDetector.Handle`
-
-```text
-static final record ResourceLeakDetector.Handle
-```
-
-Ein offenes Ressourcen-Handle.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `long` | fortlaufende Kennung |
-| `kind` | `String` | Art der Ressource (z. B. `texture`, `al-buffer`, `listener`) |
-| `label` | `String` | Erzeugungs-Label (Ort der Anlage, z. B. `epilog_1`) |
-| `scene` | `String` | Szene, in der das Handle angelegt wurde |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Handle(long id, String kind, String label, String scene)` | Prüft die Pflichtfelder. | `id`<br>`kind`<br>`label`<br>`scene` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long id()` | – | – | – | – |
-| `String kind()` | – | – | – | – |
-| `String label()` | – | – | – | – |
-| `String scene()` | – | – | – | – |
-
-## `ResourceLeakDetector.Leak`
-
-```text
-static final record ResourceLeakDetector.Leak
-```
-
-Eine Leak-Meldung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `String` | Art der Ressource |
-| `label` | `String` | Erzeugungs-Label |
-| `scene` | `String` | Szene, deren Wechsel den Leak sichtbar machte |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Leak(String kind, String label, String scene)` | – | `kind`<br>`label`<br>`scene` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String kind()` | – | – | – | – |
-| `String label()` | – | – | – | – |
-| `String scene()` | – | – | – | – |
-
-## `ReviewTaskIndex`
-
-```text
-final class ReviewTaskIndex
-```
-
-Inkrementeller Index der Kommentar-Tags `TODO`, `FIXME` und `REVIEW` für das Task-Panel (`#1292`). Format: `# TAG(@name, P1): Text`; Bearbeiter und Priorität sind optional. Ändert sich eine Datei, wird nur diese neu eingelesen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ReviewTaskIndex()` | Erzeugt einen leeren Index. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void indexProject(Path root)` | Indiziert alle `.vjava`-Dateien unterhalb von `root` neu. | `root`: Projektwurzel | – | `IOException`: bei Lesefehlern |
-| `void refresh(Path file)` | Liest eine geänderte, neue oder gelöschte Datei neu ein. | `file`: Datei | – | `IOException`: bei Lesefehlern |
-| `void update(Path file, String content)` | Übernimmt den (ggf. ungespeicherten) Inhalt einer Datei. | `file`: Datei<br>`content`: Quelltext | – | – |
-| `int count()` | Anzahl aller Aufgaben. | – | Aufgabenzahl | – |
-| `List<ReviewTaskIndex.Task> filter(String assignee, String priority, String file)` | Gefilterte Aufgaben, sortiert nach Priorität, Datei und Zeile. `null` oder `""` filtert nicht. | `assignee`: Bearbeiter<br>`priority`: Priorität<br>`file`: Teil des Dateipfads | Aufgabenliste | – |
-
-## `ReviewTaskIndex.Task`
-
-```text
-static final record ReviewTaskIndex.Task
-```
-
-Eine offene Aufgabe.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `file` | `Path` | Datei |
-| `line` | `int` | 1-basierte Zeile |
-| `tag` | `String` | `TODO`, `FIXME` oder `REVIEW` |
-| `assignee` | `String` | Bearbeiter ohne `@` oder `""` |
-| `priority` | `String` | `P0`..`P5` oder `""` |
-| `text` | `String` | Beschreibung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Task(Path file, int line, String tag, String assignee, String priority, String text)` | – | `file`<br>`line`<br>`tag`<br>`assignee`<br>`priority`<br>`text` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path file()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `String tag()` | – | – | – | – |
-| `String assignee()` | – | – | – | – |
-| `String priority()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-
-## `RoadSplineEditor`
-
-```text
-final class RoadSplineEditor
-```
-
-Spline-Editor für Straßen und Pfade (`#3847`): Stützpunkte in der XZ-Ebene hinzufügen, einfügen, verschieben und entfernen. Im Catmull-Rom-Modus (zentripetal, `CentripetalSpline2D#catmullRom`) ergeben sich die Tangenten aus den Nachbarpunkten; im Hermite-Modus (`CentripetalSpline2D#hermite`) kann jeder Stützpunkt eine eigene Tangente erhalten, sonst gilt `(P(i+1) − P(i−1)) / 2` (an den Enden die einseitige Differenz). Die Kurve ist in beiden Modi stetig differenzierbar, die Länge kommt aus einer Gauss-Legendre-Bogenlängentabelle. Nicht thread-sicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RoadSplineEditor(RoadSplineEditor.Mode mode)` | Erzeugt einen leeren Editor. | `mode`: Interpolationsart | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `RoadSplineEditor.Mode mode()` | Interpolationsart. | – | Modus | – |
-| `int pointCount()` | Anzahl Stützpunkte. | – | Punktzahl | – |
-| `double x(int index)` | X eines Stützpunkts. | `index`: Punktindex | Welt X | – |
-| `double z(int index)` | Z eines Stützpunkts. | `index`: Punktindex | Welt Z | – |
-| `int addPoint(double x, double z)` | Hängt einen Stützpunkt an. | `x`: Welt X<br>`z`: Welt Z | Index des neuen Punkts | – |
-| `void insertPoint(int index, double x, double z)` | Fügt einen Stützpunkt vor `index` ein. | `index`: Position (`0 .. pointCount`)<br>`x`: Welt X<br>`z`: Welt Z | – | – |
-| `void movePoint(int index, double x, double z)` | Verschiebt einen Stützpunkt. | `index`: Punktindex<br>`x`: neues Welt X<br>`z`: neues Welt Z | – | – |
-| `void removePoint(int index)` | Entfernt einen Stützpunkt samt Tangente. | `index`: Punktindex | – | – |
-| `void setTangent(int index, double tx, double tz)` | Setzt die Tangente eines Stützpunkts (nur im Hermite-Modus wirksam; Ableitung nach dem Kurvenparameter, ein Parameterschritt entspricht einem Punktabstand). | `index`: Punktindex<br>`tx`: Tangente X<br>`tz`: Tangente Z | – | `IllegalStateException`: im Catmull-Rom-Modus |
-| `CentripetalSpline2D build()` | Baut den Spline. | – | Kurve über alle Stützpunkte | `IllegalArgumentException`: bei weniger als zwei oder zusammenfallenden Punkten |
-| `static ArcLengthTable arcLengths(CentripetalSpline2D spline)` | Bogenlängentabelle der aktuellen Kurve. | `spline`: Kurve aus `build()` | Tabelle über alle Spannen | – |
-| `double length()` | Länge der Kurve in Metern. | – | Bogenlänge | – |
-
-## `RoadSplineEditor.Mode`
-
-```text
-static final enum RoadSplineEditor.Mode
-```
-
-Interpolationsart.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CATMULL_ROM` | Zentripetaler Catmull-Rom-Spline. |
-| `HERMITE` | Kubischer Hermite-Spline mit (optional) eigenen Tangenten. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static RoadSplineEditor.Mode[] values()` | – | – | – | – |
-| `static RoadSplineEditor.Mode valueOf(String name)` | – | `name` | – | – |
-
-## `RoomImpulseResponseDesigner`
-
-```text
-final class RoomImpulseResponseDesigner
-```
-
-Berechnet aus einem 2D-Raumgrundriss die Nachhallzeit nach Sabine und synthetisiert daraus eine mono Impulsantwort als WAV-Datei (`#1416`). RT60 = 0,161 · V / A mit Raumvolumen V = Grundfläche · Höhe und Absorptionsfläche A = α · (2 · Grundfläche + Umfang · Höhe). Die Impulsantwort ist weißes Rauschen mit exponentieller Abklingkurve (60 dB in RT60 Sekunden) nach einem Direktschallimpuls. Die Ausgabe ist 16-Bit-Mono-PCM mit 48 kHz. Eine interaktive Grundrisseingabe im Studio und die Live-Vorschau über OpenAL gehören nicht zu dieser Klasse.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SAMPLE_RATE` | `int` | `48000` | Abtastrate der exportierten Impulsantwort in Hertz. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static short[] impulseResponse(RoomImpulseResponseDesigner.Room room, long seed)` | Synthetisiert die Impulsantwort des Raums als 16-Bit-Mono-Samples. | `room`: Raumbeschreibung<br>`seed`: Startwert des Rauschgenerators, gleicher Wert liefert identische Samples | Samples der Impulsantwort, Länge entspricht RT60 bei `SAMPLE_RATE` | – |
-| `static byte[] toWav(short[] samples)` | Kodiert eine Impulsantwort als RIFF/WAVE-Datei. | `samples`: 16-Bit-Mono-Samples bei `SAMPLE_RATE` | vollständige WAV-Datei | – |
-
-## `RoomImpulseResponseDesigner.Room`
-
-```text
-static final record RoomImpulseResponseDesigner.Room
-```
-
-Raum mit Grundriss, Deckenhöhe und mittlerem Absorptionsgrad.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `floor` | `List<RoomImpulseResponseDesigner.Room.Point>` | Eckpunkte des Grundrisses in Metern, mindestens drei, Reihenfolge entlang des Umrisses |
-| `ceilingHeight` | `double` | Deckenhöhe in Metern, größer als 0 |
-| `absorption` | `double` | mittlerer Absorptionsgrad der Oberflächen, größer als 0 und höchstens 1 |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Room(List<RoomImpulseResponseDesigner.Room.Point> floor, double ceilingHeight, double absorption)` | Prüft die Raumdaten. | `floor`<br>`ceilingHeight`<br>`absorption` | `IllegalArgumentException`: bei zu wenigen Punkten, nicht positiver Höhe oder ungültigem Absorptionsgrad |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double floorArea()` | Grundfläche nach der Schuhbandformel. | – | Fläche in Quadratmetern | – |
-| `double perimeter()` | Umfang des Grundrisses. | – | Umfang in Metern | – |
-| `double sabineRt60()` | Nachhallzeit nach Sabine. | – | RT60 in Sekunden | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<RoomImpulseResponseDesigner.Room.Point> floor()` | – | – | – | – |
-| `double ceilingHeight()` | – | – | – | – |
-| `double absorption()` | – | – | – | – |
-
-## `RoomImpulseResponseDesigner.Room.Point`
-
-```text
-static final record RoomImpulseResponseDesigner.Room.Point
-```
-
-Eckpunkt des Grundrisses in Metern.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `double` | horizontale Koordinate |
-| `y` | `double` | vertikale Koordinate des Grundrisses |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Point(double x, double y)` | – | `x`<br>`y` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double x()` | – | – | – | – |
-| `double y()` | – | – | – | – |
-
-## `RpgBalancePreview`
-
-```text
-final class RpgBalancePreview
-```
-
-RPG-Loot-Tabellen- und Gegner-Balancer-Inspector im Studio (`#3054`, `TOP_DOWN_RPG`): berechnet erwarteten Gold-, Item- und XP-Gewinn pro Dungeon-Ebene auf Basis von `LootTable` und Gegnerdaten, prüft HP-/Schadenskurven auf unbesiegbare Begegnungen sowie 0-Schaden-Treffer und markiert unausgewogene Gegner direkt im Studio-Inspector-Panel.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RpgBalancePreview()` | Erzeugt ein leeres Studio-Inspector-Panel für den RPG-Balancer. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double expectedGold(LootTable lootTable)` | Berechnet den erwarteten Münzgewinn einer einzelnen `LootTable`-Auswertung. | `lootTable`: Loot-Tabelle | erwartetes Gold | – |
-| `static Map<String, Double> expectedItemDrops(LootTable lootTable)` | Berechnet die erwartete Anzahl je gedropptem Item aus einer `LootTable`. | `lootTable`: Loot-Tabelle | erwartete Drop-Menge je Item-ID | – |
-| `static RpgBalancePreview.BalanceReport analyze(RpgBalancePreview.HeroBaseline hero, List<RpgBalancePreview.DungeonFloorSpec> floors)` | Analysiert alle Dungeon-Ebenen rechnerisch gegen die `hero`-Baseline. | `hero`: Helden-Referenzwerte<br>`floors`: Dungeon-Ebenen (nicht leer) | vollständiger Balance-Bericht | – |
-| `RpgBalancePreview.BalanceReport update(RpgBalancePreview.HeroBaseline hero, List<RpgBalancePreview.DungeonFloorSpec> floors)` | Berechnet den Bericht und aktualisiert das Studio-Inspector-Widget samt Markierungen für unausgewogene Gegner. | `hero`: Helden-Referenzwerte<br>`floors`: Dungeon-Ebenen | berechneter Balance-Bericht | – |
-| `UiNode node()` | Liefert die Wurzel des Studio-Inspector-Panels. | – | UI-Knoten | – |
-| `RpgBalancePreview.BalanceReport lastReport()` | Liefert den zuletzt berechneten Bericht oder `null`. | – | letzter Balance-Bericht | – |
-| `Set<String> markedEnemyIds()` | Liefert alle aktuell im Inspector als unausgewogen markierten Gegner-IDs. | – | unveränderliche Menge markierter Gegner-IDs | – |
-| `boolean isEnemyMarkedInInspector(String enemyId)` | Prüft, ob ein Gegner aktuell im Inspector markiert ist. | `enemyId`: Gegner-ID | `true`, wenn markiert | – |
-| `TextWidget enemyRowWidget(String enemyId)` | Liefert das Inspector-Zeilen-Widget eines Gegners (oder `null`, wenn nicht vorhanden). | `enemyId`: Gegner-ID | Text-Widget der Gegnerzeile | – |
-| `String summaryText()` | Liefert den aktuellen Übersichtstext des Inspectors. | – | Übersichtstext | – |
-
-## `RpgBalancePreview.BalanceReport`
-
-```text
-static final record RpgBalancePreview.BalanceReport
-```
-
-Gesamtergebnis der Balance-Analyse über alle Dungeon-Ebenen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `hero` | `RpgBalancePreview.HeroBaseline` | verwendete Helden-Baseline |
-| `floors` | `List<RpgBalancePreview.FloorSummary>` | ausgewertete Ebenen |
-| `totalExpectedGold` | `double` | erwarteter Gesamt-Goldgewinn über alle Ebenen |
-| `totalExpectedXp` | `double` | erwarteter Gesamt-XP-Gewinn über alle Ebenen |
-| `markedEnemies` | `List<RpgBalancePreview.EnemyBalanceRow>` | alle im Inspector markierten unausgewogenen Gegner |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `BalanceReport(RpgBalancePreview.HeroBaseline hero, List<RpgBalancePreview.FloorSummary> floors, double totalExpectedGold, double totalExpectedXp, List<RpgBalancePreview.EnemyBalanceRow> markedEnemies)` | Kopiert alle Listen unveränderlich. | `hero`<br>`floors`<br>`totalExpectedGold`<br>`totalExpectedXp`<br>`markedEnemies` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean hasImbalances()` | Gibt an, ob mindestens eine Unwucht erkannt wurde. | – | `true` bei mindestens einem markierten Gegner | – |
-| `boolean isEnemyMarked(String enemyId)` | Prüft, ob ein bestimmter Gegner im Bericht als unausgewogen markiert ist. | `enemyId`: Gegner-ID | `true`, wenn markiert | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `RpgBalancePreview.HeroBaseline hero()` | – | – | – | – |
-| `List<RpgBalancePreview.FloorSummary> floors()` | – | – | – | – |
-| `double totalExpectedGold()` | – | – | – | – |
-| `double totalExpectedXp()` | – | – | – | – |
-| `List<RpgBalancePreview.EnemyBalanceRow> markedEnemies()` | – | – | – | – |
-
-## `RpgBalancePreview.DungeonFloorSpec`
-
-```text
-static final record RpgBalancePreview.DungeonFloorSpec
-```
-
-Beschreibung einer Dungeon-Ebene mit erwarteter Begegnungszahl und Gegnerpool.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `floorNumber` | `int` | Ebenennummer (`>= 1`) |
-| `name` | `String` | Ebenenname |
-| `expectedEncounters` | `int` | erwartete Anzahl Kämpfe pro Durchgang (`>= 1`) |
-| `enemies` | `List<RpgBalancePreview.EnemySpec>` | Gegner auf dieser Ebene (nicht leer) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DungeonFloorSpec(int floorNumber, String name, int expectedEncounters, List<RpgBalancePreview.EnemySpec> enemies)` | Prüft Pflichtfelder und kopiert die Gegnerliste. | `floorNumber`<br>`name`<br>`expectedEncounters`<br>`enemies` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int floorNumber()` | – | – | – | – |
-| `String name()` | – | – | – | – |
-| `int expectedEncounters()` | – | – | – | – |
-| `List<RpgBalancePreview.EnemySpec> enemies()` | – | – | – | – |
-
-## `RpgBalancePreview.EnemyBalanceRow`
-
-```text
-static final record RpgBalancePreview.EnemyBalanceRow
-```
-
-Auswertung eines einzelnen Gegners inklusive Inspector-Markierungsstatus.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `enemyId` | `String` | Gegner-ID |
-| `enemyName` | `String` | Anzeigename |
-| `floorNumber` | `int` | Dungeon-Ebene |
-| `heroDamagePerHit` | `int` | rechnerischer Schaden des Helden je Treffer (`>= 0`) |
-| `enemyDamagePerHit` | `int` | rechnerischer Schaden des Gegners je Treffer (`>= 0`) |
-| `turnsToKillEnemy` | `int` | benötigte Züge des Helden (`Integer#MAX_VALUE` bei 0 Schaden) |
-| `turnsHeroSurvives` | `int` | überlebte Züge des Helden (`Integer#MAX_VALUE` bei 0 Gegnerschaden) |
-| `expectedGoldPerKill` | `double` | erwarteter Gold-Gewinn je Sieg |
-| `xpReward` | `int` | XP-Gewinn je Sieg |
-| `imbalances` | `Set<RpgBalancePreview.ImbalanceKind>` | erkannte Unwuchtarten (leer bei ausgeglichenem Gegner) |
-| `markedInInspector` | `boolean` | `true`, wenn der Gegner im Inspector als Unwucht markiert wird |
-| `warningMessage` | `String` | Warnhinweis (leer, wenn ausgeglichen) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `EnemyBalanceRow(String enemyId, String enemyName, int floorNumber, int heroDamagePerHit, int enemyDamagePerHit, int turnsToKillEnemy, int turnsHeroSurvives, double expectedGoldPerKill, int xpReward, Set<RpgBalancePreview.ImbalanceKind> imbalances, boolean markedInInspector, String warningMessage)` | Kopiert die Unwuchtmenge unveränderlich. | `enemyId`<br>`enemyName`<br>`floorNumber`<br>`heroDamagePerHit`<br>`enemyDamagePerHit`<br>`turnsToKillEnemy`<br>`turnsHeroSurvives`<br>`expectedGoldPerKill`<br>`xpReward`<br>`imbalances`<br>`markedInInspector`<br>`warningMessage` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean hasZeroDamageImbalance()` | Gibt an, ob ein 0-Schaden-Treffer (Held oder Gegner) erkannt wurde. | – | `true` bei 0-Schaden-Unwucht | – |
-| `boolean isUnwinnable()` | Gibt an, ob der Gegner für die Helden-Baseline unbesiegbar ist. | – | `true` bei unbesiegbarer HP-/Schadenskurve | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String enemyId()` | – | – | – | – |
-| `String enemyName()` | – | – | – | – |
-| `int floorNumber()` | – | – | – | – |
-| `int heroDamagePerHit()` | – | – | – | – |
-| `int enemyDamagePerHit()` | – | – | – | – |
-| `int turnsToKillEnemy()` | – | – | – | – |
-| `int turnsHeroSurvives()` | – | – | – | – |
-| `double expectedGoldPerKill()` | – | – | – | – |
-| `int xpReward()` | – | – | – | – |
-| `Set<RpgBalancePreview.ImbalanceKind> imbalances()` | – | – | – | – |
-| `boolean markedInInspector()` | – | – | – | – |
-| `String warningMessage()` | – | – | – | – |
-
-## `RpgBalancePreview.EnemySpec`
-
-```text
-static final record RpgBalancePreview.EnemySpec
-```
-
-Gegner-Spezifikation samt Begegnungsgewicht, XP-Belohnung und `LootTable`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | eindeutige Gegner-ID |
-| `name` | `String` | Anzeigename |
-| `maxHp` | `int` | maximale Lebenspunkte (`>= 1`) |
-| `attack` | `int` | Angriffswert (`>= 0`) |
-| `defense` | `int` | Verteidigungswert (`>= 0`) |
-| `physicalMultiplier` | `double` | Elementar-/Schadensfaktor gegen Standardangriffe (`>= 0`; `0` = immun) |
-| `encounterWeight` | `double` | relatives Begegnungsgewicht auf der Ebene (`> 0`) |
-| `xpReward` | `int` | XP-Gewinn pro Sieg (`>= 0`) |
-| `lootTable` | `LootTable` | zugeordnete Loot-Tabelle |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `EnemySpec(String id, String name, int maxHp, int attack, int defense, double physicalMultiplier, double encounterWeight, int xpReward, LootTable lootTable)` | Prüft die Gegnerwerte. | `id`<br>`name`<br>`maxHp`<br>`attack`<br>`defense`<br>`physicalMultiplier`<br>`encounterWeight`<br>`xpReward`<br>`lootTable` | – |
-| `EnemySpec(String id, String name, int maxHp, int attack, int defense, double encounterWeight, int xpReward, LootTable lootTable)` | Erzeugt eine Gegner-Spezifikation mit neutralem Schadensfaktor `1.0`. | `id`: Gegner-ID<br>`name`: Anzeigename<br>`maxHp`: maximale HP<br>`attack`: Angriff<br>`defense`: Verteidigung<br>`encounterWeight`: Begegnungsgewicht<br>`xpReward`: XP-Gewinn<br>`lootTable`: Loot-Tabelle | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static RpgBalancePreview.EnemySpec fromFighter(RpgTurnBattleSystem.Fighter fighter, DamageTypeMatrix affinities, double encounterWeight, int xpReward, LootTable lootTable)` | Erzeugt eine Gegner-Spezifikation aus einem `RpgTurnBattleSystem.Fighter` samt Affinitätsmatrix. | `fighter`: Gegner-Kämpfer<br>`affinities`: Elementar-Matrix (oder `null` für neutral)<br>`encounterWeight`: Begegnungsgewicht (`> 0`)<br>`xpReward`: XP-Gewinn (`>= 0`)<br>`lootTable`: Loot-Tabelle | Gegner-Spezifikation | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String name()` | – | – | – | – |
-| `int maxHp()` | – | – | – | – |
-| `int attack()` | – | – | – | – |
-| `int defense()` | – | – | – | – |
-| `double physicalMultiplier()` | – | – | – | – |
-| `double encounterWeight()` | – | – | – | – |
-| `int xpReward()` | – | – | – | – |
-| `LootTable lootTable()` | – | – | – | – |
-
-## `RpgBalancePreview.FloorSummary`
-
-```text
-static final record RpgBalancePreview.FloorSummary
-```
-
-Aggregierter Balance- und Belohnungsbericht einer Dungeon-Ebene.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `floorNumber` | `int` | Ebenennummer |
-| `floorName` | `String` | Ebenenname |
-| `expectedEncounters` | `int` | erwartete Kämpfe pro Durchgang |
-| `expectedGold` | `double` | erwarteter Gold-Gewinn auf dieser Ebene |
-| `expectedXp` | `double` | erwarteter XP-Gewinn auf dieser Ebene |
-| `expectedItemDrops` | `Map<String, Double>` | erwartete Item-Drop-Mengen je Item-ID auf dieser Ebene |
-| `enemies` | `List<RpgBalancePreview.EnemyBalanceRow>` | ausgewertete Gegnerzeilen |
-| `imbalancedCount` | `int` | Anzahl markierter Gegner auf dieser Ebene |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FloorSummary(int floorNumber, String floorName, int expectedEncounters, double expectedGold, double expectedXp, Map<String, Double> expectedItemDrops, List<RpgBalancePreview.EnemyBalanceRow> enemies, int imbalancedCount)` | Kopiert alle Sammlungen unveränderlich. | `floorNumber`<br>`floorName`<br>`expectedEncounters`<br>`expectedGold`<br>`expectedXp`<br>`expectedItemDrops`<br>`enemies`<br>`imbalancedCount` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int floorNumber()` | – | – | – | – |
-| `String floorName()` | – | – | – | – |
-| `int expectedEncounters()` | – | – | – | – |
-| `double expectedGold()` | – | – | – | – |
-| `double expectedXp()` | – | – | – | – |
-| `Map<String, Double> expectedItemDrops()` | – | – | – | – |
-| `List<RpgBalancePreview.EnemyBalanceRow> enemies()` | – | – | – | – |
-| `int imbalancedCount()` | – | – | – | – |
-
-## `RpgBalancePreview.HeroBaseline`
-
-```text
-static final record RpgBalancePreview.HeroBaseline
-```
-
-Referenzwerte des Helden für die Balance-Berechnung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Anzeigename |
-| `maxHp` | `int` | maximale Lebenspunkte (`>= 1`) |
-| `attack` | `int` | Angriffswert (`>= 0`) |
-| `defense` | `int` | Verteidigungswert (`>= 0`) |
-| `magic` | `int` | Magiewert (`>= 0`) |
-| `mp` | `int` | maximale Magiepunkte (`>= 0`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HeroBaseline(String name, int maxHp, int attack, int defense, int magic, int mp)` | Prüft die Basiswerte. | `name`<br>`maxHp`<br>`attack`<br>`defense`<br>`magic`<br>`mp` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static RpgBalancePreview.HeroBaseline fromFighter(RpgTurnBattleSystem.Fighter fighter)` | Erzeugt eine Referenz-Baseline aus einem `RpgTurnBattleSystem.Fighter`. | `fighter`: Helden-Kämpfer | Basiswerte | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `int maxHp()` | – | – | – | – |
-| `int attack()` | – | – | – | – |
-| `int defense()` | – | – | – | – |
-| `int magic()` | – | – | – | – |
-| `int mp()` | – | – | – | – |
-
-## `RpgBalancePreview.ImbalanceKind`
-
-```text
-static final enum RpgBalancePreview.ImbalanceKind
-```
-
-Art einer rechnerisch erkannten Balance-Unwucht.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ZERO_DAMAGE_HERO_HIT` | Held verursacht 0 Schaden pro Treffer — Gegner ist im regulären Kampf unbesiegbar. |
-| `UNWINNABLE_DAMAGE_CURVE` | Gegner besiegt den Helden schneller, als der Held den Gegner besiegen kann. |
-| `ZERO_DAMAGE_ENEMY_HIT` | Gegner verursacht 0 Schaden pro Treffer — Begegnung stellt keine Bedrohung dar. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static RpgBalancePreview.ImbalanceKind[] values()` | – | – | – | – |
-| `static RpgBalancePreview.ImbalanceKind valueOf(String name)` | – | `name` | – | – |
-
-## `SarifExporter`
-
-```text
-final class SarifExporter
-```
-
-Exportiert VJava-Diagnosen als SARIF 2.1.0 (für GitHub Code-Scanning und andere CI-Werkzeuge) oder als einfaches JSON-Array. Jede Diagnose wird zu einem SARIF-`result` mit physischem Ort (projektrelativer URI, 1-basierte Zeile und Spalte). Die Regeldefinitionen stammen aus dem `DiagnosticCatalog`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCHEMA` | `String` | `"https://json.schemastore.org/sarif-2.1.0.json"` | Schema-URI des SARIF-2.1.0-Formats. |
-| `VERSION` | `String` | `"2.1.0"` | Versionsnummer des SARIF-Formats. |
-| `TOOL_NAME` | `String` | `"vjavalint"` | Name des Werkzeugs im SARIF-Bericht. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String toSarif(List<VJavaDiagnostic> diagnostics, String toolVersion)` | Erzeugt einen SARIF-2.1.0-Bericht. | `diagnostics`: Diagnosen in Ausgabereihenfolge<br>`toolVersion`: Version des Werkzeugs für `tool.driver.version` | formatiertes JSON-Dokument | – |
-| `static String toJson(List<VJavaDiagnostic> diagnostics)` | Erzeugt ein einfaches JSON-Array der Diagnosen für Skripte und Editoren. | `diagnostics`: Diagnosen in Ausgabereihenfolge | kompaktes JSON-Array | – |
-
-## `SavegameFuzzCorpus`
-
-```text
-final class SavegameFuzzCorpus
-```
-
-Deterministischer Savegame-Fuzzing-Corpus gegen korrupte Binär- (`KST2`) und GZIP-JSON-Stände (`.ksav`) (`#3263`). Erzeugt Bit-Flips, abgeschnittene Streams, extreme Zahlenwerte, zu tiefe Verschachtelung, defekte GZIP-Header, ungültiges JSON und Zufallsmutationen und verifiziert, dass `SaveLoader` jeden Fall sauber mit `SaveCorruptionException` ablehnt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<SavegameFuzzCorpus.Case> buildCorpus(long seed)` | Baut einen deterministischen Corpus aus korrupten `KST2`- und `.ksav`-Spielständen. | `seed`: Startwert für deterministische Zufallsmutationen | Liste korrupter Testfälle | – |
-| `static SavegameFuzzCorpus.Report run(List<SavegameFuzzCorpus.Case> corpus)` | Führt alle Testfälle des Corpus gegen `SaveLoader` aus. | `corpus`: zu prüfende Testfälle | Prüfbericht | – |
-
-## `SavegameFuzzCorpus.Case`
-
-```text
-static final record SavegameFuzzCorpus.Case
-```
-
-Einzelner Fuzz-Testfall.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | eindeutige Fallbeschreibung |
-| `format` | `SavegameFuzzCorpus.Format` | Zielformat |
-| `payload` | `byte[]` | korrupte Eingabebytes |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Case(String name, SavegameFuzzCorpus.Format format, byte[] payload)` | Kopiert Nutzlast defensiv. | `name`<br>`format`<br>`payload` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `byte[] payload()` | Liefert eine defensive Kopie der Nutzlast. | – | Byte-Kopie | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `SavegameFuzzCorpus.Format format()` | – | – | – | – |
-
-## `SavegameFuzzCorpus.Format`
-
-```text
-static final enum SavegameFuzzCorpus.Format
-```
-
-Format eines Testfalls.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `KSAV` | GZIP-komprimiertes JSON (`.ksav`). |
-| `KSTATE_V2` | Binäres `KST2`-Containerformat. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SavegameFuzzCorpus.Format[] values()` | – | – | – | – |
-| `static SavegameFuzzCorpus.Format valueOf(String name)` | – | `name` | – | – |

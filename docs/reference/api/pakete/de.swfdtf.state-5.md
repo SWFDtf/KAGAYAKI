@@ -1,8 +1,974 @@
-# `de.swfdtf.state`: StructSchemaRegistry bis ZstdDictionaryTrainer
+# `de.swfdtf.state`: SkeletonPoseSnapshot.IkTarget bis ZstdDictionaryTrainer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SkeletonPoseSnapshot.IkTarget`
+
+```text
+static final record SkeletonPoseSnapshot.IkTarget
+```
+
+Aktives IK-Ziel einer Gliederkette.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `chainId` | `int` | Kettenkennung |
+| `x` | `float` | Zielposition X |
+| `y` | `float` | Zielposition Y |
+| `weight` | `float` | Einflussgewicht in `[0, 1]` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `IkTarget(int chainId, float x, float y, float weight)` | – | `chainId`<br>`x`<br>`y`<br>`weight` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int chainId()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float weight()` | – | – | – | – |
+
+## `SkipModeController`
+
+```text
+class SkipModeController
+```
+
+Controls fast dialogue skipping behavior in Visual Novel gameplay. Supports three modes (`SkipMode#OFF`, `SkipMode#READ_ONLY`, `SkipMode#ALL`) and an optional choice-boundary safety stop (`stopOnChoice`) that disables skipping when a player choice menu is encountered. Thread-safe across input handling, script stepping, and preferences synchronization.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SkipModeController()` | Creates a `SkipModeController` initialized to `SkipMode#OFF` with `stopOnChoice` enabled. | – | – |
+| `SkipModeController(SkipModeController.SkipMode initialMode, boolean stopOnChoice)` | Creates a `SkipModeController` with explicit initial mode and choice-stop setting. | `initialMode`: initial skip mode (must not be `null`)<br>`stopOnChoice`: whether encountering a choice disables active skipping | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setMode(SkipModeController.SkipMode mode)` | Sets the active dialogue skip mode. | `mode`: target skip mode (must not be `null`) | – | – |
+| `SkipModeController.SkipMode getMode()` | Returns the current dialogue skip mode. | – | current `SkipMode` | – |
+| `SkipModeController.SkipMode cycleMode()` | Cycles through skip modes in order: `SkipMode#OFF` `->` `SkipMode#READ_ONLY` `->` `SkipMode#ALL` `->` `SkipMode#OFF`. | – | the newly active `SkipMode` | – |
+| `void setStopOnChoice(boolean stopOnChoice)` | Configures whether encountering a narrative choice disables active skipping. | `stopOnChoice`: `true` to stop skipping at choices, `false` to continue skipping after choices | – | – |
+| `boolean isStopOnChoice()` | Returns whether encountering a narrative choice disables active skipping. | – | `true` if skipping stops on choices | – |
+| `boolean shouldSkipLine(boolean alreadyRead)` | Determines whether a dialogue line should be skipped under the current skip mode. | `alreadyRead`: `true` if the line was previously marked as read | `true` if the line should be skipped immediately | – |
+| `void onChoiceEncountered()` | Notifies the controller that execution reached a player choice menu. When `stopOnChoice` is enabled, skipping is disabled (`SkipMode#OFF`). | – | – | – |
+| `boolean isSkippingActive()` | Returns whether dialogue skipping is currently active (i.e., mode is not `SkipMode#OFF`). | – | `true` if skipping is active | – |
+
+## `SkipModeController.SkipMode`
+
+```text
+static final enum SkipModeController.SkipMode
+```
+
+Dialogue skip strategy modes.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OFF` | Skipping is inactive. |
+| `READ_ONLY` | Only previously read dialogue lines are skipped. |
+| `ALL` | Both read and unread dialogue lines are skipped. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SkipModeController.SkipMode[] values()` | – | – | – | – |
+| `static SkipModeController.SkipMode valueOf(String name)` | – | `name` | – | – |
+
+## `SnapshotPinRegistry`
+
+```text
+final class SnapshotPinRegistry<T>
+```
+
+Keeps snapshot roots alive while a background export reads them; only pinned versions wait for reclamation (`#2342`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SnapshotPinRegistry()` | Creates an empty registry. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long publish(T root, Runnable release)` | Adds a version. | `root`: snapshot root<br>`release`: frees it | version id | – |
+| `SnapshotPinRegistry<T>.Handle pin(long id)` | Pins a version. | `id`: version id | handle | `IllegalStateException`: if the version is retired or gone |
+| `void retire(long id)` | Marks a version as obsolete. It is freed now, or when its last pin closes. | `id`: version id | – | – |
+| `int liveVersions()` | Versions not yet freed. | – | count | – |
+
+## `SnapshotPinRegistry.Handle`
+
+```text
+final class SnapshotPinRegistry.Handle implements AutoCloseable
+```
+
+Pin on one version; close with try-with-resources.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `T root()` | The pinned root. | – | root | – |
+| `void close()` | – | – | – | – |
+
+## `SnapshotReplicator`
+
+```text
+final class SnapshotReplicator
+```
+
+Zustands-Replikation mit Delta-Kompression (`#5034`): Der `Server` sendet Snapshots als Delta gegen den zuletzt vom jeweiligen Client bestätigten Snapshot, je Entität mit einer Feld-Dirty-Maske; der `Client` rekonstruiert daraus den Zustand. Fehlt eine Bestätigung (oder liegt sie nicht mehr im Verlauf), fällt der Server auf einen Vollsnapshot zurück. Felder mit `Replicated#ownerOnly()` (`#5035`) werden ausschließlich an den besitzenden Client übertragen. Wire-Format (Little Endian): `int tick, int baselineTick (-1 = voll), varint Entitätsanzahl,` je Entität `varint id, varint Maske, Werte der gesetzten Bits in Feldbreite`, dann `varint Anzahl entfernter Entitäten, varint ids`. Nicht thread-sicher; die Klassen gehören dem jeweiligen Netzwerk-/Simulations-Thread.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HISTORY` | `int` | `64` | Anzahl der vorgehaltenen Snapshots je Seite. |
+
+## `SnapshotReplicator.Client`
+
+```text
+static final class SnapshotReplicator.Client<T>
+```
+
+Client-Seite: wendet Pakete an und hält den bestätigten Zustandsverlauf.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Client(ReplicaAdapter<T> adapter)` | Erzeugt den Client für einen Entitätstyp. | `adapter`: erzeugter `ReplicaAdapter` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int apply(byte[] packet)` | Wendet ein Paket an. Veraltete Pakete (Tick &le; letzter angewandter) und Deltas gegen eine unbekannte Baseline werden verworfen. | `packet`: Paket des Servers | angewandter Tick (zum Bestätigen) oder `-1`, wenn das Paket verworfen wurde | `IllegalArgumentException`: bei abgeschnittenem oder ungültigem Paket |
+| `int latestTick()` | Zuletzt angewandter Tick. | – | Tick oder `-1` | – |
+| `Set<Integer> entityIds()` | Ids aller Entitäten des neuesten Zustands. | – | aufsteigend sortierte IDs | – |
+| `boolean read(int entityId, T target)` | Schreibt den neuesten Zustand einer Entität in ein Objekt. | `entityId`: Entität<br>`target`: Zielobjekt | `true` wenn die Entität existiert | – |
+
+## `SnapshotReplicator.Server`
+
+```text
+static final class SnapshotReplicator.Server<T>
+```
+
+Server-Seite: hält einen Snapshot-Verlauf und kodiert Deltas je Client.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Server(ReplicaAdapter<T> adapter)` | Erzeugt den Server für einen Entitätstyp. | `adapter`: erzeugter `ReplicaAdapter` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int record(Map<Integer, T> entities, Map<Integer, Integer> owners)` | Hält den aktuellen Weltzustand als neuen Snapshot fest. | `entities`: Entitäten nach ID<br>`owners`: besitzender Client je Entität (fehlende Einträge = kein Besitzer) | Tick-Nummer des Snapshots (streng aufsteigend ab 1) | – |
+| `void ack(int clientId, int tick)` | Vermerkt die Bestätigung eines Snapshots durch einen Client (nur Fortschritt zählt). | `clientId`: Client<br>`tick`: bestätigte Tick-Nummer | – | – |
+| `byte[] encode(int clientId)` | Kodiert den neuesten Snapshot als Delta gegen den letzten bestätigten (sonst voll). | `clientId`: Empfänger | Paket | – |
+| `byte[] encodeFull(int clientId)` | Kodiert den neuesten Snapshot vollständig (ohne Baseline). | `clientId`: Empfänger | Paket | – |
+
+## `SparseTileGrid`
+
+```text
+final class SparseTileGrid
+```
+
+Sparse two dimensional grid of tile or fog values for large world maps (`#2358`). Chunks of 64×64 are addressed by their Morton code; a chunk takes nothing when empty, one byte when uniform, one bit per tile with two values and one byte per tile otherwise. The value 0 means unexplored.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SparseTileGrid()` | Creates an empty grid. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte get(int x, int y)` | Value of a tile. | `x`: column, not negative<br>`y`: row, not negative | value, 0 if never set | – |
+| `void set(int x, int y, byte value)` | Sets a tile. | `x`: column, not negative<br>`y`: row, not negative<br>`value`: new value | – | – |
+| `long estimatedBytes()` | Estimated heap use of the content. | – | bytes | – |
+
+## `SpeedrunSplitExporter`
+
+```text
+final class SpeedrunSplitExporter
+```
+
+Chapter splits of a signed replay as LiveSplit `.lss` file (`#2364`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] sign(PrivateKey key, byte[] replay, List<SpeedrunSplitExporter.Split> splits)` | Signs replay and splits together. | `key`: runner key<br>`replay`: `.vreplay` bytes<br>`splits`: splits in order | Ed25519 signature | `GeneralSecurityException`: if the key is unusable |
+| `static String toLss(byte[] replay, List<SpeedrunSplitExporter.Split> splits, byte[] signature, PublicKey key, int ticksPerSecond)` | Verifies and converts. | `replay`: `.vreplay` bytes<br>`splits`: splits in order<br>`signature`: from `sign`<br>`key`: public key of the runner<br>`ticksPerSecond`: logic rate | LiveSplit XML with the split times in game time | `IOException`: if the replay is damaged<br>`IllegalArgumentException`: if signature or splits do not fit the replay |
+
+## `SpeedrunSplitExporter.Split`
+
+```text
+static final record SpeedrunSplitExporter.Split
+```
+
+End of a chapter.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | chapter |
+| `tick` | `long` | logic tick at which it ended |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Split(String name, long tick)` | – | `name`<br>`tick` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `long tick()` | – | – | – | – |
+
+## `SplitMix64`
+
+```text
+final class SplitMix64
+```
+
+SplitMix64-Generator (`#1161`); dient als Seed-Expansion für `Xoroshiro128PlusPlus`. Nicht kryptografisch.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SplitMix64(long seed)` | Erstellt den Generator mit einem Startwert. | `seed`: Startwert | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long nextLong()` | Liefert die nächste 64-Bit-Zahl. | – | pseudozufällige Zahl | – |
+
+## `StateCodec`
+
+```text
+interface StateCodec<T>
+```
+
+Binärer Codec für einen typisierten State-Wert (`#1106`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] encode(T value)` | Kodiert einen Wert in Bytes. | `value`: Wert (nicht `null`) | kodierte Bytes | – |
+| `T decode(byte[] data)` | Dekodiert Bytes zurück in einen Wert. | `data`: kodierte Bytes | dekodierter Wert | – |
+
+## `StateCodecProvider`
+
+```text
+interface StateCodecProvider<T>
+```
+
+Service interface with which a module adds a binary serializer for its own type (`#2339`). Register implementations in `META-INF/services/de.swfdtf.state.StateCodecProvider`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Class<T> type()` | Type handled. | – | class | – |
+| `String typeTag()` | Stable name stored with the data; never change it once saves exist. | – | type tag | – |
+| `StateCodec<T> codec()` | The serializer. | – | codec | – |
+| `static Map<String, Class<?>> registerAll(StateCodecRegistry registry, ClassLoader loader)` | Loads all providers into a registry. | `registry`: target<br>`loader`: class loader that sees the modules | type per tag | `IllegalStateException`: if two modules use the same tag |
+| `static <T> void register(StateCodecRegistry registry, StateCodecProvider<T> provider)` | – | `registry`<br>`provider` | – | – |
+
+## `StateCodecRegistry`
+
+```text
+final class StateCodecRegistry
+```
+
+Registry der `StateCodec`s je Werttyp (`#1106`): eingebaute Codecs für Grundtypen, Enums über ihren Namen sowie frei registrierbare Codecs für Structs.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StateCodecRegistry()` | Erstellt eine Registry mit den eingebauten Codecs für Grundtypen. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `<T> void register(Class<T> type, StateCodec<T> stateCodec)` | Registriert oder ersetzt den Codec eines Werttyps. | `type`: Werttyp<br>`stateCodec`: Codec für diesen Typ | – | – |
+| `<E extends Enum<E>> void registerEnum(Class<E> type)` | Registriert einen Enum-Typ, der über seinen Namen kodiert wird. | `type`: Enum-Typ | – | – |
+| `<T> StateCodec<T> codecFor(Class<T> type)` | Liefert den Codec eines Werttyps. | `type`: Werttyp | registrierter Codec | `IllegalStateException`: wenn für den Typ kein Codec registriert ist |
+
+## `StateCoreEnhancements`
+
+```text
+final class StateCoreEnhancements
+```
+
+Core state views, reactive change bus, variable key guards, exact `BigDecimal` currency helpers, compact delta-diff rollback buffers, and chapter-entry checkpoints (`#0524`, `#0525`, `#0532`, `#0533`, `#0543`, `#0544`, `#0549`, `#0559`, `#0577`, `#0578`, `#0582`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `RESERVED_INTERNAL_PREFIX` | `String` | `"_internal_"` | Reserved prefix blocked from arbitrary user state mutation (`#0578`). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String validateStateKey(String key)` | Validates that a variable key is non-null, non-blank, and does not overwrite reserved engine keys beginning with `{@value #RESERVED_INTERNAL_PREFIX}` (`#0578`). | `key`: candidate variable key | validated key | – |
+
+## `StateCoreEnhancements.ChapterEntryCheckpointService`
+
+```text
+static final class StateCoreEnhancements.ChapterEntryCheckpointService
+```
+
+Maintains invisible chapter-entry checkpoints allowing "Restart Chapter" recovery (`#0549`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ChapterEntryCheckpointService()` | Creates a new `ChapterEntryCheckpointService`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void recordChapterEntry(String chapterId, SaveSlotData snapshot)` | Stores or updates the chapter-start snapshot for `chapterId`. | `chapterId`: chapter label or ID<br>`snapshot`: captured chapter entry save snapshot | – | – |
+| `Optional<SaveSlotData> getChapterEntry(String chapterId)` | Retrieves the chapter-entry snapshot to restart from the beginning of `chapterId`. | `chapterId`: chapter label or ID | chapter-entry save snapshot if recorded | – |
+| `void clear()` | Clears all recorded chapter entry points. | – | – | – |
+
+## `StateCoreEnhancements.DeltaRollbackBuffer`
+
+```text
+static final class StateCoreEnhancements.DeltaRollbackBuffer
+```
+
+Delta-compressed rollback buffer storing per-step changed keys and periodic keyframes for low-heap replay reconstruction (`#0544`, `#0559`, `#0577`, `#0582`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DeltaRollbackBuffer(int maxDepth, int keyframeInterval)` | Creates a `DeltaRollbackBuffer` with capacity `maxDepth` and `keyframeInterval`. | `maxDepth`: maximum retained steps (`>= 1`)<br>`keyframeInterval`: periodic full keyframe interval (`>= 1`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void recordStep(Map<String, Object> stateSnapshot, boolean blockedBefore)` | Records a state snapshot as a minimal diff relative to the previous frame (`#0544`). | `stateSnapshot`: current full variable state map<br>`blockedBefore`: whether `block_rollback` prevents rewinding past this frame | – | – |
+| `StateCoreEnhancements.RollbackOutcome rollback()` | Rewinds one step back, reconstructing the exact state from the nearest keyframe (`#0577`). | – | `RollbackOutcome` containing reconstructed state or friendly boundary message (`#0559`) | – |
+| `void clearHistory(boolean installBarrier)` | Executes `history_clear` optionally combined with a `block_rollback` barrier (`#0582`). | `installBarrier`: `true` to keep current frame locked as non-rewindable barrier | – | – |
+| `int size()` | Returns the number of retained frames. | – | frame count | – |
+| `int totalStoredEntries()` | Counts total per-key entries stored inside delta/keyframe frames for memory inspection (`#0577`). | – | total stored map/key entries across all frames | – |
+
+## `StateCoreEnhancements.ObservableStateBus`
+
+```text
+static final class StateCoreEnhancements.ObservableStateBus
+```
+
+Reactive property-change dispatcher and bounded Studio variable audit log (`#0525`, `#0533`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ObservableStateBus(StateStore delegate)` | Creates an `ObservableStateBus` wrapping `delegate` using UTC system clock. | `delegate`: underlying `StateStore` | – |
+| `ObservableStateBus(StateStore delegate, Clock clock, int maxAuditEntriesPerKey)` | Creates an `ObservableStateBus` with custom clock and bounded audit history per key. | `delegate`: underlying `StateStore`<br>`clock`: clock source<br>`maxAuditEntriesPerKey`: max audit events kept per variable key (`>= 1`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addListener(Consumer<StateCoreEnhancements.StateChangeEvent> listener)` | Registers a global property-change listener. | `listener`: consumer receiving change events | – | – |
+| `void addKeyListener(String key, Consumer<StateCoreEnhancements.StateChangeEvent> listener)` | Registers a listener filtered to a single variable key. | `key`: variable key<br>`listener`: consumer receiving matching events | – | – |
+| `boolean set(String key, Object newValue, String labelContext)` | Updates `key` and fires change listeners and audit logs ONLY when `newValue` differs structurally from the existing value (`#0525`, `#0533`). | `key`: validated variable key<br>`newValue`: new variable value<br>`labelContext`: originating label/scene name (nullable) | `true` if value changed and listeners were notified | – |
+| `List<StateCoreEnhancements.StateChangeEvent> getAuditHistory(String key)` | Returns the chronological change audit history recorded for `key` (`#0533`). | `key`: variable key | immutable chronological list of changes | – |
+
+## `StateCoreEnhancements.RollbackOutcome`
+
+```text
+static final record StateCoreEnhancements.RollbackOutcome
+```
+
+Outcome returned by `DeltaRollbackBuffer#rollback()`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `success` | `boolean` | `true` when rollback stepped back |
+| `state` | `Optional<Map<String, Object>>` | reconstructed state map if successful |
+| `statusText` | `String` | user-facing status/feedback text (`#0559`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RollbackOutcome(boolean success, Optional<Map<String, Object>> state, String statusText)` | – | `success`<br>`state`<br>`statusText` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean success()` | – | – | – | – |
+| `Optional<Map<String, Object>> state()` | – | – | – | – |
+| `String statusText()` | – | – | – | – |
+
+## `StateCoreEnhancements.StateChangeEvent`
+
+```text
+static final record StateCoreEnhancements.StateChangeEvent
+```
+
+Event published when a watched state variable actually changes value (`#0525`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `key` | `String` | variable key |
+| `oldValue` | `Object` | previous value (nullable) |
+| `newValue` | `Object` | updated value (nullable) |
+| `labelContext` | `String` | active script label context for debugging (nullable) |
+| `timestamp` | `Instant` | event UTC timestamp |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StateChangeEvent(String key, Object oldValue, Object newValue, String labelContext, Instant timestamp)` | Normalizes timestamp cleanly. | `key`<br>`oldValue`<br>`newValue`<br>`labelContext`<br>`timestamp` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String key()` | – | – | – | – |
+| `Object oldValue()` | – | – | – | – |
+| `Object newValue()` | – | – | – | – |
+| `String labelContext()` | – | – | – | – |
+| `Instant timestamp()` | – | – | – | – |
+
+## `StateCoreEnhancements.TypeSafeStateView`
+
+```text
+static final class StateCoreEnhancements.TypeSafeStateView
+```
+
+Read-only strongly typed wrapper for nested `Map` / `List` structures inside `StateStore` (`#0524`, `#0543`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TypeSafeStateView(StateStore store)` | Creates a read-only view backed by a defensive snapshot of `store`. | `store`: source state store | – |
+| `TypeSafeStateView(Map<String, Object> root)` | Creates a read-only view from an arbitrary map snapshot. | `root`: root map (defensively copied cleanly) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `<T> Optional<T> getOptional(String dotPath, Class<T> expectedType)` | Traverses nested maps along `dotPath` (e.g. `"player.stats.hp"`) and returns the target value cast safely to `expectedType`, or `Optional#empty()` if missing. | `dotPath`: dot-separated key path<br>`expectedType`: expected value class | optional typed value | `StateTypeMismatchException`: if an intermediate segment is not a map or leaf type differs |
+| `<T> Optional<List<T>> getNestedList(String dotPath, Class<T> elementType)` | Reads a typed nested `List`, validating all element types safely. | `dotPath`: dot-separated key path<br>`elementType`: expected list element class | immutable list or `Optional#empty()` if missing | – |
+| `Optional<Map<String, Object>> getNestedMap(String dotPath)` | Reads a read-only nested `Map`. | `dotPath`: dot-separated key path | immutable string-keyed map or `Optional#empty()` if missing | – |
+| `Optional<BigDecimal> getBigDecimal(String dotPath)` | Reads an exact `BigDecimal` currency/precision value without binary float drift (`#0543`). | `dotPath`: dot-separated key path | optional exact `BigDecimal` | – |
+| `static BigDecimal addCurrency(StateStore store, String key, String deltaDecimal)` | Adds `deltaDecimal` to a currency key stored as `BigDecimal` safely (`#0543`). | `store`: mutable state store<br>`key`: variable key<br>`deltaDecimal`: exact decimal string (e.g. `"0.20"` or `"-1.50"`) | resulting `BigDecimal` stored in `store` | – |
+
+## `StateCoreEnhancements.TypeSafeStateView.StateTypeMismatchException`
+
+```text
+static final class StateCoreEnhancements.TypeSafeStateView.StateTypeMismatchException extends RuntimeException
+```
+
+Exception raised when a stored variable exists with an incompatible runtime type.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StateTypeMismatchException(String message)` | Creates a mismatch exception describing the failing key path and expected/actual types. | `message`: diagnostic detail message | – |
+
+## `StateDiffInspector`
+
+```text
+final class StateDiffInspector
+```
+
+Snapshot-Diff-Inspektor (`#1199`): vergleicht zwei verschachtelte Momentaufnahmen und liefert jede abweichende Stelle als pfadgenauen Eintrag. Verschachtelte `Map`s werden mit Punkt-Pfaden durchlaufen, alle anderen Werte mit `Objects#deepEquals(Object, Object)` verglichen (Arrays inhaltlich, Gleitkommawerte über ihre Bits).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<StateDiffInspector.Change> diff(Map<?, ?> before, Map<?, ?> after)` | Vergleicht zwei Momentaufnahmen. | `before`: erste Momentaufnahme<br>`after`: zweite Momentaufnahme | abweichende Stellen, sortiert nach Pfad; leer bei identischen Zuständen | – |
+
+## `StateDiffInspector.Change`
+
+```text
+static final record StateDiffInspector.Change
+```
+
+Ein abweichender Wert.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `path` | `String` | Punkt-Pfad zum Wert, etwa `pos.x` |
+| `before` | `Object` | Wert in der ersten Momentaufnahme (`null`, wenn der Schlüssel fehlt) |
+| `after` | `Object` | Wert in der zweiten Momentaufnahme (`null`, wenn der Schlüssel fehlt) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Change(String path, Object before, Object after)` | – | `path`<br>`before`<br>`after` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String path()` | – | – | – | – |
+| `Object before()` | – | – | – | – |
+| `Object after()` | – | – | – | – |
+
+## `StateKey`
+
+```text
+final record StateKey<T>
+```
+
+Statisch typisiertes Handle für einen Eintrag in `TypedStateStore` (`#1106`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | eindeutiger, nicht leerer Schlüsselname |
+| `type` | `Class<T>` | Java-Typ des Werts; bestimmt Rückgabetyp und Codec |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StateKey(String name, Class<T> type)` | Validiert den Schlüssel. | `name`: eindeutiger, nicht leerer Schlüsselname<br>`type`: Werttyp | `IllegalArgumentException`: wenn der Name leer ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `Class<T> type()` | – | – | – | – |
+
+## `StateStore`
+
+```text
+interface StateStore
+```
+
+Contract for the mutable Visual Novel variable store exposed as `state` inside `@->{ ... }<<` Java blocks and script expressions. In M3 this is backed by `SimpleStateStore`; in M4 it is backed by `RevertableStateStore` with full deterministic rollback and roll-forward.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void set(String key, Object value)` | Binds or overwrites a named variable. Passing `null` removes or clears the variable. | `key`: variable name (must not be `null`)<br>`value`: variable value | – | – |
+| `Object get(String key)` | Returns the raw value associated with `key`, or `null` if unset. | `key`: variable name | stored value or `null` | – |
+| `Object getOrDefault(String key, Object defaultValue)` | Returns the stored value or `defaultValue` if `key` is unset or `null`. | `key`: variable name<br>`defaultValue`: fallback value | stored or fallback value | – |
+| `String getString(String key, String defaultValue)` | Returns the string representation of `key`, or `defaultValue` if unset. | `key`: variable name<br>`defaultValue`: fallback string | string value | – |
+| `int getInt(String key, int defaultValue)` | Returns an integer value for `key`, coercing `Number` or numeric strings when possible. | `key`: variable name<br>`defaultValue`: fallback integer | integer value | – |
+| `double getDouble(String key, double defaultValue)` | Returns a double value for `key`, coercing `Number` or numeric strings when possible. | `key`: variable name<br>`defaultValue`: fallback double | double value | – |
+| `boolean getBoolean(String key, boolean defaultValue)` | Returns a boolean value for `key`, supporting truthy numbers/strings/collections. | `key`: variable name<br>`defaultValue`: fallback boolean | boolean value | – |
+| `boolean has(String key)` | Returns whether `key` exists in this store. | `key`: variable name | `true` if present | – |
+| `Object remove(String key)` | Removes a variable from the store. | `key`: variable name | previous value or `null` | – |
+| `Set<String> keys()` | Returns an immutable snapshot of all defined variable keys. | – | key set | – |
+| `Map<String, Object> snapshotMap()` | Produces a shallow/deep-safe snapshot map of all entries for checkpointing. | – | snapshot map | – |
+| `void restoreMap(Map<String, Object> snapshot)` | Replaces current variables with the contents of `snapshot`. | `snapshot`: previously captured map | – | – |
+| `void blockRollback()` | Marks an irreversible point-of-no-return barrier preventing rollback past this step. | – | – | – |
+| `boolean isRollbackBlocked()` | Returns whether rollback has been blocked at the current checkpoint boundary. | – | `true` if rollback is blocked | – |
+| `void transaction(Consumer<StateStore> block)` | Executes a multi-variable mutation block atomically against this store (`#0532`). If `block` throws a `RuntimeException`, all intermediate changes made inside the transaction are rolled back using a pre-transaction snapshot before rethrowing. | `block`: batch operation receiving this store (must not be `null`) | – | – |
+| `void clear()` | Clears all stored variables. | – | – | – |
+
+## `StateTransaction`
+
+```text
+final class StateTransaction implements AutoCloseable
+```
+
+Transaktionale Änderung über mehrere `ModuleStateScopes`-Namespaces (`#1159`). Alle Schreibzugriffe werden journalisiert. `commit()` übernimmt sie endgültig, `rollback()` stellt jeden berührten Schlüssel in seinen Ausgangszustand zurück, auch wenn er vorher nicht existierte. Ohne Commit wird beim Schließen automatisch zurückgerollt, sodass eine Ausnahme im Skript-Schritt keinen halben Zustand hinterlässt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StateTransaction(ModuleStateScopes scopes)` | Startet eine Transaktion über den angegebenen Speicher. | `scopes`: Ziel-Speicher | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void set(String scope, String key, Object value)` | Schreibt einen Wert innerhalb der Transaktion. | `scope`: Namespace<br>`key`: Schlüssel<br>`value`: Wert (nicht `null`) | – | `IllegalStateException`: wenn die Transaktion bereits abgeschlossen ist |
+| `void commit()` | Übernimmt alle Änderungen endgültig. | – | – | `IllegalStateException`: wenn die Transaktion bereits abgeschlossen ist |
+| `void rollback()` | Stellt alle berührten Schlüssel in umgekehrter Reihenfolge wieder her. Ohne Wirkung nach Abschluss. | – | – | – |
+| `void close()` | Macht eine nicht committete Transaktion rückgängig. | – | – | – |
+| `boolean isOpen()` | Liefert, ob die Transaktion noch offen ist. | – | `true` vor Commit oder Rollback | – |
+
+## `StreamingSaveReader`
+
+```text
+final class StreamingSaveReader implements AutoCloseable
+```
+
+Liest Spielstände von `StreamingSaveWriter` gezielt segmentweise (`#2251`): `open(Path)` liest nur den 16-Byte-Trailer und das TOC am Dateiende; `read(Segment)` liest und dekomprimiert danach ausschließlich das angeforderte Segment per positionsgenauem Kanal-Lesen — der Rest (z. B. ein 10-MB- `Segment#STATE`) wird weder gelesen noch dekomprimiert.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StreamingSaveReader open(Path file)` | Öffnet einen Spielstand und liest Trailer und TOC. | `file`: Datei | Reader (schließen!) | `IOException`: bei E/A-Fehlern oder beschädigtem Footer |
+| `static StreamingSaveReader.SlotPreview readPreview(Path file)` | Liest Metadaten und Vorschaubild eines Slots, ohne andere Segmente anzufassen. | `file`: Datei | Vorschau | `IOException`: bei E/A-Fehlern, fehlenden Segmenten oder Prüfsummenfehlern |
+| `Optional<StreamingSaveReader.TocEntry> entry(StreamingSaveReader.Segment segment)` | Liefert den TOC-Eintrag eines Segments. | `segment`: Segmentart | Eintrag, falls vorhanden | – |
+| `Optional<byte[]> read(StreamingSaveReader.Segment segment)` | Liest genau ein Segment (Rohdaten, geprüft per CRC32C). | `segment`: Segmentart | Rohdaten, falls vorhanden | `IOException`: bei E/A-, Dekompressions- oder Prüfsummenfehlern |
+| `void close()` | – | – | – | `IOException` |
+
+## `StreamingSaveReader.Codec`
+
+```text
+static final enum StreamingSaveReader.Codec
+```
+
+Speicherform eines Segments.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `STORED` | Unverändert (z. B. bereits komprimiertes PNG). |
+| `DEFLATE` | Deflate-komprimiert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StreamingSaveReader.Codec[] values()` | – | – | – | – |
+| `static StreamingSaveReader.Codec valueOf(String name)` | – | `name` | – | – |
+
+## `StreamingSaveReader.Segment`
+
+```text
+static final enum StreamingSaveReader.Segment
+```
+
+Segmentart.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `METADATA` | Slot-Metadaten. |
+| `THUMBNAIL` | Vorschaubild (z. B. PNG). |
+| `TIMELINE` | Timeline-/Verlaufsdaten. |
+| `STATE` | Spielzustand. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StreamingSaveReader.Segment[] values()` | – | – | – | – |
+| `static StreamingSaveReader.Segment valueOf(String name)` | – | `name` | – | – |
+
+## `StreamingSaveReader.SlotPreview`
+
+```text
+static final record StreamingSaveReader.SlotPreview
+```
+
+Vorschau eines Slots.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `metadata` | `byte[]` | Metadaten-Rohbytes |
+| `thumbnail` | `byte[]` | Vorschaubild-Rohbytes |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SlotPreview(byte[] metadata, byte[] thumbnail)` | – | `metadata`<br>`thumbnail` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `byte[] metadata()` | – | – | – | – |
+| `byte[] thumbnail()` | – | – | – | – |
+
+## `StreamingSaveReader.TocEntry`
+
+```text
+static final record StreamingSaveReader.TocEntry
+```
+
+TOC-Eintrag.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `segment` | `StreamingSaveReader.Segment` | Segmentart |
+| `codec` | `StreamingSaveReader.Codec` | Speicherform |
+| `offset` | `long` | Byte-Offset in der Datei |
+| `storedLength` | `long` | gespeicherte Länge |
+| `rawLength` | `long` | Rohlänge |
+| `crc32c` | `int` | CRC32C der Rohdaten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TocEntry(StreamingSaveReader.Segment segment, StreamingSaveReader.Codec codec, long offset, long storedLength, long rawLength, int crc32c)` | – | `segment`<br>`codec`<br>`offset`<br>`storedLength`<br>`rawLength`<br>`crc32c` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `StreamingSaveReader.Segment segment()` | – | – | – | – |
+| `StreamingSaveReader.Codec codec()` | – | – | – | – |
+| `long offset()` | – | – | – | – |
+| `long storedLength()` | – | – | – | – |
+| `long rawLength()` | – | – | – | – |
+| `int crc32c()` | – | – | – | – |
+
+## `StreamingSaveWriter`
+
+```text
+final class StreamingSaveWriter
+```
+
+Schreibt segmentierte Spielstände mit TOC-Footer (`#2251`) für `StreamingSaveReader`. Layout (Big-Endian): Header `"KSSV"` + Version (`u16`) + reserviert (`u16`); danach die Segmente einzeln (je nach `StreamingSaveReader.Codec` roh oder Deflate-komprimiert); danach das TOC mit `u32`-Anzahl und je Eintrag `u8` Segment, `u8` Codec, `i64` Offset, `i64` gespeicherte Länge, `i64` Rohlänge, `u32` CRC32C der Rohdaten; am Dateiende der 16-Byte-Trailer `i64` TOC-Offset, `i32` TOC-Länge, `"KSSF"`. Geschrieben wird atomar über eine `.tmp`-Datei.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void write(Path target, List<StreamingSaveWriter.SegmentData> segments)` | Schreibt einen Spielstand. | `target`: Zieldatei<br>`segments`: Segmente (jede Segmentart höchstens einmal) | – | `IOException`: bei E/A-Fehlern |
+
+## `StreamingSaveWriter.SegmentData`
+
+```text
+static final record StreamingSaveWriter.SegmentData
+```
+
+Zu schreibendes Segment.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `segment` | `StreamingSaveReader.Segment` | Segmentart |
+| `data` | `byte[]` | Rohdaten |
+| `codec` | `StreamingSaveReader.Codec` | Speicherform |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SegmentData(StreamingSaveReader.Segment segment, byte[] data, StreamingSaveReader.Codec codec)` | Prüft die Komponenten. | `segment`<br>`data`<br>`codec` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `StreamingSaveReader.Segment segment()` | – | – | – | – |
+| `byte[] data()` | – | – | – | – |
+| `StreamingSaveReader.Codec codec()` | – | – | – | – |
+
+## `StreamTamperException`
+
+```text
+final class StreamTamperException extends IOException
+```
+
+Manipulation eines `SegmentedAeadStream` erkannt (Truncation, Reordering, Bitfehler) (`#2242`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StreamTamperException(String message, long chunkIndex)` | Erzeugt die Ausnahme. | `message`: Beschreibung<br>`chunkIndex`: Chunk-Index oder `-1` für den Header | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long chunkIndex()` | Index des fehlerhaften Chunks. | – | Chunk-Index oder `-1` für den Header | – |
+
+## `StringInternPoolSegment`
+
+```text
+final class StringInternPoolSegment
+```
+
+String table for binary saves (`#2253`): every distinct string is written once, the body refers to it by index. Layout: string count, each string with its length, reference count, each reference.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] encode(List<String> strings)` | Encodes a string sequence with deduplication. | `strings`: keys and values in body order | segment bytes | – |
+| `static List<String> decode(byte[] segment)` | Restores the sequence. | `segment`: bytes from `encode` | strings in body order; equal strings are the same instance | `IllegalArgumentException`: if the segment is damaged |
+
+## `StructSchema`
+
+```text
+final record StructSchema
+```
+
+Versioniertes Schema eines `.vjava`-Structs oder -Enums (`#1039`). Der `fingerprint()` ist ein deterministischer FNV-1a-64-Hash über die kanonische Form (`KIND Name{feld:Typ;...}`) und hängt nur von Art, Name, Feldnamen, Feldtypen und deren Reihenfolge ab — nicht von der Versionsnummer. Damit fällt eine Strukturänderung ohne Versionssprung beim Laden auf. Für Enums sind die `fields()` die Varianten (Typ = Payload-Beschreibung, z. B. `""`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `StructSchema.Kind` | Art |
+| `name` | `String` | Typname |
+| `version` | `int` | Schema-Version (`>= 1`) |
+| `fields` | `List<StructSchema.Field>` | Felder bzw. Varianten in Deklarationsreihenfolge (Namen eindeutig) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StructSchema(StructSchema.Kind kind, String name, int version, List<StructSchema.Field> fields)` | Validiert das Schema. | `kind`: Art<br>`name`: Typname<br>`version`: Version<br>`fields`: Felder | `IllegalArgumentException`: bei Version `< 1` oder doppelten Feldnamen |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StructSchema struct(String name, int version, String... namesAndTypes)` | Kurzform für ein Struct-Schema aus `name, typ, name, typ, ...`. | `name`: Typname<br>`version`: Version<br>`namesAndTypes`: abwechselnd Feldname und Typ | Schema | `IllegalArgumentException`: bei ungerader Argumentzahl |
+| `static StructSchema enumeration(String name, int version, String... variants)` | Kurzform für ein Enum-Schema. | `name`: Typname<br>`version`: Version<br>`variants`: Variantennamen | Schema | – |
+| `List<String> fieldNames()` | Liefert die Feldnamen in Deklarationsreihenfolge. | – | Namen | – |
+| `String canonicalForm()` | Liefert die kanonische Form, über die der Fingerprint gebildet wird. | – | z. B. `STRUCT Player{name:String;hp:Int;}` | – |
+| `String fingerprint()` | Liefert den deterministischen Schema-Fingerprint (FNV-1a 64 über `canonicalForm()`). | – | 16-stelliger Hex-String | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `StructSchema.Kind kind()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `int version()` | – | – | – | – |
+| `List<StructSchema.Field> fields()` | – | – | – | – |
+
+## `StructSchema.Field`
+
+```text
+static final record StructSchema.Field
+```
+
+Feld (bzw. Enum-Variante).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Name |
+| `type` | `String` | Typbeschreibung (z. B. `Int`, `String`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Field(String name, String type)` | Validiert das Feld. | `name`: Name<br>`type`: Typbeschreibung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `String type()` | – | – | – | – |
+
+## `StructSchema.Kind`
+
+```text
+static final enum StructSchema.Kind
+```
+
+Art des Schemas.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `STRUCT` | Struct/Record mit benannten Feldern. |
+| `ENUM` | Enum mit Varianten. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StructSchema.Kind[] values()` | – | – | – | – |
+| `static StructSchema.Kind valueOf(String name)` | – | `name` | – | – |
 
 ## `StructSchemaRegistry`
 

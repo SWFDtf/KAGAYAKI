@@ -1,8 +1,644 @@
-# `de.swfdtf.graphics`: FrameGraph3D.Compiled bis GraphicsQualityAndFramingServices.TransformSanitizer
+# `de.swfdtf.graphics`: FootstepEventDetector bis GlWaterCausticsRenderer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `FootstepEventDetector`
+
+```text
+final class FootstepEventDetector
+```
+
+Erkennt Fußtritt-Ereignisse genau dann, wenn ein Fußknochen die Bodenschwelle von oben nach unten unterschreitet (`#1184`). Pro Fuß wird der Zeitpunkt des Unterschreitens zwischen zwei Abtastwerten linear interpoliert; auch die Weltkoordinate des Fußes wird an diesem Zeitpunkt interpoliert. Jeder Gehzyklus mit genau einem Abwärtsdurchgang eines Fußes erzeugt damit genau ein Ereignis je Fuß.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FootstepEventDetector(double threshold)` | Erzeugt einen Detektor mit fester Bodenschwelle. | `threshold`: Bodenschwelle der Fußhöhe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void sample(double time, double leftHeight, double leftX, double rightHeight, double rightX, List<FootstepEventDetector.FootstepEvent> out)` | Verarbeitet einen Abtastwert beider Füße und hängt entstandene Ereignisse an `out` an. | `time`: Zeitpunkt des Abtastwerts, streng monoton steigend<br>`leftHeight`: Höhe des linken Fußknochens<br>`leftX`: Weltkoordinate X des linken Fußes<br>`rightHeight`: Höhe des rechten Fußknochens<br>`rightX`: Weltkoordinate X des rechten Fußes<br>`out`: Ziel für entstandene Ereignisse | – | – |
+
+## `FootstepEventDetector.Foot`
+
+```text
+static final enum FootstepEventDetector.Foot
+```
+
+Fuß, der das Ereignis erzeugt hat.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LEFT` | Linker Fuß. |
+| `RIGHT` | Rechter Fuß. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FootstepEventDetector.Foot[] values()` | – | – | – | – |
+| `static FootstepEventDetector.Foot valueOf(String name)` | – | `name` | – | – |
+
+## `FootstepEventDetector.FootstepEvent`
+
+```text
+static final record FootstepEventDetector.FootstepEvent
+```
+
+Ein Fußtritt-Ereignis.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `foot` | `FootstepEventDetector.Foot` | Fuß |
+| `time` | `double` | interpolierte Zeit des Bodenkontakts |
+| `worldX` | `double` | interpolierte Weltkoordinate X des Fußes |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FootstepEvent(FootstepEventDetector.Foot foot, double time, double worldX)` | – | `foot`<br>`time`<br>`worldX` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `FootstepEventDetector.Foot foot()` | – | – | – | – |
+| `double time()` | – | – | – | – |
+| `double worldX()` | – | – | – | – |
+
+## `ForceField2D`
+
+```text
+final record ForceField2D
+```
+
+Räumlich begrenzte Kraftfelder: Förderbänder, Windtunnel, Drag- und Wirbelzonen (`#1094`). Ein Feld wirkt, solange der Bezugspunkt eines Körpers in seinem Rechteck liegt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `ForceField2D.Kind` | Art des Feldes |
+| `minX` | `double` | linke Kante |
+| `minY` | `double` | obere Kante |
+| `maxX` | `double` | rechte Kante |
+| `maxY` | `double` | untere Kante |
+| `x` | `double` | Bandgeschwindigkeit bzw. Beschleunigung X; bei Drag der Beiwert je Sekunde; bei Wirbel die Stärke |
+| `y` | `double` | Bandgeschwindigkeit bzw. Beschleunigung Y; sonst ungenutzt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ForceField2D(ForceField2D.Kind kind, double minX, double minY, double maxX, double maxY, double x, double y)` | – | `kind`<br>`minX`<br>`minY`<br>`maxX`<br>`maxY`<br>`x`<br>`y` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean contains(double px, double py)` | Enthält das Feld den Punkt? | `px`: Punkt X<br>`py`: Punkt Y | `true` innerhalb (Ränder inklusive) | – |
+| `static ForceField2D.Effect sample(List<ForceField2D> fields, double px, double py, double vx, double vy)` | Summiert die Wirkung der Felder. | `fields`: Felder<br>`px`: Bezugspunkt X<br>`py`: Bezugspunkt Y<br>`vx`: Eigengeschwindigkeit X<br>`vy`: Eigengeschwindigkeit Y | Gesamtwirkung | – |
+| `static void step(PlatformerMotor2D motor, List<ForceField2D> fields, double dt, double moveX, boolean jumpPressed)` | Schritt eines `PlatformerMotor2D` durch die Felder. Bezugspunkt ist die Fußmitte; Bandbewegung wird mit Kollision ausgeführt, ohne die Eigengeschwindigkeit zu verändern. | `motor`: Motor<br>`fields`: Felder<br>`dt`: Schrittweite in s<br>`moveX`: horizontale Eingabe<br>`jumpPressed`: Sprungtaste in diesem Tick | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `ForceField2D.Kind kind()` | – | – | – | – |
+| `double minX()` | – | – | – | – |
+| `double minY()` | – | – | – | – |
+| `double maxX()` | – | – | – | – |
+| `double maxY()` | – | – | – | – |
+| `double x()` | – | – | – | – |
+| `double y()` | – | – | – | – |
+
+## `ForceField2D.Effect`
+
+```text
+static final record ForceField2D.Effect
+```
+
+Wirkung aller Felder an einem Punkt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `carryX` | `double` | mitführende Geschwindigkeit X |
+| `carryY` | `double` | mitführende Geschwindigkeit Y |
+| `ax` | `double` | Beschleunigung X |
+| `ay` | `double` | Beschleunigung Y |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Effect(double carryX, double carryY, double ax, double ay)` | – | `carryX`<br>`carryY`<br>`ax`<br>`ay` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double carryX()` | – | – | – | – |
+| `double carryY()` | – | – | – | – |
+| `double ax()` | – | – | – | – |
+| `double ay()` | – | – | – | – |
+
+## `ForceField2D.Kind`
+
+```text
+static final enum ForceField2D.Kind
+```
+
+Art eines Feldes.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CONVEYOR` | Trägt den Körper mit fester Geschwindigkeit mit. |
+| `ACCELERATION` | Konstante Beschleunigung (Wind). |
+| `DRAG` | Bremst proportional zur Geschwindigkeit. |
+| `VORTEX` | Tangentiale Beschleunigung um die Feldmitte. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ForceField2D.Kind[] values()` | – | – | – | – |
+| `static ForceField2D.Kind valueOf(String name)` | – | `name` | – | – |
+
+## `FormationMovement2D`
+
+```text
+final class FormationMovement2D
+```
+
+Formationsbewegung mehrerer Begleiter um einen Anführer (`#1097`). Slots liegen im Bezugssystem des Anführers (`back`: hinter ihm, `side`: rechts von ihm bei Bildschirmkoordinaten). Die Formation dreht sich starr mit dem Bewegungsvektor; Abstände zwischen den Slots bleiben damit erhalten.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FormationMovement2D(List<FormationMovement2D.Slot> slots, double initialHeading)` | Erzeugt eine Formation. | `slots`: Slots<br>`initialHeading`: Ausrichtung in rad, solange der Anführer steht | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<FormationMovement2D.Slot> wedge(int count, double spacing)` | Keil hinter dem Anführer, abwechselnd links und rechts. | `count`: Begleiter<br>`spacing`: Reihen- und Seitenabstand | Slots | – |
+| `static List<FormationMovement2D.Slot> circle(int count, double radius)` | Gleichmäßiger Kreis um den Anführer. | `count`: Begleiter<br>`radius`: Radius | Slots | – |
+| `static List<FormationMovement2D.Slot> escort(int count, double spacing)` | Eskorte in Zweierreihen neben und hinter dem Anführer. | `count`: Begleiter<br>`spacing`: Abstand | Slots | – |
+| `List<FormationMovement2D.Pose> update(double leaderX, double leaderY, double leaderVx, double leaderVy)` | Berechnet die Posen der Begleiter. | `leaderX`: Anführer X<br>`leaderY`: Anführer Y<br>`leaderVx`: Geschwindigkeit X<br>`leaderVy`: Geschwindigkeit Y | Posen in Slot-Reihenfolge | – |
+
+## `FormationMovement2D.Pose`
+
+```text
+static final record FormationMovement2D.Pose
+```
+
+Zustand eines Begleiters.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `double` | Position X |
+| `y` | `double` | Position Y |
+| `heading` | `double` | Ausrichtung in rad |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Pose(double x, double y, double heading)` | – | `x`<br>`y`<br>`heading` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double x()` | – | – | – | – |
+| `double y()` | – | – | – | – |
+| `double heading()` | – | – | – | – |
+
+## `FormationMovement2D.Slot`
+
+```text
+static final record FormationMovement2D.Slot
+```
+
+Anker-Slot relativ zum Anführer.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `back` | `double` | Abstand nach hinten |
+| `side` | `double` | seitlicher Versatz |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Slot(double back, double side)` | – | `back`<br>`side` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double back()` | – | – | – | – |
+| `double side()` | – | – | – | – |
+
+## `FractureMeshSplitter`
+
+```text
+final class FractureMeshSplitter
+```
+
+Zerlegt ein Sprite entlang eines Voronoi-Musters in einzelne Scherben-Meshes mit exakten UVs und Masseneigenschaften für die Physik (`#1550`). Jede Zelle entsteht, indem das Sprite-Rechteck nacheinander an den Mittelsenkrechten zu allen anderen Keimen beschnitten wird (Halbebenen-Clipping in `double`). Die Zellen sind konvex, überdecken das Sprite lückenlos und werden als Fächer trianguliert. Lokale Koordinaten sind das Sprite-Rechteck `[0, w] × [0, h]`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double[] randomSites(double width, double height, int count, long seed)` | Erzeugt gleichverteilte, reproduzierbare Keime. | `width`: Sprite-Breite<br>`height`: Sprite-Höhe<br>`count`: Anzahl<br>`seed`: Startwert | Keime `x,y,…` | – |
+| `static List<FractureMeshSplitter.Shard> split(double width, double height, double[] sites, double[] uvRect)` | Zerlegt das Sprite; doppelte Keime zählen nur einmal. | `width`: Sprite-Breite (`> 0`)<br>`height`: Sprite-Höhe (`> 0`)<br>`sites`: Keime `x,y,…` (mindestens einer, innerhalb oder auf dem Rand des Sprites)<br>`uvRect`: UV-Ausschnitt `u0,v0,u1,v1` des Sprites im Atlas | Scherben | `IllegalArgumentException`: bei ungültigen Maßen oder Keimen außerhalb des Sprites |
+
+## `FractureMeshSplitter.Shard`
+
+```text
+static final record FractureMeshSplitter.Shard
+```
+
+Eine Scherbe.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `positions` | `double[]` | Eckpunkte `x,y` relativ zum Schwerpunkt |
+| `uvs` | `double[]` | Texturkoordinaten `u,v` je Eckpunkt |
+| `triangles` | `int[]` | Indizes, je drei pro Dreieck |
+| `centroidX` | `double` | Schwerpunkt X im Sprite |
+| `centroidY` | `double` | Schwerpunkt Y im Sprite |
+| `area` | `double` | Fläche (bei Dichte 1 zugleich die Masse) |
+| `inertia` | `double` | polares Flächenträgheitsmoment um den Schwerpunkt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Shard(double[] positions, double[] uvs, int[] triangles, double centroidX, double centroidY, double area, double inertia)` | – | `positions`<br>`uvs`<br>`triangles`<br>`centroidX`<br>`centroidY`<br>`area`<br>`inertia` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double[] positions()` | – | – | – | – |
+| `double[] uvs()` | – | – | – | – |
+| `int[] triangles()` | – | – | – | – |
+| `double centroidX()` | – | – | – | – |
+| `double centroidY()` | – | – | – | – |
+| `double area()` | – | – | – | – |
+| `double inertia()` | – | – | – | – |
+
+## `Framebuffer`
+
+```text
+final class Framebuffer
+```
+
+Offscreen OpenGL framebuffer object (FBO) backed by an `RGBA8` color texture attachment configured with `GL_LINEAR` filtering for aspect-preserving logical canvas rendering.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Framebuffer()` | Creates an uninitialized `Framebuffer` configured for `1920x1080`. | – | – |
+| `Framebuffer(int width, int height)` | Creates an uninitialized `Framebuffer` with the specified dimensions. Call `init()` on an active OpenGL context before binding or reading pixels. | `width`: framebuffer width in pixels (`> 0`)<br>`height`: framebuffer height in pixels (`> 0`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void init()` | Allocates the OpenGL `RGBA8` color texture and FBO attachment, verifying completeness. If already initialized, disposes the previous FBO before re-allocating. | – | – | `IllegalStateException`: if the FBO fails OpenGL completeness checks |
+| `void resize(int width, int height)` | Resizes the color attachment texture to `width x height`, allocating GPU objects if `init()` has not yet been called. | `width`: new width in pixels (`> 0`)<br>`height`: new height in pixels (`> 0`) | – | – |
+| `void bind()` | Binds this framebuffer as the active render target and updates `glViewport` to its dimensions. | – | – | `IllegalStateException`: if the framebuffer has not been initialized |
+| `void unbind()` | Binds the default window framebuffer (`0`). | – | – | – |
+| `byte[] readPixelsRgba()` | Reads back the FBO color contents as tightly packed RGBA8 bytes in top-to-bottom row order (`row 0` is the top edge of the logical scene, `4 * width * height` bytes total). | – | top-to-bottom RGBA8 pixel byte array | `IllegalStateException`: if the framebuffer has not been initialized |
+| `int getTextureId()` | Returns the OpenGL color texture ID. | – | OpenGL texture ID attached to color attachment 0, or `0` if uninitialized | – |
+| `int getFboId()` | Returns the native OpenGL framebuffer object ID. | – | native OpenGL framebuffer object ID, or `0` if uninitialized | – |
+| `int getWidth()` | Returns the framebuffer width in pixels. | – | framebuffer width in pixels | – |
+| `int getHeight()` | Returns the framebuffer height in pixels. | – | framebuffer height in pixels | – |
+| `boolean isInitialized()` | Returns whether the FBO and texture attachment are initialized. | – | `true` if the FBO and texture attachment are currently allocated | – |
+| `void dispose()` | Releases the OpenGL framebuffer object and color texture attachment. Safe to invoke multiple times. | – | – | – |
+| `void restoreAfterContextLoss()` | Stellt das FBO nach einem Kontextverlust im aktuellen Kontext neu her (`#5560`). Die alten Namen werden verworfen, nicht gelöscht (sie gehörten dem zerstörten Kontext). | – | – | – |
+| `void forgetContextResources()` | Verwirft die GL-Namen ohne GL-Aufrufe (`#5560`). | – | – | – |
+
+## `FramebufferProbe`
+
+```text
+final class FramebufferProbe
+```
+
+Analysen auf top-down RGBA8-Puffern eines Framebuffers: Luminanz-Histogramm, RGB-Parade und Pipetten-Abtastung (`#1381`, `#1399`). Die Luminanz nutzt ganzzahlige Gewichte `54 / 183 / 19`, die sich exakt zu `256` summieren. Ein vollweißer Pixel ergibt daher exakt den Wert `255`, also Luminanz `1.0` im rechten Randbereich des Histogramms.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BINS` | `int` | `256` | Anzahl der Histogramm-Bins pro Kanal. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int[] lumaHistogram(byte[] rgba)` | Berechnet das Luminanz-Histogramm über alle Pixel. | `rgba`: top-down RGBA8-Bytes, Länge `width * height * 4` | 256 Bins, Index ist die Luminanz `0..255` | – |
+| `static int[][] rgbParade(byte[] rgba)` | Berechnet die RGB-Parade: je ein Histogramm für Rot, Grün und Blau. | `rgba`: top-down RGBA8-Bytes | Array `[rot, grün, blau]` mit je 256 Bins | – |
+| `static int luma(int r, int g, int b)` | Liefert die Luminanz eines Pixels mit ganzzahligen Gewichten. | `r`: Rotkanal `0..255`<br>`g`: Grünkanal `0..255`<br>`b`: Blaukanal `0..255` | Luminanz `0..255` | – |
+| `static int[] sampleRgb(byte[] topDownRgba, int width, int height, float logicalX, float logicalY, float scale)` | Tastet die Farbe an einer logischen Fensterposition ab, z. B. nach einem Mausklick. Die Position liegt im Ursprung oben links, wie GLFW sie liefert. Sie wird mit dem Skalierungsfaktor (Retina) in Framebuffer-Pixel umgerechnet. Der Framebuffer-Puffer ist bereits top-down, eine weitere Spiegelung entfällt. | `topDownRgba`: top-down RGBA8-Bytes des Framebuffers<br>`width`: Framebuffer-Breite in Pixeln<br>`height`: Framebuffer-Höhe in Pixeln<br>`logicalX`: logische X-Koordinate im Fenster<br>`logicalY`: logische Y-Koordinate im Fenster, Ursprung oben<br>`scale`: Framebuffer-Pixel je logischer Einheit, z. B. `2.0` auf Retina | Farbe als `{r, g, b}` | `IllegalArgumentException`: wenn die Position außerhalb des Puffers liegt |
+| `static String toHex(int[] rgb)` | Formatiert eine RGB-Farbe als Hex-Wert in Kleinbuchstaben. | `rgb`: Farbe als `{r, g, b}` | z. B. `"#1a2b3c"` | – |
+
+## `FrameGraph2D`
+
+```text
+final class FrameGraph2D
+```
+
+Deklarativer Render-Graph für 2D-Render-Pässe (`#1422`). Pässe deklarieren, welche Texturen sie lesen und schreiben; die Ausführungsreihenfolge ergibt sich daraus als DAG (Kahn-Sortierung, bei Gleichstand Deklarationsreihenfolge). `compile(Set)` erkennt Zyklen (`FrameGraphCycleException` mit Zykluspfad), entfernt Pässe ohne Beitrag zu einem importierten Ziel oder Seiteneffekt, handelt je transienter Textur das Format aus (Präferenz des Schreibers ∩ Akzeptanz aller Leser ∩ Gerätefähigkeit, bevorzugt ein Format, für das bereits eine freie physische Textur existiert), berechnet Lebensdauern und legt transiente Texturen mit disjunkter Lebensdauer und gleichem Deskriptor auf dieselbe physische FBO-Textur (Aliasing). Zwischen Schreib- und Lesezugriffen werden Barrieren eingeplant. Die Planung ist rein CPU-seitig und headless; `Compiled#execute()` ruft die Pass-Callbacks in Reihenfolge auf, die dann die physischen Texturindizes auf GL-FBOs abbilden. Regeln: Jede transiente Textur hat genau einen schreibenden Pass (SSA-Form); importierte Texturen (z. B. der Backbuffer) haben höchstens einen Schreiber und werden nie aliasiert.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FrameGraph2D()` | Erzeugt einen leeren Render-Graphen. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `FrameGraph2D aliasAwareFormatNegotiation(boolean enabled)` | Schaltet die aliasing-bewusste Formataushandlung um (Standard: an). Aus = stets das erste passende Format. | `enabled`: `true` für aliasing-bewusste Wahl | dieser Graph | – |
+| `FrameGraph2D.ResourceHandle createTexture(String name, int width, int height, GpuTextureFormat... preferred)` | Deklariert eine transiente Textur, deren Speicher der Graph verwaltet. | `name`: Name<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`preferred`: Formatpräferenzen des Schreibers, absteigend (mindestens eine) | Handle | `IllegalArgumentException`: bei ungültigen Abmessungen oder ohne Format |
+| `FrameGraph2D.ResourceHandle importTexture(String name, int width, int height, GpuTextureFormat format)` | Importiert eine extern verwaltete Textur (z. B. Backbuffer); sie wird nie aliasiert. | `name`: Name<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`format`: festes Format | Handle | – |
+| `FrameGraph2D.Pass addPass(String name, FrameGraph2D.PassExecutor executor)` | Deklariert einen Pass. | `name`: eindeutiger Name<br>`executor`: Callback | Pass zur Deklaration der Zugriffe | `IllegalArgumentException`: bei doppeltem Namen |
+| `FrameGraph2D.Compiled compile(Set<GpuTextureFormat> supportedFormats)` | Kompiliert den Graphen: Validierung, Zyklenerkennung, Culling, Sortierung, Formataushandlung, Aliasing und Barrierenplanung. | `supportedFormats`: vom Gerät unterstützte Render-Target-Formate | kompilierter Ausführungsplan | `FrameGraphCycleException`: bei zirkulären Abhängigkeiten<br>`IllegalStateException`: bei mehrfach/nie geschriebenen Texturen oder unlösbarer Formataushandlung |
+
+## `FrameGraph2D.Access`
+
+```text
+static final enum FrameGraph2D.Access
+```
+
+Zugriffszustand einer Textur für die Barrierenplanung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `UNDEFINED` | Inhalt undefiniert (frisch allokiert oder durch Aliasing verworfen). |
+| `RENDER_TARGET_WRITE` | Als Render-Target-/Color-Attachment beschrieben. |
+| `SHADER_READ` | Als Textur im Shader gelesen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FrameGraph2D.Access[] values()` | – | – | – | – |
+| `static FrameGraph2D.Access valueOf(String name)` | – | `name` | – | – |
+
+## `FrameGraph2D.Barrier`
+
+```text
+static final record FrameGraph2D.Barrier
+```
+
+Eingeplante Zustandsbarriere vor einem Pass.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `resource` | `String` | virtuelle Textur |
+| `physical` | `String` | physischer Schlüssel (`"T<n>"` für transiente, `"import:<name>"` für importierte) |
+| `before` | `FrameGraph2D.Access` | Zustand vor der Barriere |
+| `after` | `FrameGraph2D.Access` | Zustand nach der Barriere |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Barrier(String resource, String physical, FrameGraph2D.Access before, FrameGraph2D.Access after)` | – | `resource`<br>`physical`<br>`before`<br>`after` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String resource()` | – | – | – | – |
+| `String physical()` | – | – | – | – |
+| `FrameGraph2D.Access before()` | – | – | – | – |
+| `FrameGraph2D.Access after()` | – | – | – | – |
+
+## `FrameGraph2D.Compiled`
+
+```text
+final class FrameGraph2D.Compiled
+```
+
+Kompilierter, ausführbarer Plan.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<String> passOrder()` | Liefert die Ausführungsreihenfolge der verbliebenen Pässe. | – | Pass-Namen in Reihenfolge | – |
+| `List<String> culledPasses()` | Liefert die entfernten Pässe (ohne Beitrag zu einem Ziel oder Seiteneffekt). | – | Pass-Namen | – |
+| `int transientResourceCount()` | Liefert die Anzahl der genutzten transienten (virtuellen) Texturen = FBO-Allokationen ohne Aliasing. | – | Anzahl | – |
+| `int physicalTextureCount()` | Liefert die Anzahl der physischen Texturen nach Aliasing = tatsächliche FBO-Allokationen. | – | Anzahl | – |
+| `List<FrameGraph2D.PhysicalTexture> physicalTextures()` | Liefert die physischen Texturen. | – | unveränderliche Liste | – |
+| `double allocationReduction()` | Liefert die relative Einsparung an FBO-Allokationen gegenüber einer Allokation je transienter Textur. | – | Anteil `0..1` | – |
+| `int physicalIndex(FrameGraph2D.ResourceHandle handle)` | Liefert den physischen Index einer Textur. | `handle`: virtuelle Textur | Index, `-1` für importierte oder entfernte | – |
+| `GpuTextureFormat format(FrameGraph2D.ResourceHandle handle)` | Liefert das ausgehandelte Format. | `handle`: virtuelle Textur | Format oder `null`, wenn ungenutzt | – |
+| `int[] lifetime(FrameGraph2D.ResourceHandle handle)` | Liefert die Lebensdauer als Pass-Indizes der Ausführungsreihenfolge. | `handle`: virtuelle Textur | `{erster, letzter}`, `{-1, -1}` wenn ungenutzt | – |
+| `List<FrameGraph2D.Barrier> barriersBefore(String passName)` | Liefert die vor einem Pass einzuplanenden Barrieren. | `passName`: Pass-Name | Barrieren (leer bei unbekanntem/entferntem Pass) | – |
+| `void execute()` | Führt alle Pässe in Reihenfolge aus. | – | – | – |
+
+## `FrameGraph2D.FrameGraphCycleException`
+
+```text
+static final class FrameGraph2D.FrameGraphCycleException extends IllegalStateException
+```
+
+Ausnahme für zirkuläre Pass-Abhängigkeiten.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<String> cycle()` | Liefert den gefundenen Zyklus als Pass-Namen. | – | Zykluspfad, erster und letzter Eintrag identisch | – |
+
+## `FrameGraph2D.Pass`
+
+```text
+final class FrameGraph2D.Pass
+```
+
+Deklarierter Pass; Zugriffe werden fluent ergänzt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String name()` | Liefert den Pass-Namen. | – | Name | – |
+| `FrameGraph2D.Pass reads(FrameGraph2D.ResourceHandle handle, GpuTextureFormat... accepted)` | Deklariert einen Lesezugriff. | `handle`: gelesene Textur<br>`accepted`: akzeptierte Formate (leer = beliebig) | dieser Pass | – |
+| `FrameGraph2D.Pass writes(FrameGraph2D.ResourceHandle handle)` | Deklariert einen Schreibzugriff (Color-Attachment; mehrere Schreibziele = MRT). | `handle`: geschriebene Textur | dieser Pass | – |
+| `FrameGraph2D.Pass sideEffect()` | Markiert den Pass als Seiteneffekt (wird nie entfernt, z. B. Readback oder Screenshot). | – | dieser Pass | – |
+
+## `FrameGraph2D.PassContext`
+
+```text
+static interface FrameGraph2D.PassContext
+```
+
+Ausführungskontext eines Passes.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String passName()` | Liefert den Namen des laufenden Passes. | – | Pass-Name | – |
+| `int physicalTexture(FrameGraph2D.ResourceHandle handle)` | Liefert den physischen Texturindex einer transienten Textur (`-1` für importierte). | `handle`: virtuelle Textur | physischer Index | – |
+| `GpuTextureFormat format(FrameGraph2D.ResourceHandle handle)` | Liefert das ausgehandelte Format einer Textur. | `handle`: virtuelle Textur | Format | – |
+
+## `FrameGraph2D.PassExecutor`
+
+```text
+static interface FrameGraph2D.PassExecutor
+```
+
+Callback eines Passes.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void execute(FrameGraph2D.PassContext context)` | Führt den Pass aus. | `context`: Ausführungskontext | – | – |
+
+## `FrameGraph2D.PhysicalTexture`
+
+```text
+static final record FrameGraph2D.PhysicalTexture
+```
+
+Physische Textur (ein FBO-Color-Attachment) nach dem Aliasing.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `index` | `int` | physischer Index |
+| `width` | `int` | Breite in Pixeln |
+| `height` | `int` | Höhe in Pixeln |
+| `format` | `GpuTextureFormat` | ausgehandeltes Format |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PhysicalTexture(int index, int width, int height, GpuTextureFormat format)` | – | `index`<br>`width`<br>`height`<br>`format` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long bytes()` | Liefert den Speicherbedarf der Textur. | – | Bytes | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int index()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `GpuTextureFormat format()` | – | – | – | – |
+
+## `FrameGraph2D.ResourceHandle`
+
+```text
+static final record FrameGraph2D.ResourceHandle
+```
+
+Handle einer virtuellen Textur im Graphen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `int` | fortlaufende ID |
+| `name` | `String` | Anzeigename |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ResourceHandle(int id, String name)` | – | `id`<br>`name` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int id()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+
+## `FrameGraph3D`
+
+```text
+final class FrameGraph3D
+```
+
+Deklarativer Render-Graph für 3D-Render-Pässe (`#1622`). Baut auf `FrameGraph2D` auf (Sortierung, Zyklenerkennung, Culling, Formataushandlung, Lebensdauer-Analyse und transientes Aliasing werden wiederverwendet) und ergänzt, was 3D-Pässe zusätzlich brauchen: • Pass-Kategorien (`PassKind`: Depth-Prepass, Shadow, Light-Culling, Forward+/G-Buffer, Lighting, Volumetrics, Post-FX, Present), • getrennte Color- und Depth-Targets (`GpuTextureFormat#isDepth()`) mit der Regel „höchstens ein Depth-Attachment je Pass“, • VRAM-Bilanz: Speicherbedarf mit und ohne Aliasing (`Compiled#vramSavings()`). Transiente Targets mit disjunkter Lebensdauer und gleichem Deskriptor (Größe, Format) erhalten dasselbe physische Textur-Handle (`Compiled#physicalHandle(FrameGraph2D.ResourceHandle)`). Die Ausführungsreihenfolge folgt den Datenabhängigkeiten, bei Gleichstand der Deklarationsreihenfolge — wer z. B. Shadow-Kaskaden und deren Auflösung in eine Screen-Space-Schattenmaske verschränkt deklariert, lässt alle Kaskaden auf eine physische Shadow-Map fallen. Die Planung ist headless; das Abbilden der physischen Handles auf GL-FBOs übernehmen die Pass-Callbacks.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FrameGraph3D()` | Erzeugt einen leeren 3D-Render-Graphen. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `FrameGraph2D.ResourceHandle createColorTarget(String name, int width, int height, GpuTextureFormat... preferred)` | Deklariert ein transientes Color-Target. | `name`: Name<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`preferred`: Formatpräferenzen (keine Tiefenformate) | Handle | `IllegalArgumentException`: bei Tiefenformaten, fehlendem Format oder ungültiger Größe |
+| `FrameGraph2D.ResourceHandle createDepthTarget(String name, int width, int height, GpuTextureFormat... preferred)` | Deklariert ein transientes Depth-Target (Tiefenpuffer oder Shadow-Map). | `name`: Name<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`preferred`: Formatpräferenzen (nur Tiefenformate) | Handle | `IllegalArgumentException`: bei Farbformaten, fehlendem Format oder ungültiger Größe |
+| `FrameGraph2D.ResourceHandle importTarget(String name, int width, int height, GpuTextureFormat format)` | Importiert ein extern verwaltetes Target (Backbuffer, History-Puffer); es wird nie aliasiert. | `name`: Name<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`format`: festes Format | Handle | – |
+| `FrameGraph3D.Pass addPass(String name, FrameGraph3D.PassKind kind, FrameGraph2D.PassExecutor executor)` | Deklariert einen Pass. | `name`: eindeutiger Name<br>`kind`: Kategorie<br>`executor`: Callback | Pass zur Deklaration der Zugriffe | `IllegalArgumentException`: bei doppeltem Namen |
+| `FrameGraph3D.Compiled compile(Set<GpuTextureFormat> supportedFormats)` | Kompiliert den Graphen (siehe `FrameGraph2D#compile(Set)`). | `supportedFormats`: vom Gerät unterstützte Formate (Color und Depth) | kompilierter Plan | `FrameGraph2D.FrameGraphCycleException`: bei zirkulären Abhängigkeiten<br>`IllegalStateException`: bei SSA-Verletzungen oder unlösbarer Formataushandlung |
 
 ## `FrameGraph3D.Compiled`
 
@@ -767,6 +1403,87 @@ Eine gerichtete Welle.
 | `double wavelength()` | – | – | – | – |
 | `double steepness()` | – | – | – | – |
 
+## `GetUpPoseMatcher`
+
+```text
+final class GetUpPoseMatcher
+```
+
+Auswahl der passenden Aufsteh-Animation nach einer Ragdoll-Phase (`#4859`). Bestimmt aus der Weltorientierung eines Referenz-Bones (z. B. Becken oder Brust), ob der Charakter auf dem Rücken (`LyingOrientation#FACE_UP`) oder auf dem Bauch (`LyingOrientation#FACE_DOWN`) liegt, wählt den zugehörigen Aufsteh-Clip samt horizontaler Ausrichtungsdrehung (`alignYaw`) und blendet die Aufsteh-Animation sprungsicher aus der Ragdoll-Pose ein.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GetUpPoseMatcher(SkeletonAsset skeleton, String referenceBone, PoseSource faceUpClip, PoseSource faceDownClip)` | Erzeugt einen Matcher mit lokaler Vorwärtsachse `+Z` und lokaler Oben-Achse `+Y`. | `skeleton`: Skelett<br>`referenceBone`: Name des Becken- oder Brust-Bones<br>`faceUpClip`: Aufsteh-Clip aus Rückenlage<br>`faceDownClip`: Aufsteh-Clip aus Bauchlage | `IllegalArgumentException`: bei unbekanntem Bone oder unpassender Bone-Anzahl |
+| `GetUpPoseMatcher(SkeletonAsset skeleton, String referenceBone, float localForwardX, float localForwardY, float localForwardZ, float localUpX, float localUpY, float localUpZ, PoseSource faceUpClip, PoseSource faceDownClip)` | Erzeugt einen Matcher mit frei wählbaren lokalen Bezugsachsen des Referenz-Bones. | `skeleton`: Skelett<br>`referenceBone`: Name des Becken- oder Brust-Bones<br>`localForwardX`: lokale Vorderseiten-Achse X (Brust/Blick)<br>`localForwardY`: lokale Vorderseiten-Achse Y<br>`localForwardZ`: lokale Vorderseiten-Achse Z<br>`localUpX`: lokale Rumpf-Längsachse X (Richtung Kopf)<br>`localUpY`: lokale Rumpf-Längsachse Y<br>`localUpZ`: lokale Rumpf-Längsachse Z<br>`faceUpClip`: Aufsteh-Clip aus Rückenlage<br>`faceDownClip`: Aufsteh-Clip aus Bauchlage | `IllegalArgumentException`: bei unbekanntem Bone, Nullachse oder unpassender Bone-Anzahl |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `GetUpPoseMatcher.LyingOrientation detectOrientation(PoseBuffer ragdollPose, int poseIndex)` | Ermittelt die Liegelage (Bauch oder Rücken) aus der gegebenen Ragdoll-Pose. | `ragdollPose`: Ragdoll-Pose<br>`poseIndex`: Pose-Index | `LyingOrientation#FACE_UP` oder `LyingOrientation#FACE_DOWN` | – |
+| `GetUpPoseMatcher.MatchResult selectGetUp(PoseBuffer ragdollPose, int poseIndex, float blendDuration)` | Wählt die passende Aufsteh-Animation samt horizontalem Ausrichtungswinkel. | `ragdollPose`: Ragdoll-Pose<br>`poseIndex`: Pose-Index<br>`blendDuration`: Einblenddauer in Sekunden (&ge; 0) | Auswahl-Ergebnis | `IllegalArgumentException`: bei negativer Einblenddauer |
+| `void sampleBlended(PoseBuffer ragdollPose, int ragdollIndex, GetUpPoseMatcher.MatchResult match, float time, PoseBuffer out, int outIndex)` | Tastet die gewählte Aufsteh-Animation ab und blendet sie per Smoothstep aus der Ragdoll-Pose ein. | `ragdollPose`: eingefrorene Ragdoll-Pose am Übergangsbeginn<br>`ragdollIndex`: Pose-Index in `ragdollPose`<br>`match`: Auswahl aus `selectGetUp`<br>`time`: Zeit seit Beginn des Aufstehens in Sekunden (&ge; 0)<br>`out`: Zielpuffer<br>`outIndex`: Pose-Index in `out` | – | – |
+| `SkeletonAsset skeleton()` | Liefert das Skelett. | – | Skelett | – |
+
+## `GetUpPoseMatcher.LyingOrientation`
+
+```text
+static final enum GetUpPoseMatcher.LyingOrientation
+```
+
+Erkannte Liegelage nach einem Sturz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FACE_UP` | Vorderseite zeigt nach oben (Rückenlage). |
+| `FACE_DOWN` | Vorderseite zeigt nach unten (Bauchlage). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GetUpPoseMatcher.LyingOrientation[] values()` | – | – | – | – |
+| `static GetUpPoseMatcher.LyingOrientation valueOf(String name)` | – | `name` | – | – |
+
+## `GetUpPoseMatcher.MatchResult`
+
+```text
+static final record GetUpPoseMatcher.MatchResult
+```
+
+Ergebnis der Aufsteh-Auswahl.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `orientation` | `GetUpPoseMatcher.LyingOrientation` | erkannte Liegelage |
+| `clip` | `PoseSource` | ausgewählter Aufsteh-Clip |
+| `alignYaw` | `float` | empfohlene horizontale Ausrichtung (Yaw) in Radiant |
+| `blendDuration` | `float` | Einblenddauer in Sekunden (&ge; 0) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MatchResult(GetUpPoseMatcher.LyingOrientation orientation, PoseSource clip, float alignYaw, float blendDuration)` | – | `orientation`<br>`clip`<br>`alignYaw`<br>`blendDuration` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `GetUpPoseMatcher.LyingOrientation orientation()` | – | – | – | – |
+| `PoseSource clip()` | – | – | – | – |
+| `float alignYaw()` | – | – | – | – |
+| `float blendDuration()` | – | – | – | – |
+
 ## `GlfwCursorAnimator`
 
 ```text
@@ -817,6 +1534,7 @@ Object-oriented wrapper around a native GLFW window handle and its OpenGL 3.3 Co
 | `void show()` | Shows the window if currently hidden. | – | – | – |
 | `void hide()` | Hides the window without destroying its OpenGL context. | – | – | – |
 | `void focus()` | Requests OS input focus for this window. | – | – | – |
+| `void setContentScaleListener(BiConsumer<Float, Float> listener)` | Registriert einen Empfänger für GLFW-Content-Scale-Änderungen (`#5430`). | `listener`: Callback mit `(scaleX, scaleY)` oder `null` zum Entfernen | – | – |
 | `void destroy()` | Releases GLFW size callbacks and destroys the native window handle. Safe to invoke multiple times. | – | – | – |
 | `long getHandle()` | Returns the native GLFW window handle. | – | native GLFW window handle, or `0L` after `destroy()` | – |
 | `String getTitle()` | Returns the current window title. | – | current window title | – |
@@ -1911,693 +2629,3 @@ OpenGL-3.3-Fassung der Kaustik-Berechnung von `WaterCausticsPass` (`#1443`).
 | :--- | :--- | :--- | :--- | :--- |
 | `void render(int framebuffer)` | Zeichnet in das Ziel-Framebuffer (GL-Kontext nötig). | `framebuffer`: Ziel in Gittergröße | – | – |
 | `void close()` | – | – | – | – |
-
-## `GlyphAtlas`
-
-```text
-final class GlyphAtlas implements AutoCloseable
-```
-
-LRU-Glyphenatlas mit festem Speicherbudget und Seiten-Defragmentierung (`#2647`). Verwaltet quadratische Atlas-Seiten (Standard 2048×2048) im Format `Format#R8` (Raster-Coverage) oder `Format#RGBA8` (MSDF/Farbe). Die Gesamtgröße aller allokierten Seiten bleibt strikt unter dem Budget (`seiten × seitenbytes < budget`); ist das Budget erschöpft, werden die am längsten ungenutzten Glyphen verdrängt (Least Recently Used). Platz wird per Shelf-Packing in Bändern vergeben; leere Bänder verschmelzen vertikal. `compact()` packt alle lebenden Glyphen höhensortiert neu und gibt leere Seiten an den `PageStorage` zurück (Aufruf bei Szenenwechseln). Die Pixel liegen zusätzlich in einem CPU-Schatten (`byte[]` je Seite), damit die Kompaktierung ohne zusätzlichen GPU-Speicher und ohne `glCopyImageSubData` (GL 4.3) auskommt. Die Klasse ist nicht thread-sicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlyphAtlas(GlyphAtlas.PageStorage storage, GlyphAtlas.Format format, int pageSize, long budgetBytes)` | Erzeugt einen Atlas. | `storage`: Seitenspeicher<br>`format`: Pixelformat aller Seiten<br>`pageSize`: Kantenlänge einer Seite (z. B. 2048)<br>`budgetBytes`: Budget für alle Seiten zusammen; die Summe bleibt strikt darunter | `IllegalArgumentException`: wenn nicht einmal eine Seite strikt unter das Budget passt |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `GlyphAtlas.Format format()` | Liefert das Pixelformat der Seiten. | – | Format | – |
-| `void setEvictionListener(LongConsumer listener)` | Registriert einen Beobachter, der bei jeder Verdrängung den Schlüssel erhält. | `listener`: Beobachter | – | – |
-| `GlyphAtlas.GlyphRegion put(long key, int width, int height, byte[] pixels)` | Fügt eine Glyphe ein oder ersetzt sie; verdrängt bei Bedarf die am längsten ungenutzten Glyphen. | `key`: Glyphen-Schlüssel (frei wählbar, z. B. Font/Codepoint/Größe)<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`pixels`: zeilenweise Pixel (`width*height*bytesPerPixel` Bytes) | Atlas-Position | `IllegalArgumentException`: wenn die Glyphe größer als eine Seite ist oder die Pixelmenge nicht passt |
-| `GlyphAtlas.GlyphRegion get(long key)` | Sucht eine Glyphe und markiert sie als zuletzt benutzt. | `key`: Glyphen-Schlüssel | Position oder `null`, wenn nicht (mehr) vorhanden | – |
-| `boolean contains(long key)` | Prüft die Existenz einer Glyphe, ohne die LRU-Reihenfolge zu ändern. | `key`: Glyphen-Schlüssel | `true`, wenn vorhanden | – |
-| `byte[] readPixels(long key)` | Liest die gespeicherten Pixel einer Glyphe (aus dem CPU-Schatten); ändert die LRU-Reihenfolge nicht. | `key`: Glyphen-Schlüssel | Pixelkopie oder `null` | – |
-| `boolean remove(long key)` | Entfernt eine Glyphe und gibt ihren Platz frei. | `key`: Glyphen-Schlüssel | `true`, wenn sie vorhanden war | – |
-| `GlyphAtlas.CompactionResult compact()` | Packt alle lebenden Glyphen neu (höhensortiert, ohne Lücken) und gibt leere Seiten frei. Gedacht für Szenenwechsel; die LRU-Reihenfolge bleibt erhalten. Nach dem Aufruf können sich `GlyphRegion`s geändert haben (`generation()` steigt). | – | Kennzahlen der Kompaktierung | – |
-| `long allocatedBytes()` | Liefert die aktuell allokierten Seitenbytes (Summe aller Seiten). | – | Bytes | – |
-| `long peakAllocatedBytes()` | Liefert den Höchststand der allokierten Seitenbytes seit Erzeugung. | – | Bytes | – |
-| `int pageSize()` | Liefert die Kantenlänge einer Seite in Pixeln. | – | Pixel | – |
-| `long budgetBytes()` | Liefert das konfigurierte Budget. | – | Bytes | – |
-| `int pageCount()` | Liefert die aktuelle Seitenzahl. | – | Seiten | – |
-| `int maxPages()` | Liefert die maximal erlaubte Seitenzahl (strikt unter dem Budget). | – | Seiten | – |
-| `int glyphCount()` | Liefert die Zahl gespeicherter Glyphen. | – | Glyphen | – |
-| `long hits()` | Liefert die Zahl der Treffer von `get(long)`. | – | Treffer | – |
-| `long misses()` | Liefert die Zahl der Einfügungen (`put`). | – | Einfügungen | – |
-| `long evictions()` | Liefert die Zahl verdrängter Glyphen. | – | Verdrängungen | – |
-| `long compactions()` | Liefert die Zahl der Kompaktierungen. | – | Kompaktierungen | – |
-| `int generation()` | Liefert den Layout-Zähler; er steigt, wenn `compact()` Regionen verschoben hat. | – | Generation | – |
-| `double occupancy()` | Liefert den Anteil belegter Fläche an der Gesamtfläche der Seiten (0..1). | – | Belegungsgrad | – |
-| `void close()` | – | – | – | – |
-
-## `GlyphAtlas.CompactionResult`
-
-```text
-static final record GlyphAtlas.CompactionResult
-```
-
-Ergebnis einer Kompaktierung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `pagesBefore` | `int` | Seitenzahl vor der Kompaktierung |
-| `pagesAfter` | `int` | Seitenzahl danach |
-| `glyphsMoved` | `int` | neu platzierte Glyphen |
-| `glyphsLost` | `int` | Glyphen, die nicht mehr passten und verdrängt wurden |
-| `bytesFreed` | `long` | an den Speicher zurückgegebene Bytes |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CompactionResult(int pagesBefore, int pagesAfter, int glyphsMoved, int glyphsLost, long bytesFreed)` | – | `pagesBefore`<br>`pagesAfter`<br>`glyphsMoved`<br>`glyphsLost`<br>`bytesFreed` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int pagesBefore()` | – | – | – | – |
-| `int pagesAfter()` | – | – | – | – |
-| `int glyphsMoved()` | – | – | – | – |
-| `int glyphsLost()` | – | – | – | – |
-| `long bytesFreed()` | – | – | – | – |
-
-## `GlyphAtlas.Format`
-
-```text
-static final enum GlyphAtlas.Format
-```
-
-Pixelformat einer Atlas-Seite.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `R8` | Ein Byte je Pixel (Coverage / SDF). |
-| `RGBA8` | Vier Bytes je Pixel (MSDF, Farbglyphen). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static GlyphAtlas.Format[] values()` | – | – | – | – |
-| `static GlyphAtlas.Format valueOf(String name)` | – | `name` | – | – |
-| `int bytesPerPixel()` | Liefert die Bytes je Pixel. | – | 1 oder 4 | – |
-
-## `GlyphAtlas.GlyphRegion`
-
-```text
-static final record GlyphAtlas.GlyphRegion
-```
-
-Position einer Glyphe im Atlas.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `page` | `int` | Index der Seite (Handle des `PageStorage`) |
-| `x` | `int` | linke Kante in Pixeln |
-| `y` | `int` | obere Kante in Pixeln |
-| `width` | `int` | Breite |
-| `height` | `int` | Höhe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlyphRegion(int page, int x, int y, int width, int height)` | – | `page`<br>`x`<br>`y`<br>`width`<br>`height` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int page()` | – | – | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-
-## `GlyphAtlas.PageStorage`
-
-```text
-static interface GlyphAtlas.PageStorage
-```
-
-Austauschbarer Speicher der Atlas-Seiten (GPU-Texturen oder Zähler für Headless-Läufe).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int allocatePage(int size, GlyphAtlas.Format format)` | Legt eine neue, leere Seite an. | `size`: Kantenlänge in Pixeln<br>`format`: Pixelformat | Seiten-Handle (z. B. GL-Textur-Name) | – |
-| `void upload(int page, int x, int y, int width, int height, byte[] pixels)` | Schreibt einen Pixelblock in eine Seite. | `page`: Seiten-Handle<br>`x`: linke Kante<br>`y`: obere Kante<br>`width`: Breite<br>`height`: Höhe<br>`pixels`: Zeilenweise Pixeldaten (`width*height*bytesPerPixel` Bytes) | – | – |
-| `void freePage(int page)` | Gibt eine Seite frei. | `page`: Seiten-Handle | – | – |
-
-## `GlyphAtlasGlStorage`
-
-```text
-final class GlyphAtlasGlStorage implements GlyphAtlas.PageStorage
-```
-
-OpenGL-Seitenspeicher für `GlyphAtlas` (`#2647`): jede Seite ist eine `GL_TEXTURE_2D` im Format `R8` oder `RGBA8`. Benötigt einen aktuellen GL-Kontext.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlyphAtlasGlStorage()` | Erzeugt einen leeren Speicher; Texturen entstehen erst durch `allocatePage(int, GlyphAtlas.Format)`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int allocatePage(int size, GlyphAtlas.Format format)` | – | `size`<br>`format` | – | – |
-| `void upload(int page, int x, int y, int width, int height, byte[] pixels)` | – | `page`<br>`x`<br>`y`<br>`width`<br>`height`<br>`pixels` | – | – |
-| `void freePage(int page)` | – | `page` | – | – |
-| `int livePages()` | Liefert die Anzahl derzeit allokierter Seiten dieses Speichers. | – | Seitenzahl | – |
-
-## `GoboProjector2D`
-
-```text
-final class GoboProjector2D
-```
-
-Gobo-Projektion durch 2D-Punkt- und Spotlichter (`#1461`). Die Maske wird auf die komponierte Bühne (Hintergrund und Figuren) multipliziert und gefiltert addiert. Außerhalb des Kegels und der Reichweite ist der Beitrag exakt 0; die Textur-UV wird auf die Texelmitten geklemmt, sodass auch `GL_REPEAT` nicht wiederholt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_HALF_ANGLE` | `double` | – | Größter halber Öffnungswinkel eines Spots in Radiant. |
-| `FRAGMENT_GLSL` | `String` | `"#version 330 core in vec2 vUv; uniform sampler2D uScene; uniform sampler2D uGobo; uniform vec2 uSize; uniform vec2 uLightPos; uniform vec2 uLightDir; uniform float uTanHalf; uniform float uRange; uniform vec3 uColor; out vec4 fragColor; void main() { vec4 scene = texture(uScene, vUv); vec2 rel = vUv * uSize - uLightPos; vec2 uv; float fall; if (uTanHalf > 0.0) { float forward = dot(rel, uLightDir); float lateral = dot(rel, vec2(-uLightDir.y, uLightDir.x)); if (forward <= 0.0 \|\| forward >= uRange \|\| abs(lateral) > forward * uTanHalf) { fragColor = scene; return; } uv = vec2(0.5 + 0.5 * lateral / (forward * uTanHalf), forward / uRange); fall = 1.0 - forward / uRange; } else { float d = length(rel); if (d >= uRange) { fragColor = scene; return; } uv = rel / (2.0 * uRange) + 0.5; fall = 1.0 - d / uRange; } vec2 halfTexel = 0.5 / vec2(textureSize(uGobo, 0)); vec3 gobo = textureLod(uGobo, clamp(uv, halfTexel, 1.0 - halfTexel), 0.0).rgb; fragColor = vec4(scene.rgb + scene.rgb * gobo * uColor * fall, scene.a); } "` | Fragment-Shader; `uSize` ist die Bühnengröße in Weltpixeln, `vUv` läuft über die Bühne. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double[] project(GoboProjector2D.Light light, double px, double py)` | CPU-Referenz der Projektion. | `light`: Licht<br>`px`: Punkt X<br>`py`: Punkt Y | `{u, v, abfall}` oder `null` außerhalb des Lichts | – |
-
-## `GoboProjector2D.Light`
-
-```text
-static final record GoboProjector2D.Light
-```
-
-Licht.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `double` | Position X |
-| `y` | `double` | Position Y |
-| `dirX` | `double` | Richtung X (normiert), bei Punktlicht ohne Bedeutung |
-| `dirY` | `double` | Richtung Y |
-| `halfAngle` | `double` | halber Öffnungswinkel in Radiant, `0` = Punktlicht |
-| `range` | `double` | Reichweite in Weltpixeln |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Light(double x, double y, double dirX, double dirY, double halfAngle, double range)` | Prüft und normiert. | `x`<br>`y`<br>`dirX`<br>`dirY`<br>`halfAngle`<br>`range` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double tanHalf()` | Wert des Uniforms `uTanHalf`. | – | Tangens des halben Winkels, 0 beim Punktlicht | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double x()` | – | – | – | – |
-| `double y()` | – | – | – | – |
-| `double dirX()` | – | – | – | – |
-| `double dirY()` | – | – | – | – |
-| `double halfAngle()` | – | – | – | – |
-| `double range()` | – | – | – | – |
-
-## `GpuDebugMarker`
-
-```text
-final class GpuDebugMarker
-```
-
-Debug-Marker für Render-Graph-Pässe (`#1510`): hierarchische Klartext-Gruppen über `DebugUtilsBackend` – für OpenGL per `glPushDebugGroup` (`KHR_debug`), für Vulkan per `vkCmdBeginDebugUtilsLabelEXT` eines entsprechenden Backends. Ohne Unterstützung (macOS-OpenGL) wirkungslos.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GpuDebugMarker(DebugUtilsBackend backend)` | Erzeugt einen Marker. | `backend`: Ziel oder `null` für wirkungslose Marker | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static GpuDebugMarker openGl()` | Marker für den aktuellen GL-Kontext; wirkungslos ohne `KHR_debug`/GL 4.3. | – | Marker | – |
-| `boolean isActive()` | Ob Marker wirklich ankommen. | – | `true` mit Backend | – |
-| `GpuDebugMarker.Group group(String name)` | Öffnet eine (verschachtelbare) Gruppe. | `name`: Klartextname | Gruppe | – |
-| `FrameGraph2D.PassExecutor labeled(FrameGraph2D.PassExecutor inner)` | Umhüllt einen Render-Graph-Pass mit einer Gruppe seines Namens. | `inner`: Pass | annotierter Pass | – |
-
-## `GpuDebugMarker.Group`
-
-```text
-static interface GpuDebugMarker.Group extends AutoCloseable
-```
-
-Offene Gruppe; `close()` beendet sie.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void close()` | – | – | – | – |
-
-## `GpuFoliageInstancer`
-
-```text
-final class GpuFoliageInstancer implements AutoCloseable
-```
-
-GPU-Foliage-Instancing mit GPU-Culling (Entfernung, Frustum, Hierarchical-Z) und LOD-Auswahl für hunderttausende Gras- und Strauch-Instanzen (`#3837`). Ablauf je Frame: `beginFrame` lädt die Per-Frame-Daten (View-Projection, Frustum-Ebenen, Kamera, LOD-/Hi-Z-Parameter) in einen Uniform-Buffer; `draw` setzt dann genau einen `glDrawArraysInstanced`-Aufruf über die gesamte statische Instanzliste ab. Das Culling findet vollständig im Vertex-Shader statt: Je Instanz werden Sichtweite, LOD-Klasse, Hüllkugel gegen die sechs Frustum-Ebenen und die projizierte Hüllbox gegen die Hi-Z-Pyramide (Mip passend zur Bildschirmgröße, vier Abtastungen) geprüft; verworfene Instanzen und die von der LOD-Klasse nicht benötigten Quads (LOD 0: 3, LOD 1: 2, LOD 2: 1 gekreuzte Quads) erzeugen entartete Dreiecke, die vor der Rasterisierung entfallen. Die CPU kennt die sichtbare Menge nie, liest nichts zurück und löst keine Synchronisation aus. Abweichung von der Beschreibung: Compute-Shader und `glMultiDrawElementsIndirect` benötigen OpenGL ≥ 4.3 und fehlen auf OpenGL 4.1 (macOS). Ein Geometry-Shader-/Transform-Feedback-Pfad mit `glDrawTransformFeedback` wurde gemessen und verworfen, weil der Treiber dabei auf die GPU wartet (mehrere Millisekunden CPU-Zeit). Ein 4.3-Pfad mit Compute-Culling, Kompaktierung und MDI ist nicht implementiert. `countVisible` bestimmt zu Diagnosezwecken per Geometry-Shader und `GL_PRIMITIVES_GENERATED`-Query dieselbe Sichtbarkeitsentscheidung (gemeinsamer GLSL-Code) je LOD-Klasse; das ist kein Teil des Frame-Pfads. Instanzdaten: `INSTANCE_FLOATS` Floats (`x, y, z, scale, yaw, variation, 0, 0`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `INSTANCE_FLOATS` | `int` | `8` | Floats je Instanz: `(x, y, z, scale)` und `(yaw, variation, reserviert, reserviert)`. |
-| `LODS` | `int` | `3` | Anzahl der LOD-Klassen. |
-| `HALF_WIDTH` | `float` | `0.35` | Halbe Büschelbreite relativ zur Skalierung. |
-| `HEIGHT` | `float` | `0.8` | Büschelhöhe relativ zur Skalierung. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GpuFoliageInstancer(int capacity)` | Legt Shader und Puffer an (aktueller GL-Kontext 3.3 Core oder neuer). | `capacity`: maximale Instanzzahl | `IllegalArgumentException`: bei `capacity < 1` |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setRanges(float lod0, float lod1, float max, float bias)` | Setzt die LOD- und Sichtweiten. | `lod0`: Entfernung, bis zu der LOD 0 (3 Quads) gilt<br>`lod1`: Entfernung, bis zu der LOD 1 (2 Quads) gilt; darüber LOD 2 (1 Quad)<br>`max`: Sichtweite; weiter entfernte Instanzen werden verworfen<br>`bias`: Tiefen-Toleranz des Hi-Z-Tests (in Tiefenpuffereinheiten) | – | `IllegalArgumentException`: wenn `0 < lod0 < lod1 < max` nicht gilt |
-| `void setInstances(float[] data, int count)` | Lädt die (statischen) Instanzen hoch. | `data`: `INSTANCE_FLOATS` Floats je Instanz<br>`count`: Instanzzahl (`<= capacity`) | – | `IllegalArgumentException`: bei zu kleinem Array oder zu vielen Instanzen |
-| `int count()` | Anzahl der geladenen Instanzen. | – | Instanzen | – |
-| `static float[] frustumPlanes(float[] m)` | Sechs normierte Frustum-Ebenen `(nx, ny, nz, d)` (innen: `n·p + d >= 0`) aus einer View-Projection-Matrix (spaltenweise, OpenGL-Clip-Raum `-w <= z <= w`). | `m`: View-Projection-Matrix, 16 Floats | 24 Floats (links, rechts, unten, oben, nah, fern) | – |
-| `void beginFrame(float[] viewProjection, double camX, double camY, double camZ, int hizTexture, int hizWidth, int hizHeight, int hizLevels)` | Lädt die Per-Frame-Daten (ein Buffer-Upload, keine weiteren Uniforms). | `viewProjection`: View-Projection-Matrix (spaltenweise)<br>`camX`: Kamera X<br>`camY`: Kamera Y<br>`camZ`: Kamera Z<br>`hizTexture`: `R32F`-Hi-Z-Pyramide mit Mips (`HiZPyramid.GlBuilder#texture()`) oder `0` ohne Verdeckungstest<br>`hizWidth`: Breite von Mip 0<br>`hizHeight`: Höhe von Mip 0<br>`hizLevels`: Anzahl der Mips | – | – |
-| `void draw()` | Zeichnet alle Instanzen mit einem einzigen instanziierten Draw-Call; das Culling (Entfernung, Frustum, Hi-Z) und die LOD-Auswahl passieren im Vertex-Shader. Nutzt die Daten des letzten `beginFrame`. Verändert Programm-, VAO- und Texturbindung (Einheit 0); Tiefentest und Culling steuert der Aufrufer. | – | – | – |
-| `int[] countVisible()` | Zählt die nach Culling sichtbaren Instanzen je LOD-Klasse mit derselben Entscheidungslogik wie `draw` (Diagnose, wartet auf die GPU, nicht für den Frame-Pfad). Nutzt die Daten des letzten `beginFrame`. | – | Zähler für LOD 0, 1 und 2 | – |
-| `void close()` | – | – | – | – |
-
-## `GpuImageDiff`
-
-```text
-final class GpuImageDiff
-```
-
-Bildvergleich für Render-Tests in CI (`#1554`): SSIM, PSNR und Pixel-Delta-Heatmap, gerechnet in Fragment-Shadern (OpenGL 4.1 auf macOS kennt keine Compute-Shader). SSIM wird in Differenzform über 8×8-Blöcke der Luminanz bestimmt (`(1 − Δμ²/D1)·(1 − Var(Δ)/D2)`), damit identische Bilder exakt `1.0` ergeben. Bestanden oder nicht entscheidet allein das Pixel-Delta: Schon ein um 1/255 geändertes Pixel schlägt fehl.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `BLOCK` | `int` | `8` | Kantenlänge eines SSIM-Blocks. |
-| `MAX_REPORTED` | `int` | `16` | Höchstzahl gemeldeter Koordinaten. |
-| `DELTA_GLSL` | `String` | `"#version 330 core uniform sampler2D uExpected; uniform sampler2D uActual; out vec4 fragColor; void main() { ivec2 p = ivec2(gl_FragCoord.xy); vec4 d = abs(texelFetch(uExpected, p, 0) - texelFetch(uActual, p, 0)); fragColor = vec4(max(max(d.r, d.g), max(d.b, d.a)), 0.0, 0.0, 1.0); } "` | Heatmap: größte Kanalabweichung je Pixel. |
-| `BLOCK_GLSL` | `String` | `"#version 330 core uniform sampler2D uExpected; uniform sampler2D uActual; out vec4 fragColor; void main() { ivec2 size = textureSize(uExpected, 0); ivec2 origin = ivec2(gl_FragCoord.xy) * 8; float sa = 0.0; float sb = 0.0; float sd = 0.0; float sse = 0.0; float n = 0.0; vec3 w = vec3(0.2126, 0.7152, 0.0722); for (int j = 0; j < 8; ++j) { for (int i = 0; i < 8; ++i) { ivec2 p = origin + ivec2(i, j); if (p.x >= size.x \|\| p.y >= size.y) { continue; } vec3 a = texelFetch(uExpected, p, 0).rgb; vec3 b = texelFetch(uActual, p, 0).rgb; sa += dot(a, w); sb += dot(b, w); sd += dot(a - b, w); sse += dot(a - b, a - b); n += 1.0; } } float ma = sa / n; float mb = sb / n; float md = sd / n; float va = 0.0; float vb = 0.0; float vd = 0.0; for (int j = 0; j < 8; ++j) { for (int i = 0; i < 8; ++i) { ivec2 p = origin + ivec2(i, j); if (p.x >= size.x \|\| p.y >= size.y) { continue; } vec3 a = texelFetch(uExpected, p, 0).rgb; vec3 b = texelFetch(uActual, p, 0).rgb; va += (dot(a, w) - ma) * (dot(a, w) - ma); vb += (dot(b, w) - mb) * (dot(b, w) - mb); vd += (dot(a - b, w) - md) * (dot(a - b, w) - md); } } float t1 = md * md / (ma * ma + mb * mb + 0.0001); float t2 = vd / n / ((va + vb) / n + 0.0009); fragColor = vec4(t1 + t2 - t1 * t2, sse, n, 1.0); } "` | Blockstatistik: `1 − SSIM` (R), Summe der Fehlerquadrate (G), Pixelzahl (B). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static GpuImageDiff.Result compare(float[] expected, float[] actual, int width, int height)` | CPU-Referenz. | `expected`: Soll, `3·w·h` in `0..1`<br>`actual`: Ist, gleiche Größe<br>`width`: Breite<br>`height`: Höhe | Ergebnis | – |
-
-## `GpuImageDiff.GlPass`
-
-```text
-static final class GpuImageDiff.GlPass implements AutoCloseable
-```
-
-GPU-Ausführung.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlPass()` | Legt die Programme an (verlangt einen aktuellen GL-Kontext). | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `GpuImageDiff.Result compare(int expected, int actual, int width, int height)` | Vergleicht zwei Texturen gleicher Größe. | `expected`: Soll-Textur<br>`actual`: Ist-Textur<br>`width`: Breite<br>`height`: Höhe | Ergebnis | – |
-| `void close()` | – | – | – | – |
-
-## `GpuImageDiff.Result`
-
-```text
-static final record GpuImageDiff.Result
-```
-
-Vergleichsergebnis.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `ssim` | `double` | mittlere strukturelle Ähnlichkeit |
-| `psnr` | `double` | Signal-Rausch-Abstand in dB (`+∞` bei identischen Bildern) |
-| `changedPixels` | `int` | Zahl abweichender Pixel |
-| `coordinates` | `List<int[]>` | erste abweichende Koordinaten `{x, y}` (Zeile 0 = erste Datenzeile) |
-| `heatmap` | `float[]` | größte Kanalabweichung je Pixel |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(double ssim, double psnr, int changedPixels, List<int[]> coordinates, float[] heatmap)` | – | `ssim`<br>`psnr`<br>`changedPixels`<br>`coordinates`<br>`heatmap` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int exitCode()` | Exit-Code für CI. | – | `0` bei identischen Bildern, sonst `1` | – |
-| `String report()` | Fehlermeldung mit Koordinaten. | – | Text | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double ssim()` | – | – | – | – |
-| `double psnr()` | – | – | – | – |
-| `int changedPixels()` | – | – | – | – |
-| `List<int[]> coordinates()` | – | – | – | – |
-| `float[] heatmap()` | – | – | – | – |
-
-## `GpuTextureFormat`
-
-```text
-final enum GpuTextureFormat
-```
-
-Texturformate für Render-Graph-Ressourcen und G-Buffer-Attachments (`#1422`, `#1423`) mit zugehörigem OpenGL-Internal-Format und Speicherbedarf pro Pixel. Seit `#1622` auch Tiefenformate für den 3D-Render-Graphen.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `RGBA8` | 8 Bit UNORM je Kanal, vier Kanäle (`GL_RGBA8`). |
-| `RGBA16` | 16 Bit UNORM je Kanal, vier Kanäle (`GL_RGBA16`) — bandingfreie Normalen. |
-| `RGB10_A2` | 10 Bit UNORM je Farbkanal, 2 Bit Alpha (`GL_RGB10_A2`) — Albedo im Deferred-G-Buffer. |
-| `RGBA16F` | 16-Bit-Halbfloat je Kanal, vier Kanäle (`GL_RGBA16F`) — HDR-Farbe. |
-| `RG16F` | 16-Bit-Halbfloat, zwei Kanäle (`GL_RG16F`). |
-| `R16F` | 16-Bit-Halbfloat, ein Kanal (`GL_R16F`) — z. B. Distanzfelder. |
-| `R32F` | 32-Bit-Float, ein Kanal (`GL_R32F`). |
-| `DEPTH32F` | 32-Bit-Float-Tiefe (`GL_DEPTH_COMPONENT32F`) — Reversed-Z-Tiefenpuffer und Shadow-Maps. |
-| `DEPTH24_STENCIL8` | 24-Bit-Tiefe mit 8-Bit-Stencil (`GL_DEPTH24_STENCIL8`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static GpuTextureFormat[] values()` | – | – | – | – |
-| `static GpuTextureFormat valueOf(String name)` | – | `name` | – | – |
-| `boolean isDepth()` | Gibt an, ob es sich um ein Tiefen-(Stencil-)Format handelt (Depth-Attachment statt Color-Attachment). | – | `true` für Tiefenformate | – |
-| `int bytesPerPixel()` | Liefert den Speicherbedarf eines Pixels. | – | Bytes pro Pixel | – |
-| `int glInternalFormat()` | Liefert die OpenGL-Konstante des Internal-Formats (für `glTexImage2D`/`glTexStorage2D`). | – | GL-Internal-Format | – |
-
-## `GpuUploadQueue`
-
-```text
-final class GpuUploadQueue
-```
-
-Zeitbudgetierte GPU-Upload-Warteschlange (`#5645`). Beliebige Threads reihen Uploads ein; nur `processFrame()` führt GL-Aufrufe aus und muss daher auf dem Render-Thread laufen. Große Uploads werden in Scheiben zu höchstens `{@value #SLICE_BYTES}` Bytes zerlegt. Ein Frame führt mindestens einen Schritt aus (Fortschritt auch bei sehr kleinem Budget) und beginnt weitere nur, solange das Budget nicht verbraucht ist; das Budget kann also um einen Schritt überschritten werden.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SLICE_BYTES` | `int` | `262144` | Maximale Bytes je Upload-Scheibe. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GpuUploadQueue(long budgetNanos)` | Erzeugt eine Warteschlange mit `System#nanoTime()` als Uhr. | `budgetNanos`: Zeitbudget je Frame in Nanosekunden | – |
-| `GpuUploadQueue(long budgetNanos, LongSupplier clock)` | Erzeugt eine Warteschlange mit eigener Uhr. | `budgetNanos`: Zeitbudget je Frame in Nanosekunden (`> 0`)<br>`clock`: monotone Uhr in Nanosekunden | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void enqueue(Runnable step)` | Reiht einen einzelnen Upload-Schritt ein. | `step`: auf dem Render-Thread auszuführende Arbeit | – | – |
-| `int processFrame()` | Führt Schritte aus, bis das Zeitbudget verbraucht oder die Warteschlange leer ist. | – | Anzahl ausgeführter Schritte | – |
-| `int pendingSteps()` | Anzahl noch ausstehender Schritte. | – | Warteschlangenlänge | – |
-| `CompletableFuture<Texture> uploadTexture(String name, int width, int height, byte[] straightRgba)` | Reiht einen RGBA8-Textur-Upload ein. Die Premultiplication läuft im aufrufenden Thread. | `name`: Diagnosename<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`straightRgba`: nicht vormultipliziertes RGBA8 | wird auf dem Render-Thread mit der fertigen Textur abgeschlossen | `IllegalArgumentException`: bei unpassender Puffergröße |
-| `CompletableFuture<Integer> uploadBuffer(byte[] data)` | Reiht einen Puffer-Upload ein (`GL_STATIC_DRAW`; die ID kann an jedes Ziel gebunden werden). | `data`: Pufferinhalt (wird kopiert, nicht leer) | wird auf dem Render-Thread mit der Puffer-ID abgeschlossen | – |
-
-## `GraphemeClusterCursor`
-
-```text
-final class GraphemeClusterCursor
-```
-
-UAX-#29-Grapheme-Cluster-Cursor und -Typewriter (`#2630`). Segmentiert Text strikt nach Extended Grapheme Clusters statt nach UTF-16-Codeunits, damit Typewriter-Fortschritt, Textselektion, Cursorbewegung und Löschvorgänge Emoji-ZWJ-Sequenzen (`👨‍👩‍👧‍👦`), Flaggen, Hautton-Modifier, Hangul-Silben und Devanagari-Konjunkte (`क्ष`) niemals zerschneiden. Basis ist die JDK-21-UAX-#29-Segmentierung (`BreakIterator`, Unicode 15.0); die Indic-Konjunkt-Regel `GB9c` (Unicode 15.1) wird hier ergänzt: ein Konsonant, gefolgt von Extend/Linker-Zeichen mit mindestens einem Linker (Virama), bindet den folgenden Konsonanten an. Eine Instanz ist unveränderlich und thread-sicher; die Grenzen werden einmal beim Erzeugen berechnet.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GraphemeClusterCursor(String text)` | Erzeugt einen Cursor über dem Text. | `text`: Text (nicht `null`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> clusters(String text)` | Segmentiert den Text in Grapheme Cluster. | `text`: Text | Cluster in Textreihenfolge; ihre Verkettung ergibt `text` | – |
-| `List<String> clusters()` | Liefert alle Cluster dieser Instanz. | – | Cluster in Textreihenfolge | – |
-| `int clusterCount()` | Liefert die Anzahl der Grapheme Cluster. | – | Anzahl (0 bei leerem Text) | – |
-| `int boundaryAt(int clusterIndex)` | Liefert den UTF-16-Offset der Clustergrenze mit dem gegebenen Index. | `clusterIndex`: Index `0..clusterCount()` | UTF-16-Offset der Grenze | `IndexOutOfBoundsException`: bei ungültigem Index |
-| `boolean isBoundary(int offset)` | Prüft, ob ein UTF-16-Offset eine Clustergrenze ist. | `offset`: Offset `0..text.length()` | `true`, wenn dort kein Cluster beginnt oder endet, ist `false` | – |
-| `int snapDown(int offset)` | Liefert die größte Clustergrenze kleiner oder gleich `offset`. | `offset`: beliebiger Offset (wird auf `0..text.length()` begrenzt) | Clustergrenze | – |
-| `int snapUp(int offset)` | Liefert die kleinste Clustergrenze größer oder gleich `offset`. | `offset`: beliebiger Offset (wird auf `0..text.length()` begrenzt) | Clustergrenze | – |
-| `int next(int offset)` | Cursor einen Cluster nach rechts (logisch vorwärts). | `offset`: aktuelle Position | nächste Clustergrenze oder `text.length()` | – |
-| `int previous(int offset)` | Cursor einen Cluster nach links (logisch rückwärts). | `offset`: aktuelle Position | vorherige Clustergrenze oder `0` | – |
-| `String typewriterPrefix(int revealedClusters)` | Typewriter-Präfix nach vollständig aufgedeckten Clustern. | `revealedClusters`: Anzahl aufgedeckter Cluster (wird auf `0..clusterCount()` begrenzt) | Teilstring, der nie mitten in einem Cluster endet | – |
-| `String typewriterPrefixForCodeUnits(int revealedCodeUnits)` | Typewriter-Präfix für einen in UTF-16-Codeunits zählenden Fortschritt: ein Cluster wird erst sichtbar, wenn alle seine Codeunits aufgedeckt sind. | `revealedCodeUnits`: aufgedeckte Codeunits | Teilstring, der nie mitten in einem Cluster endet | – |
-| `int[] expandSelection(int start, int end)` | Normalisiert eine Selektion auf Clustergrenzen (Anfang abrunden, Ende aufrunden). | `start`: Selektionsanfang<br>`end`: Selektionsende | Feld `{start, end}` mit `start <= end`, beide auf Clustergrenzen | – |
-| `GraphemeClusterCursor.EditResult deleteBackward(int caret)` | Löscht rückwärts (Backspace) genau einen Cluster vor dem Cursor. | `caret`: Cursorposition | neuer Text und Cursor | – |
-| `GraphemeClusterCursor.EditResult deleteForward(int caret)` | Löscht vorwärts (Entf) genau einen Cluster hinter dem Cursor. | `caret`: Cursorposition | neuer Text und Cursor | – |
-| `GraphemeClusterCursor.EditResult deleteSelection(int start, int end)` | Löscht die auf Clustergrenzen erweiterte Selektion. | `start`: Selektionsanfang<br>`end`: Selektionsende | neuer Text und Cursor am Selektionsanfang | – |
-
-## `GraphemeClusterCursor.EditResult`
-
-```text
-static final record GraphemeClusterCursor.EditResult
-```
-
-Ergebnis einer Bearbeitung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `text` | `String` | neuer Text |
-| `caret` | `int` | neue Cursorposition (UTF-16-Offset) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `EditResult(String text, int caret)` | – | `text`<br>`caret` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String text()` | – | – | – | – |
-| `int caret()` | – | – | – | – |
-
-## `GraphicsQualityAndFramingServices`
-
-```text
-final class GraphicsQualityAndFramingServices
-```
-
-Graphics sanitization, premultiplied alpha color blending math, multi-monitor dual-window layout planning, transition refresh-rate convergence verification, rule-of-thirds dialog camera framing, gamma calibration assistant, and smooth HUD dissolve fading (`#0955`, `#0976`, `#0985`, `#0993`, `#0998`, `#1001`, `#1007`, `#1015`).
-
-## `GraphicsQualityAndFramingServices.ColorBlendMath`
-
-```text
-static final class GraphicsQualityAndFramingServices.ColorBlendMath
-```
-
-Premultiplied-alpha Porter-Duff color math aligning CPU calculations with the fragment shader (`#0976`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ColorBlendMath()` | Creates a `ColorBlendMath` utility. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static float[] premultiply(float r, float g, float b, float a)` | Converts straight RGBA in `[0, 1]` (clamping out-of-range alpha &gt; 1 or &lt; 0) to premultiplied RGBA (`#0976`). | `r`: red channel<br>`g`: green channel<br>`b`: blue channel<br>`a`: alpha channel | premultiplied `[r*a, g*a, b*a, a]` | – |
-| `static float[] blendOver(float[] srcPremul, float[] dstPremul)` | Performs Porter-Duff `SRC_OVER` compositing on two premultiplied RGBA pixels. | `srcPremul`: foreground premultiplied RGBA<br>`dstPremul`: background premultiplied RGBA | composited premultiplied RGBA | – |
-
-## `GraphicsQualityAndFramingServices.DialogCameraFramingPresets`
-
-```text
-static final class GraphicsQualityAndFramingServices.DialogCameraFramingPresets
-```
-
-Rule-of-thirds dialog composition presets automating `two_shot` and `establishing_shot` sprite framing (`#1001`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `THIRD_LEFT` | `float` | `0.33333334` | Horizontal left third factor (1/3). |
-| `THIRD_RIGHT` | `float` | `0.6666667` | Horizontal right third factor (2/3). |
-| `PORTRAIT_VERTICAL_RATIO` | `float` | `0.85` | Standard baseline vertical anchor ratio for standing dialogue portraits. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DialogCameraFramingPresets()` | Creates a `DialogCameraFramingPresets` helper. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void frameTwoShot(SpriteNode left, SpriteNode right, float logicalWidth, float logicalHeight)` | Frames two dialog partners symmetrically along vertical thirds (`#1001`). | `left`: left-side speaker sprite (must not be `null`)<br>`right`: right-side speaker sprite (must not be `null`)<br>`logicalWidth`: canvas logical width<br>`logicalHeight`: canvas logical height | – | – |
-| `static void frameEstablishingShot(SpriteNode subject, float logicalWidth, float logicalHeight)` | Frames a wide establishing shot centering the focal sprite cleanly (`#1001`). | `subject`: focal sprite node (must not be `null`)<br>`logicalWidth`: canvas logical width<br>`logicalHeight`: canvas logical height | – | – |
-
-## `GraphicsQualityAndFramingServices.DisplayCalibrationAssistant`
-
-```text
-static final class GraphicsQualityAndFramingServices.DisplayCalibrationAssistant
-```
-
-Brightness &amp; contrast calibration assistant storing user-selected gamma into `PreferencesState` (`#1007`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MIN_GAMMA` | `float` | `0.5` | Minimum supported display gamma. |
-| `MAX_GAMMA` | `float` | `2.2` | Maximum supported display gamma. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DisplayCalibrationAssistant()` | Creates a `DisplayCalibrationAssistant`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static float applyGamma(PreferencesState prefs, float gamma)` | Applies clamped display gamma to `prefs` (`#1007`). | `prefs`: target preferences instance (must not be `null`)<br>`gamma`: requested display gamma | effective clamped gamma saved to preferences | – |
-| `static float computeCalibrationStarLuminance(float gamma)` | Computes perceived star pattern luminance on dark background for calibration feedback. | `gamma`: display gamma | perceived contrast score in `[0, 1]` | – |
-
-## `GraphicsQualityAndFramingServices.DualWindowLayoutPlanner`
-
-```text
-static final class GraphicsQualityAndFramingServices.DualWindowLayoutPlanner
-```
-
-Computes clean side-by-side Dual-Window coordinates for Studio Window A (left) and Game Window B (right) inside `glfwGetMonitorWorkarea` without edge overflow (`#0993`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `WINDOW_GAP_PX` | `float` | `16.0` | Standard gap between Window A and Window B in workarea pixels. |
-| `OUTER_MARGIN_PX` | `float` | `24.0` | Outer workarea padding keeping window decorations clear of taskbars/docks. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DualWindowLayoutPlanner()` | Creates a `DualWindowLayoutPlanner`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Rect2f[] computeSideBySideLayout(Rect2f workarea)` | Places Window A on the left half and Window B on the right half inside `workarea` (`#0993`). | `workarea`: usable monitor workarea rect | 2-element array `[windowARect, windowBRect]` | – |
-
-## `GraphicsQualityAndFramingServices.HudFadeController`
-
-```text
-static final class GraphicsQualityAndFramingServices.HudFadeController
-```
-
-Smooth HUD alpha fade controller for `window hide` / `window show` cutscene transitions (`0.2 s` default dissolve) (`#1015`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_DISSOLVE_SECONDS` | `double` | `0.2` | Default smooth dissolve fade duration in seconds for `window hide/show`. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HudFadeController()` | Creates a `HudFadeController` initially visible at full opacity `1.0f`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void hideWithDissolve(double fadeSeconds)` | Starts smoothly fading the HUD dialogue window out to `0.0f` (`#1015`). | `fadeSeconds`: duration in seconds (`<= 0` uses `DEFAULT_DISSOLVE_SECONDS`) | – | – |
-| `void showWithDissolve(double fadeSeconds)` | Starts smoothly fading the HUD dialogue window back in to `1.0f` (`#1015`). | `fadeSeconds`: duration in seconds (`<= 0` uses `DEFAULT_DISSOLVE_SECONDS`) | – | – |
-| `void update(double dt)` | Advances active HUD opacity interpolation by `dt` seconds. | `dt`: frame delta time in seconds | – | – |
-| `float getAlpha()` | Returns current HUD textbox opacity in `[0, 1]`. | – | current HUD alpha | – |
-
-## `GraphicsQualityAndFramingServices.TransformSanitizer`
-
-```text
-static final class GraphicsQualityAndFramingServices.TransformSanitizer
-```
-
-Sanitizes `Transform2D` fields against `NaN`, `Infinity`, negative zoom, and out-of-range opacity so corrupted calculations never poison a render frame (`#0955`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MIN_SAFE_ZOOM` | `float` | `0.01` | Minimum non-degenerate zoom floor applied during sanitization. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TransformSanitizer()` | Creates a `TransformSanitizer`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Transform2D sanitize(Transform2D transform)` | Repairs any non-finite or unsafe negative transform properties in place (`#0955`). | `transform`: mutable `Transform2D` (must not be `null`) | the sanitized `transform` instance | – |

@@ -1,55 +1,73 @@
 package de.swfdtf.graphics;
 
+import de.swfdtf.graphics.PhysicalCameraExposure.CalibrationMode;
+import de.swfdtf.graphics.PhysicalCameraExposure.CameraSettings;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Tests für {@link PhysicalCameraExposure} (#1740). */
+/**
+ * Akzeptanztest für {@code #4702}: {@link PhysicalCameraExposure} berechnet {@code EV100} aus Blende,
+ * Verschlusszeit und ISO, rechnet photometrische Einheiten korrekt um und belichtet eine 18-%-Referenz-Graukarte
+ * unter 100 000 Lux Sonnenlicht bei EV 15 korrekt auf ~18 % linear.
+ */
 class PhysicalCameraExposureTest {
 
-    private static final double REL = 1e-12;
-
-    /** Bei ISO 100, f/1 und 1 s ist EV100 gleich 0 und der Multiplikator 1 / 1,2. */
     @Test
-    void referenceSettingsGiveEvZeroAndExpectedMultiplier() {
-        PhysicalCameraExposure cam = new PhysicalCameraExposure(100.0, 1.0, 1.0);
-        assertEquals(0.0, cam.ev100(), REL);
-        assertEquals(1.0 / 1.2, cam.exposureMultiplier(), REL);
+    void sunlight100kLuxAtEv15Exposes18PercentGreyCardAccurately() {
+        PhysicalCameraExposure exposure = new PhysicalCameraExposure(CalibrationMode.STANDARD_INCIDENT);
+
+        // Exaktes EV 15: f/16, 1/128 s, ISO 100.
+        double ev15 = PhysicalCameraExposure.computeEv100(CameraSettings.ev15());
+        assertEquals(15.0, ev15, 1e-9);
+
+        // 100 000 Lux senkrecht auf diffuse 18-%-Referenz-Graukarte -> L = 100000 * 0.18 / pi ≈ 5729,58 cd/m^2.
+        double cardLuminance = PhysicalCameraExposure.directionalIlluminanceToLuminance(
+                PhysicalCameraExposure.SUNLIGHT_LUX, PhysicalCameraExposure.MIDDLE_GREY_ALBEDO, 1.0);
+        assertEquals(5729.578, cardLuminance, 0.01);
+
+        double exposedAtEv15 = exposure.exposeLuminance(cardLuminance, ev15);
+        assertEquals(0.18, exposedAtEv15, 0.01,
+                "18-%-Graukarte bei 100 000 Lux und EV 15 muss nahe 0,18 linear liegen, war " + exposedAtEv15);
+
+        // Sunny-16-Regel (f/16, 1/125 s, ISO 100 -> EV ≈ 14,966) liegt innerhalb von 1 % an 0,18.
+        double exposedSunny16 = exposure.exposeLuminance(
+                cardLuminance, PhysicalCameraExposure.computeEv100(CameraSettings.sunny16()));
+        assertEquals(0.18, exposedSunny16, 0.002);
+
+        // sRGB-Wert der korrekt belichteten 18-%-Graukarte liegt nahe 0,46 (~mittleres Grau).
+        double srgb = PhysicalCameraExposure.linearToSrgb(exposedAtEv15);
+        assertTrue(srgb > 0.44 && srgb < 0.48, "erwartetes sRGB-Mittelgrau ~0,46, war " + srgb);
     }
 
-    /** Halbieren der Verschlusszeit von 1/60 s auf 1/120 s halbiert die Frame-Luminanz exakt. */
     @Test
-    void halvingShutterHalvesFrameLuminanceExactly() {
-        double scene = 250.0;
-        double before = new PhysicalCameraExposure(400.0, 1.0 / 60.0, 2.8).frameLuminance(scene);
-        double after = new PhysicalCameraExposure(400.0, 1.0 / 120.0, 2.8).frameLuminance(scene);
-        assertEquals(0.5, after / before, REL);
-    }
+    void evStopsAndPhotometricConversionsArePhysicallyConsistent() {
+        PhysicalCameraExposure exposure = new PhysicalCameraExposure();
 
-    /** Halbieren der Verschlusszeit halbiert die Motion-Blur-Länge exakt. */
-    @Test
-    void halvingShutterHalvesMotionBlurLengthExactly() {
-        double velocity = 960.0;
-        double before = new PhysicalCameraExposure(400.0, 1.0 / 60.0, 2.8).motionBlurLengthPx(velocity);
-        double after = new PhysicalCameraExposure(400.0, 1.0 / 120.0, 2.8).motionBlurLengthPx(velocity);
-        assertEquals(0.5, after / before, REL);
-    }
+        // +1 EV halbiert die Belichtung, -1 EV verdoppelt sie.
+        assertEquals(0.5, exposure.exposureFactor(16.0) / exposure.exposureFactor(15.0), 1e-12);
+        assertEquals(2.0, exposure.exposureFactor(14.0) / exposure.exposureFactor(15.0), 1e-12);
 
-    /** Die Blende wirkt über N²: doppelte Blendenzahl bedeutet Viertel der Belichtung. */
-    @Test
-    void doublingApertureQuartersExposure() {
-        double f2 = new PhysicalCameraExposure(100.0, 0.01, 2.0).exposureMultiplier();
-        double f4 = new PhysicalCameraExposure(100.0, 0.01, 4.0).exposureMultiplier();
-        assertEquals(0.25, f4 / f2, REL);
-    }
+        // Verdoppelung der ISO verringert EV100 um genau 1 Blendenstufe.
+        double evIso100 = PhysicalCameraExposure.computeEv100(8.0, 1.0 / 250.0, 100.0);
+        double evIso200 = PhysicalCameraExposure.computeEv100(8.0, 1.0 / 250.0, 200.0);
+        assertEquals(1.0, evIso100 - evIso200, 1e-12);
 
-    /** Nicht positive oder unendliche Werte werden abgelehnt. */
-    @Test
-    void nonPositiveSettingsAreRejected() {
-        assertThrows(IllegalArgumentException.class, () -> new PhysicalCameraExposure(0.0, 1.0, 1.0));
-        assertThrows(IllegalArgumentException.class, () -> new PhysicalCameraExposure(100.0, -1.0, 1.0));
-        assertThrows(IllegalArgumentException.class,
-                () -> new PhysicalCameraExposure(100.0, 1.0, Double.POSITIVE_INFINITY));
+        // Isotropes 1000-Lumen-Punktlicht in 2 m Abstand: I = 1000/(4*pi) cd, E = I / 4 Lux.
+        double cd = PhysicalCameraExposure.lumensToCandela(1000.0);
+        double luxAt2m = PhysicalCameraExposure.candelaToIlluminance(cd, 2.0);
+        assertEquals(1000.0 / (16.0 * Math.PI), luxAt2m, 1e-9);
+
+        // Spotlight mit 90°-Halbwinkel (Halbkugel): Raumwinkel = 2*pi -> doppelt so viele Candela wie Punktlicht.
+        double spotCd = PhysicalCameraExposure.spotLumensToCandela(1000.0, Math.PI / 2.0);
+        assertEquals(2.0 * cd, spotCd, 1e-9);
+
+        // Auto-Exposure trifft den Ziel-Grauwert exakt.
+        double autoEv = exposure.computeEv100FromLuminance(500.0, 0.18);
+        assertEquals(0.18, exposure.exposeLuminance(500.0, autoEv), 1e-12);
+
+        assertThrows(IllegalArgumentException.class, () -> PhysicalCameraExposure.computeEv100(0.0, 0.01, 100.0));
     }
 }

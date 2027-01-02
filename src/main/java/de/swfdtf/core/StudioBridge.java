@@ -64,4 +64,15 @@ public interface StudioBridge {
     default boolean confirmQuit() {
         return true;
     }
+
+    /**
+     * Startet bzw. springt die laufende Spielvorschau über die Studio-Bridge direkt zum angegebenen Label
+     * ({@code #5253}). Standard: nicht unterstützt ({@code false}).
+     *
+     * @param label Name des Ziel-Labels
+     * @return {@code true}, wenn die Laufzeit zum Label gesprungen ist
+     */
+    default boolean playFromLabel(String label) {
+        return false;
+    }
 }

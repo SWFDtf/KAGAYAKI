@@ -1,24 +1,30 @@
 package de.swfdtf.ui;
 
 import de.swfdtf.audio.AudioEngine;
+import de.swfdtf.core.DirectoryVfsSource;
 import de.swfdtf.core.EngineAPI;
 import de.swfdtf.core.InputManager;
 import de.swfdtf.core.KeybindingRemapper;
 import de.swfdtf.core.PowerState;
+import de.swfdtf.core.VirtualFileSystem;
 import de.swfdtf.graphics.ColorBlindnessFilter;
 import de.swfdtf.graphics.DualKawaseBlurPass;
 import de.swfdtf.graphics.FontManager;
 import de.swfdtf.graphics.Framebuffer;
 import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.SceneLayer;
+import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.liveops.ModLibrary;
+import de.swfdtf.liveops.ModOverlay;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.ScriptSession;
 import de.swfdtf.state.PreferencesState;
 import org.lwjgl.glfw.GLFW;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ForkJoinPool;
 
@@ -167,7 +173,31 @@ final class MenusModsAudio {
     void mods(Path projectRoot, MainMenuScreen mainMenu) {
         Path directory = projectRoot.resolve("mods");
         if (Files.isDirectory(directory)) {
-            register(new ModLoadOrderScreen(new ModLibrary(directory), screens));
+            ModLibrary library = new ModLibrary(directory);
+            VirtualFileSystem vfs = new VirtualFileSystem()
+                    .mount(VirtualFileSystem.RES, new DirectoryVfsSource(projectRoot, false));
+            ModOverlay overlay = new ModOverlay(vfs, VirtualFileSystem.RES);
+            TextureManager textures = api.getService(TextureManager.class);
+            if (textures != null) {
+                textures.setPathOverlay(overlay.pathOverlay(projectRoot));
+            }
+            overlay.addChangeListener(session.getSceneController()::refreshActiveAssets);
+            Runnable applyOverlay = () -> {
+                try {
+                    overlay.apply(library.loadOrder());
+                } catch (IOException ex) {
+                    api.logWarn("Mod-Overlay konnte nicht angewendet werden: " + ex.getMessage());
+                }
+            };
+            applyOverlay.run();
+            session.setActiveModsSupplier(() -> {
+                try {
+                    return SaveModMismatchPanel.activeMods(library.loadOrder());
+                } catch (IOException ex) {
+                    return List.of();
+                }
+            });
+            register(new ModLoadOrderScreen(library, screens).setOnApplied(applyOverlay));
             mainMenu.addMenuEntry("Mods", () -> screens.showScreen(ModLoadOrderScreen.SCREEN_NAME));
         }
     }

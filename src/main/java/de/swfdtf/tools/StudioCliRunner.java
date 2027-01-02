@@ -1,6 +1,7 @@
 package de.swfdtf.tools;
 
 import com.google.gson.JsonObject;
+import de.swfdtf.assets.ArtifactCacheGc;
 import de.swfdtf.narrative.StoryFlowchartExtractor;
 import de.swfdtf.narrative.StoryGraph;
 import de.swfdtf.parser.ProjectScanner;
@@ -70,6 +71,16 @@ public final class StudioCliRunner {
         Objects.requireNonNull(err, "err must not be null");
         if (args != null && args.length >= 1 && "import".equals(args[0].trim())) {
             return AssetImportCli.run(Arrays.copyOfRange(args, 1, args.length), out, err);
+        }
+        if (args != null && args.length >= 1 && "vjlint".equals(args[0].trim())) {
+            return LintAutofixer.runCli(Arrays.copyOfRange(args, 1, args.length), out, err);
+        }
+        if (args != null && args.length >= 2 && "lint".equals(args[0].trim())
+                && Arrays.stream(args).anyMatch("--fix"::equals)) {
+            return LintAutofixer.runCli(Arrays.copyOfRange(args, 1, args.length), out, err);
+        }
+        if (args != null && args.length >= 1 && "cache".equals(args[0].trim())) {
+            return ArtifactCacheGc.runCli(Arrays.copyOfRange(args, 1, args.length), out, err);
         }
         if (args != null && args.length >= 1 && ("--explain".equals(args[0]) || "--list".equals(args[0]))) {
             return DiagnosticCatalog.runCli(args, out, err);

@@ -2,6 +2,7 @@ package de.swfdtf.graphics;
 
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWFramebufferSizeCallback;
+import org.lwjgl.glfw.GLFWWindowContentScaleCallback;
 import org.lwjgl.glfw.GLFWWindowSizeCallback;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GLCapabilities;
@@ -10,6 +11,7 @@ import org.lwjgl.system.MemoryUtil;
 
 import java.nio.IntBuffer;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 import java.util.function.UnaryOperator;
 
 /**
@@ -47,6 +49,8 @@ public final class GlfwWindow {
 
     private GLFWWindowSizeCallback windowSizeCallback;
     private GLFWFramebufferSizeCallback framebufferSizeCallback;
+    private GLFWWindowContentScaleCallback contentScaleCallback;
+    private volatile BiConsumer<Float, Float> contentScaleListener;
 
     /**
      * Wraps an already created native GLFW window handle.
@@ -73,8 +77,15 @@ public final class GlfwWindow {
             this.framebufferWidth = Math.max(0, width);
             this.framebufferHeight = Math.max(0, height);
         });
+        this.contentScaleCallback = GLFWWindowContentScaleCallback.create((win, scaleX, scaleY) -> {
+            BiConsumer<Float, Float> listener = this.contentScaleListener;
+            if (listener != null) {
+                listener.accept(scaleX, scaleY);
+            }
+        });
         GLFW.glfwSetWindowSizeCallback(handle, windowSizeCallback);
         GLFW.glfwSetFramebufferSizeCallback(handle, framebufferSizeCallback);
+        GLFW.glfwSetWindowContentScaleCallback(handle, contentScaleCallback);
 
         pollFramebufferSize();
     }
@@ -203,6 +214,15 @@ public final class GlfwWindow {
     }
 
     /**
+     * Registriert einen Empfänger für GLFW-Content-Scale-Änderungen ({@code #5430}).
+     *
+     * @param listener Callback mit {@code (scaleX, scaleY)} oder {@code null} zum Entfernen
+     */
+    public void setContentScaleListener(BiConsumer<Float, Float> listener) {
+        this.contentScaleListener = listener;
+    }
+
+    /**
      * Releases GLFW size callbacks and destroys the native window handle.
      * Safe to invoke multiple times.
      */
@@ -210,6 +230,7 @@ public final class GlfwWindow {
         if (handle != MemoryUtil.NULL) {
             GLFW.glfwSetWindowSizeCallback(handle, null);
             GLFW.glfwSetFramebufferSizeCallback(handle, null);
+            GLFW.glfwSetWindowContentScaleCallback(handle, null);
             if (GLFW.glfwGetCurrentContext() == handle) {
                 GLFW.glfwMakeContextCurrent(MemoryUtil.NULL);
                 GL.setCapabilities(null);
@@ -225,6 +246,11 @@ public final class GlfwWindow {
             framebufferSizeCallback.free();
             framebufferSizeCallback = null;
         }
+        if (contentScaleCallback != null) {
+            contentScaleCallback.free();
+            contentScaleCallback = null;
+        }
+        contentScaleListener = null;
         glCapabilities = null;
     }
 

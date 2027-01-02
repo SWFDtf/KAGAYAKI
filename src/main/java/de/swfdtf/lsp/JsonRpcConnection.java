@@ -36,6 +36,8 @@ public final class JsonRpcConnection implements AutoCloseable {
     public static final int INTERNAL_ERROR = -32603;
     /** LSP: Server noch nicht initialisiert. */
     public static final int SERVER_NOT_INITIALIZED = -32002;
+    /** LSP: Anfrage per {@code $/cancelRequest} abgebrochen ({@code #5261}). */
+    public static final int REQUEST_CANCELLED = -32800;
 
     private static final Gson GSON = new GsonBuilder().serializeNulls().disableHtmlEscaping().create();
 

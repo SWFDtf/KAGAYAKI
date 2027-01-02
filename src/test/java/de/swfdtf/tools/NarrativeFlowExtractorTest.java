@@ -14,7 +14,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Prüft {@link NarrativeFlowExtractor} (Ziel #5306) gegen eine handgepflegte Referenz. */
+/**
+ * Akzeptanztest für {@link NarrativeFlowExtractor} (Ziel {@code #5306}): prüft den aus KIR extrahierten
+ * Story-Flussgraphen gegen handgepflegte Referenzen für Einzel- und echte Beispielprojekte.
+ */
 class NarrativeFlowExtractorTest {
 
     /** Handgepflegte Referenz des Beispielskripts: Labels, Menükanten und Sprungkanten. */
@@ -28,6 +31,32 @@ class NarrativeFlowExtractorTest {
             edge rechts -> ende jump
             edge start -> links menu
             edge start -> rechts menu
+            """;
+
+    /** Handgepflegte Referenz der offiziellen Starter-Beispielvorlage ({@code ProjectTemplateGenerator.STARTER}). */
+    private static final String STARTER_REFERENCE = """
+            entry start
+            label dialog_zwei
+            label start
+            label umgebung_pruefen
+            edge start -> dialog_zwei menu
+            edge start -> umgebung_pruefen menu
+            edge umgebung_pruefen -> dialog_zwei jump
+            """;
+
+    /** Handgepflegte Referenz der vollständigen Demo-Beispielvorlage ({@code ProjectTemplateGenerator.FULL_DEMO}). */
+    private static final String FULL_DEMO_REFERENCE = """
+            entry start
+            label arena_victory
+            label dialog_zwei
+            label start
+            label umgebung_pruefen
+            label wasd_arena
+            edge start -> dialog_zwei menu
+            edge start -> umgebung_pruefen menu
+            edge start -> wasd_arena menu
+            edge umgebung_pruefen -> dialog_zwei jump
+            edge wasd_arena -> arena_victory jump
             """;
 
     private static final String SCRIPT = """
@@ -54,6 +83,32 @@ class NarrativeFlowExtractorTest {
         NarrativeFlowExtractor.FlowGraph graph = NarrativeFlowExtractor.extract(project, "start");
 
         assertEquals(MANUAL_REFERENCE, graph.toText());
+    }
+
+    @Test
+    void flowGraphOfStarterExampleProjectMatchesManualReferenceAndVerifiesKir(@TempDir Path dir) throws IOException {
+        ProjectTemplateGenerator.generate(dir, "Beispiel", "2D", ProjectTemplateGenerator.TemplateType.STARTER);
+        VJavaAst.ProjectAst project = ProjectScanner.scan(dir);
+
+        IrLowering.LoweredScript lowered = IrLowering.lowerScriptForFlow(project, "start");
+        assertTrue(IrVerifier.verify(lowered.module()).isEmpty(),
+                "KIR des Starter-Beispielprojekts muss verifizierbar sein");
+
+        NarrativeFlowExtractor.FlowGraph graph = NarrativeFlowExtractor.extract(project, "start");
+        assertEquals(STARTER_REFERENCE, graph.toText());
+    }
+
+    @Test
+    void flowGraphOfFullDemoExampleProjectMatchesManualReferenceAndVerifiesKir(@TempDir Path dir) throws IOException {
+        ProjectTemplateGenerator.generate(dir, "VollDemo", "2D", ProjectTemplateGenerator.TemplateType.FULL_DEMO);
+        VJavaAst.ProjectAst project = ProjectScanner.scan(dir);
+
+        IrLowering.LoweredScript lowered = IrLowering.lowerScriptForFlow(project, "start");
+        assertTrue(IrVerifier.verify(lowered.module()).isEmpty(),
+                "KIR der Full-Demo-Vorlage muss verifizierbar sein");
+
+        NarrativeFlowExtractor.FlowGraph graph = NarrativeFlowExtractor.extract(project, "start");
+        assertEquals(FULL_DEMO_REFERENCE, graph.toText());
     }
 
     @Test

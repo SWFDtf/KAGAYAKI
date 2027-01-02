@@ -1,8 +1,522 @@
-# `de.swfdtf.tools`: DocTestRunner.Failure bis IcuMigrationCli
+# `de.swfdtf.tools`: DialogScriptGitDiffService.LabelDiff bis GiBakeJobPanel
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `DialogScriptGitDiffService.LabelDiff`
+
+```text
+static final record DialogScriptGitDiffService.LabelDiff
+```
+
+Aggregated dialogue and choice delta for one modified/added/removed label.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `labelName` | `String` | script label name |
+| `sourceFile` | `String` | project-relative `.vjava` path |
+| `kind` | `DialogScriptGitDiffService.ChangeKind` | overall label change classification |
+| `lineDiffs` | `List<DialogScriptGitDiffService.LineDiff>` | changed dialogue lines within this label |
+| `addedChoices` | `List<String>` | menu choices present in working script but absent in `HEAD` |
+| `removedChoices` | `List<String>` | menu choices present in `HEAD` but absent in working script |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LabelDiff(String labelName, String sourceFile, DialogScriptGitDiffService.ChangeKind kind, List<DialogScriptGitDiffService.LineDiff> lineDiffs, List<String> addedChoices, List<String> removedChoices)` | Normalizes null collections to immutable empty lists. | `labelName`<br>`sourceFile`<br>`kind`<br>`lineDiffs`<br>`addedChoices`<br>`removedChoices` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String labelName()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `DialogScriptGitDiffService.ChangeKind kind()` | – | – | – | – |
+| `List<DialogScriptGitDiffService.LineDiff> lineDiffs()` | – | – | – | – |
+| `List<String> addedChoices()` | – | – | – | – |
+| `List<String> removedChoices()` | – | – | – | – |
+
+## `DialogScriptGitDiffService.LineDiff`
+
+```text
+static final record DialogScriptGitDiffService.LineDiff
+```
+
+Difference on a single dialogue line within a changed label.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `lineNumber` | `int` | 1-based line number in the working (or `HEAD` if removed) script |
+| `kind` | `DialogScriptGitDiffService.ChangeKind` | line change kind |
+| `beforeLine` | `String` | previous dialogue line text (empty when added) |
+| `afterLine` | `String` | new dialogue line text (empty when removed) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LineDiff(int lineNumber, DialogScriptGitDiffService.ChangeKind kind, String beforeLine, String afterLine)` | Normalizes optional strings. | `lineNumber`<br>`kind`<br>`beforeLine`<br>`afterLine` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int lineNumber()` | – | – | – | – |
+| `DialogScriptGitDiffService.ChangeKind kind()` | – | – | – | – |
+| `String beforeLine()` | – | – | – | – |
+| `String afterLine()` | – | – | – | – |
+
+## `DialogScriptGitDiffService.ScriptDiffReport`
+
+```text
+static final record DialogScriptGitDiffService.ScriptDiffReport
+```
+
+Story-review diff report listing exclusively changed labels with paging helpers.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `changedLabels` | `List<DialogScriptGitDiffService.LabelDiff>` | ordered list of changed, added, or removed labels |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScriptDiffReport(List<DialogScriptGitDiffService.LabelDiff> changedLabels)` | Copies changed label list defensively. | `changedLabels` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<DialogScriptGitDiffService.LabelDiff> page(int pageIndex, int pageSize)` | Returns a single page slice of changed labels for paginated Studio reviews. | `pageIndex`: zero-based page index<br>`pageSize`: maximum labels per page (`> 0`) | immutable sublist of `LabelDiff` entries for the requested page | – |
+| `int totalPages(int pageSize)` | Computes total page count for `pageSize`. | `pageSize`: labels per page (`> 0`) | number of pages (`>= 0`) | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<DialogScriptGitDiffService.LabelDiff> changedLabels()` | – | – | – | – |
+
+## `DialogTreeMonteCarlo`
+
+```text
+final class DialogTreeMonteCarlo
+```
+
+Simuliert gewichtete Spieldurchläufe eines Dialogbaums und zählt die erreichten Endings (`#1378`). Ein Durchlauf wählt in jedem `Step` zufällig eine `Option` nach Gewicht, wendet deren Zustandsänderungen an und prüft danach die Endings in Reihenfolge. Das erste Ending, dessen Bedingung zutrifft, wird gezählt. Endings ohne Treffer erzeugen eine Balance-Warnung. Der Zufall ist seed-basiert und daher reproduzierbar.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_RUNS` | `int` | `10000` | Standardanzahl an Durchläufen aus `#1378`. |
+| `NO_ENDING` | `String` | `"(kein Ending)"` | Schlüssel im Ergebnis für Durchläufe, die kein Ending erreichen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DialogTreeMonteCarlo.Report simulate(List<DialogTreeMonteCarlo.Step> steps, List<DialogTreeMonteCarlo.Ending> endings, int runs, long seed)` | Simuliert den Dialogbaum. | `steps`: Entscheidungspunkte in Reihenfolge<br>`endings`: mögliche Endings in Prioritätsreihenfolge<br>`runs`: Anzahl der Durchläufe<br>`seed`: Zufallsseed | Trefferkarte und Warnungen | – |
+
+## `DialogTreeMonteCarlo.Ending`
+
+```text
+static final record DialogTreeMonteCarlo.Ending
+```
+
+Ende des Dialogs mit Bedingung über den Endzustand.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Kennung des Endings |
+| `condition` | `Predicate<Map<String, Integer>>` | Bedingung über die Zustandsvariablen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Ending(String id, Predicate<Map<String, Integer>> condition)` | – | `id`<br>`condition` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `Predicate<Map<String, Integer>> condition()` | – | – | – | – |
+
+## `DialogTreeMonteCarlo.Option`
+
+```text
+static final record DialogTreeMonteCarlo.Option
+```
+
+Wahlmöglichkeit mit Gewicht und Zustandsänderungen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `weight` | `double` | relatives Gewicht, muss größer als 0 sein |
+| `effect` | `Map<String, Integer>` | Zustandsvariable auf Zuwachs (kann leer sein) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Option(double weight, Map<String, Integer> effect)` | Macht die Wirkung unveränderlich. | `weight`<br>`effect` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double weight()` | – | – | – | – |
+| `Map<String, Integer> effect()` | – | – | – | – |
+
+## `DialogTreeMonteCarlo.Report`
+
+```text
+static final record DialogTreeMonteCarlo.Report
+```
+
+Ergebnis einer Simulation.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `runs` | `int` | Anzahl der Durchläufe |
+| `hits` | `Map<String, Integer>` | Trefferzahl je Ending in der Reihenfolge der Eingabe, zuletzt `NO_ENDING` |
+| `warnings` | `List<String>` | Balance-Warnungen für Endings ohne Treffer |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(int runs, Map<String, Integer> hits, List<String> warnings)` | Macht Trefferkarte und Warnungen unveränderlich. | `runs`<br>`hits`<br>`warnings` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int runs()` | – | – | – | – |
+| `Map<String, Integer> hits()` | – | – | – | – |
+| `List<String> warnings()` | – | – | – | – |
+
+## `DialogTreeMonteCarlo.Step`
+
+```text
+static final record DialogTreeMonteCarlo.Step
+```
+
+Entscheidungspunkt mit mindestens einer Option.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `options` | `List<DialogTreeMonteCarlo.Option>` | Optionen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Step(List<DialogTreeMonteCarlo.Option> options)` | Macht die Optionsliste unveränderlich und prüft, dass sie nicht leer ist. | `options` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<DialogTreeMonteCarlo.Option> options()` | – | – | – | – |
+
+## `DocSandboxRunner`
+
+```text
+final class DocSandboxRunner
+```
+
+Doku-Sandbox-Runner für eingebettete vJava-Beispiele (`#3239`). Jeder `vjava`-Block aus den Markdown-Dateien unter `docs` wird mit `VJavaParser` übersetzt. Fragmente (mit `<!-- verify: skip -->` markiert) werden wie im Referenzgenerator in ein `label`-Gerüst gelegt, falls der Block ohne Gerüst nicht übersetzbar ist. Die Ausgabe ist der SHA-256 der kanonischen Darstellung von `de.swfdtf.parser.VJavaAst.ScriptFileAst`; sie ist deterministisch, weil der Parser keine Zufallswerte und keine Zeitstempel verwendet. Der lokale Worker `startWorker()` hört nur auf die Loopback-Adresse und bietet eine interaktive HTML-Oberfläche (`GET /`), die eingebetteten Snippets als JSON (`GET /snippets`), den Text-Digest (`POST /run`) sowie eine deterministische PNG-Szenenvorschau (`POST /preview`) über `PngImageCodec`. Er ist keine Netzwerkdienst-Schnittstelle: Eingaben sind nicht vertrauenswürdig, es gibt ein Größenlimit von `{@value #MAX_BODY_BYTES}` Byte, und Antworten enthalten nur Digest, Vorschau-PNG oder Fehlermeldung.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_BODY_BYTES` | `int` | `1048576` | Größenlimit für einen eingehenden Snippet-Body in Byte. |
+| `PREVIEW_WIDTH` | `int` | `240` | Breite der deterministischen Szenenvorschau in Pixeln. |
+| `PREVIEW_HEIGHT` | `int` | `135` | Höhe der deterministischen Szenenvorschau in Pixeln. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<DocSandboxRunner.Outcome> runAll(Path docsDir)` | Führt alle `vjava`-Blöcke der Markdown-Dateien in `docsDir` und ihren Unterordnern aus. | `docsDir`: Dokumentationsordner | Ergebnisse in Dateireihenfolge und Blockreihenfolge | `IOException`: bei Lesefehlern |
+| `static List<DocSandboxRunner.Block> vjavaBlocks(Path docsDir)` | Sammelt alle `vjava`-Blöcke der Markdown-Dateien in `docsDir` mit Unterordnern. Die Einrückung des Zauns wird je Zeile abgezogen, wie es CommonMark vorsieht; so stehen Blöcke in Listen korrekt am Zeilenanfang. | `docsDir`: Dokumentationsordner | Blöcke in Dateireihenfolge und Blockreihenfolge | `IOException`: bei Lesefehlern |
+| `static DocSandboxRunner.Outcome run(String location, String source)` | Übersetzt ein einzelnes Snippet und liefert den Digest oder die Fehlermeldung. | `location`: Herkunft für die Ausgabe<br>`source`: vJava-Quelltext | Ergebnis, nie `null` | – |
+| `static byte[] previewPng(String source)` | Rendert für ein gültiges vJava-Snippet eine deterministische `{@value #PREVIEW_WIDTH}`×`{@value #PREVIEW_HEIGHT}` PNG-Szenenvorschau ohne OpenGL oder `java.awt`. | `source`: vJava-Quelltext | deterministische PNG-Bytes | `IllegalArgumentException`: wenn das Snippet nicht übersetzt werden kann |
+| `static HttpServer startWorker()` | Startet den lokalen Worker auf `127.0.0.1` mit zufälligem freien Port und Dokumentationsordner `docs`. | – | laufender Server; Aufrufer ruft `HttpServer#stop(int)` | `IOException`: wenn der Port nicht gebunden werden kann |
+| `static HttpServer startWorker(Path docsDir, int port)` | Startet den lokalen Worker auf `127.0.0.1` mit konfigurierbarem Dokumentationsordner und Port. | `docsDir`: Dokumentationsordner für `GET /` und `GET /snippets`<br>`port`: Port (`0` für zufälligen freien Port) | laufender Server; Aufrufer ruft `HttpServer#stop(int)` | `IOException`: wenn der Port nicht gebunden werden kann |
+| `static void main(String[] args)` | Kommandozeileneinstieg zum Start des lokalen Sandbox-Workers. | `args`: optional `[--docs <Ordner>] [--port <Port>]` | – | `IOException`: bei Start- oder Lesefehlern |
+
+## `DocSandboxRunner.Block`
+
+```text
+static final record DocSandboxRunner.Block
+```
+
+Ein vJava-Block aus der Dokumentation.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `location` | `String` | Herkunft, z. B. `sprachreferenz.md:42` |
+| `source` | `String` | Quelltext ohne Zaun-Einrückung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Block(String location, String source)` | – | `location`<br>`source` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String location()` | – | – | – | – |
+| `String source()` | – | – | – | – |
+
+## `DocSandboxRunner.Outcome`
+
+```text
+static final record DocSandboxRunner.Outcome
+```
+
+Ergebnis eines Snippet-Laufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `location` | `String` | Herkunft, z. B. `sprachreferenz.md:42` |
+| `digest` | `String` | SHA-256 der kanonischen Ausgabe, `null` bei Fehler |
+| `error` | `String` | Fehlermeldung, `null` bei Erfolg |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Outcome(String location, String digest, String error)` | – | `location`<br>`digest`<br>`error` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String location()` | – | – | – | – |
+| `String digest()` | – | – | – | – |
+| `String error()` | – | – | – | – |
+
+## `DocSnippetVerifier`
+
+```text
+final class DocSnippetVerifier
+```
+
+Prüft die Codeblöcke der Dokumentation gegen die aktuelle Engine-API (#3240). `` ```java ``-Blöcke werden mit dem JDK-Compiler gegen den Laufzeit-Klassenpfad übersetzt; Imports stehen oben, der restliche Inhalt wird in eine Klasse gelegt. `` ```vjava ``-Blöcke laufen durch den `VJavaLinter`. Ein Block, dem unmittelbar eine Zeile `<!-- verify: skip ... -->` vorausgeht, ist ein bewusst unvollständiges Fragment und wird nicht geprüft; die Anzahl wird ausgegeben.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SKIP_MARKER` | `String` | `"<!-- verify: skip"` | Markierung, die einen Block als nicht prüfbares Fragment kennzeichnet. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<DocSnippetVerifier.Snippet> extract(Path markdown)` | Extrahiert alle `java`- und `vjava`-Blöcke einer Markdown-Datei. | `markdown`: Datei | Blöcke, auch übersprungene (ohne Marker-Auswertung hier, siehe `verifyAll(Path)`) | `IOException`: bei Lesefehlern |
+| `static DocSnippetVerifier.Result verifyAll(Path docsDir)` | Prüft alle `.md`-Dateien in `docsDir` und seinen Unterordnern. | `docsDir`: Dokumentationsordner | Ergebnis mit Fehlschlägen | `IOException`: bei Lese- oder Schreibfehlern im Arbeitsverzeichnis |
+| `static void main(String[] args)` | Einstieg für Gradle (`verifyDocSnippets`). Beendet den Prozess mit 1 bei Fehlschlägen. | `args`: optional: Dokumentationsordner (Standard: `docs`) | – | `IOException`: bei Lesefehlern |
+
+## `DocSnippetVerifier.Failure`
+
+```text
+static final record DocSnippetVerifier.Failure
+```
+
+Ein fehlgeschlagener Block mit Diagnose.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `snippet` | `DocSnippetVerifier.Snippet` | betroffener Block |
+| `message` | `String` | Fehlermeldung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Failure(DocSnippetVerifier.Snippet snippet, String message)` | – | `snippet`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `DocSnippetVerifier.Snippet snippet()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `DocSnippetVerifier.Result`
+
+```text
+static final record DocSnippetVerifier.Result
+```
+
+Ergebnis eines Laufs über alle Markdown-Dateien.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `checked` | `int` | Anzahl geprüfter Blöcke |
+| `skipped` | `int` | Anzahl als Fragment übersprungener Blöcke |
+| `failures` | `List<DocSnippetVerifier.Failure>` | fehlgeschlagene Blöcke |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(int checked, int skipped, List<DocSnippetVerifier.Failure> failures)` | – | `checked`<br>`skipped`<br>`failures` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int checked()` | – | – | – | – |
+| `int skipped()` | – | – | – | – |
+| `List<DocSnippetVerifier.Failure> failures()` | – | – | – | – |
+
+## `DocSnippetVerifier.Snippet`
+
+```text
+static final record DocSnippetVerifier.Snippet
+```
+
+Ein extrahierter Codeblock.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `Path` | Markdown-Datei |
+| `line` | `int` | Zeilennummer der öffnenden Zeile |
+| `lang` | `String` | Sprache (`java` oder `vjava`) |
+| `code` | `String` | Blockinhalt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Snippet(Path file, int line, String lang, String code)` | – | `file`<br>`line`<br>`lang`<br>`code` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String lang()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+
+## `DocTestRunner`
+
+```text
+final class DocTestRunner
+```
+
+Führt die Code-Blöcke (`` ```vjava ``) in `///`-Dokumentationskommentaren als Tests aus (`#5364`). Jedes Beispiel wird mit dem echten Parser, Typprüfer und Interpreter der Kernsprache als Funktionsrumpf im Modul seiner Datei übersetzt und ausgeführt; es sieht also alle Deklarationen dieser Datei. Eine Zeile `ausdruck // => wert` prüft zusätzlich die Textdarstellung des Ergebnisses. Fehler werden mit Datei und Zeilennummer im Original gemeldet.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<DocTestRunner.Example> extract(Path file, String source)` | Sammelt die Beispiele eines Quelltexts. | `file`: Quelldatei<br>`source`: Quelltext | Beispiele in Dokumentreihenfolge | – |
+| `static DocTestRunner.Report run(Path root)` | Führt alle Beispiele aller `.vjava`-Dateien aus. | `root`: Datei oder Verzeichnis (rekursiv) | Ergebnis | `IOException`: bei Lesefehlern |
+| `static void main(String[] args)` | Kommandozeileneinstieg: `DocTestRunner <datei\|verzeichnis>`. | `args`: Argumente | – | `IOException`: bei Lesefehlern |
+
+## `DocTestRunner.Example`
+
+```text
+static final record DocTestRunner.Example
+```
+
+Ein Beispiel aus einem Doc-Kommentar.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `Path` | Quelldatei |
+| `fenceLine` | `int` | 1-basierte Zeile des öffnenden Zauns |
+| `lines` | `List<String>` | Code-Zeilen (Zeile `i` steht in der Datei bei `fenceLine + 1 + i`) |
+| `closed` | `boolean` | ob der Zaun geschlossen wurde |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Example(Path file, int fenceLine, List<String> lines, boolean closed)` | Kopiert die Zeilen. | `file`<br>`fenceLine`<br>`lines`<br>`closed` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path file()` | – | – | – | – |
+| `int fenceLine()` | – | – | – | – |
+| `List<String> lines()` | – | – | – | – |
+| `boolean closed()` | – | – | – | – |
 
 ## `DocTestRunner.Failure`
 
@@ -2674,497 +3188,3 @@ Studio-Panel „GI-Bake“ (`#4642`): Knöpfe Starten, Pausieren/Weiter und Abbr
 | `String summaryText()` | Liefert die Zusammenfassung. | – | Text | – |
 | `void update(double dt)` | – | `dt` | – | – |
 | `void refresh()` | Liest Zustand und Fortschritt aus dem Job und aktualisiert Balken, Zeilen und Knöpfe. | – | – | – |
-
-## `GlFramebufferReader`
-
-```text
-final class GlFramebufferReader implements FrameCaptureRecorder.AttachmentReader
-```
-
-Liest Attachments eines OpenGL-Framebuffer-Objekts für den `FrameCaptureRecorder` zurück (`#4645`) per `glReadPixels` in ihrem eigenen Format (kein Umweg über RGBA8). Das Ergebnis hat Zeile 0 oben (OpenGL liefert unten zuerst; die Zeilen werden umgedreht). Der aufrufende Thread braucht den GL-Kontext.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlFramebufferReader(int framebuffer, Map<String, Integer> colorIndex, String depthName)` | Erzeugt einen Leser. | `framebuffer`: FBO-Name<br>`colorIndex`: Attachmentname → Index des Farb-Attachments (`GL_COLOR_ATTACHMENT0 + index`)<br>`depthName`: Name des Tiefen-Attachments oder `null` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `byte[] read(FrameCapture.AttachmentDesc desc)` | – | `desc` | – | – |
-
-## `GlossaryStemmer`
-
-```text
-final enum GlossaryStemmer
-```
-
-Sprachspezifische, lemmagestützte Stammformerkennung für den `GlossaryVerifier` (`#2640`). Statt Wörter blind auf einen Stamm zu kürzen (was „Messe“ und „Messer“ zusammenwirft), werden zu jeder bekannten Benennung die erlaubten Flexionsformen und die plausiblen, aber falschen Formen gebildet. Deutsch kennt Genus-Paradigmen (Genitiv, Dativ Plural, n-Deklination, Umlautplural), Englisch Plural und Genitiv.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `GERMAN` | Deutsch. |
-| `ENGLISH` | Englisch. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static GlossaryStemmer[] values()` | – | – | – | – |
-| `static GlossaryStemmer valueOf(String name)` | – | `name` | – | – |
-| `static GlossaryStemmer forLanguage(String language)` | Wählt den Stemmer zu einem Sprachcode. | `language`: Sprachcode wie `de-DE` oder `en` | Stemmer | `IllegalArgumentException`: für andere Sprachen |
-| `Set<String> validForms(String lemma, String plural, String gender)` | Liefert die korrekt gebeugten Formen eines Substantivs (kleingeschrieben). | `lemma`: Grundform<br>`plural`: Pluralform oder `null` (dann werden alle regelmäßigen Plurale akzeptiert)<br>`gender`: Genus oder `null` | erlaubte Formen | – |
-| `boolean isInflectionOf(String token, String lemma, String plural)` | Prüft, ob ein Wort wie eine Flexionsform des Lemmas aussieht – ob korrekt oder nicht. | `token`: Wort (kleingeschrieben)<br>`lemma`: Grundform<br>`plural`: Pluralform oder `null` | `true`, wenn Stamm plus Flexionsendung vorliegt | – |
-| `Boolean attributeForm(String token, String lemma)` | Prüft ein Attribut (Adjektiv) einer Mehrwortbenennung. | `token`: Wort (kleingeschrieben)<br>`lemma`: Adjektiv der Benennung | `TRUE` korrekt gebeugt, `FALSE` gleicher Stamm mit unzulässiger Endung, `null` anderes Wort | – |
-
-## `GlossaryVerifier`
-
-```text
-final class GlossaryVerifier
-```
-
-LQA-Prüfung übersetzter Zeilen gegen ein `TbxGlossary` (`#2640`). Verbotenes Synonym: Eine als veraltet/verboten markierte Benennung kommt in irgendeiner Flexionsform vor. Falsch gebeugt: Ein Wort besteht aus dem Stamm einer erlaubten Benennung und einer Flexionsendung, gehört aber nicht zu deren Paradigma (z. B. „des Schwertens“, „die Baume“ bei Plural „Bäume“). Zusammensetzungen und fremde Wörter mit gleichem Anfang werden nicht gemeldet; im Deutschen zählen Substantive nur großgeschrieben. Nicht erkannt werden Fehler, die selbst eine gültige Form desselben Wortes sind (z. B. falscher Kasus bei korrekter Form).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlossaryVerifier(TbxGlossary glossary, String language)` | Bereitet die Prüfung für eine Zielsprache vor. | `glossary`: Glossar<br>`language`: Zielsprache, `de*` oder `en*` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<GlossaryVerifier.Finding> verify(String text)` | Prüft eine Zeile. | `text`: übersetzter Text | Befunde in Textreihenfolge | – |
-
-## `GlossaryVerifier.Finding`
-
-```text
-static final record GlossaryVerifier.Finding
-```
-
-Ein Befund.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `GlossaryVerifier.Kind` | Art |
-| `found` | `String` | gefundene Textstelle |
-| `start` | `int` | Position im Text |
-| `entryId` | `String` | Kennung des Begriffseintrags |
-| `suggestion` | `String` | zu verwendende Benennung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(GlossaryVerifier.Kind kind, String found, int start, String entryId, String suggestion)` | – | `kind`<br>`found`<br>`start`<br>`entryId`<br>`suggestion` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `GlossaryVerifier.Kind kind()` | – | – | – | – |
-| `String found()` | – | – | – | – |
-| `int start()` | – | – | – | – |
-| `String entryId()` | – | – | – | – |
-| `String suggestion()` | – | – | – | – |
-
-## `GlossaryVerifier.Kind`
-
-```text
-static final enum GlossaryVerifier.Kind
-```
-
-Art eines Befunds.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `FORBIDDEN_SYNONYM` | Verbotene Benennung. |
-| `WRONG_INFLECTION` | Falsch gebeugte Fachbenennung. |
-| `SPELLING_VARIANT` | Abweichende Umschrift eines Namens, z. B. `Kagajaki` (`#2741`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static GlossaryVerifier.Kind[] values()` | – | – | – | – |
-| `static GlossaryVerifier.Kind valueOf(String name)` | – | `name` | – | – |
-
-## `GlShaderPipelineFactory`
-
-```text
-final class GlShaderPipelineFactory implements ShaderHotReloader.PipelineFactory<ShaderProgram>
-```
-
-Pipeline-Fabrik des `ShaderHotReloader` für OpenGL (`#4650`): kompiliert und linkt `ShaderProgram`s auf dem Hintergrund-Thread in einem eigenen, mit dem Render-Kontext geteilten GLFW-Kontext, damit der Render-Thread nicht blockiert. Das fertige Programm wird mit `glFinish()` sichtbar gemacht und vom Render-Thread bei `destroy` gelöscht. Das versteckte Fenster des geteilten Kontexts muss auf dem Haupt-Thread erzeugt werden (macOS); siehe `createSharedContext(long)`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlShaderPipelineFactory(long sharedWindow)` | Erzeugt die Fabrik. | `sharedWindow`: GLFW-Fenster, das mit dem Render-Kontext Objekte teilt (aus `createSharedContext`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static long createSharedContext(long share)` | Erzeugt ein verstecktes Fenster, dessen Kontext die Objekte des Kontexts von `share` teilt. Muss auf dem Haupt-Thread aufgerufen werden. | `share`: Render-Fenster | Fensterhandle für `GlShaderPipelineFactory(long)` | – |
-| `ShaderProgram create(ShaderHotReloader.Program program)` | – | `program` | – | `ShaderHotReloader.ShaderCompileException` |
-| `void destroy(ShaderProgram pipeline)` | – | `pipeline` | – | – |
-
-## `GltfAssetImporter`
-
-```text
-final class GltfAssetImporter implements AssetImporter
-```
-
-Importer `kagayaki.model.gltf` (`#5631`) für glTF-2.0-JSON-Dateien. Der Importer validiert Version und Struktur und legt die Zusammenfassung `{@value #ARTIFACT}` ab. Er liest ausschließlich die übergebenen Bytes (keine Dateizugriffe). GLB-Container werden abgelehnt. Jede Änderung am Ausgabeformat erhöht `VERSION`; dadurch werden nur glTF-Assets beim nächsten Import neu erzeugt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `ID` | `String` | `"kagayaki.model.gltf"` | Stabile Importer-ID. |
-| `ARTIFACT` | `String` | `"model.summary"` | Artefaktname der Zusammenfassung. |
-| `VERSION` | `int` | `1` | Aktuelle Importer-Version. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GltfAssetImporter()` | Erzeugt den Importer. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String id()` | – | – | – | – |
-| `int version()` | – | – | – | – |
-| `void importAsset(byte[] source, ImportSettings settings, ImportContext context)` | – | `source`<br>`settings`<br>`context` | – | – |
-
-## `GlyphCoverageHeatmap`
-
-```text
-final class GlyphCoverageHeatmap
-```
-
-Codepoint-Bedarf je Sprache und geschätzte Ersparnis durch Subsetting als CSV (`#2694`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String csv(OpenTypeFontFile font, long fontBytes, Map<String, SortedSet<Integer>> required)` | Zählt die Abdeckung je Sprache als CSV. | `font`: Schrift<br>`fontBytes`: Größe der Schriftdatei<br>`required`: Codepoints je Sprache, z. B. aus `FontCoverage#requiredByLanguage` | CSV `language,codepoints,missing,used_glyphs,estimated_saving_bytes`, letzte Zeile über alle | – |
-
-## `GoapPlanInspector`
-
-```text
-final class GoapPlanInspector extends VBox
-```
-
-Suchbaum einer GOAP-Planung im Studio-Overlay (`#4460`): je Knoten eine Zeile mit g, h und f, der gewählte Minimalpfad hervorgehoben, verworfene Aktionen mit der fehlenden Vorbedingung.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GoapPlanInspector(GoapTrace trace, IntFunction<String> factName)` | Baut die Anzeige aus einem Suchprotokoll. | `trace`: Protokoll einer Suche<br>`factName`: Name eines Faktbits | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<GoapPlanInspector.Row> rows()` | Zeilen in Anzeigereihenfolge (Tiefensuche). | – | Zeilen | – |
-
-## `GoapPlanInspector.Row`
-
-```text
-static final record GoapPlanInspector.Row
-```
-
-Eine Zeile der Anzeige.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `depth` | `int` | Tiefe im Suchbaum |
-| `text` | `String` | Beschriftung |
-| `chosen` | `boolean` | Teil des gewählten Pfads |
-| `rejected` | `boolean` | verworfene Aktion |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Row(int depth, String text, boolean chosen, boolean rejected)` | – | `depth`<br>`text`<br>`chosen`<br>`rejected` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int depth()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-| `boolean chosen()` | – | – | – | – |
-| `boolean rejected()` | – | – | – | – |
-
-## `GpuInfoInspector`
-
-```text
-final class GpuInfoInspector
-```
-
-Geräte-Inspektor für GPU-Informationen (`#5587`), der prüfbare Teil: Renderer, Treiberversion, Extensions und Limits aus den Rohwerten einer GL-Abfrage. Die Abfrage selbst und die Studio-Anzeige sind nicht enthalten; die Extension-Zeichenkette ist das Ergebnis von `glGetString(GL_EXTENSIONS)` bzw. der Einzelabfragen mit `glGetStringi`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static GpuInfoInspector.GpuInfo parse(String renderer, String vendor, String version, String extensionsRaw, Map<String, Long> limits)` | Baut die Inspektor-Sicht aus den Rohwerten. Leerraum trennt Extensions; doppelte Namen werden entfernt. | `renderer`: Renderer-Name<br>`vendor`: Hersteller<br>`version`: Treiberversion<br>`extensionsRaw`: Extension-Zeichenkette, durch Leerraum getrennt; `null` gilt als leer<br>`limits`: benannte Limits | Inspektor-Sicht | – |
-| `static String render(GpuInfoInspector.GpuInfo info)` | Textdarstellung für den Inspektor: Kopfzeilen, Limits und jede Extension in einer Zeile. | `info`: Inspektor-Sicht | mehrzeiliger Text | – |
-
-## `GpuInfoInspector.GpuInfo`
-
-```text
-static final record GpuInfoInspector.GpuInfo
-```
-
-Gesammelte GPU-Informationen eines Geräts.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `renderer` | `String` | Renderer-Name |
-| `vendor` | `String` | Hersteller |
-| `version` | `String` | Treiberversion als Zeichenkette |
-| `extensions` | `List<String>` | sortierte, eindeutige Extension-Namen |
-| `limits` | `Map<String, Long>` | benannte Limits mit ihrem Wert, sortiert nach Name |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GpuInfo(String renderer, String vendor, String version, List<String> extensions, Map<String, Long> limits)` | Kompakter Konstruktor: kopiert Listen und Map unveränderlich. | `renderer`<br>`vendor`<br>`version`<br>`extensions`<br>`limits` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String renderer()` | – | – | – | – |
-| `String vendor()` | – | – | – | – |
-| `String version()` | – | – | – | – |
-| `List<String> extensions()` | – | – | – | – |
-| `Map<String, Long> limits()` | – | – | – | – |
-
-## `GrammarRailroadDocs`
-
-```text
-final class GrammarRailroadDocs
-```
-
-Erzeugt Railroad-Diagramme (SVG) aller Grammatikregeln für die Sprachreferenz (`#5367`): die Kernsprache aus `vjava.ungram` und die Story-DSL aus den `ebnf`-Blöcken von `docs/VJAVA_EBNF.md`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `OUTPUT` | `String` | `"docs/grammatik-diagramme.html"` | Zieldatei relativ zur Repository-Wurzel. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String generate(String ungram, String ebnfDoc)` | Baut die Referenzseite. | `ungram`: Inhalt von `vjava.ungram`<br>`ebnfDoc`: Inhalt von `docs/VJAVA_EBNF.md` | vollständiges HTML-Dokument | – |
-| `static String generate(Path repoRoot)` | Erzeugt die Seite aus dem Repository-Stand. | `repoRoot`: Repository-Wurzel | HTML | `IOException`: bei Lesefehlern |
-| `static void main(String[] args)` | Schreibt `{@value #OUTPUT}`. | `args`: optional die Repository-Wurzel | – | `IOException`: bei Ein-/Ausgabefehlern |
-
-## `HiddenCharSanitizer`
-
-```text
-final class HiddenCharSanitizer
-```
-
-Findet unsichtbare Zeichen aus Word oder Google Docs (`#2738`) und bringt `.vjava`-Dateien auf NFC mit `LF` (`#2760`). Aufruf: `HiddenCharSanitizer <ordner> [--fix]`; Exit-Code 1, solange Befunde offen sind.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<QaFinding> scan(String text)` | Sucht versteckte Zeichen, NFD und CR. | `text`: Dateiinhalt | ein Befund je verstecktem Zeichen mit Zeile und Spalte, dazu NFD und `CR` | – |
-| `static String strip(String text)` | Bereinigt einen Text. | `text`: Dateiinhalt | ohne unsichtbare Zeichen, Sonderleerzeichen als Leerzeichen, NFC und `LF` | – |
-| `static List<String> run(Path root, boolean fix)` | Prüft alle `.vjava`-Dateien unter `root`. | `root`: Projektordner<br>`fix`: Dateien bereinigen | Befunde als `Datei: Meldung`, vor dem Bereinigen | `IOException`: bei Lese- oder Schreibfehlern |
-| `static void main(String[] args)` | Kommandozeile. | `args`: Ordner und wahlweise `--fix` | – | `IOException`: bei Lese- oder Schreibfehlern |
-
-## `HotFontWatcher`
-
-```text
-final class HotFontWatcher implements Runnable
-```
-
-Lädt im laufenden Studio geänderte Projektschriften neu (`#2795`). Geprüft werden die Änderungszeiten unter `fonts/` und `assets/fonts/`; ein `WatchService` meldet unter macOS erst nach Sekunden. `run()` gehört auf den Render-Thread, weil das Neuladen Texturen freigibt.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HotFontWatcher(Path projectRoot, FontManager fonts)` | Merkt sich den jetzigen Stand; nur spätere Änderungen werden geladen. | `projectRoot`: Projektwurzel<br>`fonts`: Schriftverwaltung der Engine | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void run()` | – | – | – | – |
-
-## `HotReloadChangeSet`
-
-```text
-final class HotReloadChangeSet
-```
-
-Änderungserkennung für das drahtlose Hot-Reload auf Mobilgeräten (`#5489`). Erzeugt aus einem Verzeichnis einen Snapshot (`relativer Pfad -> SHA-256`) und ermittelt daraus, welche Dateien hinzugekommen, geändert oder entfernt wurden. Nur die geänderten Dateien sollen anschließend an das Gerät gesendet werden. Der WebSocket-Transport und das Einspielen auf einem laufenden Mobil-Build sind hier nicht enthalten. Das Akzeptanzkriterium (Änderung auf dem Gerät in unter 2 s) braucht ein echtes Gerät im selben Netz.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Map<String, String> snapshot(Path root)` | Erstellt einen Snapshot aller regulären Dateien unterhalb der Wurzel. Versteckte Verzeichnisse werden übersprungen. | `root`: Projekt- oder Asset-Wurzel | sortierte Zuordnung relativer Pfad zu SHA-256 in Hex | `IOException`: wenn eine Datei nicht gelesen werden kann |
-| `static List<HotReloadChangeSet.Change> diff(Map<String, String> before, Map<String, String> after)` | Vergleicht zwei Snapshots. | `before`: Snapshot vor der Änderung<br>`after`: Snapshot nach der Änderung | Änderungen, sortiert nach Pfad; leer, wenn nichts geändert wurde | – |
-
-## `HotReloadChangeSet.Change`
-
-```text
-static final record HotReloadChangeSet.Change
-```
-
-Eine Dateiänderung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `path` | `String` | relativer Pfad mit `/` als Trenner |
-| `kind` | `HotReloadChangeSet.Kind` | Art der Änderung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Change(String path, HotReloadChangeSet.Kind kind)` | – | `path`<br>`kind` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String path()` | – | – | – | – |
-| `HotReloadChangeSet.Kind kind()` | – | – | – | – |
-
-## `HotReloadChangeSet.Kind`
-
-```text
-static final enum HotReloadChangeSet.Kind
-```
-
-Art einer Änderung.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ADDED` | Datei neu hinzugekommen. |
-| `CHANGED` | Datei geändert. |
-| `REMOVED` | Datei entfernt. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static HotReloadChangeSet.Kind[] values()` | – | – | – | – |
-| `static HotReloadChangeSet.Kind valueOf(String name)` | – | `name` | – | – |
-
-## `HotSwapCompatibilityCheck`
-
-```text
-final class HotSwapCompatibilityCheck
-```
-
-Prüft vor dem Anwenden eines Patches, ob nahtloser Hot-Swap möglich ist oder ein Soft-Reset nötig wird (`#1297`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HotSwapCompatibilityCheck()` | Erzeugt die Prüfung. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `HotSwapCompatibilityCheck.Report check(VJavaAst.ProjectAst oldProject, VJavaAst.ProjectAst newProject, Set<String> activeLabels)` | Vergleicht zwei Stände. | `oldProject`: laufender AST<br>`newProject`: neuer AST<br>`activeLabels`: Labels im Callstack einschließlich des aktuellen | Bericht | – |
-| `HotSwapCompatibilityCheck.Report applyIfSafe(ScriptSession session, VJavaAst.ProjectAst running, VJavaAst.ProjectAst newProject)` | Wendet den Patch nur an, wenn er nahtlos möglich ist; sonst bleibt die Sitzung unverändert. | `session`: laufende Sitzung<br>`running`: AST, den die Sitzung ausführt<br>`newProject`: neuer AST | Bericht mit Hinweisen | – |
-
-## `HotSwapCompatibilityCheck.Report`
-
-```text
-static final record HotSwapCompatibilityCheck.Report
-```
-
-Ergebnis der Prüfung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `warnings` | `List<String>` | Gründe für einen Soft-Reset; leer = nahtlos |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(List<String> warnings)` | – | `warnings` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean seamless()` | Ob der Patch nahtlos angewendet werden kann. | – | `true` ohne Warnungen | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<String> warnings()` | – | – | – | – |
-
-## `IcuMigrationCli`
-
-```text
-final class IcuMigrationCli
-```
-
-Codemod für alte Mehrzahl-Behelfe (`#2730`): `[n] Münze(n)` und `[n] Kind/Kinder` werden zu ICU-`plural`. Ohne `--write` nur Vorschläge; zu jedem gehören die erwarteten Ausgaben für 1 und 2.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String convert(String text, Path file, int line, List<IcuMigrationCli.Change> changes)` | Wandelt eine Zeile um und sammelt die Vorschläge. | `text`: Quellzeile<br>`file`: Datei für den Bericht<br>`line`: Zeilennummer<br>`changes`: nimmt die Vorschläge auf | umgewandelte Zeile | – |
-| `static List<IcuMigrationCli.Change> migrate(Path root, boolean write)` | Durchsucht alle `.vjava`-Dateien. | `root`: Projektordner<br>`write`: Dateien ändern | Vorschläge | `IOException`: bei Lese- oder Schreibfehlern |
-| `static void main(String[] args)` | Aufruf: `IcuMigrationCli <projekt> [--write]`. | `args`: Argumente | – | `IOException`: bei Lese- oder Schreibfehlern |

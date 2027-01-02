@@ -1,8 +1,152 @@
-# `de.swfdtf.ui`: RtlLayoutMirror bis StudioCueService.VisualCue
+# `de.swfdtf.ui`: RichCodeTextArea bis StickyScrollContainer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `RichCodeTextArea`
+
+```text
+class RichCodeTextArea extends UiNode
+```
+
+Mehrzeiliges Code- und Rich-Edit-Eingabefeld (`#1844`) mit Zeilennummern, Undo/Redo-Kommandostack, Wortumbruch, Selektion, Syntax-Token-Spans und IME-Preedit-Positionierung. Das Raster ist nichtproportional: eine Zelle ist `CELL_WIDTH` breit, CJK-Zeichen und andere breite Zeichen belegen zwei Zellen, kombinierende Akzente keine, ein Tabulator vier. Damit lassen sich Cursor, Auswahl und Umbruch exakt in logischen Pixeln berechnen. `imeRect()` liefert das Rechteck, das dem Betriebssystem als Cursor-Rechteck für das Kandidatenfenster gemeldet wird: Es sitzt an der Preedit-Cursor-Zelle, und seine Unterkante liegt exakt auf der Grundlinie der Cursor-Zeile (`BASELINE`). Tasten: Pfeile (mit `Shift` auswählen, mit `Ctrl`/`Cmd` wortweise), Pos1/Ende, Bild auf/ab, `Backspace`/`Entf`, `Enter`, `Ctrl+A`, `Ctrl+Z`, `Ctrl+Shift+Z` und `Ctrl+Y`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `LINE_HEIGHT` | `float` | `18.0` | Höhe einer Zeile in logischen Pixeln. |
+| `CELL_WIDTH` | `float` | `8.0` | Breite einer Zelle in logischen Pixeln. |
+| `BASELINE` | `float` | `14.0` | Abstand der Grundlinie von der Oberkante der Zeile. |
+| `TAB_CELLS` | `int` | `4` | Zellen eines Tabulators. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RichCodeTextArea()` | Erzeugt ein leeres Eingabefeld. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setText(String value)` | Ersetzt den Inhalt; der Undo-Verlauf wird verworfen. | `value`: neuer Text (`\r\n` wird zu `\n`) | – | – |
+| `String getText()` | Liefert den Inhalt. | – | Text mit `\n` als Zeilenende | – |
+| `int length()` | Liefert die Länge des Inhalts. | – | Länge in UTF-16-Einheiten | – |
+| `void setWordWrap(boolean enabled)` | Schaltet den Wortumbruch. | `enabled`: `true` für Umbruch an der Feldbreite | – | – |
+| `boolean isWordWrap()` | Liefert, ob Wortumbruch aktiv ist. | – | `true` bei Umbruch | – |
+| `void setLineNumbers(boolean enabled)` | Schaltet die Zeilennummern. | `enabled`: `true` für Zeilennummern am linken Rand | – | – |
+| `void setClock(LongSupplier nanoClock)` | Ersetzt die Zeitquelle für das Zusammenfassen von Tipp-Befehlen (Tests). | `nanoClock`: Uhr in Nanosekunden | – | – |
+| `void setSpans(List<RichCodeTextArea.Span> newSpans)` | Setzt feste Syntax-Spans (werden bei Änderungen des Textes nicht verschoben; besser `setHighlighter`). | `newSpans`: Spans, nach Beginn sortiert | – | – |
+| `void setHighlighter(Function<String, List<RichCodeTextArea.Span>> function)` | Setzt einen Highlighter, der nach jeder Änderung die Spans neu berechnet. | `function`: Text zu Spans (nach Beginn sortiert, überlappungsfrei) | – | – |
+| `List<RichCodeTextArea.Span> spans()` | Liefert die aktuellen Syntax-Spans. | – | unveränderliche Liste | – |
+| `void setEditListener(RichCodeTextArea.EditListener listener)` | Setzt den Änderungs-Beobachter, z. B. für inkrementelles Parsen. | `listener`: Beobachter oder `null` | – | – |
+| `static int cellWidth(int codePoint)` | Liefert die Zellenbreite eines Zeichens. | `codePoint`: Unicode-Zeichen | `0` für kombinierende Zeichen, `2` für breite (CJK u. a.), `{@value #TAB_CELLS}` für Tabulator, sonst `1` | – |
+| `int rowCount()` | Liefert die Anzahl der Anzeigezeilen (nach Umbruch). | – | Zeilenanzahl | – |
+| `String rowText(int row)` | Liefert den Text einer Anzeigezeile. | `row`: Anzeigezeile ab `0` | Text ohne Zeilenende | – |
+| `int logicalLineOfRow(int row)` | Liefert die logische Zeile (`0`-basiert) einer Anzeigezeile. | `row`: Anzeigezeile | logische Zeile | – |
+| `int rowOfOffset(int offset)` | Liefert die Anzeigezeile eines Zeichenindex. | `offset`: Zeichenindex | Anzeigezeile | – |
+| `int caret()` | Liefert die Cursor-Position. | – | Zeichenindex | – |
+| `int anchor()` | Liefert den Ankerpunkt der Selektion. | – | Zeichenindex (gleich `caret()` ohne Auswahl) | – |
+| `void setSelection(int newAnchor, int newCaret)` | Setzt Anker und Cursor. | `newAnchor`: Ankerindex<br>`newCaret`: Cursorindex | – | – |
+| `String selectedText()` | Liefert den ausgewählten Text. | – | Auswahl oder leerer Text | – |
+| `boolean hasSelection()` | Liefert, ob etwas ausgewählt ist. | – | `true` bei Auswahl | – |
+| `void insert(String value)` | Fügt Text an der Cursor-Position ein und ersetzt eine vorhandene Auswahl. | `value`: einzufügender Text | – | – |
+| `void deleteBackward()` | Löscht die Auswahl oder das Zeichen (samt kombinierender Akzente) vor dem Cursor. | – | – | – |
+| `void deleteForward()` | Löscht die Auswahl oder das Zeichen hinter dem Cursor. | – | – | – |
+| `boolean undo()` | Macht den letzten Befehl rückgängig. | – | `false`, wenn nichts rückgängig zu machen ist | – |
+| `boolean redo()` | Stellt den zuletzt rückgängig gemachten Befehl wieder her. | – | `false`, wenn nichts wiederherzustellen ist | – |
+| `int undoDepth()` | Liefert die Tiefe des Undo-Stapels. | – | Anzahl rückgängig machbarer Befehle | – |
+| `int redoDepth()` | Liefert die Tiefe des Redo-Stapels. | – | Anzahl wiederherstellbarer Befehle | – |
+| `void attachIme(RichCodeTextArea.ImeBridge bridge)` | Verbindet die IME-Anbindung; sie erhält bei jeder Änderung von Cursor, Preedit oder Layout das Rechteck. | `bridge`: Empfänger oder `null` | – | – |
+| `void setPreedit(String value, int caretInValue)` | Setzt den aktuellen Preedit-Text (Zeichen, die die IME noch nicht eingefügt hat). | `value`: Preedit-Text; leer beendet die Komposition<br>`caretInValue`: Cursorposition im Preedit (UTF-16-Index, `0..length`) | – | – |
+| `String preedit()` | Liefert den aktuellen Preedit-Text. | – | Preedit oder leerer Text | – |
+| `void clearPreedit()` | Beendet die Komposition ohne Einfügen. | – | – | – |
+| `Rect2f imeRect()` | Liefert das Cursor-Rechteck für die IME in logischen Koordinaten: Breite `1`, Höhe `BASELINE`; die Oberkante ist die Zeilenoberkante, die Unterkante die Grundlinie. Mit aktivem Preedit steht es am Preedit-Cursor. | – | Rechteck in logischen Koordinaten | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `int topRow()` | Liefert die oberste sichtbare Anzeigezeile. | – | Zeile ab `0` | – |
+| `void setKeyInterceptor(RichCodeTextArea.KeyInterceptor interceptor)` | Setzt die Tastaturbelegung. | `interceptor`: Belegung oder `null` für die Standardbelegung | – | – |
+| `int offsetAtPoint(float lx, float ly)` | Liefert den Zeichenindex unter einem Punkt. | `lx`: logische X-Koordinate<br>`ly`: logische Y-Koordinate | nächstgelegener Zeichenindex | – |
+| `List<RichCodeTextArea.Span> spansOfRow(int row)` | Liefert eine Kopie der Zeilen-Spans zur Diagnose: alle Spans, die die Anzeigezeile berühren. | `row`: Anzeigezeile | Spans der Zeile | – |
+| `Rect2f caretRect(int offset)` | Liefert das Cursor-Rechteck eines Zeichenindex. | `offset`: Zeichenindex | Rechteck in logischen Koordinaten (Breite `1`, Höhe `LINE_HEIGHT`) | – |
+| `void centerOnLine(int line)` | Scrollt so, dass eine logische Zeile möglichst in der Mitte steht; der Cursor bleibt unverändert. | `line`: logische Zeile ab `0` | – | – |
+
+## `RichCodeTextArea.EditListener`
+
+```text
+static interface RichCodeTextArea.EditListener
+```
+
+Meldet jede Textänderung (Tippen, Löschen, Einfügen, Undo, Redo, `setText`) (`#1232`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void edited(int offset, int removedLength, String inserted)` | Text wurde geändert. | `offset`: Beginn der Änderung<br>`removedLength`: Anzahl ersetzter Zeichen<br>`inserted`: eingefügter Text | – | – |
+
+## `RichCodeTextArea.ImeBridge`
+
+```text
+static interface RichCodeTextArea.ImeBridge
+```
+
+Empfänger für das Cursor-Rechteck der IME (z. B. `GlfwImeBridge`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setPreeditCursorRectangle(Rect2f logicalRect)` | Meldet das Cursor-Rechteck in logischen Koordinaten. | `logicalRect`: Rechteck; die Unterkante ist die Grundlinie der Cursor-Zeile | – | – |
+
+## `RichCodeTextArea.KeyInterceptor`
+
+```text
+static interface RichCodeTextArea.KeyInterceptor
+```
+
+Fängt Tasten vor der Standardbehandlung ab (modale Tastaturbelegungen, `#1362`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean keyPressed(int key, int mods)` | Behandelt eine Funktions- oder Steuertaste. | `key`: GLFW-Tastencode<br>`mods`: GLFW-Modifikatoren | `true`, wenn die Taste verbraucht ist | – |
+| `boolean charTyped(char ch)` | Behandelt ein getipptes Zeichen. | `ch`: Zeichen | `true`, wenn das Zeichen verbraucht ist | – |
+
+## `RichCodeTextArea.Span`
+
+```text
+static final record RichCodeTextArea.Span
+```
+
+Farbspanne eines Syntax-Tokens.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `start` | `int` | erster Zeichenindex (UTF-16, einschließlich) |
+| `end` | `int` | Zeichenindex hinter dem Token (ausschließlich) |
+| `colorHex` | `String` | Farbe als `#RRGGBB` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Span(int start, int end, String colorHex)` | – | `start`<br>`end`<br>`colorHex` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int start()` | – | – | – | – |
+| `int end()` | – | – | – | – |
+| `String colorHex()` | – | – | – | – |
 
 ## `RtlLayoutMirror`
 
@@ -153,6 +297,10 @@ Dual-mode Save/Load screen (`Z = 400`, modal) supporting paginated 6-slot grids 
 | `int getCurrentPage()` | Returns the 0-based current save page index. | – | current page index | – |
 | `void refreshSlots()` | Reloads slot metadata from `SaveManager` and rebuilds the slot grid. | – | – | – |
 | `void handleSlotAction(String slotId)` | Executes save or load for the given `slotId` according to the active `Mode`. | `slotId`: save slot identifier | – | – |
+| `void confirmModMismatchLoad()` | Lädt den zuletzt wegen abweichender Mods angehaltenen Spielstand nach Bestätigung (`#5850`). | – | – | – |
+| `void dismissModMismatchWarning()` | Blendet die Mod-Warnung aus und bricht den ausstehenden Ladevorgang ab (`#5850`). | – | – | – |
+| `List<String> getActiveModWarnings()` | Liefert die aktuell angezeigten Mod-Warnungen beim Laden (`#5850`). | – | unveränderliche Warnungsliste (leer ohne Abweichung) | – |
+| `UiNode getModWarningBox()` | Liefert den Container der Mod-Warnung (`#5850`). | – | Warnungs-Container | – |
 | `void handleSlotDelete(String slotId)` | Deletes `slotId` from disk and refreshes the grid. | `slotId`: save slot identifier | – | – |
 | `List<SaveLoadScreen.SlotCardView> getVisibleCards()` | Returns the visibleCards value. | – | the resulting value | – |
 | `TextInput getCustomNameInput()` | Returns the customNameInput value. | – | the resulting value | – |
@@ -2641,262 +2789,3 @@ Scroll-Container mit `position: sticky` (`#1853`): Sektionsüberschriften kleben
 | `double getScrollX()` | Waagerechter Offset. | – | Offset | – |
 | `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
 | `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
-
-## `StickyScrollHeader`
-
-```text
-final class StickyScrollHeader extends UiNode
-```
-
-Fixiert die umschließenden Block-Kopfzeilen am oberen Editorrand (`#1255`). Ein Klick springt zur Zeile. Bezugszeile ist die Cursorzeile; fixiert werden alle umschließenden Kopfzeilen, die oberhalb des sichtbaren Ausschnitts liegen.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<ScriptOutline.Block> headers()` | Liefert die fixierten Kopfzeilen von außen nach innen. | – | Blöcke | – |
-| `Rect2f headerBounds(int index)` | Liefert das Rechteck einer fixierten Zeile. | `index`: Position in `headers()` | Rechteck | – |
-| `boolean dispatchMouseDown(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
-
-## `StreamerPrivacyMaskMode`
-
-```text
-final class StreamerPrivacyMaskMode
-```
-
-Streamer- und Datenschutz-Modus (`#1966`): ersetzt Dateipfade und den Benutzernamen durch neutrale Angaben. Ab dem Beginn eines absoluten Pfads fällt der Rest der Zeile weg, damit auch Pfade mit Leerzeichen verschwinden.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `PATH` | `String` | `"‹Pfad›"` | Ersatz für einen Pfad. |
-| `USER` | `String` | `"‹Profil›"` | Ersatz für den Benutzernamen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String mask(String text)` | Maskiert einen Anzeigetext. | `text`: Text oder `null` | Text ohne Pfade und Benutzernamen | – |
-
-## `StructuredQuery`
-
-```text
-final class StructuredQuery
-```
-
-Abfragesprache `rarity:epic tag:fire level>=10` (`#1926`). Fehlerhafte Tokens werden einzeln markiert und beim Filtern übersprungen; die übrigen gelten weiter. Freie Wörter suchen im Feld `name`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StructuredQuery parse(String text)` | Zerlegt eine Abfrage. | `text`: Eingabe | geparste Abfrage | – |
-| `List<StructuredQuery.Token> tokens()` | Tokens in Textreihenfolge. | – | Tokens | – |
-| `boolean matches(Map<String, ?> item)` | Prüft einen Datensatz; Sammlungen (z. B. Tags) passen, wenn ein Element passt. | `item`: Feldname zu Wert | `true`, wenn alle gültigen Tokens passen | – |
-
-## `StructuredQuery.Token`
-
-```text
-static final record StructuredQuery.Token
-```
-
-Ein Token mit Quellposition.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `start` | `int` | Anfang im Text |
-| `end` | `int` | Ende (exklusiv) |
-| `field` | `String` | Feldname oder leer bei freiem Wort |
-| `operator` | `String` | Operator oder leer |
-| `value` | `String` | Wert ohne Anführungszeichen |
-| `operatorStart` | `int` | Anfang des Operators oder -1 |
-| `error` | `String` | Fehlertext oder `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Token(int start, int end, String field, String operator, String value, int operatorStart, String error)` | – | `start`<br>`end`<br>`field`<br>`operator`<br>`value`<br>`operatorStart`<br>`error` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean valid()` | Gültigkeit. | – | `true` ohne Fehler | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int start()` | – | – | – | – |
-| `int end()` | – | – | – | – |
-| `String field()` | – | – | – | – |
-| `String operator()` | – | – | – | – |
-| `String value()` | – | – | – | – |
-| `int operatorStart()` | – | – | – | – |
-| `String error()` | – | – | – | – |
-
-## `StructuredQueryFilterBar`
-
-```text
-final class StructuredQueryFilterBar extends UiNode
-```
-
-Suchleiste mit Syntax-Einfärbung und Autocomplete-Dropdown für `StructuredQuery` (`#1926`). Feldnamen und Werte der Vorschläge stammen aus dem Schema; Pfeile wählen, Tab oder Enter übernehmen, Escape schließt.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StructuredQueryFilterBar(Map<String, List<String>> schema)` | Erzeugt die Leiste. | `schema`: Feldname zu bekannten Werten (Reihenfolge bestimmt die Vorschläge) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setOnChange(Consumer<StructuredQuery> listener)` | Meldet Änderungen. | `listener`: Empfänger | – | – |
-| `void setText(String value)` | Setzt den Text. | `value`: Abfrage | – | – |
-| `String getText()` | Aktueller Text. | – | Text | – |
-| `StructuredQuery query()` | Aktuelle Abfrage. | – | geparst | – |
-| `List<StructuredQueryFilterBar.Span> spans()` | Farbabschnitte; nur das fehlerhafte Token ist `SpanKind#ERROR`. | – | Abschnitte | – |
-| `List<String> suggestions()` | Vorschläge für das letzte Token. | – | vollständige Token-Texte | – |
-| `boolean dispatchMouseDown(float lx, float ly, int button)` | – | `lx`<br>`ly`<br>`button` | – | – |
-
-## `StructuredQueryFilterBar.Span`
-
-```text
-static final record StructuredQueryFilterBar.Span
-```
-
-Eingefärbter Abschnitt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `start` | `int` | Anfang |
-| `end` | `int` | Ende (exklusiv) |
-| `kind` | `StructuredQueryFilterBar.SpanKind` | Bedeutung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Span(int start, int end, StructuredQueryFilterBar.SpanKind kind)` | – | `start`<br>`end`<br>`kind` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int start()` | – | – | – | – |
-| `int end()` | – | – | – | – |
-| `StructuredQueryFilterBar.SpanKind kind()` | – | – | – | – |
-
-## `StructuredQueryFilterBar.SpanKind`
-
-```text
-static final enum StructuredQueryFilterBar.SpanKind
-```
-
-Bedeutung eines eingefärbten Abschnitts.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `TEXT` | Freies Wort. |
-| `FIELD` | Feldname. |
-| `OPERATOR` | Operator. |
-| `VALUE` | Wert. |
-| `ERROR` | Fehlerhaftes Token. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StructuredQueryFilterBar.SpanKind[] values()` | – | – | – | – |
-| `static StructuredQueryFilterBar.SpanKind valueOf(String name)` | – | `name` | – | – |
-
-## `StudioCueService`
-
-```text
-final class StudioCueService
-```
-
-Optionale Töne und Randblitze für Studio-Ereignisse (`#1363`). Ton und visueller Cue sind getrennt abschaltbar; bei deaktiviertem Audio wird der Tonausgang nie aufgerufen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StudioCueService(Consumer<StudioCueService.Event> sound)` | Erzeugt den Dienst; Audio ist zunächst aus. | `sound`: Tonausgang | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setAudioEnabled(boolean enabled)` | Schaltet die Töne. | `enabled`: `true` für Ton | – | – |
-| `void setReduceMotion(boolean reduce)` | Bewegung reduzieren: ruhiger Rahmen ohne Ausblenden. | `reduce`: `true` zum Reduzieren | – | – |
-| `void configure(StudioCueService.Event event, StudioCueService.VisualCue cue)` | Konfiguriert den visuellen Cue eines Ereignisses. | `event`: Ereignis<br>`cue`: Cue | – | – |
-| `void signal(StudioCueService.Event event)` | Meldet ein Ereignis. | `event`: Ereignis | – | – |
-| `void attach(ScriptDebugger debugger)` | Verbindet die Breakpoint-Treffer des Debuggers. | `debugger`: Debugger | – | – |
-| `StudioCueService.VisualCue activeCue()` | Liefert den gerade sichtbaren Cue. | – | Cue oder `null` | – |
-| `UiNode overlay()` | Liefert das Overlay, das den Randblitz zeichnet. | – | Widget, das die ganze Fläche bedecken soll | – |
-
-## `StudioCueService.Event`
-
-```text
-static final enum StudioCueService.Event
-```
-
-Ereignis.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `BUILD_FINISHED` | Build abgeschlossen. |
-| `LINT_ERROR` | Linter-Fehler. |
-| `BREAKPOINT_HIT` | Breakpoint erreicht. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StudioCueService.Event[] values()` | – | – | – | – |
-| `static StudioCueService.Event valueOf(String name)` | – | `name` | – | – |
-
-## `StudioCueService.VisualCue`
-
-```text
-static final record StudioCueService.VisualCue
-```
-
-Visueller Cue eines Ereignisses.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `colorHex` | `String` | Randfarbe |
-| `seconds` | `double` | Dauer; `0` schaltet den Blitz ab |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VisualCue(String colorHex, double seconds)` | Prüft die Werte. | `colorHex`<br>`seconds` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String colorHex()` | – | – | – | – |
-| `double seconds()` | – | – | – | – |
