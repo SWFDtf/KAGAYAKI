@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 18] Block 2: NavMesh und hierarchische Wegsuche
+
+- Flächenarten mit Kosten und Ausschluss, ein NavMesh je Agentengröße (`#4461`, `#4462`).
+- Temporäre Hindernisse ausstanzen, Strahl- und Nächstes-Polygon-Abfragen über einen Rasterindex (`#4464`, `#4465`).
+- `HpaStarPathfinder.setWalkable` rechnet nur betroffene Cluster neu, `isValid` prüft alte Pfade (`#4466`). Der
+  Finder arbeitet jetzt auf einer Kopie des Gitters.
+
 ## [Kapitel 18] Block 1: Behavior-Trees, Utility-AI und GOAP
 
 - Subtrees mit eigenen Blackboard-Schlüsseln, zur Laufzeit belegbare Plätze (`slot`, `inject`), Weckliste für

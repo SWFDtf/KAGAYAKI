@@ -5,7 +5,10 @@ import de.swfdtf.math.Vec3;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.PriorityQueue;
 
 /**
@@ -42,6 +45,7 @@ public final class NavMeshQuery {
     private final int[][] neighbors;
     private final List<List<double[]>> wallDirections;
     private final double[][] centroids;
+    private final NavArea[] areas;
 
     /**
      * Erzeugt eine Abfrage über beliebigen Polygondaten.
@@ -54,6 +58,8 @@ public final class NavMeshQuery {
         this.verts = verts.clone();
         this.polys = polys.clone();
         this.neighbors = neighbors.clone();
+        this.areas = new NavArea[polys.length];
+        Arrays.fill(areas, NavArea.GROUND);
         int vertexCount = verts.length / 3;
         wallDirections = new ArrayList<>(vertexCount);
         for (int i = 0; i < vertexCount; i++) {
@@ -114,6 +120,77 @@ public final class NavMeshQuery {
             nbrs[p] = Arrays.copyOf(mesh.neighbors(p), polys[p].length);
         }
         return new NavMeshQuery(v, polys, nbrs);
+    }
+
+    /**
+     * Baut eine Abfrage aus konvexen Polygonen; Nachbarn sind Polygone mit gemeinsamer Kante ({@code #4461}).
+     *
+     * @param verts Vertices als {@code x,y,z}-Tripel
+     * @param polys Vertex-Indizes je Polygon
+     * @return Abfrage
+     */
+    public static NavMeshQuery fromPolygons(float[] verts, int[][] polys) {
+        Map<Long, int[]> open = new HashMap<>();
+        int[][] nbrs = new int[polys.length][];
+        for (int p = 0; p < polys.length; p++) {
+            int n = polys[p].length;
+            nbrs[p] = new int[n];
+            Arrays.fill(nbrs[p], NONE);
+            for (int k = 0; k < n; k++) {
+                int a = polys[p][k];
+                int b = polys[p][(k + 1) % n];
+                long key = (long) Math.min(a, b) << 32 | Math.max(a, b);
+                int[] other = open.remove(key);
+                if (other == null) {
+                    open.put(key, new int[] {p, k});
+                } else {
+                    nbrs[p][k] = other[0];
+                    nbrs[other[0]][other[1]] = p;
+                }
+            }
+        }
+        return new NavMeshQuery(verts, polys, nbrs);
+    }
+
+    /**
+     * Anzahl der Polygone.
+     *
+     * @return Anzahl
+     */
+    public int polygonCount() {
+        return polys.length;
+    }
+
+    /**
+     * Fläche eines Polygons ({@code #4461}).
+     *
+     * @param polygon Polygon
+     * @return Flächenart
+     */
+    public NavArea area(int polygon) {
+        return areas[polygon];
+    }
+
+    /**
+     * Weist einem Polygon eine Flächenart zu ({@code #4461}).
+     *
+     * @param polygon Polygon
+     * @param area    Flächenart
+     */
+    public void setArea(int polygon, NavArea area) {
+        areas[polygon] = Objects.requireNonNull(area, "area");
+    }
+
+    float[] rawVerts() {
+        return verts;
+    }
+
+    int[][] rawPolys() {
+        return polys;
+    }
+
+    int[][] rawNeighbors() {
+        return neighbors;
     }
 
     private double x(int v) {
@@ -182,19 +259,33 @@ public final class NavMeshQuery {
      * @return Ergebnis ({@code found == false}, wenn Start/Ziel außerhalb des Meshes oder nicht verbunden)
      */
     public PathResult findPath(Vec3 start, Vec3 end, double agentRadius) {
+        return findPath(start, end, agentRadius, NavQueryFilter.DEFAULT);
+    }
+
+    /**
+     * Wie {@link #findPath(Vec3, Vec3, double)} mit Flächenkosten und ausgeschlossenen Flächen ({@code #4461}).
+     *
+     * @param start       Start
+     * @param end         Ziel
+     * @param agentRadius Abstand zu Wandecken
+     * @param filter      Kosten und Ausschlüsse
+     * @return Pfad
+     */
+    public PathResult findPath(Vec3 start, Vec3 end, double agentRadius, NavQueryFilter filter) {
         int sp = findPolygon(start.x(), start.y(), start.z());
         int ep = findPolygon(end.x(), end.y(), end.z());
-        if (sp == NONE || ep == NONE) {
+        if (sp == NONE || ep == NONE || filter.excludes(areas[sp]) || filter.excludes(areas[ep])) {
             return new PathResult(false, List.of(), new int[0]);
         }
-        int[] corridor = astar(sp, ep, start, end);
+        int[] corridor = astar(sp, ep, start, end, filter);
         if (corridor == null) {
             return new PathResult(false, List.of(), new int[0]);
         }
         return new PathResult(true, funnel(corridor, start, end, agentRadius), corridor);
     }
 
-    private int[] astar(int sp, int ep, Vec3 start, Vec3 end) {
+    private int[] astar(int sp, int ep, Vec3 start, Vec3 end, NavQueryFilter filter) {
+        double cheapest = filter.cheapest();
         int n = polys.length;
         double[] g = new double[n];
         int[] parent = new int[n];
@@ -205,7 +296,7 @@ public final class NavMeshQuery {
         g[sp] = 0.0;
         pos[sp] = new double[] {start.x(), start.z()};
         PriorityQueue<double[]> open = new PriorityQueue<>((a, b) -> Double.compare(a[0], b[0]));
-        open.add(new double[] {Math.hypot(start.x() - end.x(), start.z() - end.z()), sp});
+        open.add(new double[] {cheapest * Math.hypot(start.x() - end.x(), start.z() - end.z()), sp});
         while (!open.isEmpty()) {
             int cur = (int) open.poll()[1];
             if (closed[cur]) {
@@ -223,18 +314,22 @@ public final class NavMeshQuery {
             int m = polys[cur].length;
             for (int k = 0; k < m; k++) {
                 int nb = neighbors[cur][k];
-                if (nb < 0 || closed[nb]) {
+                if (nb < 0 || closed[nb] || filter.excludes(areas[nb])) {
                     continue;
                 }
                 int a = polys[cur][k];
                 int b = polys[cur][(k + 1) % m];
                 double[] mid = {(x(a) + x(b)) / 2.0, (z(a) + z(b)) / 2.0};
-                double ng = g[cur] + Math.hypot(mid[0] - pos[cur][0], mid[1] - pos[cur][1]);
+                double ng = g[cur]
+                        + filter.cost(areas[cur]) * Math.hypot(mid[0] - pos[cur][0], mid[1] - pos[cur][1]);
+                if (nb == ep) {
+                    ng += filter.cost(areas[nb]) * Math.hypot(end.x() - mid[0], end.z() - mid[1]);
+                }
                 if (ng < g[nb]) {
                     g[nb] = ng;
                     parent[nb] = cur;
                     pos[nb] = mid;
-                    double h = Math.hypot(mid[0] - end.x(), mid[1] - end.z());
+                    double h = nb == ep ? 0 : cheapest * Math.hypot(mid[0] - end.x(), mid[1] - end.z());
                     open.add(new double[] {ng + h, nb});
                 }
             }

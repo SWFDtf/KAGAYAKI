@@ -111,6 +111,12 @@ Flächentypen außer begehbar/nicht begehbar, keine Pfadsuche/Navigation-Query.
 | `BiomeGrid.Biome` / `BiomeGrid.ClimateMap` | `record` / `final class` | Biom mit 6 Parametern; Klimaraster (bilinear) für die Weltabfrage. |
 | `CellStateDiff` | `final class` | `#3851`: Delta-Format (XOR gegen Initialzustand, Varint, CRC-16) der Prop-Zustände einer Zelle: `diff`, `apply`, `cellIndex`. |
 | `WorldStateDiffStore` | `final class` | `#3851`: Savegame-Abschnitt (`KWSD`) mit den Deltas aller veränderten Zellen (`capture`, `restore`, `toBytes`, `fromBytes`). |
+| `NavArea` | `enum` | Flächenart eines NavMesh-Polygons (`#4461`). |
+| `NavQueryFilter` | `final class` | Kostenfaktoren und Ausschlüsse je Fläche (`#4461`). |
+| `NavAgentProfile` | `enum` | Agentengrößen mit eigenem Radius und Steigung (`#4462`). |
+| `NavMeshLayers` | `final class` | Ein NavMesh je Agentenprofil (`#4462`). |
+| `NavMeshCarver` | `final class` | Stanzt temporäre Hindernisse aus dem NavMesh (`#4464`). |
+| `NavMeshIndex` | `final class` | Rasterindex: nächstes Polygon, nächster Punkt, Strahl (`#4465`). |
 | `NavMeshQuery` | `final class` | `#4434`: A* über den Polygon-Graphen + Simple-Stupid-Funnel mit Agentenradius (Gehrungs-Versatz der Wandecken); `findPath`, `findPolygon`, `of(PolyMesh)`. |
 | `NavMeshQuery.PathResult` | `record` | Pfad: `found`, `waypoints`, `polygons`. |
 

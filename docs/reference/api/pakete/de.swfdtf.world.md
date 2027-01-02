@@ -888,6 +888,8 @@ Hierarchischer HPA\*-Pathfinder (`#4435`) auf einem 8-Nachbarn-Gitter ohne Ecken
 | `int portalCount()` | Anzahl der Portal-Knoten des abstrakten Graphen. | – | Knotenanzahl | – |
 | `HpaStarPathfinder.PathResult findPath(int sx, int sy, int gx, int gy)` | Hierarchische Pfadsuche. | `sx`: Start-X<br>`sy`: Start-Y<br>`gx`: Ziel-X<br>`gy`: Ziel-Y | Ergebnis (ohne Pfad, wenn Start/Ziel blockiert oder nicht verbunden) | – |
 | `HpaStarPathfinder.PathResult findPathFlat(int sx, int sy, int gx, int gy)` | Flache A\*-Suche über die gesamte Karte (Referenz für Vergleiche). | `sx`: Start-X<br>`sy`: Start-Y<br>`gx`: Ziel-X<br>`gy`: Ziel-Y | Ergebnis mit kostenminimalem Pfad | – |
+| `int setWalkable(int[] cells, boolean walkable)` | Ändert die Begehbarkeit einzelner Zellen und rechnet nur die betroffenen Cluster-Grenzen und Cluster neu (`#4466`). Früher gefundene Pfade prüft man danach mit `isValid(PathResult)`. | `cells`: Zellindizes `y * width + x`<br>`walkable`: neue Begehbarkeit | Anzahl der Cluster-Grenzen, deren Übergänge sich geändert haben | – |
+| `boolean isValid(HpaStarPathfinder.PathResult path)` | Ob ein früher gefundener Pfad auf dem jetzigen Gitter noch begehbar ist. | `path`: Pfad | `false`, wenn er eine inzwischen gesperrte Zelle oder Ecke berührt | – |
 
 ## `HpaStarPathfinder.PathResult`
 
@@ -923,6 +925,58 @@ Ergebnis einer Pfadsuche.
 | `int cost()` | – | – | – | – |
 | `int expanded()` | – | – | – | – |
 
+## `NavAgentProfile`
+
+```text
+final enum NavAgentProfile
+```
+
+Agentengrößen mit eigenem NavMesh (`#4462`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SMALL` | Kleine Wesen. |
+| `HUMAN` | Menschengroß; passt durch eine 1,2-m-Tür. |
+| `LARGE` | Große Gegner. |
+| `VEHICLE` | Fahrzeuge. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static NavAgentProfile[] values()` | – | – | – | – |
+| `static NavAgentProfile valueOf(String name)` | – | `name` | – | – |
+| `float radius()` | Radius in Metern. | – | Radius | – |
+| `float slopeDegrees()` | Steigungsgrenze in Grad. | – | Grad | – |
+| `NavMeshConfig config(float cellSize, float cellHeight)` | Bau-Konfiguration für dieses Profil. | `cellSize`: horizontale Zellgröße<br>`cellHeight`: vertikale Zellgröße | Konfiguration | – |
+
+## `NavArea`
+
+```text
+final enum NavArea
+```
+
+Semantische Flächenart eines NavMesh-Polygons (`#4461`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `GROUND` | Normaler Boden. |
+| `ROAD` | Straße. |
+| `MUD` | Schlamm. |
+| `WATER` | Wasser. |
+| `HAZARD` | Gefahrenbereich. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static NavArea[] values()` | – | – | – | – |
+| `static NavArea valueOf(String name)` | – | `name` | – | – |
+
 ## `NavMeshBuilder`
 
 ```text
@@ -936,6 +990,29 @@ Vollständige Recast-Voxel-NavMesh-Pipeline in reinem Java (`#4424`): Rasterisie
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static PolyMesh build(float[] verts, int[] tris, NavMeshConfig config)` | Baut ein NavMesh. | `verts`: Vertices (x, y, z) in Metern<br>`tris`: Dreiecksindizes (gegen den Uhrzeigersinn von oben betrachtet = begehbare Oberseite)<br>`config`: Parameter | Polygon-Mesh | – |
+
+## `NavMeshCarver`
+
+```text
+final class NavMeshCarver
+```
+
+Stanzt temporäre Box- und Zylinder-Hindernisse aus den Polygonen eines NavMeshes (`#4464`). Das Ursprungs-Mesh bleibt unverändert; ohne Hindernisse liefert `query()` genau dieses zurück.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `NavMeshCarver(NavMeshQuery base)` | Verwaltet Hindernisse auf einem Mesh. | `base`: Ursprungs-Mesh | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int addBox(double cx, double y, double cz, double halfX, double halfZ, double yaw)` | Fügt eine gedrehte Box hinzu. | `cx`: Mitte x<br>`y`: Unterkante<br>`cz`: Mitte z<br>`halfX`: halbe Breite<br>`halfZ`: halbe Tiefe<br>`yaw`: Drehung um y in Radiant | Kennung | – |
+| `int addCylinder(double cx, double y, double cz, double radius)` | Fügt einen Zylinder hinzu (als umschriebenes Zwölfeck). | `cx`: Mitte x<br>`y`: Unterkante<br>`cz`: Mitte z<br>`radius`: Radius | Kennung | – |
+| `void remove(int id)` | Entfernt ein Hindernis. | `id`: Kennung | – | – |
+| `NavMeshQuery query()` | Das Mesh mit allen aktuellen Hindernissen. | – | Abfrage | – |
 
 ## `NavMeshConfig`
 
@@ -984,6 +1061,84 @@ Parameter der Recast-NavMesh-Pipeline (`#4424`). Längen in Zellen sind ganzzahl
 | `int maxEdgeLength()` | – | – | – | – |
 | `float maxSimplificationError()` | – | – | – | – |
 | `int maxVertsPerPoly()` | – | – | – | – |
+
+## `NavMeshIndex`
+
+```text
+final class NavMeshIndex
+```
+
+Räumlicher Index über ein NavMesh für schnelle Punkt- und Strahlabfragen (`#4465`). Ein gleichmäßiges Raster in der x/z-Ebene; Abfragen allokieren nichts (außer dem Ergebnis eines Strahls). Gilt für den Stand des Meshes beim Erzeugen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `NavMeshIndex(NavMeshQuery mesh)` | Baut den Index. | `mesh`: NavMesh mit mindestens einem Polygon | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int findNearestPoly(double px, double py, double pz)` | Polygon unter dem Punkt (bei Stockwerken das höhennächste), sonst das waagrecht nächste. | `px`: x<br>`py`: y<br>`pz`: z | Polygonindex | – |
+| `Vec3 closestPoint(double px, double py, double pz)` | Nächster Punkt auf dem NavMesh. | `px`: x<br>`py`: y<br>`pz`: z | Punkt auf dem nächsten Polygon | – |
+| `NavMeshIndex.RayHit raycast(Vec3 from, Vec3 to, NavQueryFilter filter)` | Geradlinige Sicht auf dem NavMesh: läuft von Polygon zu Polygon, bis das Ziel oder ein Rand erreicht ist. | `from`: Start auf dem Mesh<br>`to`: Ziel<br>`filter`: gesperrte Flächen zählen als Wand | Ergebnis | – |
+
+## `NavMeshIndex.RayHit`
+
+```text
+static final record NavMeshIndex.RayHit
+```
+
+Ergebnis eines Strahls auf dem NavMesh.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `hit` | `boolean` | `true`, wenn der Strahl an einem Rand oder gesperrten Polygon endet |
+| `t` | `double` | Anteil der Strecke bis zum Ende, `0..1` |
+| `point` | `Vec3` | Endpunkt in der Ebene (Höhe linear zwischen Start und Ziel) |
+| `polygon` | `int` | letztes erreichtes Polygon, `-1` wenn der Start nicht auf dem Mesh liegt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RayHit(boolean hit, double t, Vec3 point, int polygon)` | – | `hit`<br>`t`<br>`point`<br>`polygon` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean hit()` | – | – | – | – |
+| `double t()` | – | – | – | – |
+| `Vec3 point()` | – | – | – | – |
+| `int polygon()` | – | – | – | – |
+
+## `NavMeshLayers`
+
+```text
+final class NavMeshLayers
+```
+
+Registry mehrerer NavMesh-Lagen, eine je `NavAgentProfile` (`#4462`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `NavMeshLayers(float[] verts, int[] tris, float cellSize, float cellHeight)` | Baut alle Lagen aus derselben Geometrie. | `verts`: Vertices<br>`tris`: Dreiecke<br>`cellSize`: horizontale Zellgröße<br>`cellHeight`: vertikale Zellgröße | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `NavMeshQuery layer(NavAgentProfile profile)` | NavMesh eines Profils. | `profile`: Profil | Abfrage | – |
+| `NavMeshQuery.PathResult findPath(NavAgentProfile profile, Vec3 start, Vec3 end)` | Pfad im NavMesh des Profils; der Radius steckt schon im Mesh. | `profile`: Profil<br>`start`: Start<br>`end`: Ziel | Pfad | – |
 
 ## `NavMeshLinkRouter`
 
@@ -1058,8 +1213,13 @@ Pfadsuche auf einem NavMesh: A\* über den Polygon-Graphen mit anschließender G
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static NavMeshQuery of(PolyMesh mesh)` | Erzeugt eine Abfrage über einem gebauten `PolyMesh`. | `mesh`: NavMesh | Abfrage | – |
+| `static NavMeshQuery fromPolygons(float[] verts, int[][] polys)` | Baut eine Abfrage aus konvexen Polygonen; Nachbarn sind Polygone mit gemeinsamer Kante (`#4461`). | `verts`: Vertices als `x,y,z`-Tripel<br>`polys`: Vertex-Indizes je Polygon | Abfrage | – |
+| `int polygonCount()` | Anzahl der Polygone. | – | Anzahl | – |
+| `NavArea area(int polygon)` | Fläche eines Polygons (`#4461`). | `polygon`: Polygon | Flächenart | – |
+| `void setArea(int polygon, NavArea area)` | Weist einem Polygon eine Flächenart zu (`#4461`). | `polygon`: Polygon<br>`area`: Flächenart | – | – |
 | `int findPolygon(double px, double py, double pz)` | Polygon, das den Punkt in der XZ-Ebene enthält. | `px`: X<br>`py`: Y (wählt bei überlappenden Ebenen das nächstliegende Polygon)<br>`pz`: Z | Polygonindex oder `-1` | – |
 | `NavMeshQuery.PathResult findPath(Vec3 start, Vec3 end, double agentRadius)` | Sucht einen geglätteten Pfad. | `start`: Startposition<br>`end`: Zielposition<br>`agentRadius`: Agentenradius (nicht negativ) | Ergebnis (`found == false`, wenn Start/Ziel außerhalb des Meshes oder nicht verbunden) | – |
+| `NavMeshQuery.PathResult findPath(Vec3 start, Vec3 end, double agentRadius, NavQueryFilter filter)` | Wie `findPath(Vec3, Vec3, double)` mit Flächenkosten und ausgeschlossenen Flächen (`#4461`). | `start`: Start<br>`end`: Ziel<br>`agentRadius`: Abstand zu Wandecken<br>`filter`: Kosten und Ausschlüsse | Pfad | – |
 
 ## `NavMeshQuery.PathResult`
 
@@ -1202,6 +1362,29 @@ Dreiecksgeometrie einer Kachel.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `float[] verts()` | – | – | – | – |
 | `int[] tris()` | – | – | – | – |
+
+## `NavQueryFilter`
+
+```text
+final class NavQueryFilter
+```
+
+Kostenfaktoren und Ausschlüsse je Flächenart für eine Pfadsuche (`#4461`). Unveränderlich.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT` | `NavQueryFilter` | – | Alle Flächen erlaubt, Faktor 1. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `NavQueryFilter exclude(NavArea area)` | Schließt eine Flächenart aus. | `area`: Flächenart | neuer Filter | – |
+| `NavQueryFilter withCost(NavArea area, double factor)` | Setzt den Kostenfaktor einer Flächenart. | `area`: Flächenart<br>`factor`: Faktor `> 0` | neuer Filter | – |
+| `boolean excludes(NavArea area)` | Ob die Flächenart gesperrt ist. | `area`: Flächenart | `true` wenn gesperrt | – |
+| `double cost(NavArea area)` | Kostenfaktor. | `area`: Flächenart | Faktor | – |
 
 ## `OffMeshLink`
 

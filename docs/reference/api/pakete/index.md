@@ -33,7 +33,7 @@ erzeugt aus Signatur und Javadoc. Für eigene Spiele ist zuerst
 | `de.swfdtf.tools` | 1040 | [ActionPlatformerStarter bis ClassObfuscator.Result](de.swfdtf.tools-1.md)<br>[ClipPreviewViewport bis DubTimingRiskChecker](de.swfdtf.tools-2.md)<br>[DubTimingRiskChecker.Row bis IrBinaryFormat.IrFormatException](de.swfdtf.tools-3.md)<br>[IrExplorerView bis MemoryMonitor](de.swfdtf.tools-4.md)<br>[MemoryMonitor.Sample bis PortCli](de.swfdtf.tools-5.md)<br>[PortingAssistant bis ShaderGraphDocument.PortType](de.swfdtf.tools-6.md)<br>[ShaderHotReloader bis StudioAuthoringToolkit.VoiceMatchProposal](de.swfdtf.tools-7.md)<br>[StudioCliRunner bis TerrainSculptor](de.swfdtf.tools-8.md)<br>[TerrainSculptor.Brush bis VoiceCodingCommands.Status](de.swfdtf.tools-9.md)<br>[VoiceCueSheet bis ZstdFrameCodec](de.swfdtf.tools-10.md) |
 | `de.swfdtf.ui` | 696 | [AboutScreen bis ColorPickerDock.PaletteMatch](de.swfdtf.ui-1.md)<br>[ColorPickerPopover bis FrameBudgetGraph](de.swfdtf.ui-2.md)<br>[FrameBudgetGraph.FrameSample bis ModalElevationShadowPass](de.swfdtf.ui-3.md)<br>[ModalElevationShadowPass.Shadow bis RichCodeTextArea.Span](de.swfdtf.ui-4.md)<br>[RtlLayoutMirror bis StudioCueService.VisualCue](de.swfdtf.ui-5.md)<br>[StudioKeymap bis UiPolishAndServices.WasdArenaHudGuide](de.swfdtf.ui-6.md)<br>[UiRange bis ZenMode.TypewriterView](de.swfdtf.ui-7.md) |
 | `de.swfdtf.vfx` | 84 | [alle Typen](de.swfdtf.vfx.md) |
-| `de.swfdtf.world` | 86 | [alle Typen](de.swfdtf.world.md) |
+| `de.swfdtf.world` | 93 | [alle Typen](de.swfdtf.world.md) |
 | `de.swfdtf.xr` | 34 | [alle Typen](de.swfdtf.xr.md) |
 
 [Alle Enums mit ihren Werten](enums.md) · [Alle Exceptions](exceptions.md)

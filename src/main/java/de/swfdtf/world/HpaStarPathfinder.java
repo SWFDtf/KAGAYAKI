@@ -3,8 +3,10 @@ package de.swfdtf.world;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 /**
@@ -57,10 +59,14 @@ public final class HpaStarPathfinder {
     private final int clusterSize;
     private final int clustersX;
     private final boolean[] walkable;
-    private final int[] nodeCell;
-    private final int[][] adjTo;
-    private final int[][] adjCost;
-    private final int[][] clusterNodes;
+    private final int clustersY;
+    private final int[][] borders;
+    private final int[][] intra;
+    private final Map<Integer, Integer> cellToNode = new HashMap<>();
+    private int[] nodeCell;
+    private int[][] adjTo;
+    private int[][] adjCost;
+    private int[][] clusterNodes;
 
     /**
      * Baut den Cluster-Graphen (Vorberechnung).
@@ -77,67 +83,19 @@ public final class HpaStarPathfinder {
         }
         this.width = width;
         this.height = height;
-        this.walkable = walkable;
+        this.walkable = walkable.clone();
         this.clusterSize = clusterSize;
         this.clustersX = (width + clusterSize - 1) / clusterSize;
-        int clustersY = (height + clusterSize - 1) / clusterSize;
-        Map<Integer, Integer> cellToNode = new HashMap<>();
-        List<Integer> cells = new ArrayList<>();
-        List<int[]> interEdges = new ArrayList<>();
-        for (int cy = 0; cy < clustersY; cy++) {
-            for (int cx = 0; cx < clustersX; cx++) {
-                if (cx + 1 < clustersX) {
-                    int x = (cx + 1) * clusterSize - 1;
-                    scanBorder(cy * clusterSize, Math.min(height, (cy + 1) * clusterSize), true, x, cellToNode, cells,
-                            interEdges);
-                }
-                if (cy + 1 < clustersY) {
-                    int y = (cy + 1) * clusterSize - 1;
-                    scanBorder(cx * clusterSize, Math.min(width, (cx + 1) * clusterSize), false, y, cellToNode, cells,
-                            interEdges);
-                }
-            }
+        this.clustersY = (height + clusterSize - 1) / clusterSize;
+        this.borders = new int[clustersX * clustersY * 2][];
+        this.intra = new int[clustersX * clustersY][];
+        for (int c = 0; c < clustersX * clustersY; c++) {
+            borders[c * 2] = scanCluster(c, true);
+            borders[c * 2 + 1] = scanCluster(c, false);
         }
-        int n = cells.size();
-        nodeCell = new int[n];
-        List<List<Integer>> perCluster = new ArrayList<>();
-        for (int i = 0; i < clustersX * clustersY; i++) {
-            perCluster.add(new ArrayList<>());
-        }
-        for (int i = 0; i < n; i++) {
-            nodeCell[i] = cells.get(i);
-            perCluster.get(clusterOf(nodeCell[i])).add(i);
-        }
-        clusterNodes = new int[perCluster.size()][];
-        for (int i = 0; i < clusterNodes.length; i++) {
-            clusterNodes[i] = perCluster.get(i).stream().mapToInt(Integer::intValue).toArray();
-        }
-        IntList[] to = new IntList[n];
-        IntList[] cost = new IntList[n];
-        for (int i = 0; i < n; i++) {
-            to[i] = new IntList();
-            cost[i] = new IntList();
-        }
-        for (int[] e : interEdges) {
-            to[e[0]].add(e[1]);
-            cost[e[0]].add(STRAIGHT);
-            to[e[1]].add(e[0]);
-            cost[e[1]].add(STRAIGHT);
-        }
-        int[][] intra = new int[clusterNodes.length][];
-        IntStream.range(0, clusterNodes.length).parallel().forEach(c -> intra[c] = intraEdges(c));
-        for (int[] triples : intra) {
-            for (int i = 0; i < triples.length; i += 3) {
-                to[triples[i]].add(triples[i + 1]);
-                cost[triples[i]].add(triples[i + 2]);
-            }
-        }
-        adjTo = new int[n][];
-        adjCost = new int[n][];
-        for (int i = 0; i < n; i++) {
-            adjTo[i] = to[i].toArray();
-            adjCost[i] = cost[i].toArray();
-        }
+        indexPortals();
+        IntStream.range(0, intra.length).parallel().forEach(c -> intra[c] = intraEdges(c));
+        connect();
     }
 
     /**
@@ -316,8 +274,159 @@ public final class HpaStarPathfinder {
         }
     }
 
-    private void scanBorder(int from, int to, boolean vertical, int line, Map<Integer, Integer> cellToNode,
-                            List<Integer> cells, List<int[]> interEdges) {
+    /**
+     * Ändert die Begehbarkeit einzelner Zellen und rechnet nur die betroffenen Cluster-Grenzen und Cluster neu
+     * ({@code #4466}). Früher gefundene Pfade prüft man danach mit {@link #isValid(PathResult)}.
+     *
+     * @param cells    Zellindizes {@code y * width + x}
+     * @param walkable neue Begehbarkeit
+     * @return Anzahl der Cluster-Grenzen, deren Übergänge sich geändert haben
+     */
+    public int setWalkable(int[] cells, boolean walkable) {
+        Set<Integer> dirtyBorders = new LinkedHashSet<>();
+        Set<Integer> dirtyClusters = new LinkedHashSet<>();
+        for (int cell : cells) {
+            if (this.walkable[cell] == walkable) {
+                continue;
+            }
+            this.walkable[cell] = walkable;
+            int c = clusterOf(cell);
+            dirtyClusters.add(c);
+            int x = cell % width;
+            int y = cell / width;
+            int[] r = clusterRect(c);
+            if (x == r[2] && c % clustersX + 1 < clustersX) {
+                dirtyBorders.add(c * 2);
+            }
+            if (x == r[0] && x > 0) {
+                dirtyBorders.add((c - 1) * 2);
+            }
+            if (y == r[3] && c / clustersX + 1 < clustersY) {
+                dirtyBorders.add(c * 2 + 1);
+            }
+            if (y == r[1] && y > 0) {
+                dirtyBorders.add((c - clustersX) * 2 + 1);
+            }
+        }
+        int changed = 0;
+        for (int border : dirtyBorders) {
+            int[] scanned = scanCluster(border / 2, border % 2 == 0);
+            if (!Arrays.equals(scanned, borders[border])) {
+                borders[border] = scanned;
+                changed++;
+                dirtyClusters.add(border / 2);
+                dirtyClusters.add(border / 2 + (border % 2 == 0 ? 1 : clustersX));
+            }
+        }
+        if (!dirtyClusters.isEmpty()) {
+            indexPortals();
+            for (int c : dirtyClusters) {
+                intra[c] = intraEdges(c);
+            }
+            connect();
+        }
+        return changed;
+    }
+
+    /**
+     * Ob ein früher gefundener Pfad auf dem jetzigen Gitter noch begehbar ist.
+     *
+     * @param path Pfad
+     * @return {@code false}, wenn er eine inzwischen gesperrte Zelle oder Ecke berührt
+     */
+    public boolean isValid(PathResult path) {
+        if (!path.found()) {
+            return false;
+        }
+        int[] cells = path.cells();
+        for (int i = 0; i < cells.length; i++) {
+            if (!walkable[cells[i]]) {
+                return false;
+            }
+            if (i > 0 && (!walkable[cells[i - 1] / width * width + cells[i] % width]
+                    || !walkable[cells[i] / width * width + cells[i - 1] % width])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Übergänge der rechten ({@code vertical}) oder unteren Grenze eines Clusters als Zellpaare. */
+    private int[] scanCluster(int cluster, boolean vertical) {
+        int cx = cluster % clustersX;
+        int cy = cluster / clustersX;
+        IntList pairs = new IntList();
+        if (vertical && cx + 1 < clustersX) {
+            scanBorder(cy * clusterSize, Math.min(height, (cy + 1) * clusterSize), true, (cx + 1) * clusterSize - 1,
+                    pairs);
+        } else if (!vertical && cy + 1 < clustersY) {
+            scanBorder(cx * clusterSize, Math.min(width, (cx + 1) * clusterSize), false, (cy + 1) * clusterSize - 1,
+                    pairs);
+        }
+        return pairs.toArray();
+    }
+
+    /** Nummeriert die Portal-Zellen und ordnet sie ihren Clustern zu. */
+    private void indexPortals() {
+        cellToNode.clear();
+        IntList cells = new IntList();
+        for (int[] pairs : borders) {
+            for (int cell : pairs) {
+                cellToNode.computeIfAbsent(cell, k -> {
+                    cells.add(k);
+                    return cells.size() - 1;
+                });
+            }
+        }
+        nodeCell = cells.toArray();
+        IntList[] perCluster = new IntList[clustersX * clustersY];
+        for (int i = 0; i < perCluster.length; i++) {
+            perCluster[i] = new IntList();
+        }
+        for (int i = 0; i < nodeCell.length; i++) {
+            perCluster[clusterOf(nodeCell[i])].add(i);
+        }
+        clusterNodes = new int[perCluster.length][];
+        for (int i = 0; i < clusterNodes.length; i++) {
+            clusterNodes[i] = perCluster[i].toArray();
+        }
+    }
+
+    /** Baut die Nachbarlisten aus Grenzübergängen und den Kanten innerhalb der Cluster. */
+    private void connect() {
+        int n = nodeCell.length;
+        IntList[] to = new IntList[n];
+        IntList[] cost = new IntList[n];
+        for (int i = 0; i < n; i++) {
+            to[i] = new IntList();
+            cost[i] = new IntList();
+        }
+        for (int[] pairs : borders) {
+            for (int i = 0; i < pairs.length; i += 2) {
+                int a = cellToNode.get(pairs[i]);
+                int b = cellToNode.get(pairs[i + 1]);
+                to[a].add(b);
+                cost[a].add(STRAIGHT);
+                to[b].add(a);
+                cost[b].add(STRAIGHT);
+            }
+        }
+        for (int[] triples : intra) {
+            for (int i = 0; i < triples.length; i += 3) {
+                int a = cellToNode.get(triples[i]);
+                to[a].add(cellToNode.get(triples[i + 1]));
+                cost[a].add(triples[i + 2]);
+            }
+        }
+        adjTo = new int[n][];
+        adjCost = new int[n][];
+        for (int i = 0; i < n; i++) {
+            adjTo[i] = to[i].toArray();
+            adjCost[i] = cost[i].toArray();
+        }
+    }
+
+    private void scanBorder(int from, int to, boolean vertical, int line, IntList pairs) {
         int runStart = -1;
         for (int i = from; i <= to; i++) {
             boolean open = false;
@@ -331,29 +440,20 @@ public final class HpaStarPathfinder {
             } else if (!open && runStart >= 0) {
                 int len = i - runStart;
                 if (len < LONG_ENTRANCE) {
-                    addEntrance(runStart + len / 2, vertical, line, cellToNode, cells, interEdges);
+                    addEntrance(runStart + len / 2, vertical, line, pairs);
                 } else {
-                    addEntrance(runStart, vertical, line, cellToNode, cells, interEdges);
-                    addEntrance(i - 1, vertical, line, cellToNode, cells, interEdges);
+                    addEntrance(runStart, vertical, line, pairs);
+                    addEntrance(i - 1, vertical, line, pairs);
                 }
                 runStart = -1;
             }
         }
     }
 
-    private void addEntrance(int pos, boolean vertical, int line, Map<Integer, Integer> cellToNode,
-                             List<Integer> cells, List<int[]> interEdges) {
+    private void addEntrance(int pos, boolean vertical, int line, IntList pairs) {
         int a = vertical ? pos * width + line : line * width + pos;
-        int b = vertical ? a + 1 : a + width;
-        int na = cellToNode.computeIfAbsent(a, k -> {
-            cells.add(k);
-            return cells.size() - 1;
-        });
-        int nb = cellToNode.computeIfAbsent(b, k -> {
-            cells.add(k);
-            return cells.size() - 1;
-        });
-        interEdges.add(new int[] {na, nb});
+        pairs.add(a);
+        pairs.add(vertical ? a + 1 : a + width);
     }
 
     private int[] intraEdges(int cluster) {
@@ -366,8 +466,8 @@ public final class HpaStarPathfinder {
             for (int b : nodes) {
                 int d = dist[localIndex(rect, nodeCell[b])];
                 if (a != b && d >= 0) {
-                    out.add(a);
-                    out.add(b);
+                    out.add(nodeCell[a]);
+                    out.add(nodeCell[b]);
                     out.add(d);
                 }
             }

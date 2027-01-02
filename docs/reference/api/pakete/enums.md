@@ -9486,6 +9486,33 @@ Paket `de.swfdtf.world`. Biome mit Whittaker-Prototyp (Temperatur, Niederschlag,
 | `RAINFOREST` | Tropischer Regenwald. |
 | `MOUNTAIN` | Gebirge. |
 
+## `NavAgentProfile`
+
+Paket `de.swfdtf.world`. Agentengrößen mit eigenem NavMesh (`#4462`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SMALL` | Kleine Wesen. |
+| `HUMAN` | Menschengroß; passt durch eine 1,2-m-Tür. |
+| `LARGE` | Große Gegner. |
+| `VEHICLE` | Fahrzeuge. |
+
+## `NavArea`
+
+Paket `de.swfdtf.world`. Semantische Flächenart eines NavMesh-Polygons (`#4461`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `GROUND` | Normaler Boden. |
+| `ROAD` | Straße. |
+| `MUD` | Schlamm. |
+| `WATER` | Wasser. |
+| `HAZARD` | Gefahrenbereich. |
+
 ## `OffMeshLink.Kind`
 
 Paket `de.swfdtf.world`. Art der Spezialverbindung.
