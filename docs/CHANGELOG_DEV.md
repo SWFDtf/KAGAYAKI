@@ -18,6 +18,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 - Neu: `auditLocalization` läuft mit `check`. Das `KST2`-Format weist jetzt veränderte Füllbytes ab.
 - Grenzen: Die Szenenvorschau der Doku zeichnet vereinfacht, ohne Grafikkarte.
 
+## [Kapitel 8] Einbindung ins Spiel
+
+- Abgehakt: #2442, #2509, #2592. Beleg: `Ch08WiringTest`.
+- Geändert: Ein Spielstand wird erst gelöscht, wenn „Löschen“ gehalten wird (Standard 0,8 s, einstellbar unter
+  „Long-Press-Dauer“, jetzt bis 3 s). Verweil-Klick und Switch-Scan lösen weiter sofort aus.
+- #2442 und #2509 waren schon angebunden; neu ist nur der Beleg.
+
 ## [Kapitel 9] Schriften und Kontrast prüfen
 
 - `Shift+K` im Studio zeigt Titel-, Oberflächen- und Dialogschrift vor den Textbox-Gründen mit WCAG-Stufe.
