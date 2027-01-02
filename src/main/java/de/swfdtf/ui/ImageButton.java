@@ -21,6 +21,7 @@ public class ImageButton extends UiNode {
     private boolean armed = false;
 
     private boolean mirrorOnRtl;
+
     /**
      * Creates an {@code ImageButton} with idle/hover image paths and click handler.
      *
@@ -256,6 +257,7 @@ public class ImageButton extends UiNode {
             double elapsedSeconds
     ) {
         float effectiveAlpha = isEnabled() ? getAlpha() : getAlpha() * 0.5f;
-        UiRenderSupport.drawTexture(pipeline, textureManager, getCurrentImagePath(), getBounds(), uvRect(), effectiveAlpha);
+        UiRenderSupport.drawTexture(pipeline, textureManager, getCurrentImagePath(), getBounds(), uvRect(),
+                effectiveAlpha);
     }
 }
