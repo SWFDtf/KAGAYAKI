@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Kapitälchen und Schrägschrift
+
+- Nachgebildete Kapitälchen (`{sc}`) sind so kräftig wie Großbuchstaben; die schräge Kante von `{i}` zeigt bei
+  großer Schrift keine Stufen mehr.
+
 ## [Kapitel 9] Große Schrift in Menüs
 
 - Wechselt die Schriftgröße im laufenden Spiel, wachsen die Auswahlknöpfe mit; passen sie nicht mehr, rollt die Liste.

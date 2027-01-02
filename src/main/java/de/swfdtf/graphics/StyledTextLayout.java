@@ -1316,11 +1316,32 @@ public final class StyledTextLayout {
             GlyphQuad quad,
             float[] tintRgba
     ) {
-        drawSinglePassGlyph(pipeline, texId, x, y, quad, tintRgba);
+        if (quad.smallCaps()) {
+            drawWeighted(pipeline, x, y, quad, tintRgba);
+        } else {
+            drawSinglePassGlyph(pipeline, texId, x, y, quad, tintRgba);
+        }
         if (quad.bold()) {
             float boldDx = Math.max(0.75f, quad.effectiveSizePx() * BOLD_OFFSET_FACTOR);
             drawSinglePassGlyph(pipeline, texId, x + boldDx, y, quad, tintRgba);
         }
+    }
+
+    /**
+     * Synthetisches Kapitälchen ({@code #2719}): Verkleinern macht die Striche um 0,78 dünner. Gezeichnet wird aus
+     * einer um genau diesen Betrag verbreiterten Deckung; der Quad wächst dafür um ein Texel.
+     */
+    private static void drawWeighted(RenderPipeline2D pipeline, float x, float y, GlyphQuad quad, float[] tintRgba) {
+        FontAtlas atlas = quad.atlas();
+        int texture = atlas.emboldenedTexture(atlas.stemWidth() * (1.0f / SMALL_CAPS_SCALE - 1.0f));
+        Rect2f uv = quad.uvRect();
+        float texelU = 1.0f / atlas.getAtlasWidth();
+        float texelV = 1.0f / atlas.getAtlasHeight();
+        float w = quad.width() * (uv.width() + texelU) / uv.width();
+        float h = quad.height() * (uv.height() + texelV) / uv.height();
+        pipeline.drawTexturedQuad(texture, x + (quad.italic() ? quad.height() * ITALIC_SKEW_FACTOR / 2 : 0.0f), y, w,
+                h, new Rect2f(uv.x(), uv.y(), uv.width() + texelU, uv.height() + texelV), tintRgba,
+                ColorMatrix4f.identity());
     }
 
     private static void drawSinglePassGlyph(
@@ -1345,7 +1366,8 @@ public final class StyledTextLayout {
             return;
         }
 
-        int slices = 4;
+        // Etwa 2 px je Streifen, sonst zeigt die schräge Kante bei großer Schrift Stufen (#2719).
+        int slices = Math.max(4, Math.round(quad.height() / 2.0f));
         float skewTotal = quad.height() * ITALIC_SKEW_FACTOR;
         float sliceH = quad.height() / slices;
         Rect2f uv = quad.uvRect();

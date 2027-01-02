@@ -119,6 +119,7 @@ public final class FontAtlas implements AutoCloseable {
     private final Map<Long, Float> kerningCache = new HashMap<>();
 
     private int glTextureId = 0;
+    private float stemWidth = -1.0f;
     private final Map<Integer, int[]> edgeTextures = new HashMap<>();
     private boolean dirty = true;
     private boolean disposed = false;
@@ -399,11 +400,20 @@ public final class FontAtlas implements AutoCloseable {
 
     /**
      * Textur mit dem inneren Rand jeder Glyphe (Deckung minus Erosion), gleiche UVs wie der Atlas ({@code #2671}).
-     * Wird erst gebaut, wenn ein Stil sie braucht, und nach neuen Glyphen erneuert.
      */
     int innerEdgeTexture(int radius) {
+        return derivedTexture(radius, () -> innerEdge(atlasRgba, atlasWidth, atlasHeight, radius));
+    }
+
+    /** Textur mit nach rechts und unten um {@code grow} Pixel (unter 1) verbreiterter Deckung ({@code #2719}). */
+    int emboldenedTexture(float grow) {
+        return derivedTexture(-1, () -> embolden(atlasRgba, atlasWidth, atlasHeight, Math.clamp(grow, 0.0f, 1.0f)));
+    }
+
+    /** Wird erst gebaut, wenn jemand sie braucht, und nach neuen Glyphen erneuert. */
+    private int derivedTexture(int key, java.util.function.Supplier<byte[]> build) {
         checkNotDisposed();
-        int[] cached = edgeTextures.get(radius);
+        int[] cached = edgeTextures.get(key);
         if (cached != null && cached[1] == glyphs.size()) {
             return cached[0];
         }
@@ -411,7 +421,7 @@ public final class FontAtlas implements AutoCloseable {
         int id = cached != null ? cached[0] : GL11.glGenTextures();
         ByteBuffer pixels = MemoryUtil.memAlloc(atlasRgba.length);
         try {
-            pixels.put(innerEdge(atlasRgba, atlasWidth, atlasHeight, radius)).flip();
+            pixels.put(build.get()).flip();
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
@@ -421,8 +431,23 @@ public final class FontAtlas implements AutoCloseable {
         } finally {
             MemoryUtil.memFree(pixels);
         }
-        edgeTextures.put(radius, new int[] {id, glyphs.size()});
+        edgeTextures.put(key, new int[] {id, glyphs.size()});
         return id;
+    }
+
+    static byte[] embolden(byte[] rgba, int width, int height, float grow) {
+        byte[] result = rgba.clone();
+        // Erst nach rechts, dann nach unten: der Nachbar zählt mit dem Anteil grow.
+        for (int step : new int[] {4, width * 4}) {
+            byte[] source = result.clone();
+            for (int i = step; i < result.length; i++) {
+                int neighbour = Math.round((source[i - step] & 0xFF) * grow);
+                if (neighbour > (source[i] & 0xFF)) {
+                    result[i] = (byte) neighbour;
+                }
+            }
+        }
+        return result;
     }
 
     static byte[] innerEdge(byte[] rgba, int width, int height, int radius) {
@@ -457,6 +482,22 @@ public final class FontAtlas implements AutoCloseable {
             }
         }
         return edge;
+    }
+
+    /** Dicke eines senkrechten Strichs in Atlas-Pixeln, gemessen in der Mitte von {@code I}. */
+    float stemWidth() {
+        if (stemWidth < 0.0f) {
+            GlyphMetrics g = getGlyph('I');
+            int x0 = Math.round(g.u0() * atlasWidth);
+            int x1 = Math.round(g.u1() * atlasWidth);
+            int y = Math.round((g.v0() + g.v1()) / 2 * atlasHeight);
+            float sum = 0.0f;
+            for (int x = x0; x < x1; x++) {
+                sum += (atlasRgba[(y * atlasWidth + x) * 4 + 3] & 0xFF) / 255.0f;
+            }
+            stemWidth = sum;
+        }
+        return stemWidth;
     }
 
     private static float validateBaseSize(float baseSize) {
