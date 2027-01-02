@@ -4,6 +4,93 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Replay-Keyframes, Schema-Prüfung im Build, Rollback-Audio und Migrationsprobe
+
+- Abgehakt: #2292, #2307, #2316, #2346. Beleg: `BuildAndReplayBlocksTest`.
+- Grenzen: Eigenständige Klassen und Werkzeuge, noch nicht in Build, Spiel oder Studio eingebunden. #2316 prüft
+  das Überblenden an Testpuffern, nicht an der Audioausgabe der Engine.
+
+## [Kapitel 7] Plattformwechsel, Schattensimulation, schreibgeschützte Saves und Badges
+
+- Abgehakt: #2322, #2323, #2331, #2332, #2336, #2342, #2374, #2390, #2391. Beleg: `PortabilityBlocksTest`.
+- Grenzen: Eigenständige Klassen, noch nicht ins Spiel oder Studio eingebaut. #2332 ist die Aushandlung ohne
+  HTTP/2-Transport. #2336 ist mit entzogenen Schreibrechten getestet, nicht mit einem echten Datenträger.
+
+## [Kapitel 7] Fuzzing, Telemetrie, Belegketten und Speedrun-Splits
+
+- Abgehakt: #2269, #2318, #2328, #2333, #2340, #2345, #2347, #2354, #2358, #2364, #2394, #2399. Beleg:
+  `FuzzAndTelemetryBlocksTest`.
+- Behoben: `KStateV2Codec` konnte bei einer beschädigten Eintragszahl eine riesige Map anlegen. Die
+  Längenfelder prüft schon die Härtung aus Kapitel 12.
+- Grenzen: Eigenständige Klassen, noch nicht ins Spiel oder Studio eingebaut. #2328 misst mit einer simulierten
+  2-ms-Platte. #2358 hält die 80 KiB bei zusammenhängend erkundeten Gebieten, nicht bei verstreuten Einzelkacheln.
+  #2394 meldet Schäden als `CorruptSaveHeaderException`.
+
+## [Kapitel 7] Zweig-Export, Profile, Archive und Sync-Stresstests
+
+- Abgehakt: #2266, #2337, #2339, #2343, #2357, #2360, #2361, #2386, #2387, #2397. Beleg:
+  `ArchiveAndToolsBlocksTest`.
+- Grenzen: Eigenständige Klassen und Werkzeuge, noch nicht ins Spiel oder Studio eingebaut. #2357 ordnet Felder
+  nach Namen zu. #2387 spart nur bei komprimierbaren Daten.
+
+## [Kapitel 7] Aufräumen, Integrität und Verlauf
+
+- Abgehakt: #2315, #2325, #2335, #2352, #2356, #2367, #2377 (vorhandene `AccessibilityProfileShare`), #2382,
+  #2389, #2400. Beleg: `RetentionAndIntegrityBlocksTest`.
+- Grenzen: Eigenständige Klassen, noch nicht ins Spiel eingebaut. Die Größe in #2335 hängt vom Kurvenverlauf ab
+  (Test: Änderung in etwa jedem zehnten Schritt). #2400 bekommt Endings und Migrationen vom Aufrufer.
+
+## [Kapitel 7] Zweite Runde Korrekturen aus dem Gegenlesen
+
+- Beschädigte Journal-Basis und Geräte-ID werden abgefangen; die Schlüssel-ID ist an den Schlüssel gebunden;
+  der Rollback-Zähler nimmt nur noch Schritte bis 1.000.000 an; ein gescheiterter Rücksprung ändert nichts.
+  Beleg: `ReviewFindingsTest`. Geänderte Umschläge: Mit dem alten Stand versiegelte lassen sich nicht öffnen
+  (noch nirgends im Einsatz).
+
+## [Kapitel 7] Sortierte Maps, Sync-Register, Schlüsselteilung
+
+- Abgehakt: #2291, #2312 und #2348 (vorhandene `MerkleSyncClient` und `RgaSequence`), #2313, #2319, #2320,
+  #2321, #2330, #2359. Beleg: `SortedAndSyncBlocksTest`.
+- Grenzen: Eigenständige Klassen, noch nicht ins Spiel eingebaut. Eine verdichtete Vektoruhr muss vor dem
+  Vergleich mit dem Checkpoint zusammengeführt werden.
+
+## [Kapitel 7] Korrekturen aus dem Gegenlesen
+
+- Datensicherheit: WAL-Checkpoint sichert das Verzeichnis, Rollback-Zähler weist unplausible Werte ab,
+  Längenprüfungen gegen kaputte Dateien, Mod-Signatur nicht abschaltbar.
+- Außerdem: Uhr-Überlauf, Segmentnamen, Replay-Nachholen, Slot-Muster (nur noch `*` und `?`), Backoff,
+  Geräte-ID, Zyklen, Zählersumme, Karten-Sicht, Bereichsprüfungen. Beleg: `ReviewFindingsTest`.
+
+## [Kapitel 7] Verschlüsselte Speicherstände und Replays
+
+- Abgehakt: #2257 (vorhandener `RollbackStateRing`), #2270, #2282, #2284, #2287, #2298, #2300. Beleg:
+  `SealedAndReplayBlocksTest`.
+- Gebaut, nicht abgehakt: #2283 (das Spiel hat noch keinen verschlüsselten Speicherstand im Save-Browser).
+- Grenzen: Eigenständige Klassen. `ReplayBundle` und `ReplayCoverageHeatmap` werden noch nicht vom Spiel befüllt.
+
+## [Kapitel 7] Wartung von Speicherständen und Sync-Bausteine
+
+- Abgehakt: #2258, #2268, #2271, #2275, #2276, #2279, #2302, #2303. Beleg: `SyncAndMaintenanceBlocksTest`.
+- Gebaut, nicht abgehakt: #2267 (kein Flowchart-Tooltip im Spiel), #2278 (Frame-Zeit im laufenden Spiel nicht
+  gemessen), #2281 und #2290 (noch in keinen Upload- bzw. Mod-Weg eingebaut).
+- Grenzen: Eigenständige Klassen. Virtuelle Threads haben keine Priorität (#2258). Die Mermaid-Syntax (#2271)
+  prüft nur der Test, nicht Mermaid selbst.
+
+## [Kapitel 7] Keyframes, Replay und Speicherdatei mit Segmenten
+
+- Abgehakt: #2252, #2280, #2285, #2296, #2297, #2301, #2304, #2305, #2308, #2309. Beleg:
+  `TimelineAndReplayBlocksTest`.
+- `KeyframeIntervalPolicy` bezieht jedes Delta auf den Keyframe, nicht auf den Vorgänger.
+- Grenzen: Eigenständige Klassen; Save-Format, Replay, Skripte und Cloud-Manifest verwenden sie noch nicht.
+  `UnknownFieldPreservationBag` bewahrt nur Felder der obersten Ebene.
+
+## [Kapitel 7] Bausteine für Speicherstände und Cloud-Abgleich
+
+- Abgehakt: #2253, #2254, #2255, #2256, #2260, #2272, #2273, #2274, #2288, #2293, #2295, #2306. Beleg:
+  `SaveBuildingBlocksTest`. #2260 deckt der vorhandene `StateDiffInspector` ab.
+- Grenzen: Eigenständige Klassen in `de.swfdtf.state`; das Save-Format und der Cloud-Sync verwenden sie noch nicht.
+- Offen: #2249 (P1) ist gebaut, der Nachweis braucht einen GraalVM-Native-Image-Lauf.
+
 ## [Kapitel 11] Kampf- und Bewegungsmodule für drei Vorlagen
 
 - Abgehakt: #3052, #3053, #3056, #3057, #3061, #3062, #3063. Belege: die gleichnamigen Tests in `de.swfdtf.gameplay`.

@@ -181,7 +181,7 @@ public final class KStateV2Codec {
                 throw new CorruptSaveHeaderException("Padding-Bytes sind nicht 0");
             }
         }
-        Map<String, Object> values = new LinkedHashMap<>(Math.max(16, entryCount * 2));
+        Map<String, Object> values = new LinkedHashMap<>(Math.max(16, Math.min(entryCount, payloadLength) * 2));
         int[] cursor = {HEADER_SIZE};
         try {
             for (int i = 0; i < entryCount; i++) {

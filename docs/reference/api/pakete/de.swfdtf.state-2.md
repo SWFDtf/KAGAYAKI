@@ -1,8 +1,771 @@
-# `de.swfdtf.state`: InputTape.ReplayResult bis QuestGraph.Builder
+# `de.swfdtf.state`: FactionReputationSystem.ReputationThresholdCrossed bis PredictionReconciler.Simulator
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `FactionReputationSystem.ReputationThresholdCrossed`
+
+```text
+static final record FactionReputationSystem.ReputationThresholdCrossed implements FactionReputationSystem.ReputationEvent
+```
+
+Schwellenwert überschritten.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `faction` | `String` | Fraktion |
+| `threshold` | `int` | Schwellenwert |
+| `upward` | `boolean` | `true` beim Aufstieg (`< t` nach `>= t`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReputationThresholdCrossed(String faction, int threshold, boolean upward)` | – | `faction`<br>`threshold`<br>`upward` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String faction()` | – | – | – | – |
+| `int threshold()` | – | – | – | – |
+| `boolean upward()` | – | – | – | – |
+
+## `FactionReputationSystem.ReputationTierChanged`
+
+```text
+static final record FactionReputationSystem.ReputationTierChanged implements FactionReputationSystem.ReputationEvent
+```
+
+Stufenwechsel.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `faction` | `String` | Fraktion |
+| `from` | `FactionReputationSystem.Tier` | alte Stufe |
+| `to` | `FactionReputationSystem.Tier` | neue Stufe |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReputationTierChanged(String faction, FactionReputationSystem.Tier from, FactionReputationSystem.Tier to)` | – | `faction`<br>`from`<br>`to` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String faction()` | – | – | – | – |
+| `FactionReputationSystem.Tier from()` | – | – | – | – |
+| `FactionReputationSystem.Tier to()` | – | – | – | – |
+
+## `FactionReputationSystem.Tier`
+
+```text
+static final enum FactionReputationSystem.Tier
+```
+
+Rufstufe mit inklusiver Untergrenze.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HOSTILE` | Feindselig: `-1000..-301`. |
+| `NEUTRAL` | Neutral: `-300..299`. |
+| `FRIENDLY` | Freundlich: `300..799`. |
+| `EXALTED` | Ehrfürchtig: `800..1000`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FactionReputationSystem.Tier[] values()` | – | – | – | – |
+| `static FactionReputationSystem.Tier valueOf(String name)` | – | `name` | – | – |
+| `int lowerBound()` | Liefert die inklusive Untergrenze. | – | Untergrenze | – |
+| `static FactionReputationSystem.Tier of(int value)` | Ordnet einen Rufwert seiner Stufe zu. | `value`: Rufwert | Stufe | – |
+
+## `FieldId`
+
+```text
+@interface FieldId
+```
+
+Stabile Feldnummer einer `SaveRecord`-Komponente im Binärformat (`#2249`). Nummern dürfen nach dem Release nicht wiederverwendet werden; unbekannte Nummern werden beim Laden übersprungen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int value()` | Feldnummer (1 … 2^28 − 1). | – | Feldnummer | – |
+
+## `FieldMergePolicy`
+
+```text
+final enum FieldMergePolicy
+```
+
+Deklarative Konfliktregel für eine Spielvariable beim Drei-Wege-Merge zweier Geräte (`#2236`). Angewendet wird die Regel nur bei echtem Konflikt (beide Seiten haben das Feld unterschiedlich geändert).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LWW` | Last-Writer-Wins: kausal neuere Vektoruhr, bei Nebenläufigkeit der spätere Zeitstempel. |
+| `MAX` | Der höhere Wert gewinnt (Zahlen numerisch, sonst natürliche Ordnung). |
+| `SET_UNION` | Vereinigung beider Mengen/Listen. |
+| `COUNTER_SUM` | Zähler: Basis plus beide Zuwächse (`b + (l - b) + (r - b)`). |
+| `PROMPT_USER` | Nicht automatisch auflösbar; der Nutzer entscheidet (siehe `ConflictQuarantineStore`). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FieldMergePolicy[] values()` | – | – | – | – |
+| `static FieldMergePolicy valueOf(String name)` | – | `name` | – | – |
+
+## `FieldMergePolicyRegistry`
+
+```text
+final class FieldMergePolicyRegistry
+```
+
+Registry deklarativer Konfliktregeln je Variable (`#2236`). Regeln werden direkt (`register`), über `MergePolicy`-annotierte Java-Felder (`registerAnnotated`) oder aus vJava-Quelltext (`registerFromVJava`) registriert, z. B. `@MergePolicy(SET_UNION) default entdeckte_cgs = []`. Variablennamen werden ohne führendes `$` gespeichert. `merge` führt einen feldweisen Drei-Wege-Merge aus: Nicht-Konflikte wie im `ThreeWayMergeEngine`; echte Konflikte nach der registrierten Regel, Felder ohne Regel nach den Standardregeln des `ThreeWayMergeEngine`. `FieldMergePolicy#PROMPT_USER`-Konflikte bleiben unaufgelöst und werden in `PolicyMerge#promptConflicts()` gemeldet.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FieldMergePolicyRegistry()` | Erzeugt eine leere Registry. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `FieldMergePolicyRegistry register(String variable, FieldMergePolicy policy)` | Registriert eine Regel für eine Variable. | `variable`: Variablenname (mit oder ohne `$`)<br>`policy`: Regel | diese Registry | – |
+| `Optional<FieldMergePolicy> policy(String variable)` | Liefert die Regel einer Variable. | `variable`: Variablenname (mit oder ohne `$`) | Regel, falls registriert | – |
+| `FieldMergePolicyRegistry registerAnnotated(Class<?> holder)` | Registriert alle `MergePolicy`-annotierten Felder einer Klasse (inklusive geerbter Felder). | `holder`: Klasse mit annotierten Feldern | diese Registry | – |
+| `int registerFromVJava(String source)` | Liest `@MergePolicy(REGEL)`-Annotationen aus vJava-Quelltext. Die Annotation steht vor der Deklaration in derselben oder der nächsten Code-Zeile (`default`/`define`/`$name =`). | `source`: vJava-Quelltext | Anzahl registrierter Regeln | `IllegalArgumentException`: bei unbekannter Regel oder Annotation ohne Deklaration |
+| `FieldMergePolicyRegistry.PolicyMerge merge(Map<String, ?> base, FieldMergePolicyRegistry.Side local, FieldMergePolicyRegistry.Side remote)` | Feldweiser Drei-Wege-Merge mit den registrierten Regeln. | `base`: gemeinsamer Vorgängerzustand (LCA)<br>`local`: lokale Seite<br>`remote`: entfernte Seite | Merge-Ergebnis | – |
+
+## `FieldMergePolicyRegistry.PolicyDecision`
+
+```text
+static final record FieldMergePolicyRegistry.PolicyDecision
+```
+
+Entscheidung für ein Konfliktfeld.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `key` | `String` | Variablenname |
+| `policy` | `FieldMergePolicy` | angewandte Regel (`null` = Standardregel des `ThreeWayMergeEngine`) |
+| `value` | `Object` | Ergebniswert (`null`, wenn das Feld entfällt oder unaufgelöst ist) |
+| `resolved` | `boolean` | `false` bei `FieldMergePolicy#PROMPT_USER` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PolicyDecision(String key, FieldMergePolicy policy, Object value, boolean resolved)` | – | `key`<br>`policy`<br>`value`<br>`resolved` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String key()` | – | – | – | – |
+| `FieldMergePolicy policy()` | – | – | – | – |
+| `Object value()` | – | – | – | – |
+| `boolean resolved()` | – | – | – | – |
+
+## `FieldMergePolicyRegistry.PolicyMerge`
+
+```text
+static final record FieldMergePolicyRegistry.PolicyMerge
+```
+
+Ergebnis eines Policy-Merges.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `state` | `Map<String, Object>` | zusammengeführter Zustand (sortiert); unaufgelöste Felder tragen vorläufig den lokalen Wert |
+| `decisions` | `List<FieldMergePolicyRegistry.PolicyDecision>` | alle echten Konflikte samt Entscheidung |
+| `promptConflicts` | `List<String>` | Felder mit unaufgelöstem `FieldMergePolicy#PROMPT_USER`-Konflikt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PolicyMerge(Map<String, Object> state, List<FieldMergePolicyRegistry.PolicyDecision> decisions, List<String> promptConflicts)` | Kopiert die Listen. | `state`: Zustand<br>`decisions`: Entscheidungen<br>`promptConflicts`: unaufgelöste Felder | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean needsUser()` | Ob eine Nutzerentscheidung nötig ist. | – | `true` bei mindestens einem `PROMPT_USER`-Konflikt | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, Object> state()` | – | – | – | – |
+| `List<FieldMergePolicyRegistry.PolicyDecision> decisions()` | – | – | – | – |
+| `List<String> promptConflicts()` | – | – | – | – |
+
+## `FieldMergePolicyRegistry.Side`
+
+```text
+static final record FieldMergePolicyRegistry.Side
+```
+
+Eine Seite des Merges.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `state` | `Map<String, ?>` | Zustand |
+| `clock` | `VectorClock` | Vektoruhr |
+| `timestampMillis` | `long` | Wanduhr-Zeitstempel (nur für `FieldMergePolicy#LWW` bei Nebenläufigkeit) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Side(Map<String, ?> state, VectorClock clock, long timestampMillis)` | Validiert die Seite. | `state`: Zustand<br>`clock`: Vektoruhr<br>`timestampMillis`: Zeitstempel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, ?> state()` | – | – | – | – |
+| `VectorClock clock()` | – | – | – | – |
+| `long timestampMillis()` | – | – | – | – |
+
+## `FieldValidatorChain`
+
+```text
+final class FieldValidatorChain
+```
+
+Validierungsregeln eines Formularfelds (`#1858`). Synchrone Regeln laufen in Reihenfolge, die erste Meldung gewinnt; asynchrone Regeln starten erst, wenn alle synchronen bestanden sind. Solange eine aussteht, ist kein Submit möglich. Ergebnisse veralteter Eingaben werden verworfen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FieldValidatorChain()` | Erzeugt eine Kette ohne Regeln. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `FieldValidatorChain rule(Function<String, String> rule)` | Fügt eine synchrone Regel an. | `rule`: liefert die Fehlermeldung oder `null` | `this` | – |
+| `FieldValidatorChain asyncRule(Function<String, CompletionStage<String>> rule)` | Fügt eine asynchrone Regel an (z. B. eine Server- oder Dateiprüfung). | `rule`: liefert die spätere Fehlermeldung oder `null` | `this` | – |
+| `FieldValidatorChain required(String message)` | Pflichtfeld. | `message`: Meldung | `this` | – |
+| `FieldValidatorChain matches(String regex, String message)` | Regex über die gesamte Eingabe; leere Eingaben prüft nur `required`. | `regex`: Ausdruck<br>`message`: Meldung | `this` | – |
+| `FieldValidatorChain range(double min, double max, String message)` | Zahlenbereich einschließlich der Grenzen; leere Eingaben prüft nur `required`. | `min`: Untergrenze<br>`max`: Obergrenze<br>`message`: Meldung | `this` | – |
+| `FieldValidatorChain unique(Predicate<String> taken, String message)` | Eindeutigkeit. | `taken`: liefert `true`, wenn der Wert bereits vergeben ist<br>`message`: Meldung | `this` | – |
+| `void validate(String input)` | Prüft eine neue Eingabe. | `input`: Eingabe | – | – |
+| `String value()` | Zuletzt geprüfte Eingabe. | – | Eingabe oder `null` vor der ersten Prüfung bzw. nach neuen Regeln | – |
+| `String errorMessage()` | Fehlermeldung der zuletzt geprüften Eingabe. | – | Meldung oder `null` | – |
+| `boolean canSubmit()` | Ob die geprüfte Eingabe abgeschickt werden darf. | – | `true` ohne Fehler und ohne ausstehende Prüfung | – |
+
+## `FixedStateFrame`
+
+```text
+final record FixedStateFrame
+```
+
+Rollback-kompatibler Byte-Snapshot eines festen Simulationsticks (`#1158`). Die Nutzlast besteht aus dem Tick und einer festen Folge von 64-Bit-Worten (Fixpunkt- oder IEEE-Bits für Bewegung, Physik und Coroutinen). Eine CRC32-Prüfsumme über die gesamte Nutzlast erlaubt den Vergleich zweier Läufe über einen einzigen Wert.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `payload` | `byte[]` | kodierte Nutzlast (Tick gefolgt von den Worten, Big-Endian) |
+| `crc32` | `long` | CRC32-Prüfsumme der Nutzlast |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FixedStateFrame(byte[] payload, long crc32)` | – | `payload`<br>`crc32` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FixedStateFrame of(long tick, long... words)` | Erstellt einen Frame aus Tick und Zustandsworten und berechnet die Prüfsumme. | `tick`: Simulationstick<br>`words`: Zustandsworte | Frame mit gültiger Prüfsumme | – |
+| `boolean isValid()` | Prüft, ob die gespeicherte Prüfsumme zur Nutzlast passt. | – | `true` bei unverfälschter Nutzlast | – |
+| `long tick()` | Liefert den Simulationstick des Frames. | – | Tick | – |
+| `long[] words()` | Liefert die Zustandsworte des Frames. | – | Kopie der Worte | – |
+| `boolean equals(Object other)` | Vergleicht Nutzlast und Prüfsumme. | `other`: Vergleichsobjekt | `true`, wenn beide Frames identisch sind | – |
+| `int hashCode()` | Berechnet einen Hash passend zu `equals(Object)`. | – | Hashwert | – |
+| `final String toString()` | – | – | – | – |
+| `byte[] payload()` | – | – | – | – |
+| `long crc32()` | – | – | – | – |
+
+## `FloatingPointStateSanitizer`
+
+```text
+final class FloatingPointStateSanitizer
+```
+
+Finds NaN and infinite numbers before a snapshot is written (`#2295`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Optional<String> firstNonFinite(Map<?, ?> state)` | Searches nested maps, lists and arrays. | `state`: variables | path of the first non-finite number, for example `hero.stats[2]` | – |
+| `static void requireFinite(Map<?, ?> state)` | Rejects a state containing NaN or infinity. | `state`: variables | – | `IllegalStateException`: naming the variable path |
+
+## `GalleryManager`
+
+```text
+class GalleryManager
+```
+
+Manages CG gallery entries (including multi-variation CG sets) and queries their persistent unlock status via `PersistentAccess`. Thread-safe across script execution and gallery UI rendering threads.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GalleryManager(PersistentAccess persistentAccess)` | Creates a `GalleryManager` backed by the specified persistent store. | `persistentAccess`: cross-save persistent storage implementation | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void register(GalleryManager.GalleryEntry entry)` | Registers or updates a CG gallery entry in declaration order. | `entry`: gallery entry definition to register | – | – |
+| `boolean unlock(String id)` | Unlocks a CG gallery entry in `PersistentAccess`. | `id`: gallery entry identifier | `true` if newly unlocked, `false` if already unlocked or invalid | – |
+| `boolean isUnlocked(String id)` | Returns whether the given CG gallery entry is unlocked in `PersistentAccess`. | `id`: gallery entry identifier | `true` if unlocked | – |
+| `List<GalleryManager.GalleryEntry> getAllEntries()` | Returns an immutable list of all registered gallery entries in registration order. | – | all registered gallery entries | – |
+| `List<GalleryManager.GalleryEntry> getUnlockedEntries()` | Returns an immutable list of all registered gallery entries that are currently unlocked. | – | unlocked gallery entries in registration order | – |
+| `Optional<GalleryManager.GalleryEntry> getEntry(String id)` | Looks up a registered gallery entry by identifier. | `id`: gallery entry identifier | matching `GalleryEntry`, or `Optional#empty()` if not registered | – |
+| `int getUnlockedCount()` | Counts how many registered gallery entries are currently unlocked. | – | unlocked registered CG count | – |
+| `int getTotalCount()` | Returns the total number of registered CG gallery entries. | – | total registered CG count | – |
+
+## `GalleryManager.GalleryEntry`
+
+```text
+static final record GalleryManager.GalleryEntry
+```
+
+Immutable definition of an unlockable CG gallery entry.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | unique gallery entry identifier (non-null, non-blank) |
+| `title` | `String` | display title for the gallery browser |
+| `category` | `String` | gallery tab or character category name |
+| `thumbnailPath` | `String` | relative path to the gallery thumbnail image |
+| `variationPaths` | `List<String>` | ordered list of full-resolution image paths (variations of this CG) |
+| `description` | `String` | optional flavor text or scene caption |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GalleryEntry(String id, String title, String category, String thumbnailPath, List<String> variationPaths, String description)` | Validates and defensively copies gallery entry fields. | `id`<br>`title`<br>`category`<br>`thumbnailPath`<br>`variationPaths`<br>`description` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String title()` | – | – | – | – |
+| `String category()` | – | – | – | – |
+| `String thumbnailPath()` | – | – | – | – |
+| `List<String> variationPaths()` | – | – | – | – |
+| `String description()` | – | – | – | – |
+
+## `GhostRecorder`
+
+```text
+final class GhostRecorder
+```
+
+Ring-Buffer-Ghost-Recorder für Time-Trial-Vergleiche (`#1111`): zeichnet Position, Rotation und Animationszustand in fester Taktung auf. Ältere Keyframes werden überschrieben. Beim Abspielen wird zwischen den Keyframes kubisch Hermite-interpoliert, die Tangenten stammen aus Catmull-Rom-Differenzen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TICKS_PER_SECOND` | `int` | `60` | Aufnahmetakt in Ticks pro Sekunde. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GhostRecorder(int seconds)` | Erstellt einen Recorder für die angegebene Dauer. | `seconds`: Aufnahmedauer in Sekunden (mindestens eine) | `IllegalArgumentException`: bei Dauer kleiner eins |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void record(float x, float y, float rot, byte animState)` | Zeichnet den nächsten Keyframe auf. | `x`: X-Position<br>`y`: Y-Position<br>`rot`: Rotation in Radiant<br>`animState`: Animationszustand als Byte-Kennung | – | – |
+| `long firstTick()` | Liefert den ältesten noch gespeicherten Tick. | – | erster verfügbarer Tick | – |
+| `long lastTick()` | Liefert den neuesten gespeicherten Tick. | – | letzter verfügbarer Tick, `-1` wenn nichts aufgezeichnet wurde | – |
+| `long memoryBytes()` | Liefert den Speicherbedarf des Ring-Buffers. | – | Bytes für alle Keyframes | – |
+| `float[] sampleAt(double tick)` | Interpoliert Position und Rotation zu einem fraktionalen Tick. | `tick`: Tick, kann zwischen zwei Keyframes liegen; wird auf den gespeicherten Bereich geklemmt | `{x, y, rot}` | `IllegalStateException`: wenn nichts aufgezeichnet wurde |
+| `byte animAt(long tick)` | Liefert den Animationszustand des letzten Keyframes an oder vor einem Tick. | `tick`: Tick | Animationskennung | `IllegalStateException`: wenn nichts aufgezeichnet wurde |
+
+## `HistoryLog`
+
+```text
+final class HistoryLog
+```
+
+Capacity-bounded chronological dialogue history log supporting checkpoint correlation, rollback/jump-back truncation, and save/load snapshot restoration.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_MAX_ENTRIES` | `int` | `500` | Default maximum number of retained dialogue history entries. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HistoryLog()` | Creates a `HistoryLog` with `DEFAULT_MAX_ENTRIES` capacity. | – | – |
+| `HistoryLog(int maxEntries)` | Creates a `HistoryLog` with the specified maximum capacity. | `maxEntries`: maximum retained entries (`> 0`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `HistoryLog.HistoryEntry append(long checkpointId, String lineId, String speakerName, String speakerColorHex, String text, String voicePath)` | Appends a new dialogue line to the history log at `Instant#now()`, evicting the oldest entry if capacity is reached. | `checkpointId`: checkpoint ID associated with this line<br>`lineId`: canonical dialogue line ID<br>`speakerName`: resolved speaker display name (nullable)<br>`speakerColorHex`: speaker hex color (nullable)<br>`text`: interpolated dialogue text<br>`voicePath`: associated voice clip path (nullable) | created `HistoryEntry` | – |
+| `HistoryLog.HistoryEntry append(long checkpointId, String lineId, String speakerName, String speakerColorHex, String text, String voicePath, Instant timestamp)` | Appends a new dialogue line with an explicit timestamp, evicting the oldest entry if full. | `checkpointId`: checkpoint ID associated with this line<br>`lineId`: canonical dialogue line ID<br>`speakerName`: resolved speaker display name (nullable)<br>`speakerColorHex`: speaker hex color (nullable)<br>`text`: interpolated dialogue text<br>`voicePath`: associated voice clip path (nullable)<br>`timestamp`: entry timestamp (defaults to `Instant#now()` if `null`) | created `HistoryEntry` | – |
+| `void append(HistoryLog.HistoryEntry entry)` | Appends a pre-constructed `HistoryEntry`, evicting the oldest entry if full. | `entry`: entry to append (must not be `null`) | – | – |
+| `List<HistoryLog.HistoryEntry> getEntries()` | Returns an immutable chronological copy (oldest-to-newest) of all retained entries. | – | all history entries | – |
+| `List<HistoryLog.HistoryEntry> getRecentEntries(int max)` | Returns up to `max` most recent entries in chronological order (oldest-to-newest). | `max`: maximum number of entries to return | immutable list of recent entries | – |
+| `void truncateAfterCheckpoint(long checkpointId)` | Removes all history entries recorded after `checkpointId` (`entry.checkpointId() > checkpointId`) so jump-back and diverging branches never leave stale future dialogue lines in the backlog. | `checkpointId`: checkpoint boundary ID to retain up to | – | – |
+| `void clear()` | Clears all retained history entries. | – | – | – |
+| `List<HistoryLog.HistoryEntry> snapshot()` | Captures an immutable snapshot of all history entries for save slots or checkpoints. | – | immutable list of entries | – |
+| `void restore(List<HistoryLog.HistoryEntry> entries)` | Replaces current log contents with `entries`, trimming oldest items if exceeding capacity. | `entries`: entries to restore (must not be `null`) | – | – |
+| `int size()` | Returns the current number of retained history entries. | – | current number of retained history entries | – |
+| `boolean isEmpty()` | Returns whether the log contains no entries. | – | `true` if the log contains no entries | – |
+| `int getMaxEntries()` | Returns the configured maximum entry capacity. | – | configured maximum entry capacity | – |
+
+## `HistoryLog.HistoryEntry`
+
+```text
+static final record HistoryLog.HistoryEntry
+```
+
+Immutable dialogue backlog entry linked to a deterministic `RevertableStateStore` checkpoint for jump-back navigation.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `entryId` | `long` | unique monotonically increasing history entry ID |
+| `checkpointId` | `long` | associated `RevertableStateStore.Checkpoint#id()` |
+| `lineId` | `String` | canonical line ID for read-tracking |
+| `speakerName` | `String` | resolved display speaker name (nullable for narrator) |
+| `speakerColorHex` | `String` | speaker hex color string (nullable) |
+| `text` | `String` | interpolated dialogue text |
+| `voicePath` | `String` | optional voice clip path (nullable) |
+| `timestamp` | `Instant` | wall-clock timestamp when the line was presented |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HistoryEntry(long entryId, long checkpointId, String lineId, String speakerName, String speakerColorHex, String text, String voicePath, Instant timestamp)` | Initializes missing timestamp to current instant. | `entryId`<br>`checkpointId`<br>`lineId`<br>`speakerName`<br>`speakerColorHex`<br>`text`<br>`voicePath`<br>`timestamp` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long entryId()` | – | – | – | – |
+| `long checkpointId()` | – | – | – | – |
+| `String lineId()` | – | – | – | – |
+| `String speakerName()` | – | – | – | – |
+| `String speakerColorHex()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+| `String voicePath()` | – | – | – | – |
+| `Instant timestamp()` | – | – | – | – |
+
+## `Hkdf`
+
+```text
+final class Hkdf
+```
+
+HKDF mit HMAC-SHA256 nach RFC 5869 (Extract-and-Expand) zur Ableitung der Cross-Save-Schlüssel (`#2226`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] extract(byte[] salt, byte[] ikm)` | HKDF-Extract: `PRK = HMAC-SHA256(salt, ikm)`. | `salt`: optionaler Salt (`null` oder leer = 32 Null-Bytes)<br>`ikm`: Eingangs-Schlüsselmaterial | 32-Byte-Pseudozufallsschlüssel | – |
+| `static byte[] expand(byte[] prk, byte[] info, int length)` | HKDF-Expand: erzeugt `length` Byte Ausgabe aus PRK und Kontext-Info. | `prk`: Pseudozufallsschlüssel (mindestens 32 Byte)<br>`info`: Kontext-Info (`null` = leer)<br>`length`: gewünschte Länge (1..8160) | Schlüsselmaterial | – |
+| `static byte[] derive(byte[] salt, byte[] ikm, byte[] info, int length)` | Kombiniertes Extract-and-Expand. | `salt`: optionaler Salt<br>`ikm`: Eingangs-Schlüsselmaterial<br>`info`: Kontext-Info<br>`length`: gewünschte Länge | Schlüsselmaterial | – |
+
+## `HotStateMigrator`
+
+```text
+final class HotStateMigrator
+```
+
+Hot-State-Preservation bei Live-Typ-Erweiterungen (`#1200`): Beim Wechsel eines `.vjava`-Structs auf ein neues Schema bleiben Felder mit gleichem Namen und Typ erhalten. Neue Felder erhalten ihren deklarierten Default, Felder mit geändertem Typ oder ohne Gegenstück werden verworfen und gemeldet.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static HotStateMigrator.Result extend(StructSchema previous, StructSchema next, Map<String, Object> current, Map<String, Object> defaults)` | Überträgt laufende Werte von einem Schema auf ein erweitertes Schema. | `previous`: bisheriges Schema<br>`next`: neues Schema<br>`current`: laufende Werte nach Feldname<br>`defaults`: Defaults für neu hinzukommende Felder nach Feldname | migrierte Werte mit Bericht | `IllegalArgumentException`: wenn ein neues Feld keinen Default besitzt |
+
+## `HotStateMigrator.Result`
+
+```text
+static final record HotStateMigrator.Result
+```
+
+Ergebnis einer Migration.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `values` | `Map<String, Object>` | Werte des neuen Schemas in dessen Feldreihenfolge |
+| `added` | `List<String>` | Namen der mit Default befüllten Felder |
+| `dropped` | `List<String>` | Namen der verworfenen Felder |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(Map<String, Object> values, List<String> added, List<String> dropped)` | – | `values`<br>`added`<br>`dropped` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, Object> values()` | – | – | – | – |
+| `List<String> added()` | – | – | – | – |
+| `List<String> dropped()` | – | – | – | – |
+
+## `HybridLogicalClock`
+
+```text
+final class HybridLogicalClock
+```
+
+Hybrid logical clock (`#2272`): timestamps follow the wall clock but never go backwards behind anything already seen, so an event written after receiving another one always orders after it, even if the local clock is wrong. Thread-safe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HybridLogicalClock(String node, LongSupplier wallClock)` | Creates the clock. | `node`: device id<br>`wallClock`: milliseconds since the epoch | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `HybridLogicalClock.Stamp now()` | Stamps a local event. | – | timestamp greater than all earlier ones of this clock | – |
+| `HybridLogicalClock.Stamp observe(HybridLogicalClock.Stamp remote)` | Takes over a stamp received from another device. | `remote`: received stamp | local stamp ordered after `remote` | – |
+
+## `HybridLogicalClock.Stamp`
+
+```text
+static final record HybridLogicalClock.Stamp implements Comparable<HybridLogicalClock.Stamp>
+```
+
+A timestamp.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `millis` | `long` | wall-clock component |
+| `counter` | `int` | tie breaker within one millisecond |
+| `node` | `String` | device id, last tie breaker |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Stamp(long millis, int counter, String node)` | – | `millis`<br>`counter`<br>`node` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int compareTo(HybridLogicalClock.Stamp other)` | – | `other` | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long millis()` | – | – | – | – |
+| `int counter()` | – | – | – | – |
+| `String node()` | – | – | – | – |
+
+## `IcuMessageFormatter`
+
+```text
+final class IcuMessageFormatter
+```
+
+Lightweight ICU MessageFormat evaluator supporting CLDR `plural` and `select` expressions across German, English, Polish, French, Spanish, and Japanese with safe degradation on malformed syntax.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String format(String template, String language, Function<String, Object> variableLookup)` | Expands any `{var, plural, ...}` and `{var, select, ...}` ICU blocks inside `template` using `language` rules and `variableLookup`. Plain style tags such as `{b}`, `{color=#58a6ff}`, `{w=0.4}`, and `[variable]` placeholders are preserved untouched for downstream rich-text parsing. | `template`: raw or localized message text (nullable)<br>`language`: active language identifier (nullable; defaults to `"deutsch"`)<br>`variableLookup`: callback resolving variable names to runtime values (nullable) | expanded string, or empty string if `template` is `null` | – |
+| `static String resolvePluralCategory(double value, String language)` | Resolves the CLDR plural category (`one`, `few`, `many`, or `other`) for `value` in the configured `language`. | `value`: numeric quantity<br>`language`: language identifier (nullable) | CLDR plural category keyword | – |
+
+## `InputMerkleProof`
+
+```text
+final class InputMerkleProof
+```
+
+Verifizierbare Hash-Kette und Merkle-Inklusionsbeweis für Speedrun-Eingaben (`#1220`). Jeder Eingabeframe wird mit `BLAKE3` zu einem Blatt gehasht; eine Kette verbindet die Blätter in Reihenfolge, ein Merkle-Baum erlaubt den Beweis, dass ein einzelner Frame zur Wurzel gehört. Blätter und innere Knoten sind domänengetrennt, und ein ungerades letztes Blatt wird ohne Duplizierung eine Ebene nach oben gereicht.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] leafDigest(long tick, long mask)` | Hasht einen Eingabeframe zu einem Blatt. | `tick`: Simulationstick des Frames<br>`mask`: Eingabemaske | 32-Byte-Blatt | – |
+| `static byte[] chainNext(byte[] previous, byte[] leaf)` | Verkettet einen Blatt-Digest an den bisherigen Kettenwert. | `previous`: bisheriger Kettenwert (für den ersten Frame ein 32-Byte-Nullwert)<br>`leaf`: Blatt des neuen Frames | neuer Kettenwert | – |
+| `static byte[] root(List<byte[]> leaves)` | Berechnet die Merkle-Wurzel einer Blattliste. | `leaves`: Blätter in Reihenfolge | Wurzelhash; bei leerer Liste der BLAKE3-Hash einer leeren Eingabe | – |
+| `static InputMerkleProof.Proof prove(List<byte[]> leaves, int index)` | Erzeugt den Inklusionsbeweis für ein Blatt. | `leaves`: alle Blätter<br>`index`: Index des zu beweisenden Blatts | Beweis | `IndexOutOfBoundsException`: wenn der Index außerhalb liegt |
+| `static boolean verify(byte[] leaf, InputMerkleProof.Proof proof, byte[] root)` | Prüft, ob ein Blatt mit einem Beweis zur erwarteten Wurzel führt. | `leaf`: Blatt<br>`proof`: Inklusionsbeweis<br>`root`: erwartete Wurzel | `true`, wenn der Beweis gültig ist | – |
+
+## `InputMerkleProof.Proof`
+
+```text
+static final record InputMerkleProof.Proof
+```
+
+Inklusionsbeweis für ein Blatt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `index` | `int` | Index des Blatts |
+| `steps` | `List<InputMerkleProof.Step>` | Schritte von unten nach oben |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Proof(int index, List<InputMerkleProof.Step> steps)` | – | `index`<br>`steps` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int index()` | – | – | – | – |
+| `List<InputMerkleProof.Step> steps()` | – | – | – | – |
+
+## `InputMerkleProof.Step`
+
+```text
+static final record InputMerkleProof.Step
+```
+
+Schritt eines Beweises: Geschwisterhash und ob es links vom Pfad liegt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sibling` | `byte[]` | Hash des Geschwisterknotens |
+| `siblingOnLeft` | `boolean` | `true`, wenn das Geschwister links steht |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Step(byte[] sibling, boolean siblingOnLeft)` | – | `sibling`<br>`siblingOnLeft` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `byte[] sibling()` | – | – | – | – |
+| `boolean siblingOnLeft()` | – | – | – | – |
+
+## `InputTape`
+
+```text
+final class InputTape
+```
+
+Deterministisches Input-Tape für Bewegungstests (`#1051`): zeichnet Eingabebitmasken samt Tick-Index auf und spielt sie headless wieder ab. Gespeichert werden nur Änderungen (Run-Length: `(tick, mask)`-Paare in aufsteigender Tick-Reihenfolge); `maskAt(long)` liefert die für einen Tick gültige Maske per Binärsuche. Zusätzlich kann das Tape Bewegungs-Snapshots (Position/Velocity als rohe IEEE-754-Bits) zu ausgewählten Ticks aufnehmen (`recordSnapshot(long, float[])`); `replay(Simulation, long)` prüft beim Abspielen jeden Snapshot bitgenau und meldet die erste Abweichung. Binärformat `KTP1` (Little Endian): Magic, Version, Länge, Anzahl Masken-Läufe, Anzahl Snapshots, Snapshot-Breite, Läufe (`long tick, long mask`), Snapshots (`long tick, int[] bits`), CRC32C.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAGIC` | `int` | `1263816753` | Magic des Binärformats (`"KTP1"`). |
+| `VERSION` | `int` | `1` | Formatversion. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `InputTape(int snapshotWidth)` | Erzeugt ein leeres Tape. | `snapshotWidth`: Floats je Bewegungs-Snapshot (`>= 1`) | `IllegalArgumentException`: wenn `snapshotWidth < 1` |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void record(long tick, long mask)` | Zeichnet die Eingabe des nächsten Ticks auf; Ticks müssen lückenlos ab 0 aufgezeichnet werden. | `tick`: Tick-Index (`== length()`)<br>`mask`: Eingabebitmaske | – | `IllegalArgumentException`: wenn `tick != length()` |
+| `void recordSnapshot(long tick, float[] state)` | Nimmt einen Bewegungs-Snapshot nach dem Tick `tick` auf (rohe Float-Bits). | `tick`: Tick-Index (aufsteigend)<br>`state`: Zustand der Länge `snapshotWidth()` | – | `IllegalArgumentException`: bei falscher Länge oder nicht aufsteigendem Tick |
+| `long maskAt(long tick)` | Liefert die für einen Tick gültige Eingabemaske. | `tick`: Tick-Index (`0..length()-1`) | Maske | `IndexOutOfBoundsException`: wenn der Tick nicht aufgezeichnet wurde |
+| `long length()` | Liefert die Anzahl aufgezeichneter Ticks. | – | Länge | – |
+| `int runCount()` | Liefert die Anzahl gespeicherter Masken-Läufe (Änderungen). | – | Läufe | – |
+| `int snapshotCount()` | Liefert die Anzahl gespeicherter Snapshots. | – | Snapshots | – |
+| `int snapshotWidth()` | Liefert die Snapshot-Breite. | – | Floats je Snapshot | – |
+| `InputTape.ReplayResult replay(InputTape.Simulation simulation, long ticks)` | Spielt die ersten `ticks` Ticks headless ab und prüft alle Snapshots in diesem Bereich bitgenau. | `simulation`: frisch initialisierte Simulation<br>`ticks`: abzuspielende Ticks (`<= length()`) | Replay-Ergebnis | `IllegalArgumentException`: wenn `ticks > length()` |
+| `byte[] toBytes()` | Serialisiert das Tape ins Binärformat `KTP1`. | – | Bytes | – |
+| `static InputTape fromBytes(byte[] bytes)` | Liest ein Tape aus dem Binärformat `KTP1`. | `bytes`: Bytes | Tape | `IllegalArgumentException`: bei falschem Magic, Version, Länge oder Prüfsumme |
 
 ## `InputTape.ReplayResult`
 
@@ -365,6 +1128,35 @@ Verschlüsselter Save-Container mit `keyId` im Header (`#2243`), damit mehrere S
 | `static byte[] seal(int keyId, byte[] key, byte[] plaintext, SecureRandom random)` | Versiegelt einen Klartext. | `keyId`: Schlüsselversion<br>`key`: 32-Byte-Schlüssel dieser Version<br>`plaintext`: Klartext<br>`random`: Zufallsquelle für die Nonce | Container | `GeneralSecurityException`: bei Kryptofehlern |
 | `static int keyId(byte[] container)` | Liest die Schlüsselversion aus dem Header. | `container`: Container | `keyId` | `GeneralSecurityException`: bei fehlendem oder fremdem Header |
 | `static byte[] open(byte[] container, IntFunction<byte[]> keys)` | Öffnet einen Container mit dem Schlüssel seiner `keyId`. | `container`: Container<br>`keys`: liefert den Schlüssel zu einer `keyId` oder `null` | Klartext | `GeneralSecurityException`: bei unbekannter Version, falschem Schlüssel oder Manipulation |
+
+## `KeyframeIntervalPolicy`
+
+```text
+final class KeyframeIntervalPolicy
+```
+
+Keyframe with binary deltas that starts a new keyframe by itself (`#2252`): when more than `{@value #MAX_DEPTH}` deltas would follow one base, or together they exceed half of its size. Every delta refers to the keyframe, so reading any save costs one delta however long the chain is. Not thread-safe.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_DEPTH` | `int` | `32` | Longest allowed delta chain. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `KeyframeIntervalPolicy()` | Creates an empty chain. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void append(byte[] snapshot)` | Appends a save. | `snapshot`: serialized state | – | – |
+| `byte[] read()` | Rebuilds the newest save from the keyframe and its delta. | – | serialized state | – |
+| `int depth()` | Deltas after the current keyframe. | – | chain length | – |
+| `int keyframes()` | Keyframes started so far. | – | count | – |
 
 ## `KeyRotationMigrator`
 
@@ -1166,6 +1958,64 @@ Markiert einen Migrations-Hook für ein versioniertes Struct/Enum (`#1039`), Geg
 | `int from()` | Quellversion. | – | Version, aus der migriert wird | – |
 | `int to()` | Zielversion. | – | Version, in die migriert wird (`> from`) | – |
 
+## `MinigamePhysicsSnapshotAdapter`
+
+```text
+final class MinigamePhysicsSnapshotAdapter
+```
+
+Writes JOML values of a minigame into a state buffer and reads them back into existing objects, bit exact and without allocations (`#2331`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void write(ByteBuffer out, Vector2f v)` | Writes a vector, 8 bytes. | `out`: buffer<br>`v`: value | – | – |
+| `static void write(ByteBuffer out, Vector3f v)` | Writes a vector, 12 bytes. | `out`: buffer<br>`v`: value | – | – |
+| `static void write(ByteBuffer out, Quaternionf q)` | Writes a rotation, 16 bytes. | `out`: buffer<br>`q`: value | – | – |
+| `static void write(ByteBuffer out, Matrix4f m)` | Writes a matrix, 64 bytes in column major order. | `out`: buffer<br>`m`: value | – | – |
+| `static void read(ByteBuffer in, Vector2f target)` | Reads a vector. | `in`: buffer<br>`target`: receives the value | – | – |
+| `static void read(ByteBuffer in, Vector3f target)` | Reads a vector. | `in`: buffer<br>`target`: receives the value | – | – |
+| `static void read(ByteBuffer in, Quaternionf target)` | Reads a rotation. | `in`: buffer<br>`target`: receives the value | – | – |
+| `static void read(ByteBuffer in, Matrix4f target)` | Reads a matrix. | `in`: buffer<br>`target`: receives the value | – | – |
+
+## `ModPayloadNamespaces`
+
+```text
+final class ModPayloadNamespaces
+```
+
+Separate save namespaces per mod, with an optional signature per payload (`#2290`). A mod only receives its `Namespace`; that handle has no access to core variables or other mods. This separates data, it is no sandbox for Java code.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ModPayloadNamespaces()` | Creates an empty set. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void requireSignature(String modId, PublicKey key)` | Requires signed writes for a mod. | `modId`: mod id<br>`key`: its Ed25519 key | – | – |
+| `ModPayloadNamespaces.Namespace namespace(String modId)` | Handle for one mod. | `modId`: mod id, not blank | namespace | – |
+
+## `ModPayloadNamespaces.Namespace`
+
+```text
+final class ModPayloadNamespaces.Namespace
+```
+
+Access to one mod segment.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void put(String name, byte[] value, byte[] signature)` | Stores a value. | `name`: variable name<br>`value`: bytes<br>`signature`: signature over `signedBytes`, or `null` for unsigned mods | – | – |
+| `byte[] signedBytes(String name, byte[] value)` | The bytes a mod signs. | `name`: variable name<br>`value`: bytes | length-prefixed mod id, name and value | – |
+| `Optional<byte[]> get(String name)` | Reads a value. | `name`: variable name | copy of the value | – |
+
 ## `ModuleStateScopes`
 
 ```text
@@ -1258,6 +2108,104 @@ static final record MoveCommandLog.Delta
 | `int fromY()` | – | – | – | – |
 | `int toX()` | – | – | – | – |
 | `int toY()` | – | – | – | – |
+
+## `MultiCurrencyPrecisionLedger`
+
+```text
+final class MultiCurrencyPrecisionLedger
+```
+
+Append-only booking log for several currencies with exact amounts (`#2382`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MultiCurrencyPrecisionLedger()` | Creates an empty ledger. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void book(String currency, BigDecimal amount, String reason)` | Appends a booking. | `currency`: currency<br>`amount`: signed change<br>`reason`: reason id | – | – |
+| `BigDecimal balance(String currency)` | Running balance. | `currency`: currency | balance | – |
+| `BigDecimal recompute(String currency)` | Balance recomputed from the log. | `currency`: currency | sum of all bookings | – |
+| `List<MultiCurrencyPrecisionLedger.Entry> entries()` | The log. | – | unmodifiable copy | – |
+
+## `MultiCurrencyPrecisionLedger.Entry`
+
+```text
+static final record MultiCurrencyPrecisionLedger.Entry
+```
+
+One booking.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `currency` | `String` | currency or resource |
+| `amount` | `BigDecimal` | signed change |
+| `reason` | `String` | reason id |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(String currency, BigDecimal amount, String reason)` | Validates the parts. | `currency`<br>`amount`<br>`reason` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String currency()` | – | – | – | – |
+| `BigDecimal amount()` | – | – | – | – |
+| `String reason()` | – | – | – | – |
+
+## `MultiTenantProfileKeyring`
+
+```text
+final class MultiTenantProfileKeyring
+```
+
+Separate salt and key per local player profile below one save directory (`#2343`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MultiTenantProfileKeyring(Path root, Argon2id.Params params)` | Opens the keyring. | `root`: save directory<br>`params`: cost of the key derivation | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] key(String profile, String password)` | Derives the key of a profile and creates its salt on first use. Nothing secret is stored. | `profile`: plain profile name<br>`password`: secret of this profile | 32 byte key | `IOException`: on file errors |
+
+## `MultiValueRegister`
+
+```text
+final class MultiValueRegister<V>
+```
+
+Register that keeps both values after concurrent writes until one write has seen them (`#2320`). A map of slots to registers gives a CRDT map.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MultiValueRegister()` | Creates an empty register. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void set(String device, V value)` | Writes a value that supersedes everything currently visible here. | `device`: writing device<br>`value`: value | – | – |
+| `void merge(MultiValueRegister<V> other)` | Takes over the state of another replica. | `other`: other replica | – | – |
+| `List<V> values()` | Current values; more than one means an unresolved conflict. | – | values | – |
 
 ## `NavPath`
 
@@ -1563,6 +2511,62 @@ Beobachter einzelner Änderungen.
 | :--- | :--- | :--- | :--- | :--- |
 | `void changed(int oldIndex, int newIndex)` | Ein Element hat die Sicht verlassen, betreten oder die Position gewechselt. | `oldIndex`: alte Position oder `-1`<br>`newIndex`: neue Position oder `-1` | – | – |
 
+## `ObservedRemoveSet`
+
+```text
+final class ObservedRemoveSet<E>
+```
+
+Observed-remove set for cloud sync of collections (`#2273`). A remove only cancels the additions it has seen, so merging is commutative, associative and idempotent. Not thread-safe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ObservedRemoveSet()` | Creates an empty set. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void add(E element)` | Adds an element. | `element`: element | – | – |
+| `void remove(E element)` | Removes the additions of an element known here. | `element`: element | – | – |
+| `void merge(ObservedRemoveSet<E> other)` | Takes over the state of another replica. | `other`: replica | – | – |
+| `Set<E> elements()` | Present elements. | – | copy | – |
+
+## `OfflineSyncOutboxQueue`
+
+```text
+final class OfflineSyncOutboxQueue implements AutoCloseable
+```
+
+Persistent outbox for sync operations with idempotency keys and jittered exponential backoff (`#2276`). Operations are journalled in a `WriteAheadSaveLog` and removed once the endpoint accepted them. A lost acknowledgement leads to a second send with the same key; the endpoint has to ignore known keys.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static OfflineSyncOutboxQueue open(Path file, DoubleSupplier random)` | Opens the outbox and restores unsent operations. | `file`: journal file<br>`random`: jitter source in `[0, 1)` | outbox | `IOException`: on file errors |
+| `String enqueue(byte[] payload)` | Stores an operation durably. | `payload`: operation | its idempotency key | `IOException`: on file errors |
+| `int flush(OfflineSyncOutboxQueue.Endpoint endpoint, long nowMillis)` | Sends pending operations in order unless a backoff is running. | `endpoint`: receiver<br>`nowMillis`: current time | number of operations acknowledged | `IOException`: if the journal cannot be written |
+| `int size()` | Number of unsent operations. | – | count | – |
+| `long nextAttemptMillis()` | Earliest time of the next attempt. | – | time in milliseconds, 0 if none is scheduled | – |
+| `void close()` | – | – | – | `IOException` |
+
+## `OfflineSyncOutboxQueue.Endpoint`
+
+```text
+static interface OfflineSyncOutboxQueue.Endpoint
+```
+
+Receiving side.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void apply(String key, byte[] payload)` | Applies one operation; must ignore a key it has already applied. | `key`: idempotency key<br>`payload`: operation | – | `IOException`: if unreachable or the answer got lost |
+
 ## `PersistentAccess`
 
 ```text
@@ -1593,6 +2597,25 @@ Contract for global cross-save persistent storage exposed as `persistent` inside
 | `Set<String> getUnlockedTracks()` | Returns an immutable view of unlocked track IDs. | – | immutable view of unlocked track IDs | – |
 | `Set<String> getUnlockedEndings()` | Returns an immutable view of unlocked ending IDs. | – | immutable view of unlocked ending IDs | – |
 | `Set<String> getUnlockedAchievements()` | Returns an immutable view of unlocked achievement IDs. | – | immutable view of unlocked achievement IDs | – |
+
+## `PersistentRedBlackTree`
+
+```text
+final class PersistentRedBlackTree<K extends Comparable<? super K>, V>
+```
+
+Immutable sorted map as left-leaning red-black tree with path copying (`#2313`). Reads allocate nothing.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static <K extends Comparable<? super K>, V> PersistentRedBlackTree<K, V> empty()` | The empty map. | – | empty map | – |
+| `int size()` | Number of entries. | – | size | – |
+| `V get(K key)` | Looks a key up. | `key`: key | value or `null` | – |
+| `PersistentRedBlackTree<K, V> put(K key, V value)` | Adds or replaces an entry. | `key`: key<br>`value`: value | new map | – |
+| `PersistentRedBlackTree<K, V> remove(K key)` | Removes a key. | `key`: key | new map, or this one if the key is absent | – |
+| `void forRange(K from, K to, BiConsumer<? super K, ? super V> action)` | Visits the entries from `from` (inclusive) to `to` (exclusive) in order. | `from`: lower bound<br>`to`: upper bound<br>`action`: receiver | – | – |
 
 ## `PersistentState`
 
@@ -1670,6 +2693,54 @@ Persistenter, unveränderlicher State-Graph als 32-Wege-Hash-Array-Mapped-Trie (
 | `int nodeCount()` | Anzahl aller Knoten (innere Knoten und Blätter) dieser Version. | – | Knotenzahl | – |
 | `static double sharedNodeRatio(PersistentStateTrie previous, PersistentStateTrie next)` | Anteil der Knoten von `next`, die identisch (per Referenz) aus `previous` übernommen wurden. | `previous`: ältere Version<br>`next`: neuere Version | geteilter Anteil in `[0, 1]` | – |
 
+## `PerSlotNonceGenerator`
+
+```text
+final class PerSlotNonceGenerator
+```
+
+192-bit XChaCha nonces for repeated saves of one slot (`#2288`): 128 random bits fixed per generator plus a 64-bit counter, so one generator never repeats and two generators collide only if their random parts do.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `LENGTH` | `int` | `24` | Nonce length in bytes. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PerSlotNonceGenerator(SecureRandom random)` | Creates a generator. | `random`: entropy source | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] next()` | Next nonce. | – | fresh 24-byte array | – |
+
+## `PnCounterStateValue`
+
+```text
+final class PnCounterStateValue
+```
+
+Counter for statistics across devices (`#2274`): each device only grows its own increase and decrease totals, and a merge keeps the larger ones. Not thread-safe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PnCounterStateValue()` | Creates a counter at zero. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void add(String device, long delta)` | Changes the counter on one device. | `device`: device id<br>`delta`: positive or negative change | – | – |
+| `void merge(PnCounterStateValue other)` | Takes over the state of another replica. | `other`: replica | – | – |
+| `long value()` | Current value. | – | sum of increases minus sum of decreases | – |
+
 ## `PredictionReconciler`
 
 ```text
@@ -1708,939 +2779,3 @@ Ein deterministischer Simulationsschritt (feste Schrittweite).
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `S step(S state, I input)` | Berechnet den Folgezustand. | `state`: Zustand vor dem Schritt<br>`input`: Eingabe dieses Schritts | Zustand nach dem Schritt | – |
-
-## `PreferencesState`
-
-```text
-final class PreferencesState
-```
-
-Tier 4 cross-save user preferences persisted as human-readable JSON in `saves/preferences.json`. Stores audio channel volumes, typewriter and auto-forward timing, skip behavior, display/render mode, language, dialogue presentation mode, and accessibility options.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `FILE_NAME` | `String` | `"preferences.json"` | Standard preferences file name inside the saves directory. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PreferencesState()` | Creates a `PreferencesState` initialized with engine defaults. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static PreferencesState load(Path savesDir)` | Loads user preferences from `savesDir/preferences.json`, returning a fresh instance with default values if the file does not exist yet. | `savesDir`: saves directory path (must not be `null`) | loaded and normalized `PreferencesState` | `IOException`: if the file exists but cannot be read or parsed |
-| `void save(Path savesDir)` | Saves user preferences atomically (temp write + move) to `savesDir/preferences.json`. | `savesDir`: saves directory path (must not be `null`) | – | `IOException`: if creating directories or writing the file fails |
-| `void normalizeDefaults()` | Normalizes out-of-range or missing configuration fields to safe defaults. | – | – | – |
-| `void resetToDefaults()` | Resets all user preferences back to clean engine factory defaults (`#0552`). | – | – | – |
-| `void resetToDefaults(Path savesDir)` | Resets all user preferences to defaults and atomically persists them to `savesDir`. | `savesDir`: saves directory where `preferences.json` is written | – | `IOException`: if writing the reset file fails |
-| `float getMasterVolume()` | Returns the master volume. | – | master volume in `[0, 1]` | – |
-| `void setMasterVolume(float masterVolume)` | Sets the master volume. | `masterVolume`: master volume in `[0, 1]` | – | – |
-| `float getMusicVolume()` | Returns the music volume. | – | music volume in `[0, 1]` | – |
-| `void setMusicVolume(float musicVolume)` | Sets the music volume. | `musicVolume`: music volume in `[0, 1]` | – | – |
-| `float getSoundVolume()` | Returns the sound effect volume. | – | sound effect volume in `[0, 1]` | – |
-| `void setSoundVolume(float soundVolume)` | Sets the sound effect volume. | `soundVolume`: sound effect volume in `[0, 1]` | – | – |
-| `float getVoiceVolume()` | Returns the voice volume. | – | voice volume in `[0, 1]` | – |
-| `void setVoiceVolume(float voiceVolume)` | Sets the voice volume. | `voiceVolume`: voice volume in `[0, 1]` | – | – |
-| `float getAmbientVolume()` | Returns the ambient audio volume. | – | ambient audio volume in `[0, 1]` | – |
-| `void setAmbientVolume(float ambientVolume)` | Sets the ambient audio volume. | `ambientVolume`: ambient audio volume in `[0, 1]` | – | – |
-| `float getTextSpeedCps()` | Returns the typewriter text speed. | – | typewriter speed in characters per second (`0` for instant) | – |
-| `void setTextSpeedCps(float textSpeedCps)` | Sets the typewriter text speed. | `textSpeedCps`: typewriter speed in characters per second | – | – |
-| `float getAutoForwardDelaySeconds()` | Returns the auto-forward delay in seconds. | – | auto-forward delay in seconds | – |
-| `void setAutoForwardDelaySeconds(float autoForwardDelaySeconds)` | Sets the auto-forward delay in seconds. | `autoForwardDelaySeconds`: auto-forward delay in seconds | – | – |
-| `boolean isSkipUnread()` | Returns whether unread lines may be skipped. | – | whether unread lines may be skipped | – |
-| `void setSkipUnread(boolean skipUnread)` | Sets whether unread lines may be skipped. | `skipUnread`: whether unread lines may be skipped | – | – |
-| `boolean isSkipAfterChoices()` | Returns whether skip continues after menu choices. | – | whether skip continues automatically after player menu choices | – |
-| `void setSkipAfterChoices(boolean skipAfterChoices)` | Sets whether skip continues after menu choices. | `skipAfterChoices`: whether skip continues after choices | – | – |
-| `boolean isFullscreen()` | Returns whether fullscreen display is enabled. | – | whether fullscreen display is enabled | – |
-| `void setFullscreen(boolean fullscreen)` | Sets whether fullscreen display is enabled. | `fullscreen`: fullscreen display flag | – | – |
-| `String getRenderMode()` | Returns the render backend mode. | – | render backend mode (`"2D"` or `"3D"`) | – |
-| `void setRenderMode(String renderMode)` | Sets the render backend mode. | `renderMode`: render backend mode (`"2D"` or `"3D"`) | – | – |
-| `String getLanguage()` | Returns the active translation language identifier. | – | active translation language identifier | – |
-| `void setLanguage(String language)` | Sets the active translation language identifier. | `language`: translation language identifier | – | – |
-| `String getDialogueMode()` | Returns the preferred dialogue presentation mode. | – | preferred dialogue presentation mode (`"ADV"`, `"NVL"`, `"BUBBLE"`) | – |
-| `void setDialogueMode(String dialogueMode)` | Sets the preferred dialogue presentation mode. | `dialogueMode`: preferred dialogue presentation mode | – | – |
-| `boolean isSelfVoicing()` | Returns whether self-voicing TTS mode is enabled. | – | whether TTS / self-voicing accessibility mode is enabled | – |
-| `void setSelfVoicing(boolean selfVoicing)` | Sets whether self-voicing TTS mode is enabled. | `selfVoicing`: self-voicing accessibility flag | – | – |
-| `String getColorVision()` | Farbfehlsichtigkeit für die Korrektur (`#1834`). | – | `none`, `protanopia`, `deuteranopia` oder `tritanopia` | – |
-| `void setColorVision(String value)` | Setzt die Farbfehlsichtigkeit; Unbekanntes wird zu `none`. | `value`: Wert | – | – |
-| `boolean isHighContrastDyslexiaFont()` | Returns whether high-contrast and dyslexia-friendly font mode is enabled. | – | whether high-contrast &amp; dyslexia-friendly font mode is enabled | – |
-| `void setHighContrastDyslexiaFont(boolean highContrastDyslexiaFont)` | Sets whether high-contrast and dyslexia-friendly font mode is enabled. | `highContrastDyslexiaFont`: dyslexia/high-contrast accessibility flag | – | – |
-| `float getUiTextScale()` | Returns the UI accessibility text scale multiplier. | – | UI accessibility text scale multiplier | – |
-| `void setUiTextScale(float uiTextScale)` | Sets the UI accessibility text scale multiplier. | `uiTextScale`: UI accessibility text scale multiplier (`> 0`) | – | – |
-| `float getGamepadDeadzone()` | Returns the configured analog gamepad deadzone threshold. | – | deadzone threshold in `[0.0, 0.95]` | – |
-| `void setGamepadDeadzone(float gamepadDeadzone)` | Sets the analog gamepad deadzone threshold. | `gamepadDeadzone`: deadzone threshold in `[0.0, 0.95]` | – | – |
-| `float getTextboxOpacity()` | Returns dialogue textbox background opacity in `[0.0, 1.0]`. | – | textbox opacity | – |
-| `void setTextboxOpacity(float textboxOpacity)` | Sets dialogue textbox background opacity in `[0.0, 1.0]`. | `textboxOpacity`: opacity in `[0.0, 1.0]` | – | – |
-| `int getDoubleClickMs()` | Liefert: Doppelklick-Fenster in ms (150 bis 800, 0 = Standard, #1996). | – | Wert | – |
-| `void setDoubleClickMs(int value)` | Setzt: Doppelklick-Fenster in ms (150 bis 800, 0 = Standard, #1996). | `value`: Wert | – | – |
-| `int getKeyRepeatDelayMs()` | Liefert: Verzögerung der Tastenwiederholung in ms (0 = System, #1996). | – | Wert | – |
-| `void setKeyRepeatDelayMs(int value)` | Setzt: Verzögerung der Tastenwiederholung in ms (0 = System, #1996). | `value`: Wert | – | – |
-| `int getKeyRepeatRate()` | Liefert: Tastenwiederholungen je Sekunde (0 = System, #1996). | – | Wert | – |
-| `void setKeyRepeatRate(int value)` | Setzt: Tastenwiederholungen je Sekunde (0 = System, #1996). | `value`: Wert | – | – |
-| `int getLongPressMs()` | Liefert: Long-Press-Dauer in ms (0 = Standard, #1996). | – | Wert | – |
-| `void setLongPressMs(int value)` | Setzt: Long-Press-Dauer in ms (0 = Standard, #1996). | `value`: Wert | – | – |
-| `boolean isStaticStatusVignette()` | Liefert: Status-Randfärbung steht still statt zu pulsieren (#1995). | – | Wert | – |
-| `void setStaticStatusVignette(boolean value)` | Setzt: Status-Randfärbung steht still statt zu pulsieren (#1995). | `value`: Wert | – | – |
-| `boolean isPauseOnFocusLoss()` | Liefert: Spiel hält bei Fokusverlust an (#2000). | – | Wert | – |
-| `void setPauseOnFocusLoss(boolean value)` | Setzt: Spiel hält bei Fokusverlust an (#2000). | `value`: Wert | – | – |
-| `boolean isResumeOnClick()` | Liefert: nach Fokusverlust erst auf Klick fortsetzen (#2000). | – | Wert | – |
-| `void setResumeOnClick(boolean value)` | Setzt: nach Fokusverlust erst auf Klick fortsetzen (#2000). | `value`: Wert | – | – |
-| `boolean isReduceMotion()` | Returns whether reduced-motion accessibility mode is enabled. | – | `true` when reduced motion is active | – |
-| `void setReduceMotion(boolean reduceMotion)` | Sets reduced-motion accessibility mode. | `reduceMotion`: `true` to suppress flashes/shakes and snap UI hovers | – | – |
-| `int getSafezoneMarginPx()` | Returns edge HUD safezone margin in pixels `[0..64]`. | – | safezone margin in pixels | – |
-| `void setSafezoneMarginPx(int safezoneMarginPx)` | Sets edge HUD safezone margin in pixels clamped to `[0..64]`. | `safezoneMarginPx`: safezone margin in pixels | – | – |
-| `String getAccessibilityCursorStyle()` | Returns accessibility cursor style (`DEFAULT`, `LARGE_YELLOW`, `INVERTED`). | – | cursor style identifier | – |
-| `void setAccessibilityCursorStyle(String accessibilityCursorStyle)` | Sets accessibility cursor style (`DEFAULT`, `LARGE_YELLOW`, `INVERTED`). | `accessibilityCursorStyle`: cursor style identifier | – | – |
-| `String getTextBackdropMode()` | Returns dialogue text backdrop mode (`BOX`, `DARK_STRIP`, `NONE`). | – | text backdrop mode | – |
-| `void setTextBackdropMode(String textBackdropMode)` | Sets dialogue text backdrop mode (`BOX`, `DARK_STRIP`, `NONE`). | `textBackdropMode`: backdrop mode name | – | – |
-| `boolean isSafeLetterboxUltrawide()` | Returns whether ultrawide safe-letterbox expansion is enabled. | – | `true` when 21:9 expansion is permitted | – |
-| `void setSafeLetterboxUltrawide(boolean safeLetterboxUltrawide)` | Sets ultrawide safe-letterbox expansion toggle. | `safeLetterboxUltrawide`: expansion flag | – | – |
-| `boolean isChoiceNumberHotkeysEnabled()` | Returns whether 1..9 numeric hotkeys are enabled in choice menus. | – | `true` when numeric choice hotkeys are enabled | – |
-| `void setChoiceNumberHotkeysEnabled(boolean choiceNumberHotkeysEnabled)` | Sets whether 1..9 numeric hotkeys are enabled in choice menus. | `choiceNumberHotkeysEnabled`: numeric hotkeys toggle | – | – |
-| `static float toPerceptualGain(float linear)` | Converts a normalized linear volume slider value `[0, 1]` to a perceptual gain curve (`v^2`) for smooth low-volume control (`#0442`). | `linear`: linear slider value in `[0, 1]` | perceptual gain multiplier in `[0, 1]` | – |
-| `float getUiVolume()` | Returns UI sound effect volume in `[0, 1]`. | – | UI SFX volume | – |
-| `void setUiVolume(float uiVolume)` | Sets UI sound effect volume in `[0, 1]`. | `uiVolume`: UI SFX volume | – | – |
-| `boolean isMuteOnFocusLoss()` | Returns whether audio mutes smoothly when the window loses focus. | – | `true` if focus-loss mute is enabled | – |
-| `void setMuteOnFocusLoss(boolean muteOnFocusLoss)` | Enables or disables smooth muting when the window loses focus. | `muteOnFocusLoss`: focus-loss mute flag | – | – |
-| `boolean isStopVoiceOnAdvance()` | Returns whether active voice clips stop when advancing dialogue. | – | `true` to interrupt active voice on advance | – |
-| `void setStopVoiceOnAdvance(boolean stopVoiceOnAdvance)` | Configures whether active voice clips stop when advancing dialogue. | `stopVoiceOnAdvance`: interrupt flag | – | – |
-| `boolean isMonoAudio()` | Returns whether stereo audio is folded down to mono for accessibility. | – | `true` when mono downmix is active | – |
-| `void setMonoAudio(boolean monoAudio)` | Enables or disables accessibility mono audio downmix. | `monoAudio`: mono downmix flag | – | – |
-| `boolean isAccessibilityAudioCues()` | Returns whether accessibility screen-reader navigation sound cues are enabled. | – | `true` when accessibility audio cues are enabled | – |
-| `void setAccessibilityAudioCues(boolean accessibilityAudioCues)` | Enables or disables accessibility screen-reader navigation sound cues. | `accessibilityAudioCues`: accessibility audio cue flag | – | – |
-| `boolean isAutosaveOnQuit()` | Returns whether automatic saving on quit / close is enabled (`#0526`). | – | `true` if autosave-on-quit is enabled | – |
-| `void setAutosaveOnQuit(boolean autosaveOnQuit)` | Enables or disables automatic saving on normal game exit. | `autosaveOnQuit`: autosave-on-quit toggle | – | – |
-| `double getAutoReadVoiceWaitSeconds()` | Returns extra auto-read wait time in seconds after a voice clip finishes (`#0553`). | – | post-voice wait seconds in `[0, 10]` | – |
-| `void setAutoReadVoiceWaitSeconds(double autoReadVoiceWaitSeconds)` | Sets extra auto-read wait time in seconds after a voice clip finishes. | `autoReadVoiceWaitSeconds`: wait duration clamped to `[0, 10]` | – | – |
-| `String getSaveSlotSortMode()` | Returns save-slot sorting mode (`"LAST_SAVED"` or `"SLOT_NUMBER"`) (`#0580`). | – | save-slot sort mode | – |
-| `void setSaveSlotSortMode(String saveSlotSortMode)` | Sets save-slot sorting mode (`"LAST_SAVED"` or `"SLOT_NUMBER"`). | `saveSlotSortMode`: sort mode identifier | – | – |
-| `boolean isInvertCameraY()` | Returns whether camera Y axis is inverted for 3D / pan controls (`#0622`). | – | `true` if Y axis is inverted | – |
-| `void setInvertCameraY(boolean invertCameraY)` | Sets whether camera Y axis is inverted for 3D / pan controls. | `invertCameraY`: invert Y flag | – | – |
-| `float getCameraSensitivity()` | Returns camera mouse/stick sensitivity multiplier in `[0.2, 3.0]` (`#0623`). | – | sensitivity multiplier | – |
-| `void setCameraSensitivity(float cameraSensitivity)` | Sets camera mouse/stick sensitivity multiplier clamped to `[0.2, 3.0]`. | `cameraSensitivity`: sensitivity multiplier | – | – |
-| `boolean isScrollWheelRollbackEnabled()` | Returns whether scroll-wheel up triggers rollback (`#0602`). | – | `true` when mouse wheel rollback is enabled | – |
-| `void setScrollWheelRollbackEnabled(boolean scrollWheelRollbackEnabled)` | Enables or disables scroll-wheel rollback/roll-forward. | `scrollWheelRollbackEnabled`: toggle flag | – | – |
-| `String getRightClickBehavior()` | Returns right-click behavior (`"MENU"` or `"ROLLBACK"`) (`#0638`). | – | right-click mode | – |
-| `void setRightClickBehavior(String rightClickBehavior)` | Sets right-click behavior (`"MENU"` or `"ROLLBACK"`). | `rightClickBehavior`: mode string | – | – |
-| `boolean isTouchControlsEnabled()` | Returns whether optional on-screen touch controls overlay is enabled (`#0607`). | – | `true` if enabled | – |
-| `void setTouchControlsEnabled(boolean touchControlsEnabled)` | Enables or disables optional on-screen touch controls overlay. | `touchControlsEnabled`: touch controls flag | – | – |
-| `boolean isSimplifyHoldInputs()` | Returns whether mash inputs are replaced with accessibility hold actions (`#0609`). | – | `true` if simplified hold mode is enabled | – |
-| `void setSimplifyHoldInputs(boolean simplifyHoldInputs)` | Enables or disables simplified accessibility hold mode for timed mash prompts. | `simplifyHoldInputs`: hold accessibility flag | – | – |
-| `boolean isToggleSkipSprintMode()` | Returns whether skip/sprint uses toggle mode instead of holding keys (`#0627`). | – | `true` for toggle mode | – |
-| `void setToggleSkipSprintMode(boolean toggleSkipSprintMode)` | Sets toggle vs hold mode for skip and sprint inputs. | `toggleSkipSprintMode`: toggle flag | – | – |
-| `boolean isHideCursorOnGamepad()` | Returns whether the cursor hides automatically when using gamepad navigation (`#0614`). | – | `true` to hide cursor on gamepad inactivity | – |
-| `void setHideCursorOnGamepad(boolean hideCursorOnGamepad)` | Enables or disables cursor hiding after mouse inactivity on gamepad input. | `hideCursorOnGamepad`: hide flag | – | – |
-| `int getMinClickIntervalMs()` | Returns mouse switch debounce interval in milliseconds `[0, 80]` (`#0628`). | – | minimum interval between clicks in milliseconds | – |
-| `void setMinClickIntervalMs(int minClickIntervalMs)` | Sets mouse switch debounce interval clamped to `[0, 80]` ms. | `minClickIntervalMs`: minimum click interval ms | – | – |
-| `boolean isDisableBackspaceTrigger()` | Returns whether Backspace rollback trigger is disabled to prevent accidental triggers (`#0676`). | – | `true` if Backspace trigger is disabled | – |
-| `void setDisableBackspaceTrigger(boolean disableBackspaceTrigger)` | Enables or disables disabling Backspace rollback trigger. | `disableBackspaceTrigger`: disable flag | – | – |
-| `float getLineSpacing()` | Returns typography line-height multiplier in `[1.0, 2.2]` (`#0693`). | – | line spacing factor | – |
-| `void setLineSpacing(float lineSpacing)` | Sets typography line-height multiplier clamped to `[1.0, 2.2]`. | `lineSpacing`: line spacing factor | – | – |
-| `float getLetterSpacing()` | Returns extra per-character horizontal tracking in pixels `[0.0, 8.0]` (`#0693`). | – | letter spacing in px | – |
-| `void setLetterSpacing(float letterSpacing)` | Sets extra per-character horizontal tracking clamped to `[0.0, 8.0]` pixels. | `letterSpacing`: letter spacing in px | – | – |
-| `boolean isTextCharFadeInEnabled()` | Returns whether smooth 80 ms per-character typewriter fade-in is enabled (`#0744`). | – | `true` if character fade-in is enabled | – |
-| `void setTextCharFadeInEnabled(boolean textCharFadeInEnabled)` | Enables or disables smooth per-character typewriter fade-in. | `textCharFadeInEnabled`: fade-in toggle | – | – |
-| `boolean isSharedReadLinesAcrossLanguages()` | Returns whether seen dialogue line history is shared across language switches (`#0760`). | – | `true` when shared via stable `lineId` | – |
-| `void setSharedReadLinesAcrossLanguages(boolean sharedReadLinesAcrossLanguages)` | Sets whether seen dialogue history is shared across languages or separated per language. | `sharedReadLinesAcrossLanguages`: share toggle | – | – |
-| `float getDisplayGamma()` | Returns calibrated display gamma in `[0.5, 2.2]` (`#1007`). | – | calibrated display gamma | – |
-| `void setDisplayGamma(float displayGamma)` | Sets calibrated display gamma clamped to `[0.5, 2.2]` (`#1007`). | `displayGamma`: display gamma value | – | – |
-| `boolean equals(Object obj)` | – | `obj` | – | – |
-| `int hashCode()` | – | – | – | – |
-| `boolean isChoiceStatHints()` | Stat-Hinweise an Entscheidungen (#1900). | – | `true`, wenn aktiv | – |
-| `void setChoiceStatHints(boolean choiceStatHints)` | Schaltet: Stat-Hinweise an Entscheidungen (#1900). | `choiceStatHints`: aktiv | – | – |
-| `double getSwitchScanSeconds()` | Taktintervall der Ein-Tasten-Bedienung (`#1881`). | – | Sekunden; `0` = ausgeschaltet | – |
-| `void setSwitchScanSeconds(double seconds)` | Schaltet die Ein-Tasten-Bedienung (`#1881`). | `seconds`: Taktintervall, höchstens `10`; `0` oder ungültig schaltet aus | – | – |
-| `boolean isFlashProtection()` | Blitzschutz (`#1882`): dämpft schnelle Helligkeitswechsel in Bühne und Oberfläche. | – | `true`, wenn aktiv (Voreinstellung) | – |
-| `void setFlashProtection(boolean flashProtection)` | Schaltet den Blitzschutz (`#1882`). | `flashProtection`: aktiv | – | – |
-| `float getUiScale()` | UI-Skalierung des Layouts (`#1960`). | – | Faktor von 0,75 bis 1,75 | – |
-| `void setUiScale(float uiScale)` | Setzt die UI-Skalierung (`#1960`). | `uiScale`: Faktor, wird auf 0,75 bis 1,75 geklemmt | – | – |
-| `double getDwellClickSeconds()` | Verweildauer des Verweil-Klicks (`#1954`). | – | Sekunden, `0` bedeutet aus | – |
-| `void setDwellClickSeconds(double seconds)` | Setzt die Verweildauer (`#1954`). | `seconds`: Sekunden von 0,3 bis 2,0; `0` schaltet ab | – | – |
-| `boolean isWireframeSkin()` | Kontur-Skin ohne Texturen (`#1956`). | – | `true`, wenn aktiv | – |
-| `void setWireframeSkin(boolean wireframeSkin)` | Schaltet den Kontur-Skin (`#1956`). | `wireframeSkin`: aktiv | – | – |
-| `String getDeviceProfile()` | Gerätevoreinstellung für Ränder und Skalierung (`#1958`). | – | Profilname, `auto` erkennt nach Auflösung | – |
-| `void setDeviceProfile(String deviceProfile)` | Wählt die Gerätevoreinstellung (`#1958`). | `deviceProfile`: Profilname | – | – |
-| `boolean isMotionStageShake()` | Bühnen-Erschütterung (#1911). | – | `true`, wenn aktiv | – |
-| `void setMotionStageShake(boolean motionStageShake)` | Schaltet: Bühnen-Erschütterung (#1911). | `motionStageShake`: aktiv | – | – |
-| `boolean isMotionUiParallax()` | UI-Parallaxe (#1911). | – | `true`, wenn aktiv | – |
-| `void setMotionUiParallax(boolean motionUiParallax)` | Schaltet: UI-Parallaxe (#1911). | `motionUiParallax`: aktiv | – | – |
-| `boolean isMotionAutoScroll()` | Auto-Scrollen (#1911). | – | `true`, wenn aktiv | – |
-| `void setMotionAutoScroll(boolean motionAutoScroll)` | Schaltet: Auto-Scrollen (#1911). | `motionAutoScroll`: aktiv | – | – |
-| `boolean isMotionSpringOvershoot()` | Feder-Überschwingen (#1911). | – | `true`, wenn aktiv | – |
-| `void setMotionSpringOvershoot(boolean motionSpringOvershoot)` | Schaltet: Feder-Überschwingen (#1911). | `motionSpringOvershoot`: aktiv | – | – |
-| `String getCaptionPreset()` | Untertitel-Vorgabe (`#1987`). | – | Name aus `CaptionStylePresetsBar.Preset`; leer ohne Wahl | – |
-| `void setCaptionPreset(String value)` | Setzt die Untertitel-Vorgabe. | `value`: Name oder leer | – | – |
-| `float getCaptionScale()` | Untertitelgröße (`#2753`). | – | Faktor | – |
-| `void setCaptionScale(float value)` | Setzt die Untertitelgröße. | `value`: Faktor von 0,75 bis 2 | – | – |
-| `float getCaptionOpacity()` | Deckkraft der Untertitel-Box (`#2753`). | – | 0 bis 1; negativ folgt der Vorgabe | – |
-| `void setCaptionOpacity(float value)` | Setzt die Deckkraft der Untertitel-Box. | `value`: 0 bis 1; negativ folgt der Vorgabe | – | – |
-| `boolean isCaptionSpeakerPrefix()` | Sprechername vor dem Untertitel (`#2753`). | – | an oder aus | – |
-| `void setCaptionSpeakerPrefix(boolean value)` | Schaltet den Sprechernamen vor Untertiteln. | `value`: an oder aus | – | – |
-| `boolean isClickRipples()` | Ringe um Mausklicks (`#1979`). | – | an oder aus | – |
-| `void setClickRipples(boolean value)` | Schaltet die Klick-Ringe. | `value`: an oder aus | – | – |
-| `boolean isBionicReading()` | Lesehilfe: Wortanfänge fett (`#2773`). | – | `true`, wenn eingeschaltet | – |
-| `void setBionicReading(boolean value)` | Schaltet die Lesehilfe. | `value`: `true` für fette Wortanfänge | – | – |
-| `boolean isStreamerMode()` | Maskiert Pfade und Namen für Aufnahmen (`#1966`). | – | ob der Streamer-Modus läuft | – |
-| `void setStreamerMode(boolean value)` | Schaltet den Streamer-Modus. | `value`: an oder aus | – | – |
-| `boolean isUiRumble()` | Barrierefreiheit: Rumble-Impulse der Oberfläche (`#1975`). | – | ob sie erlaubt sind | – |
-| `void setUiRumble(boolean value)` | Erlaubt oder sperrt Rumble-Impulse der Oberfläche. | `value`: an oder aus | – | – |
-| `Map<String, String> getHudLayout()` | Vom Spieler angeordnete HUD-Elemente (`#1967`): Kennung auf `"ankerX,ankerY,größe,sichtbar"`. | – | Kopie | – |
-| `void setHudLayout(Map<String, String> value)` | Ersetzt die HUD-Anordnung. | `value`: Einträge | – | – |
-| `String getSecondSubtitleLanguage()` | Language of the second subtitle line (`#2080`). | – | language name, `original` for the script text, or empty when off | – |
-| `void setSecondSubtitleLanguage(String value)` | Sets the language of the second subtitle line. | `value`: language name, `original`, or empty to switch it off | – | – |
-| `float getSecondSubtitleSize()` | Font size of the second line. | – | size in logical pixels, `14..48` | – |
-| `void setSecondSubtitleSize(float value)` | Sets the font size of the second line. | `value`: size in logical pixels | – | – |
-| `String getSecondSubtitleColor()` | Color of the second line. | – | `#rrggbb` | – |
-| `void setSecondSubtitleColor(String value)` | Sets the color of the second line. | `value`: `#rrggbb` | – | – |
-| `boolean isSecondSubtitleAbove()` | Position of the second line. | – | `true` above the primary line, otherwise below | – |
-| `void setSecondSubtitleAbove(boolean value)` | Sets the position of the second line. | `value`: `true` above the primary line | – | – |
-| `int getAvOffsetMillis()` | Audio/video offset from the calibration assistant (`#2109`). | – | milliseconds in `[-300, 300]`; positive means the audio is heard late | – |
-| `void setAvOffsetMillis(int millis)` | Stores the audio/video offset. | `millis`: milliseconds, clamped to `[-300, 300]` | – | – |
-| `boolean isAudioDescription()` | Whether the audio description track plays (`#2199`). | – | `true` when switched on | – |
-| `void setAudioDescription(boolean value)` | Switches the audio description track. | `value`: `true` to play it | – | – |
-| `boolean isAccessibilitySdhCaptions()` | Returns whether sound and music cues are captioned for deaf and hard-of-hearing players (`#2692`). | – | `true` when switched on | – |
-| `void setAccessibilitySdhCaptions(boolean value)` | Switches the SDH cues. | `value`: `true` to caption them as `[cue]` | – | – |
-
-## `QuestCondition`
-
-```text
-sealed interface QuestCondition
-```
-
-Kombinierte Ziel-Bedingung einer `QuestDefinition.Transition` (`#4041`): `Done` (ein Ziel abgeschlossen), `AllOf` (UND), `AnyOf` (ODER) und `AtLeastN` (mindestens `n` Terme).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean test(Predicate<String> done)` | Wertet die Bedingung aus. | `done`: liefert, ob ein Ziel abgeschlossen ist | `true`, wenn erfüllt | – |
-| `void collectObjectives(Set<String> out)` | Sammelt alle referenzierten Ziel-IDs. | `out`: Zielmenge | – | – |
-| `static QuestCondition done(String objectiveId)` | Kurzform für `Done`. | `objectiveId`: Ziel | Bedingung | – |
-| `static QuestCondition allOf(String... objectiveIds)` | Kurzform für `AllOf` über abgeschlossene Ziele. | `objectiveIds`: Ziele | Bedingung | – |
-| `static QuestCondition anyOf(String... objectiveIds)` | Kurzform für `AnyOf` über abgeschlossene Ziele. | `objectiveIds`: Ziele | Bedingung | – |
-| `static QuestCondition atLeast(int n, String... objectiveIds)` | Kurzform für `AtLeastN` über abgeschlossene Ziele. | `n`: Mindestanzahl<br>`objectiveIds`: Ziele | Bedingung | – |
-
-## `QuestCondition.AllOf`
-
-```text
-static final record QuestCondition.AllOf implements QuestCondition
-```
-
-Alle Terme erfüllt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `terms` | `List<QuestCondition>` | Terme |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `AllOf(List<QuestCondition> terms)` | Kopiert die Terme. | `terms` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean test(Predicate<String> done)` | – | `done` | – | – |
-| `void collectObjectives(Set<String> out)` | – | `out` | – | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<QuestCondition> terms()` | – | – | – | – |
-
-## `QuestCondition.AnyOf`
-
-```text
-static final record QuestCondition.AnyOf implements QuestCondition
-```
-
-Mindestens ein Term erfüllt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `terms` | `List<QuestCondition>` | Terme |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `AnyOf(List<QuestCondition> terms)` | Kopiert die Terme. | `terms` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean test(Predicate<String> done)` | – | `done` | – | – |
-| `void collectObjectives(Set<String> out)` | – | `out` | – | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<QuestCondition> terms()` | – | – | – | – |
-
-## `QuestCondition.AtLeastN`
-
-```text
-static final record QuestCondition.AtLeastN implements QuestCondition
-```
-
-Mindestens `n` Terme erfüllt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `n` | `int` | Mindestanzahl (`0..terms.size()`) |
-| `terms` | `List<QuestCondition>` | Terme |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `AtLeastN(int n, List<QuestCondition> terms)` | Prüft und kopiert die Komponenten. | `n`<br>`terms` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean test(Predicate<String> done)` | – | `done` | – | – |
-| `void collectObjectives(Set<String> out)` | – | `out` | – | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int n()` | – | – | – | – |
-| `List<QuestCondition> terms()` | – | – | – | – |
-
-## `QuestCondition.Done`
-
-```text
-static final record QuestCondition.Done implements QuestCondition
-```
-
-Ein einzelnes Ziel ist abgeschlossen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `objectiveId` | `String` | Ziel |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Done(String objectiveId)` | Prüft die Komponenten. | `objectiveId` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean test(Predicate<String> done)` | – | `done` | – | – |
-| `void collectObjectives(Set<String> out)` | – | `out` | – | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String objectiveId()` | – | – | – | – |
-
-## `QuestDefinition`
-
-```text
-final class QuestDefinition
-```
-
-Unveränderliche Definition einer phasenbasierten Quest (`#4041`, `#4042`): Phasen bilden einen zyklenfreien Graphen, verbunden über `Transition`s mit kombinierten `QuestCondition`s (`AllOf`/`AnyOf`/`AtLeastN`); `FailTransition`s schalten beim Scheitern eines Ziels alternative Folge-Quests frei. Ziele sind `ObjectiveKind#REQUIRED` oder nicht-blockierend `ObjectiveKind#OPTIONAL` (mit eigener Bonus-Belohnung) und können verborgen sein. Laufzeit: `QuestJournal`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static QuestDefinition.Builder builder(String questId)` | Erzeugt einen Builder. | `questId`: Quest-ID | Builder | – |
-| `String id()` | Liefert die Quest-ID. | – | ID | – |
-| `String startPhase()` | Liefert die Startphase. | – | Phasen-ID | – |
-| `List<String> phaseIds()` | Liefert alle Phasen-IDs in Deklarationsreihenfolge (die erste ist die Startphase). | – | Phasen-IDs | – |
-| `QuestDefinition.Phase phase(String phaseId)` | Liefert eine Phase. | `phaseId`: Phasen-ID | Phase | – |
-| `QuestDefinition.Objective objective(String objectiveId)` | Liefert ein Ziel. | `objectiveId`: Ziel-ID | Ziel | – |
-| `List<QuestDefinition.FailTransition> failTransitions()` | Liefert die Fehlschlag-Kanten. | – | Kanten | – |
-| `List<String> unlockOnSuccess()` | Liefert die bei Erfolg freigeschalteten Folge-Quests. | – | Quest-IDs | – |
-| `String reward()` | Liefert die Haupt-Belohnung. | – | Belohnung oder `null` | – |
-| `List<QuestDefinition.Transition> transitions(String phaseId)` | Liefert die effektiven Übergänge einer Phase (leer definiert = alle Pflichtziele schließen die Quest ab). | `phaseId`: Phase | Übergänge | – |
-
-## `QuestDefinition.Builder`
-
-```text
-static final class QuestDefinition.Builder
-```
-
-Builder mit Validierung beim `build()`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `QuestDefinition.Builder objective(QuestDefinition.Objective objective)` | Fügt ein Ziel hinzu. | `objective`: Ziel | dieser Builder | – |
-| `QuestDefinition.Builder phase(QuestDefinition.Phase phase)` | Fügt eine Phase hinzu (die erste ist die Startphase). | `phase`: Phase | dieser Builder | – |
-| `QuestDefinition.Builder onFail(String objectiveId, String... unlockQuests)` | Fügt eine Fehlschlag-Kante hinzu. | `objectiveId`: Ziel<br>`unlockQuests`: Folge-Quests | dieser Builder | – |
-| `QuestDefinition.Builder onSuccess(String... questIds)` | Setzt die bei Erfolg freigeschalteten Folge-Quests. | `questIds`: Quest-IDs | dieser Builder | – |
-| `QuestDefinition.Builder reward(String rewardId)` | Setzt die Haupt-Belohnung. | `rewardId`: Belohnung | dieser Builder | – |
-| `QuestDefinition build()` | Validiert und baut: mindestens eine Phase, bekannte Ziele/Phasen in Phasen, Bedingungen und Fehlschlag-Kanten, jedes Ziel in genau einer Phase, zyklenfreier Phasengraph. | – | Definition | `IllegalArgumentException`: bei Strukturfehlern<br>`IllegalStateException`: bei Zyklen |
-
-## `QuestDefinition.FailTransition`
-
-```text
-static final record QuestDefinition.FailTransition
-```
-
-Fehlschlag-Kante: scheitert `objectiveId`, wechselt die Quest nach `QuestJournal.Status#FAILED` und die Folge-Quests werden aktiviert.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `objectiveId` | `String` | Ziel |
-| `unlockQuests` | `List<String>` | Folge-Quests |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FailTransition(String objectiveId, List<String> unlockQuests)` | Prüft und kopiert die Komponenten. | `objectiveId`<br>`unlockQuests` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String objectiveId()` | – | – | – | – |
-| `List<String> unlockQuests()` | – | – | – | – |
-
-## `QuestDefinition.Objective`
-
-```text
-static final record QuestDefinition.Objective
-```
-
-Quest-Ziel.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | ID |
-| `title` | `String` | Journal-Titel |
-| `kind` | `QuestDefinition.ObjectiveKind` | Pflicht oder optional |
-| `hidden` | `boolean` | erst bei Fortschritt im Journal sichtbar |
-| `trigger` | `ObjectiveTrigger` | Fortschritts-Trigger |
-| `target` | `int` | Zielwert (`>= 1`) |
-| `failTrigger` | `ObjectiveTrigger` | Fehlschlag-Trigger oder `null` |
-| `bonusReward` | `String` | Bonus-Belohnung (nur optionale Ziele) oder `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Objective(String id, String title, QuestDefinition.ObjectiveKind kind, boolean hidden, ObjectiveTrigger trigger, int target, ObjectiveTrigger failTrigger, String bonusReward)` | Prüft die Komponenten. | `id`<br>`title`<br>`kind`<br>`hidden`<br>`trigger`<br>`target`<br>`failTrigger`<br>`bonusReward` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static QuestDefinition.Objective required(String id, ObjectiveTrigger trigger, int target)` | Pflichtziel. | `id`: ID<br>`trigger`: Trigger<br>`target`: Zielwert | Ziel | – |
-| `static QuestDefinition.Objective optional(String id, ObjectiveTrigger trigger, int target, String bonusReward)` | Optionales Ziel mit Bonus-Belohnung. | `id`: ID<br>`trigger`: Trigger<br>`target`: Zielwert<br>`bonusReward`: Bonus-Belohnung | Ziel | – |
-| `QuestDefinition.Objective asHidden()` | Liefert eine verborgene Kopie. | – | Ziel | – |
-| `QuestDefinition.Objective failingOn(ObjectiveTrigger fail)` | Liefert eine Kopie mit Fehlschlag-Trigger. | `fail`: Trigger | Ziel | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String title()` | – | – | – | – |
-| `QuestDefinition.ObjectiveKind kind()` | – | – | – | – |
-| `boolean hidden()` | – | – | – | – |
-| `ObjectiveTrigger trigger()` | – | – | – | – |
-| `int target()` | – | – | – | – |
-| `ObjectiveTrigger failTrigger()` | – | – | – | – |
-| `String bonusReward()` | – | – | – | – |
-
-## `QuestDefinition.ObjectiveKind`
-
-```text
-static final enum QuestDefinition.ObjectiveKind
-```
-
-Art eines Ziels.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `REQUIRED` | Pflichtziel; sein Scheitern lässt die Quest scheitern. |
-| `OPTIONAL` | Nicht-blockierendes optionales Ziel (`OptionalObjective`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static QuestDefinition.ObjectiveKind[] values()` | – | – | – | – |
-| `static QuestDefinition.ObjectiveKind valueOf(String name)` | – | `name` | – | – |
-
-## `QuestDefinition.Phase`
-
-```text
-static final record QuestDefinition.Phase
-```
-
-Phase.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | ID |
-| `objectives` | `List<String>` | Ziele der Phase |
-| `transitions` | `List<QuestDefinition.Transition>` | Übergänge; leer = `AllOf(Pflichtziele)` schließt die Quest ab |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Phase(String id, List<String> objectives, List<QuestDefinition.Transition> transitions)` | Prüft und kopiert die Komponenten. | `id`<br>`objectives`<br>`transitions` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `List<String> objectives()` | – | – | – | – |
-| `List<QuestDefinition.Transition> transitions()` | – | – | – | – |
-
-## `QuestDefinition.Transition`
-
-```text
-static final record QuestDefinition.Transition
-```
-
-Phasenübergang; die erste erfüllte Transition der aktiven Phase gewinnt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `when` | `QuestCondition` | Bedingung |
-| `toPhase` | `String` | Zielphase oder `null` = Quest abgeschlossen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Transition(QuestCondition when, String toPhase)` | Prüft die Komponenten. | `when`<br>`toPhase` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `QuestCondition when()` | – | – | – | – |
-| `String toPhase()` | – | – | – | – |
-
-## `QuestEvent`
-
-```text
-sealed interface QuestEvent
-```
-
-Spiel- und Quest-Ereignisse des `QuestEventBus` (`#4043`). Eingangsereignisse (`EntityKilled`, `ItemAcquired`, `LocationEntered`, `DialogueFlagSet`) treiben Quest-Ziele reaktiv an; Ausgangsereignisse (`ObjectiveProgressed`, `ObjectiveCompleted`, `ObjectiveFailed`, `QuestStatusChanged`, `PhaseChanged`, `RewardGranted`) meldet das `QuestJournal`.
-
-## `QuestEvent.DialogueFlagSet`
-
-```text
-static final record QuestEvent.DialogueFlagSet implements QuestEvent
-```
-
-Ein Dialog-Flag wurde gesetzt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `flag` | `String` | Flag-Name |
-| `value` | `boolean` | neuer Wert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DialogueFlagSet(String flag, boolean value)` | Prüft die Komponenten. | `flag`<br>`value` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String flag()` | – | – | – | – |
-| `boolean value()` | – | – | – | – |
-
-## `QuestEvent.EntityKilled`
-
-```text
-static final record QuestEvent.EntityKilled implements QuestEvent
-```
-
-Eine Entität wurde besiegt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `entityType` | `String` | Gegnertyp (z. B. `wolf`) |
-| `entityId` | `String` | Instanz-ID |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `EntityKilled(String entityType, String entityId)` | Prüft die Komponenten. | `entityType`<br>`entityId` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String entityType()` | – | – | – | – |
-| `String entityId()` | – | – | – | – |
-
-## `QuestEvent.ItemAcquired`
-
-```text
-static final record QuestEvent.ItemAcquired implements QuestEvent
-```
-
-Gegenstände wurden erhalten.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `itemId` | `String` | Gegenstands-ID |
-| `count` | `int` | Anzahl (`>= 1`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ItemAcquired(String itemId, int count)` | Prüft die Komponenten. | `itemId`<br>`count` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String itemId()` | – | – | – | – |
-| `int count()` | – | – | – | – |
-
-## `QuestEvent.LocationEntered`
-
-```text
-static final record QuestEvent.LocationEntered implements QuestEvent
-```
-
-Ein Ort wurde betreten.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `locationId` | `String` | Orts-ID |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LocationEntered(String locationId)` | Prüft die Komponenten. | `locationId` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String locationId()` | – | – | – | – |
-
-## `QuestEvent.ObjectiveCompleted`
-
-```text
-static final record QuestEvent.ObjectiveCompleted implements QuestEvent
-```
-
-Ein Quest-Ziel wurde abgeschlossen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `questId` | `String` | Quest |
-| `objectiveId` | `String` | Ziel |
-| `optional` | `boolean` | `true` bei optionalem Ziel |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ObjectiveCompleted(String questId, String objectiveId, boolean optional)` | – | `questId`<br>`objectiveId`<br>`optional` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String questId()` | – | – | – | – |
-| `String objectiveId()` | – | – | – | – |
-| `boolean optional()` | – | – | – | – |
-
-## `QuestEvent.ObjectiveFailed`
-
-```text
-static final record QuestEvent.ObjectiveFailed implements QuestEvent
-```
-
-Ein Quest-Ziel ist gescheitert.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `questId` | `String` | Quest |
-| `objectiveId` | `String` | Ziel |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ObjectiveFailed(String questId, String objectiveId)` | – | `questId`<br>`objectiveId` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String questId()` | – | – | – | – |
-| `String objectiveId()` | – | – | – | – |
-
-## `QuestEvent.ObjectiveProgressed`
-
-```text
-static final record QuestEvent.ObjectiveProgressed implements QuestEvent
-```
-
-Fortschritt eines zählenden Quest-Ziels (ein Ereignis je Inkrement).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `questId` | `String` | Quest |
-| `objectiveId` | `String` | Ziel |
-| `progress` | `int` | neuer Zählerstand |
-| `target` | `int` | Zielwert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ObjectiveProgressed(String questId, String objectiveId, int progress, int target)` | – | `questId`<br>`objectiveId`<br>`progress`<br>`target` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String questId()` | – | – | – | – |
-| `String objectiveId()` | – | – | – | – |
-| `int progress()` | – | – | – | – |
-| `int target()` | – | – | – | – |
-
-## `QuestEvent.PhaseChanged`
-
-```text
-static final record QuestEvent.PhaseChanged implements QuestEvent
-```
-
-Eine aktive Quest ist in eine neue Phase gewechselt (`#4044`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `questId` | `String` | Quest |
-| `from` | `String` | alte Phase |
-| `to` | `String` | neue Phase |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PhaseChanged(String questId, String from, String to)` | – | `questId`<br>`from`<br>`to` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String questId()` | – | – | – | – |
-| `String from()` | – | – | – | – |
-| `String to()` | – | – | – | – |
-
-## `QuestEvent.QuestStatusChanged`
-
-```text
-static final record QuestEvent.QuestStatusChanged implements QuestEvent
-```
-
-Statuswechsel einer Quest.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `questId` | `String` | Quest |
-| `from` | `QuestJournal.Status` | alter Status |
-| `to` | `QuestJournal.Status` | neuer Status |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `QuestStatusChanged(String questId, QuestJournal.Status from, QuestJournal.Status to)` | – | `questId`<br>`from`<br>`to` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String questId()` | – | – | – | – |
-| `QuestJournal.Status from()` | – | – | – | – |
-| `QuestJournal.Status to()` | – | – | – | – |
-
-## `QuestEvent.RewardGranted`
-
-```text
-static final record QuestEvent.RewardGranted implements QuestEvent
-```
-
-Eine Belohnung wurde ausgeschüttet.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `questId` | `String` | Quest |
-| `rewardId` | `String` | Belohnung |
-| `bonus` | `boolean` | `true` bei Bonus-Belohnung eines optionalen Ziels |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RewardGranted(String questId, String rewardId, boolean bonus)` | – | `questId`<br>`rewardId`<br>`bonus` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String questId()` | – | – | – | – |
-| `String rewardId()` | – | – | – | – |
-| `boolean bonus()` | – | – | – | – |
-
-## `QuestEventBus`
-
-```text
-final class QuestEventBus
-```
-
-Synchroner, typisierter Ereignis-Bus für `QuestEvent`s (`#4043`). Abonnenten werden exakt nach Ereignistyp indiziert; `publish(QuestEvent)` ruft nur die passenden Abonnenten in Registrierungsreihenfolge auf. Verschachteltes Veröffentlichen aus einem Abonnenten heraus wird sofort zugestellt. Lebt bewusst in `state`, da das Paket nicht von `core` abhängen darf; ein Adapter kann Engine-Ereignisse hierher weiterreichen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `QuestEventBus()` | Erzeugt einen Bus ohne Abonnenten. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `<T extends QuestEvent> Runnable subscribe(Class<T> type, Consumer<? super T> listener)` | Abonniert einen Ereignistyp. | `type`: exakter Ereignistyp<br>`listener`: Abonnent | Handle, dessen `Runnable#run()` das Abonnement beendet | – |
-| `void publish(QuestEvent event)` | Stellt ein Ereignis synchron allen Abonnenten seines Typs zu. | `event`: Ereignis | – | – |
-| `int listenerCount(Class<? extends QuestEvent> type)` | Liefert die Zahl der Abonnenten eines Typs. | `type`: Ereignistyp | Anzahl | – |
-
-## `QuestGraph`
-
-```text
-final class QuestGraph
-```
-
-Unveränderlicher, validierter Quest-/Missions-DAG (`#4026`): ein `NodeKind#START`-Knoten, verzweigende `NodeKind#OBJECTIVE`-Knoten und ein oder mehrere `NodeKind#ENDING`s, verbunden über `Edge`s mit `QuestPrecondition`-Gates. Der Validator (`Builder#build()`) läuft beim Laden und lehnt Zyklen mit `IllegalStateException` (inklusive Zykluspfad) ab. Textformat (`parse(String)`), eine Anweisung je Zeile, `#` leitet Kommentare ein: quest rescue start intro Die Prinzessin ist verschwunden objective find\_map Karte finden ending good Gerettet intro -&gt; find\_map find\_map -&gt; good when has\_map &amp;&amp; !alarm
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static QuestGraph.Builder builder(String questId)` | Erzeugt einen Builder. | `questId`: Quest-ID | Builder | – |
-| `static QuestGraph parse(String text)` | Lädt und validiert einen Graphen aus dem Textformat. | `text`: Quelltext | validierter Graph | `IllegalArgumentException`: bei Syntax- oder Strukturfehlern<br>`IllegalStateException`: bei Zyklen |
-| `String id()` | Liefert die Quest-ID. | – | ID | – |
-| `String startId()` | Liefert den Startknoten. | – | Knoten-ID | – |
-| `QuestGraph.Node node(String nodeId)` | Liefert einen Knoten. | `nodeId`: Knoten-ID | Knoten | `IllegalArgumentException`: wenn unbekannt |
-| `List<QuestGraph.Node> nodes()` | Liefert alle Knoten in Deklarationsreihenfolge. | – | Knoten | – |
-| `List<QuestGraph.Edge> edges()` | Liefert alle Kanten in Deklarationsreihenfolge. | – | Kanten | – |
-| `List<QuestGraph.Edge> outgoing(String nodeId)` | Liefert die ausgehenden Kanten eines Knotens in Deklarationsreihenfolge (Priorität). | `nodeId`: Knoten-ID | Kanten | – |
-| `List<String> endings()` | Liefert alle Enden. | – | Knoten-IDs | – |
-
-## `QuestGraph.Builder`
-
-```text
-static final class QuestGraph.Builder
-```
-
-Builder mit Validierung beim `build()`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `QuestGraph.Builder node(String nodeId, QuestGraph.NodeKind kind, String title)` | Fügt einen Knoten hinzu. | `nodeId`: Knoten-ID<br>`kind`: Art<br>`title`: Titel | dieser Builder | – |
-| `QuestGraph.Builder edge(String from, String to, QuestPrecondition gate)` | Fügt eine Kante hinzu. | `from`: Quelle<br>`to`: Ziel<br>`gate`: Bedingung (`null` = immer) | dieser Builder | – |
-| `QuestGraph build()` | Validiert und baut den Graphen: bekannte Kantenenden, genau ein Start, mindestens ein Ende, Enden ohne ausgehende Kanten, keine Kanten in den Start, alle Knoten vom Start erreichbar, zyklenfrei. | – | Graph | `IllegalArgumentException`: bei Strukturfehlern<br>`IllegalStateException`: bei Zyklen (Meldung enthält den Zykluspfad) |

@@ -6435,6 +6435,17 @@ Paket `de.swfdtf.platform`. Synchronisationsfähigkeit eines Displays.
 | `FIXED` | Feste Bildwiederholrate. |
 | `UNKNOWN` | Fähigkeit nicht ermittelt. |
 
+## `AutoCipherSelector.CipherId`
+
+Paket `de.swfdtf.state`. Supported ciphers; the ordinal is the header id.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `AES_256_GCM` | AES-256 in GCM mode. |
+| `XCHACHA20_POLY1305` | XChaCha20-Poly1305. |
+
 ## `CloudSyncManifestLog.EntryKind`
 
 Paket `de.swfdtf.state`. Art des synchronisierten Objekts.
@@ -6590,6 +6601,19 @@ Paket `de.swfdtf.state`. Kompatibilitätsmodus eines Snapshots.
 | `BACKWARD` | Neuer Code liest alte Spielstände. |
 | `FORWARD` | Alter Code liest neue Spielstände. |
 | `FULL` | Beides. |
+
+## `SealedSaveEnvelope.Failure`
+
+Paket `de.swfdtf.state`. Why a save could not be opened.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HEADER_CORRUPT` | Preamble damaged or foreign. |
+| `AEAD_TAG_MISMATCH` | Content or metadata changed. |
+| `TRUNCATED_STREAM` | File ends early. |
+| `WRONG_KEY_ID` | Sealed with another key. |
 
 ## `SkipModeController.SkipMode`
 
