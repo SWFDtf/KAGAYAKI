@@ -340,7 +340,7 @@ public final class VJavaParser {
                             case "label" -> labels.add(parseLabelNode(token));
                             case "object3d" -> declarations3d.add(parseObject3DDecl(token));
                             case "room3d" -> declarations3d.add(parseRoom3DDecl(token));
-                            case "behavior" -> coreDeclarations.add(parseBehaviorDeclaration(token));
+                            case "behavior", "goap_action" -> coreDeclarations.add(parseBehaviorDeclaration(token));
                             default -> {
                                 if (VJavaAudioDslParser.isTopLevelKeyword(keyword)) {
                                     audioDeclarations.add(parseAudioDeclaration(token));
@@ -442,8 +442,8 @@ public final class VJavaParser {
     }
 
     /**
-     * Erfasst einen geklammerten {@code behavior <Name> { ... }}-Block ({@code #4428}) wortgetreu; übersetzt wird er
-     * vom Behavior-DSL-Compiler in {@code de.swfdtf.ai}. Die Struktur ergibt sich allein aus den Klammern; die
+     * Erfasst einen geklammerten {@code behavior}- ({@code #4428}) oder {@code goap_action}-Block ({@code #4458})
+     * wortgetreu; übersetzt wird er in {@code de.swfdtf.ai}. Die Struktur ergibt sich allein aus den Klammern; die
      * Ausrückungen müssen nur den Regeln des Lexers genügen.
      */
     private VJavaAst.CoreDeclaration parseBehaviorDeclaration(Token first) {
@@ -454,7 +454,7 @@ public final class VJavaParser {
         int indent = 0;
         while (!opened || depth > 0) {
             if (isAtEnd() || peek().type() == TokenType.EOF || peek().type() == TokenType.JAVA_BLOCK) {
-                throw error(first, "Unclosed 'behavior' block");
+                throw error(first, "Unclosed '" + firstWord(first.text()) + "' block");
             }
             Token current = consume();
             if (current.type() == TokenType.INDENT) {
@@ -472,7 +472,8 @@ public final class VJavaParser {
             consume();
             indent--;
         }
-        return new VJavaAst.CoreDeclaration("behavior", sb.toString(), first.sourceFile(), first.lineNumber());
+        return new VJavaAst.CoreDeclaration(firstWord(first.text()), sb.toString(),
+                first.sourceFile(), first.lineNumber());
     }
 
     private static int braceDelta(String line) {

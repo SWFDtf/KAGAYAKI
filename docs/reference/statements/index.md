@@ -78,6 +78,7 @@ Alphabetische Übersicht aller Anweisungen, Deklarationen und Sprachelemente von
 | [`follow`](bewegung-und-physik.md#follow) | Bewegung und Physik | Lässt einen Sprite einem anderen nachlaufen, zum Beispiel einen Begleiter oder Gegner. |
 | [`funktion(argumente)`](kernsprache.md#funktionargumente) | Kernsprache | Ruft eine Funktion, einen Konstruktor oder eine Methode auf. |
 | [`gen fn`](kernsprache.md#gen-fn) | Kernsprache | Legt einen Generator an. |
+| [`goap_action`](eingabe-koerper-tilemap.md#goap_action) | Eingabe, Körper, Tilemaps und Verhalten | Beschreibt eine Aktion für den Planer (GOAP). |
 | [`hide`](buehne-2d.md#hide) | Bühne in 2D | Nimmt einen Sprite von der Bühne. |
 | [`hide3d`](buehne-3d.md#hide3d) | 3D-Bühne | Blendet die 3D-Bühne aus. |
 | [`hitbox`](bewegung-und-physik.md#hitbox) | Bewegung und Physik | Gibt einem Sprite eine eigene Fläche für Kollisionen, meist kleiner als das Bild. |

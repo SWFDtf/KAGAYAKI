@@ -2288,6 +2288,61 @@ Codepoint-Bedarf je Sprache und geschätzte Ersparnis durch Subsetting als CSV (
 | :--- | :--- | :--- | :--- | :--- |
 | `static String csv(OpenTypeFontFile font, long fontBytes, Map<String, SortedSet<Integer>> required)` | Zählt die Abdeckung je Sprache als CSV. | `font`: Schrift<br>`fontBytes`: Größe der Schriftdatei<br>`required`: Codepoints je Sprache, z. B. aus `FontCoverage#requiredByLanguage` | CSV `language,codepoints,missing,used_glyphs,estimated_saving_bytes`, letzte Zeile über alle | – |
 
+## `GoapPlanInspector`
+
+```text
+final class GoapPlanInspector extends VBox
+```
+
+Suchbaum einer GOAP-Planung im Studio-Overlay (`#4460`): je Knoten eine Zeile mit g, h und f, der gewählte Minimalpfad hervorgehoben, verworfene Aktionen mit der fehlenden Vorbedingung.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GoapPlanInspector(GoapTrace trace, IntFunction<String> factName)` | Baut die Anzeige aus einem Suchprotokoll. | `trace`: Protokoll einer Suche<br>`factName`: Name eines Faktbits | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<GoapPlanInspector.Row> rows()` | Zeilen in Anzeigereihenfolge (Tiefensuche). | – | Zeilen | – |
+
+## `GoapPlanInspector.Row`
+
+```text
+static final record GoapPlanInspector.Row
+```
+
+Eine Zeile der Anzeige.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `depth` | `int` | Tiefe im Suchbaum |
+| `text` | `String` | Beschriftung |
+| `chosen` | `boolean` | Teil des gewählten Pfads |
+| `rejected` | `boolean` | verworfene Aktion |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Row(int depth, String text, boolean chosen, boolean rejected)` | – | `depth`<br>`text`<br>`chosen`<br>`rejected` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int depth()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+| `boolean chosen()` | – | – | – | – |
+| `boolean rejected()` | – | – | – | – |
+
 ## `GpuInfoInspector`
 
 ```text
