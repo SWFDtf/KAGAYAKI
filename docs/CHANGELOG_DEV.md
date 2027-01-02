@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 18] Block 1: Behavior-Trees, Utility-AI und GOAP
+
+- Subtrees mit eigenen Blackboard-Schlüsseln, zur Laufzeit belegbare Plätze (`slot`, `inject`), Weckliste für
+  schlafende Bäume, binäre Blackboard-Sicherung (`#4452`–`#4455`).
+- Utility-AI: Trägheitsbonus in den ersten zwei Sekunden und vier Normalisierer (`#4456`, `#4457`).
+- GOAP: Action-Builder mit Prozedural-Check und Kosten-Callback, `goap_action` in `.vjava`, Zielauswahl und
+  Suchbaum-Anzeige `GoapPlanInspector` (`#4458`–`#4460`). Die Anzeige ist noch nicht an ein laufendes Spiel gehängt.
+
 ## [Kapitel 9] Sehr viele verschiedene Zeichen
 
 - Behoben: Wuchs der Glyph-Atlas (ab einigen hundert verschiedenen Zeichen), zeigten schon gesetzte Texte falsche

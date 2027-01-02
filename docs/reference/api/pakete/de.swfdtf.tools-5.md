@@ -1,8 +1,71 @@
-# `de.swfdtf.tools`: ModDependencyResolver.ModRelease bis PortingAssistant.Step
+# `de.swfdtf.tools`: MemoryMonitor.Sample bis PortCli
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `MemoryMonitor.Sample`
+
+```text
+static final record MemoryMonitor.Sample
+```
+
+Ein Messpunkt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `nanos` | `long` | Zeitpunkt (`System#nanoTime()`) |
+| `heapUsedByPool` | `SortedMap<String, Long>` | belegte Bytes je Heap-Pool |
+| `heapUsed` | `long` | belegte Heap-Bytes gesamt |
+| `allocationMbPerSecond` | `double` | Allokationsrate aller Threads in MB/s (10^6 Bytes) seit dem vorigen Punkt |
+| `gcCount` | `long` | neue Collections seit dem vorigen Punkt |
+| `gcPauseMillis` | `long` | dabei akkumulierte GC-Zeit (ohne rein nebenläufige Collectoren) |
+| `textureBytes` | `long` | Textur-VRAM |
+| `bufferBytes` | `long` | Puffer-VRAM |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Sample(long nanos, SortedMap<String, Long> heapUsedByPool, long heapUsed, double allocationMbPerSecond, long gcCount, long gcPauseMillis, long textureBytes, long bufferBytes)` | – | `nanos`<br>`heapUsedByPool`<br>`heapUsed`<br>`allocationMbPerSecond`<br>`gcCount`<br>`gcPauseMillis`<br>`textureBytes`<br>`bufferBytes` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long nanos()` | – | – | – | – |
+| `SortedMap<String, Long> heapUsedByPool()` | – | – | – | – |
+| `long heapUsed()` | – | – | – | – |
+| `double allocationMbPerSecond()` | – | – | – | – |
+| `long gcCount()` | – | – | – | – |
+| `long gcPauseMillis()` | – | – | – | – |
+| `long textureBytes()` | – | – | – | – |
+| `long bufferBytes()` | – | – | – | – |
+
+## `ModDependencyResolver`
+
+```text
+final class ModDependencyResolver
+```
+
+PubGrub-Abhängigkeits-Resolver für Mods und Plugins mit SemVer-2.0.0-Bereichen sowie `conflicts`- und `provides`-Regeln (`#2825`). Implementiert den PubGrub-Algorithmus (Weizenbaum, 2018): Inkompatibilitäten, Unit-Propagation über eine partielle Lösung mit Entscheidungsebenen, konfliktgetriebenes Lernen mit Rücksprung (Backjumping) und eine Erklärung aus dem Ableitungsbaum. Der Suchraum ist endlich (alle bekannten Releases); ein Term ist daher eine Bitmenge über „nicht ausgewählt“ (`Bit 0`) und die Versionen eines Pakets — positive Terme schließen „nicht ausgewählt“ aus, negative ein. Ergebnisse sind deterministisch (feste Iterationsreihenfolgen, Paketwahl nach wenigsten Kandidaten und Name, höchste passende Version zuerst) und zyklusfest (Zyklen im Abhängigkeitsgraphen sind bloße Inkompatibilitäten, es gibt keine Rekursion über Abhängigkeiten). `provides`: Stellt Mod `X 2.0.0` das virtuelle Paket `api 1.1.0` bereit, wird `api 1.1.0 (via X 2.0.0)` eine eigene Kandidatenversion von `api`, die `X 2.0.0` erfordert. Gibt es einen echten Mod gleichen Namens, konkurrieren beide Kandidatenarten.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ModDependencyResolver(Collection<ModDependencyResolver.ModRelease> available)` | Erzeugt einen Resolver über die verfügbaren Releases. | `available`: alle bekannten Releases (doppelte `id@version` sind unzulässig) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ModDependencyResolver.Result resolve(Map<String, String> requirements)` | Löst die angeforderten Mods auf. | `requirements`: Mod-Kennung → SemVer-Bereich | `Solved` oder `Unsolvable` | – |
 
 ## `ModDependencyResolver.ModRelease`
 
@@ -3040,82 +3103,3 @@ Portierungs-Befehl `port` (`#5571`) ohne Studio-Oberfläche: Zielwahl, Linter un
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static int run(Path projectDir, String[] args, PrintStream out, PrintStream err)` | Führt den Befehl aus. | `projectDir`: Projektverzeichnis<br>`args`: Optionen nach dem Projektverzeichnis<br>`out`: Ausgabe<br>`err`: Fehlerausgabe | `0` bei Erfolg, `1` bei Lint- oder Geräte-Fehlern, `2` bei falscher Verwendung | `IOException`: wenn `kagayaki.toml` keine gültige `[android]`-Konfiguration hat |
-
-## `PortingAssistant`
-
-```text
-final class PortingAssistant
-```
-
-Schrittmodell des Portierungsassistenten für eine neue Plattform (`#5569`). Die Schritte laufen in fester Reihenfolge: Zielwahl, Profil, Linterbefunde, Testbuild. Ein Schritt lässt sich nur abschließen, wenn er der nächste offene ist. Der Lint-Schritt gelingt nur ohne Fehler, der Testbuild nur bei erfolgreichem Lauf. Dieses Modell enthält keine Oberfläche und startet keinen Build; Studio-Dialog und Web-Build-Anbindung sind nicht umgesetzt.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PortingAssistant()` | Erzeugt einen Assistenten ohne abgeschlossene Schritte. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Optional<PortingAssistant.Step> nextStep()` | Liefert den nächsten offenen Schritt. | – | nächster Schritt; leer, wenn alle Schritte abgeschlossen sind | – |
-| `void complete(PortingAssistant.Step step, String detail)` | Schließt den nächsten offenen Schritt ab. | `step`: Schritt, der erwartet wird<br>`detail`: Notiz | – | `IllegalStateException`: wenn `step` nicht der nächste offene Schritt ist |
-| `void reviewLint(int errorCount)` | Prüft die Linterbefunde und schließt den Lint-Schritt nur bei null Fehlern ab. | `errorCount`: Anzahl der Linterfehler | – | `IllegalStateException`: bei offenen Fehlern oder falschem Schritt |
-| `void reportTestBuild(boolean success)` | Meldet das Ergebnis des Testbuilds und schließt den Schritt nur bei Erfolg ab. | `success`: `true`, wenn der Testbuild gelungen ist | – | `IllegalStateException`: bei fehlgeschlagenem Build oder falschem Schritt |
-| `List<PortingAssistant.Completed> completedSteps()` | Liefert die abgeschlossenen Schritte in Reihenfolge. | – | unveränderliche Kopie der Liste | – |
-
-## `PortingAssistant.Completed`
-
-```text
-static final record PortingAssistant.Completed
-```
-
-Ein abgeschlossener Schritt mit Notiz.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `step` | `PortingAssistant.Step` | abgeschlossener Schritt |
-| `detail` | `String` | kurze Notiz, z. B. gewähltes Ziel |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Completed(PortingAssistant.Step step, String detail)` | Validiert den Eintrag. | `step`: Schritt<br>`detail`: Notiz | `NullPointerException`: bei `null`-Werten |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `PortingAssistant.Step step()` | – | – | – | – |
-| `String detail()` | – | – | – | – |
-
-## `PortingAssistant.Step`
-
-```text
-static final enum PortingAssistant.Step
-```
-
-Schritte des Assistenten in ihrer festen Reihenfolge.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `TARGET` | Auswahl der Zielplattform. |
-| `PROFILE` | Auswahl des Build-Profils. |
-| `LINT_REVIEW` | Durchsicht der Linterbefunde. |
-| `TEST_BUILD` | Testbuild der Zielplattform. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static PortingAssistant.Step[] values()` | – | – | – | – |
-| `static PortingAssistant.Step valueOf(String name)` | – | `name` | – | – |

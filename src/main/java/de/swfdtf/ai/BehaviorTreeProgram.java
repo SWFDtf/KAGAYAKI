@@ -42,13 +42,19 @@ public final class BehaviorTreeProgram {
     public static final int OP_TIMEOUT = 12;
     /** Blackboard-Bedingung: Argument = {@code Tabellenindex * 4 + BtAbortPolicy.ordinal()} ({@code #4430}). */
     public static final int OP_BLACKBOARD_CONDITION = 13;
+    /** Dynamischer Teilbaum-Platz: Argument = Index in {@link #slotNames()} ({@code #4453}). */
+    public static final int OP_DYNAMIC_SLOT = 14;
 
     private final int[] code;
     private final int slotCount;
 
     private final BtBlackboardCondition<?>[] conditions;
 
-    private BehaviorTreeProgram(int[] code, int slotCount, BtBlackboardCondition<?>[] conditions) {
+    private final List<String> slotNames;
+
+    private BehaviorTreeProgram(int[] code, int slotCount, BtBlackboardCondition<?>[] conditions,
+                                List<String> slotNames) {
+        this.slotNames = List.copyOf(slotNames);
         this.code = code;
         this.slotCount = slotCount;
         this.conditions = conditions;
@@ -90,6 +96,15 @@ public final class BehaviorTreeProgram {
         return code.length / HEADER;
     }
 
+    /**
+     * Namen der dynamischen Plätze.
+     *
+     * @return Namen in Code-Reihenfolge der Indizes
+     */
+    public List<String> slotNames() {
+        return slotNames;
+    }
+
     int[] rawCode() {
         return code;
     }
@@ -107,6 +122,7 @@ public final class BehaviorTreeProgram {
         private final Deque<Integer> open = new ArrayDeque<>();
         private final List<List<Integer>> children = new ArrayList<>();
         private final List<BtBlackboardCondition<?>> conditions = new ArrayList<>();
+        private final List<String> slotNames = new ArrayList<>();
         private int root = -1;
 
         private Builder() {
@@ -247,6 +263,21 @@ public final class BehaviorTreeProgram {
         }
 
         /**
+         * Fügt einen zur Laufzeit belegbaren Teilbaum-Platz ein ({@code #4453}).
+         *
+         * @param name eindeutiger Name
+         * @return dieser Builder
+         */
+        public Builder dynamicSlot(String name) {
+            if (slotNames.contains(Objects.requireNonNull(name, "name"))) {
+                throw new IllegalArgumentException("duplicate dynamic slot " + name);
+            }
+            slotNames.add(name);
+            addNode(OP_DYNAMIC_SLOT, slotNames.size() - 1);
+            return this;
+        }
+
+        /**
          * Fügt eine Bedingung hinzu.
          *
          * @param leafId Blatt-Kennung
@@ -307,7 +338,8 @@ public final class BehaviorTreeProgram {
             int[] code = new int[nodes.size() * HEADER];
             int[] slots = {0};
             emit(root, code, 0, slots);
-            return new BehaviorTreeProgram(code, slots[0], conditions.toArray(new BtBlackboardCondition<?>[0]));
+            return new BehaviorTreeProgram(code, slots[0], conditions.toArray(new BtBlackboardCondition<?>[0]),
+                    slotNames);
         }
 
         private int emit(int id, int[] code, int pc, int[] slots) {
