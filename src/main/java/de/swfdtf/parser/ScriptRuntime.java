@@ -3312,6 +3312,10 @@ public final class ScriptRuntime {
         }
         String activeLang = localizationManager != null ? localizationManager.getCurrentLanguage() : "deutsch";
         String icuFormatted = IcuMessageFormatter.format(raw, activeLang, this::lookupInterpolationVariable);
+        icuFormatted = IcuValueBlocks.expand(icuFormatted, activeLang, this::lookupInterpolationVariable);
+        icuFormatted = GrammarMacros.elide(icuFormatted, this::lookupInterpolationVariable);
+        icuFormatted = GrammarMacros.quotes(icuFormatted, activeLang);
+        icuFormatted = NumeralStyle.expand(icuFormatted, activeLang, this::lookupInterpolationVariable);
         return TextTagParser.interpolateVariables(icuFormatted, this::lookupInterpolationVariable);
     }
 
@@ -3329,6 +3333,14 @@ public final class ScriptRuntime {
         if (builtIn != null) {
             return builtIn;
         }
+        String declined = declinedForm(key);
+        if (declined != null) {
+            return declined;
+        }
+        // #2727: {hero.gender, select, ...} liest dieselbe Variable wie die Fallformen.
+        if (key.endsWith(".gender") && stateStore.has(key.replace('.', '_'))) {
+            return stateStore.get(key.replace('.', '_'));
+        }
         if (key.indexOf('.') >= 0 || key.indexOf('[') >= 0 || key.indexOf('(') >= 0) {
             try {
                 return eval(key);
@@ -3338,6 +3350,29 @@ public final class ScriptRuntime {
         }
         return null;
     }
+
+    /**
+     * Fallformen wie {@code [hero.dat]} ({@code #2674}): Die Tabelle steht je Sprache in {@code translate strings}
+     * als {@code old "hero.dat.female"} / {@code new "der Heldin"}; das Geschlecht aus {@code $hero_gender},
+     * sonst {@code $gender}.
+     */
+    private String declinedForm(String key) {
+        int dot = key.lastIndexOf('.');
+        if (localizationManager == null || dot <= 0 || !GRAMMATICAL_CASES.contains(key.substring(dot + 1))) {
+            return null;
+        }
+        String own = key.substring(0, dot) + "_gender";
+        Object gender = stateStore.has(own) ? stateStore.get(own) : stateStore.has("gender")
+                ? stateStore.get("gender") : null;
+        String form = gender == null ? null : localizationManager.translateUi(key + "." + gender, "");
+        if (form == null || form.isEmpty()) {
+            form = localizationManager.translateUi(key, "");
+        }
+        return form.isEmpty() ? null : form;
+    }
+
+    private static final java.util.Set<String> GRAMMATICAL_CASES =
+            java.util.Set.of("nom", "gen", "dat", "acc", "ins", "pre", "voc");
 
     private String buildLineId(VJavaAst.SayStatement say) {
         return VJavaLocalizationBridge.buildDialogueLineId(currentLabel, statementIndex, say);

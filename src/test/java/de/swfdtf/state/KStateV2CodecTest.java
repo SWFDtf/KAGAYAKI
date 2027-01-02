@@ -124,4 +124,35 @@ class KStateV2CodecTest {
         byte[] truncated = java.util.Arrays.copyOf(encoded, encoded.length - 64);
         assertThrows(CorruptSaveHeaderException.class, () -> codec.decode(truncated));
     }
+
+    /**
+     * Stellt sicher, dass auch manipulierte Null-Padding-Bytes (zwischen Payload-Ende und 64-Byte-Grenze)
+     * mit {@link CorruptSaveHeaderException} abgelehnt werden ({@code #3263}).
+     */
+    @Test
+    void rejectsTamperedPaddingBytes() {
+        KStateV2Codec codec = new KStateV2Codec();
+        Map<String, Object> sample = new TreeMap<>();
+        sample.put("flag", true);
+        sample.put("gold", 42);
+        sample.put("hero", "Lena");
+        sample.put("hp", 99.5);
+        byte[] encoded = codec.encode(sample);
+        int payloadLength = (encoded[20] & 0xFF)
+                | (encoded[21] & 0xFF) << 8
+                | (encoded[22] & 0xFF) << 16
+                | (encoded[23] & 0xFF) << 24;
+        int paddingStart = KStateV2Codec.HEADER_SIZE + payloadLength;
+        assertTrue(paddingStart < encoded.length, "Test-State sollte Alignment-Padding enthalten");
+        for (int i = paddingStart; i < encoded.length; i++) {
+            for (int bit = 0; bit < 8; bit++) {
+                byte[] tampered = encoded.clone();
+                tampered[i] ^= (byte) (1 << bit);
+                int byteIndex = i;
+                assertThrows(CorruptSaveHeaderException.class, () -> codec.decode(tampered),
+                        "Padding-Byte " + byteIndex);
+            }
+        }
+        assertEquals(sample, codec.decode(encoded).values());
+    }
 }

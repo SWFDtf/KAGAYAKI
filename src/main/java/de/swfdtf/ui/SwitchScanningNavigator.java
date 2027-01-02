@@ -120,7 +120,11 @@ public final class SwitchScanningNavigator {
 
     private void press(UiNode node, int glfwKey) {
         node.setFocused(true);
-        node.dispatchKeyPressed(glfwKey, 0);
+        if (node instanceof HoldDeleteButton hold) {
+            hold.click();
+        } else {
+            node.dispatchKeyPressed(glfwKey, 0);
+        }
         node.setFocused(false);
         highlighted = null;
         engine.setGraph(SwitchScanEngine.FocusGraph.matrix(List.of()));

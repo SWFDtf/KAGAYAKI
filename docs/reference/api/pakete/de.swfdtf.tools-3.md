@@ -1,8 +1,316 @@
-# `de.swfdtf.tools`: EffectAnalyzer.Violation bis IrToWasmEmitter
+# `de.swfdtf.tools`: DuckCurve bis IrExplorerView.Kind
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `DuckCurve`
+
+```text
+final record DuckCurve
+```
+
+Ducking-Hüllkurve in dB (`#1343`): nach einem Voice-Trigger zum Zeitpunkt 0 senkt die Kurve die Lautstärke von Musik und Ambient linear in dB auf `-duckDb` (Attack), hält den Wert (Hold) und hebt ihn linear wieder auf 0 dB an (Release). Die Live-Hörprobe in OpenAL liegt außerhalb dieser Klasse.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `duckDb` | `double` | Absenkung in dB als positive Zahl |
+| `attackMs` | `double` | Dauer der Absenkung in Millisekunden |
+| `holdMs` | `double` | Haltezeit auf der Absenkung in Millisekunden |
+| `releaseMs` | `double` | Dauer der Rückkehr auf 0 dB in Millisekunden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DuckCurve(double duckDb, double attackMs, double holdMs, double releaseMs)` | Prüft die Parameter. | `duckDb`<br>`attackMs`<br>`holdMs`<br>`releaseMs` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double gainDbAt(double tMs)` | Pegeländerung zu einem Zeitpunkt nach dem Trigger. | `tMs`: Millisekunden seit dem Trigger | Pegeländerung in dB, zwischen `-duckDb` und 0; vor dem Trigger 0 | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double duckDb()` | – | – | – | – |
+| `double attackMs()` | – | – | – | – |
+| `double holdMs()` | – | – | – | – |
+| `double releaseMs()` | – | – | – | – |
+
+## `DuplicateAssetDetector`
+
+```text
+final class DuplicateAssetDetector
+```
+
+Erkennt nahezu identische Bilder (dHash, 256 Bit) und neu kodierte WAV/OGG-Duplikate (Hüllkurven- Fingerprint) über Hamming-Distanzen (`#1313`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `THRESHOLD` | `double` | `0.95` | Mindest-Ähnlichkeit eines gemeldeten Paars. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DuplicateAssetDetector()` | Erzeugt den Detektor. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<DuplicateAssetDetector.Duplicate> find(Collection<Path> files)` | Vergleicht alle Bilder und alle Audiodateien paarweise; andere Endungen werden ignoriert. | `files`: Assets aus dem Katalog | Paare mit Ähnlichkeit ab `THRESHOLD` | `IOException`: bei Lese- oder Dekodierfehlern |
+
+## `DuplicateAssetDetector.Duplicate`
+
+```text
+static final record DuplicateAssetDetector.Duplicate
+```
+
+Ein gemeldetes Dubletten-Paar.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `first` | `Path` | erste Datei |
+| `second` | `Path` | zweite Datei |
+| `similarity` | `double` | Ähnlichkeit in `[0, 1]` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Duplicate(Path first, Path second, double similarity)` | – | `first`<br>`second`<br>`similarity` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path first()` | – | – | – | – |
+| `Path second()` | – | – | – | – |
+| `double similarity()` | – | – | – | – |
+
+## `EditorConfigsBundle`
+
+```text
+final class EditorConfigsBundle
+```
+
+Erzeugt die Editor-Konfiguration für Zed und Helix mit Anbindung an den vJava-Sprachserver und die Tree-sitter-Grammatik (`#5351`). Helix liest `languages.toml` direkt. Zed verlangt für eine neue Sprache eine Extension mit Rust-Teil, die Zed beim Installieren selbst übersetzt (Rust-Toolchain nötig).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> serverCommand(Path engineLib)` | Baut den Startbefehl des Sprachservers aus einem Engine-Build. | `engineLib`: Verzeichnis mit den Jars (`build/install/KAGAYAKI/lib`) | Befehl samt Argumenten | – |
+| `static Map<String, String> files(List<String> command, Path treeSitterDir)` | Erzeugt alle Dateien. | `command`: Startbefehl des Sprachservers, mindestens das Programm<br>`treeSitterDir`: Verzeichnis der Tree-sitter-Grammatik (Git-Arbeitskopie) | Inhalte je relativem Pfad | – |
+| `static void write(Path target, List<String> command, Path treeSitterDir)` | Schreibt die Dateien von `files(List, Path)` unter ein Verzeichnis. | `target`: Zielverzeichnis<br>`command`: Startbefehl des Sprachservers<br>`treeSitterDir`: Verzeichnis der Tree-sitter-Grammatik | – | `IOException`: bei Schreibfehlern |
+
+## `EditorMacro`
+
+```text
+final class EditorMacro
+```
+
+Makro-Rekorder mit parametrisierbaren Editor-Aktionsketten und `.kagmacro`-Format (`#1332`). Format (UTF-8): je Zeile ein Schritt, Befehl und Argumente durch Tabulatoren getrennt. In Argumenten stehen `\\`, `\t` und `\n` für Backslash, Tabulator und Zeilenumbruch; `${name}` ist ein Parameter. Zeilen mit `#` sind Kommentare. Befehle: `goto <offset>`, `find <text>` (markiert den nächsten Treffer ab Cursor, sonst Fehler), `insert <text>` (ersetzt die Markierung), `delete`, `replaceAll <alt> <neu>`, `gotoStart`, `gotoEnd`, `lineStart`, `lineEnd`, `action <paletten-id>`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EditorMacro()` | Erzeugt ein leeres Makro. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<EditorMacro.Step> steps()` | Liefert die Schritte (editierbar durch Speichern und Laden). | – | unveränderliche Kopie | – |
+| `void record(EditorMacro.Document document, StudioCommandPalette palette, String command, String... args)` | Führt einen Schritt aus und zeichnet ihn auf. | `document`: Dokument<br>`palette`: Command-Palette für `action`<br>`command`: Befehl<br>`args`: Argumente | – | – |
+| `void play(EditorMacro.Document document, StudioCommandPalette palette, Map<String, String> parameters)` | Spielt das Makro ab. | `document`: Dokument<br>`palette`: Command-Palette<br>`parameters`: Werte für `${name}` | – | `IllegalArgumentException`: bei unbekanntem Befehl, fehlendem Parameter oder Treffer |
+| `void bind(StudioCommandPalette palette, String name, Supplier<EditorMacro.Document> target, Map<String, String> parameters)` | Bindet das Makro als Befehl `macro.<name>` an die Palette. | `palette`: Palette<br>`name`: Makroname<br>`target`: liefert das aktive Dokument<br>`parameters`: Parameterwerte | – | – |
+| `void save(Path file)` | Schreibt eine `.kagmacro`-Datei. | `file`: Ziel | – | `IOException`: bei Schreibfehlern |
+| `static EditorMacro load(Path file)` | Lädt eine `.kagmacro`-Datei. | `file`: Quelle | Makro | `IOException`: bei Lesefehlern |
+
+## `EditorMacro.Document`
+
+```text
+static final class EditorMacro.Document
+```
+
+Editorzustand: Text, Cursor und Markierungsende.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Document(String content)` | Erzeugt ein Dokument. | `content`: Inhalt | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String text()` | Liefert den Inhalt. | – | Text | – |
+
+## `EditorMacro.Step`
+
+```text
+static final record EditorMacro.Step
+```
+
+Ein Schritt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `command` | `String` | Befehl |
+| `args` | `List<String>` | Argumente |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Step(String command, List<String> args)` | Kopiert die Argumente. | `command`<br>`args` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String command()` | – | – | – | – |
+| `List<String> args()` | – | – | – | – |
+
+## `EditorSupportMatrix`
+
+```text
+final class EditorSupportMatrix
+```
+
+Plugin-Kompatibilitätsmatrix (`#5395`): erzeugt aus JUnit-XML-Testberichten (Ausgabe der CI-Läufe) eine Tabelle, welche Features in welchen Editor-Versionen unterstützt werden. Ein Testfall gehört zur Matrix, wenn sein Name dem Muster `support[<Editor>|<Version>|<Feature>]` folgt. Ein Feature gilt als unterstützt, wenn alle Testfälle dieser Zelle bestanden haben. Übersprungene Testfälle erzeugen keinen Eintrag. Die Matrix ist eine Ableitung der Testergebnisse und wird nicht von Hand gepflegt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<EditorSupportMatrix.Entry> readJUnitReports(Path reportDir)` | Liest alle `*.xml`-Berichte eines Verzeichnisses (nicht rekursiv) und extrahiert die Matrixeinträge. | `reportDir`: Verzeichnis mit JUnit-XML-Berichten | Einträge in Dateinamen- und Dokumentreihenfolge | `IOException`: bei Lese- oder XML-Fehlern |
+| `static String markdown(List<EditorSupportMatrix.Entry> entries)` | Erzeugt die Markdown-Matrix: je Editor eine Tabelle mit Features als Zeilen und Versionen als Spalten. | `entries`: Matrixeinträge | Markdown-Text; `ja` = unterstützt, `nein` = Test fehlgeschlagen, `–` = nicht geprüft | – |
+
+## `EditorSupportMatrix.Entry`
+
+```text
+static final record EditorSupportMatrix.Entry
+```
+
+Ein Ergebnis einer Zelle aus einem Testfall.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `editor` | `String` | Editorname |
+| `version` | `String` | Editor-Version |
+| `feature` | `String` | Feature |
+| `passed` | `boolean` | `true`, wenn der Testfall bestanden hat |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(String editor, String version, String feature, boolean passed)` | – | `editor`<br>`version`<br>`feature`<br>`passed` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String editor()` | – | – | – | – |
+| `String version()` | – | – | – | – |
+| `String feature()` | – | – | – | – |
+| `boolean passed()` | – | – | – | – |
+
+## `EffectAnalyzer`
+
+```text
+final class EffectAnalyzer
+```
+
+Escape- und Effektanalyse (`#5339`): klassifiziert Funktionen nach Seiteneffekten und meldet `@pure`-Funktionen, die nicht rein sind. State sind die veränderlichen Modulvariablen (`var`) und jede Modulvariable, deren Felder irgendwo beschrieben werden. KIR selbst kennt keine Modulvariablen; die State-Analyse läuft deshalb auf dem Kernsprachen-AST (`analyzeSource`), `analyze(KagayakiIr.Module)` erkennt in KIR nur I/O über Host-Builtins. Effekte pflanzen sich über Aufrufe und als Wert weitergereichte Funktionen fort. Ein Feldschreiben ist nur dann effektfrei, wenn das Ziel nachweislich nicht entkommen ist, also eine in der Funktion per Konstruktor erzeugte lokale Variable. Nicht auflösbare Aufrufe (Importe, Funktionsparameter) sind `Effect#UNKNOWN`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Map<String, Set<EffectAnalyzer.Effect>> analyze(KagayakiIr.Module module)` | Klassifiziert KIR-Funktionen; Host-Builtins außer den rein rechnenden gelten als I/O. | `module`: KIR-Modul | Effekte je Funktion | – |
+| `static EffectAnalyzer.Report analyzeSource(String sourceFile, String source)` | Prüft Typen und analysiert eine Kernsprachen-Quelle. | `sourceFile`: Dateiname für Positionen<br>`source`: vJava-Quelltext | Effekte und Meldungen | `IllegalArgumentException`: bei Typfehlern |
+| `static EffectAnalyzer.Report analyze(VJavaCoreAst.ModuleUnit unit)` | Analysiert ein geparstes Modul. | `unit`: Modul | Effekte und Meldungen | – |
+
+## `EffectAnalyzer.Effect`
+
+```text
+static final enum EffectAnalyzer.Effect
+```
+
+Seiteneffekt; eine Funktion ohne Effekte ist rein.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `READS_STATE` | Liest State. |
+| `WRITES_STATE` | Schreibt State oder verändert ein von außen sichtbares Objekt. |
+| `IO` | Ein-/Ausgabe, Kanäle, Tasks, Zeit. |
+| `UNKNOWN` | Aufruf, dessen Ziel nicht bekannt ist. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static EffectAnalyzer.Effect[] values()` | – | – | – | – |
+| `static EffectAnalyzer.Effect valueOf(String name)` | – | `name` | – | – |
+
+## `EffectAnalyzer.Report`
+
+```text
+static final record EffectAnalyzer.Report
+```
+
+Ergebnis der Analyse.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `effects` | `Map<String, Set<EffectAnalyzer.Effect>>` | Effekte je Funktion (leer = rein) |
+| `violations` | `List<EffectAnalyzer.Violation>` | Meldungen zu `@pure`-Funktionen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(Map<String, Set<EffectAnalyzer.Effect>> effects, List<EffectAnalyzer.Violation> violations)` | – | `effects`<br>`violations` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, Set<EffectAnalyzer.Effect>> effects()` | – | – | – | – |
+| `List<EffectAnalyzer.Violation> violations()` | – | – | – | – |
 
 ## `EffectAnalyzer.Violation`
 
@@ -789,6 +1097,21 @@ Glyphen-Abdeckung einer TTF/OTF-Schrift gegen die aktiven `tl/`-Sprachen (`#1281
 | `static Map<String, SortedSet<Integer>> requiredByLanguage(Path projectRoot)` | Sammelt je Sprache alle in `tl/<sprache>/` verwendeten Zeichen; Deutsch verlangt zusätzlich die Umlaute. | `projectRoot`: Projekt | Sprache zu Codepoints | – |
 | `static List<Integer> missing(OpenTypeFontFile font, SortedSet<Integer> required)` | Fehlende Glyphen. | `font`: Schrift<br>`required`: benötigte Codepoints | Codepoints ohne Glyphe | – |
 
+## `FontLicenseAuditor`
+
+```text
+final class FontLicenseAuditor
+```
+
+Liest die Einbettungsrechte (`OS/2.fsType`) der Projektschriften (`#2742`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isRestricted(byte[] font)` | Prüft die Einbettungsrechte einer Schrift. | `font`: Inhalt einer `.ttf`/`.otf`/`.ttc` | `true`, wenn die (erste) Schrift „Restricted License Embedding“ setzt | – |
+| `static List<String> restrictedFonts(Path project)` | Sucht Schriften mit gesperrter Einbettung. | `project`: Projektordner | Schriften unter `assets/`, die nicht eingebettet werden dürfen | `IOException`: bei Lesefehlern |
+
 ## `FontPreviewView`
 
 ```text
@@ -841,6 +1164,7 @@ Deterministisches Font-Subsetting für `.vpak`-Release-Builds (`#2626`) in reine
 | :--- | :--- | :--- | :--- | :--- |
 | `SortedSet<Integer> collectProjectCodepoints(Path projectRoot)` | Sammelt alle Codepoints aus `.vjava`-, `.json`- und `.java`-Dateien eines Projekts (inklusive `tl/`), ohne `saves/`, `build/` und `dist/`. | `projectRoot`: Projektwurzel | sortierte Codepoints (ohne Steuerzeichen) | `IOException`: bei Lesefehlern |
 | `List<FontSubsetterService.SubsetResult> subsetProjectFonts(Path projectRoot, Path outputRoot, String extraCharacters)` | Subsettet alle TrueType-Schriften (`.ttf`/`.otf`) unter `projectRoot/assets` auf die Projekt-Codepoints plus `DEFAULT_UI_CHARSET` und `extraCharacters`; die Ausgaben landen unter gleichem relativen Pfad in `outputRoot`. | `projectRoot`: Projektwurzel<br>`outputRoot`: Zielverzeichnis (z. B. Staging-Verzeichnis des `.vpak`-Builds)<br>`extraCharacters`: zusätzliche dynamische Zeichen (z. B. Namenseingabe), darf leer sein | Ergebnisse je Schrift in sortierter Pfadreihenfolge | `IOException`: bei Lese-/Schreibfehlern |
+| `FontSubsetterService.SubsetFont subsetDelta(byte[] fontBytes, Set<Integer> base, Set<Integer> wanted)` | Ergänzungsschrift nur mit den Zeichen, die dem Basis-Subset fehlen (`#2743`). Im Spiel hängt man sie mit `FontManager.addFallbackFont` an. | `fontBytes`: volle Quellschrift<br>`base`: Codepoints, die das ausgelieferte Subset schon hat<br>`wanted`: Codepoints, die Patch oder Mod brauchen | Delta-Schrift und Kennzahlen | – |
 | `FontSubsetterService.SubsetFont subset(byte[] fontBytes, Set<Integer> codepoints)` | Subsettet eine Schrift auf die angegebenen Codepoints. | `fontBytes`: Quellschrift<br>`codepoints`: benötigte Codepoints | Ausgabeschrift und Kennzahlen | `IllegalArgumentException`: bei ungültigen Schriftdaten |
 
 ## `FontSubsetterService.SubsetFont`
@@ -1889,6 +2213,7 @@ Art eines Befunds.
 | :--- | :--- |
 | `FORBIDDEN_SYNONYM` | Verbotene Benennung. |
 | `WRONG_INFLECTION` | Falsch gebeugte Fachbenennung. |
+| `SPELLING_VARIANT` | Abweichende Umschrift eines Namens, z. B. `Kagajaki` (`#2741`). |
 
 **Methoden**
 
@@ -1948,6 +2273,20 @@ Importer `kagayaki.model.gltf` (`#5631`) für glTF-2.0-JSON-Dateien. Der Importe
 | `String id()` | – | – | – | – |
 | `int version()` | – | – | – | – |
 | `void importAsset(byte[] source, ImportSettings settings, ImportContext context)` | – | `source`<br>`settings`<br>`context` | – | – |
+
+## `GlyphCoverageHeatmap`
+
+```text
+final class GlyphCoverageHeatmap
+```
+
+Codepoint-Bedarf je Sprache und geschätzte Ersparnis durch Subsetting als CSV (`#2694`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String csv(OpenTypeFontFile font, long fontBytes, Map<String, SortedSet<Integer>> required)` | Zählt die Abdeckung je Sprache als CSV. | `font`: Schrift<br>`fontBytes`: Größe der Schriftdatei<br>`required`: Codepoints je Sprache, z. B. aus `FontCoverage#requiredByLanguage` | CSV `language,codepoints,missing,used_glyphs,estimated_saving_bytes`, letzte Zeile über alle | – |
 
 ## `GpuInfoInspector`
 
@@ -2022,6 +2361,43 @@ Erzeugt Railroad-Diagramme (SVG) aller Grammatikregeln für die Sprachreferenz (
 | `static String generate(String ungram, String ebnfDoc)` | Baut die Referenzseite. | `ungram`: Inhalt von `vjava.ungram`<br>`ebnfDoc`: Inhalt von `docs/VJAVA_EBNF.md` | vollständiges HTML-Dokument | – |
 | `static String generate(Path repoRoot)` | Erzeugt die Seite aus dem Repository-Stand. | `repoRoot`: Repository-Wurzel | HTML | `IOException`: bei Lesefehlern |
 | `static void main(String[] args)` | Schreibt `{@value #OUTPUT}`. | `args`: optional die Repository-Wurzel | – | `IOException`: bei Ein-/Ausgabefehlern |
+
+## `HiddenCharSanitizer`
+
+```text
+final class HiddenCharSanitizer
+```
+
+Findet unsichtbare Zeichen aus Word oder Google Docs (`#2738`) und bringt `.vjava`-Dateien auf NFC mit `LF` (`#2760`). Aufruf: `HiddenCharSanitizer <ordner> [--fix]`; Exit-Code 1, solange Befunde offen sind.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QaFinding> scan(String text)` | Sucht versteckte Zeichen, NFD und CR. | `text`: Dateiinhalt | ein Befund je verstecktem Zeichen mit Zeile und Spalte, dazu NFD und `CR` | – |
+| `static String strip(String text)` | Bereinigt einen Text. | `text`: Dateiinhalt | ohne unsichtbare Zeichen, Sonderleerzeichen als Leerzeichen, NFC und `LF` | – |
+| `static List<String> run(Path root, boolean fix)` | Prüft alle `.vjava`-Dateien unter `root`. | `root`: Projektordner<br>`fix`: Dateien bereinigen | Befunde als `Datei: Meldung`, vor dem Bereinigen | `IOException`: bei Lese- oder Schreibfehlern |
+| `static void main(String[] args)` | Kommandozeile. | `args`: Ordner und wahlweise `--fix` | – | `IOException`: bei Lese- oder Schreibfehlern |
+
+## `HotFontWatcher`
+
+```text
+final class HotFontWatcher implements Runnable
+```
+
+Lädt im laufenden Studio geänderte Projektschriften neu (`#2795`). Geprüft werden die Änderungszeiten unter `fonts/` und `assets/fonts/`; ein `WatchService` meldet unter macOS erst nach Sekunden. `run()` gehört auf den Render-Thread, weil das Neuladen Texturen freigibt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HotFontWatcher(Path projectRoot, FontManager fonts)` | Merkt sich den jetzigen Stand; nur spätere Änderungen werden geladen. | `projectRoot`: Projektwurzel<br>`fonts`: Schriftverwaltung der Engine | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void run()` | – | – | – | – |
 
 ## `HotReloadChangeSet`
 
@@ -2142,6 +2518,63 @@ Ergebnis der Prüfung.
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `List<String> warnings()` | – | – | – | – |
+
+## `IcuMigrationCli`
+
+```text
+final class IcuMigrationCli
+```
+
+Codemod für alte Mehrzahl-Behelfe (`#2730`): `[n] Münze(n)` und `[n] Kind/Kinder` werden zu ICU-`plural`. Ohne `--write` nur Vorschläge; zu jedem gehören die erwarteten Ausgaben für 1 und 2.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String convert(String text, Path file, int line, List<IcuMigrationCli.Change> changes)` | Wandelt eine Zeile um und sammelt die Vorschläge. | `text`: Quellzeile<br>`file`: Datei für den Bericht<br>`line`: Zeilennummer<br>`changes`: nimmt die Vorschläge auf | umgewandelte Zeile | – |
+| `static List<IcuMigrationCli.Change> migrate(Path root, boolean write)` | Durchsucht alle `.vjava`-Dateien. | `root`: Projektordner<br>`write`: Dateien ändern | Vorschläge | `IOException`: bei Lese- oder Schreibfehlern |
+| `static void main(String[] args)` | Aufruf: `IcuMigrationCli <projekt> [--write]`. | `args`: Argumente | – | `IOException`: bei Lese- oder Schreibfehlern |
+
+## `IcuMigrationCli.Change`
+
+```text
+static final record IcuMigrationCli.Change
+```
+
+Ein Vorschlag mit Testfall.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `Path` | Datei |
+| `line` | `int` | Zeile ab 1 |
+| `before` | `String` | alter Text |
+| `after` | `String` | ICU-Ausdruck |
+| `variable` | `String` | Zählvariable |
+| `one` | `String` | erwartete Ausgabe für 1 |
+| `other` | `String` | erwartete Ausgabe für 2 |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Change(Path file, int line, String before, String after, String variable, String one, String other)` | – | `file`<br>`line`<br>`before`<br>`after`<br>`variable`<br>`one`<br>`other` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String before()` | – | – | – | – |
+| `String after()` | – | – | – | – |
+| `String variable()` | – | – | – | – |
+| `String one()` | – | – | – | – |
+| `String other()` | – | – | – | – |
 
 ## `IdeSetup`
 
@@ -2722,370 +3155,3 @@ Art einer Diff-Zeile.
 | :--- | :--- | :--- | :--- | :--- |
 | `static IrExplorerView.Kind[] values()` | – | – | – | – |
 | `static IrExplorerView.Kind valueOf(String name)` | – | `name` | – | – |
-
-## `IrInterpreter`
-
-```text
-final class IrInterpreter
-```
-
-Referenzinterpreter für KIR (`#5251`) zum Testen von Optimierungen und für die Konstanten-Auswertung in Werkzeugen. Semantik: `int` ist eine 64-Bit-Ganzzahl mit Überlauf (wie JVM-`long`), `float` ein IEEE-754-double (Vergleiche wie `dcmp`, `toInt` wie `d2l`), Division und Rest durch null werfen `IrExecutionException`. Der Aufrufstapel ist explizit (kein Java-Rekursionstiefenproblem); dadurch können Coroutinen an `builtin frame()` (Ergebnis dt) und `builtin sleep(s)` anhalten und später fortgesetzt werden. `update(double)` hat dieselbe Tick-Semantik wie der `CoroutineScheduler`: die erste Runde startet, `frame` setzt in der nächsten Runde mit dt fort, `sleep` zieht je Runde dt ab und setzt bei `<= 0` fort; ein Aufruf einer Funktion, die (transitiv) anhalten kann, startet eine Kind-Coroutine, die hinten in die Liste eingereiht und sofort bis zu ihrem ersten Anhalten ausgeführt wird, danach setzt der Aufrufer sofort fort (gleiche Reihenfolge wie `await` im AST-Interpreter). Eingebaute Builtins: `toFloat`, `toInt`, `sqrt`, `trace`, `frame`, `sleep`; alle anderen Builtins gehen an den `Host`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IrInterpreter(KagayakiIr.Module module)` | Erzeugt einen Interpreter ohne Host (unbekannte Builtins sind ein Fehler). | `module`: KIR-Modul | – |
-| `IrInterpreter(KagayakiIr.Module module, IrInterpreter.Host host)` | Erzeugt einen Interpreter. | `module`: KIR-Modul<br>`host`: Behandlung unbekannter Builtins oder `null` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Object evaluate(KagayakiIr.Module module, String function, Object... args)` | Wertet eine Funktion einmalig aus (Konstanten-Auswertung in Werkzeugen). | `module`: KIR-Modul<br>`function`: Funktionsname<br>`args`: Argumente | Ergebnis (`Long`, `Double`, `Boolean` oder `null` bei `void`) | – |
-| `IrInterpreter setStepLimit(long limit)` | Setzt das Instruktionslimit (Schutz vor Endlosschleifen). | `limit`: maximale Zahl ausgeführter Instruktionen und Terminatoren | dieser Interpreter | – |
-| `IrInterpreter setMaxDepth(int depth)` | Setzt die maximale Aufruftiefe. | `depth`: Frames | dieser Interpreter | – |
-| `List<Long> trace()` | Liefert die bisher aufgezeichneten `trace`-Werte. | – | unveränderliche Kopie | – |
-| `long steps()` | Liefert die Zahl bisher ausgeführter Instruktionen und Terminatoren. | – | Schrittzähler | – |
-| `Object call(String function, Object... args)` | Ruft eine Funktion synchron auf. | `function`: Funktionsname<br>`args`: Argumente | Ergebnis (`null` bei `void`) | `IrExecutionException`: bei Laufzeitfehlern<br>`IllegalStateException`: wenn die Funktion an `frame`/`sleep` anhält (dann `spawn`) |
-| `IrInterpreter.Task spawn(String function, Object... args)` | Erzeugt und reiht eine Coroutine ein; sie läuft beim nächsten `update(double)` an. | `function`: Funktionsname<br>`args`: Argumente | Handle | – |
-| `void update(double dt)` | Setzt alle lebenden Coroutinen einmal fort (Semantik wie `CoroutineScheduler.update`). | `dt`: vergangene Zeit in Sekunden | – | – |
-| `int activeCount()` | Liefert die Zahl lebender Coroutinen. | – | Anzahl nicht beendeter Coroutinen | – |
-
-## `IrInterpreter.Host`
-
-```text
-static interface IrInterpreter.Host
-```
-
-Behandelt Builtins, die der Interpreter nicht selbst kennt (z. B. `say`, `menu`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Object call(String name, Object[] args)` | Führt ein Host-Builtin aus. | `name`: Builtin-Name<br>`args`: Argumente (`Long`, `Double` oder `Boolean`) | Ergebnis passend zum Ergebnistyp der Instruktion (`null` bei `void`) | – |
-
-## `IrInterpreter.IrExecutionException`
-
-```text
-static final class IrInterpreter.IrExecutionException extends RuntimeException
-```
-
-Laufzeitfehler bei der KIR-Ausführung.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IrExecutionException(String message)` | Erzeugt die Ausnahme. | `message`: Fehlerbeschreibung | – |
-
-## `IrInterpreter.Task`
-
-```text
-final class IrInterpreter.Task
-```
-
-Coroutine mit explizitem Aufrufstapel.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isDone()` | Prüft, ob die Coroutine beendet ist. | – | `true` nach dem Rücksprung der Wurzelfunktion | – |
-| `Object result()` | Liefert das Ergebnis. | – | Rückgabewert (`null` bei `void` oder solange nicht beendet) | – |
-
-## `IrLowering`
-
-```text
-final class IrLowering
-```
-
-AST-zu-KIR-Lowering (`#5249`): senkt Kontrollfluss, `menu`-Konstrukte, Pattern-Matching und Coroutinen in KIR-Basisblöcke (`KagayakiIr`) ab. Die SSA-Form entsteht direkt aus dem AST nach Braun et al. (lokale Wertnummerierung, unvollständige Phis in noch nicht versiegelten Blöcken, anschließende Entfernung trivialer Phis); dadurch genügt dieselbe Maschinerie für strukturierten Kontrollfluss (`if`/`while`/`match`) und für den beliebigen Sprunggraphen von VN-Labels. Blöcke stehen im Ergebnis in Reverse-Postorder, Werte und Blöcke sind dicht neu nummeriert. Kernsprache (`lower(VJavaTypeChecker.Result, String)`) • Kontrollfluss: `if`/`elif`/`else`, `while`, `return`, Kurzschluss `&&`/`||`, `if`-Ausdruck, Schattierung von Variablen. • Pattern-Matching: `match` über skalare Muster (Literal, Bindung, Wildcard) mit `when`-Guards, Zweige in Deklarationsreihenfolge. ADT-Konstruktor-, Tupel- und Listenmuster sind nicht senkbar, weil KIR nur Skalare kennt (`UnsupportedConstructException`). • Coroutinen: `async def`; `await frame()` wird `builtin frame()` (Ergebnis `float` = dt), `await sleep(s)` wird `builtin sleep(s)`, `await f(..)` wird `call f(..)`. Der `IrInterpreter` hält den Aufrufstapel explizit und kann an diesen Suspensionspunkten anhalten. • Builtins: `toFloat`, `toInt`, `sqrt`, `trace`. VN-Skripte (`lowerScript(VJavaAst.ProjectAst, String)`) Ein Skript wird zu einer KIR-Funktion `main`; jedes erreichbare Label ist ein Basisblock, `jump` eine Kante, VN-Variablen sind SSA-Werte. Beobachtbare Ereignisse sind Host-Builtins: `builtin say(speakerId, textId, werte..)` und `builtin menu(captionId, {textId, aktiv, ausgeblendetWennInaktiv}..)` (liefert den gewählten Index, danach folgt eine Vergleichskette zu den Auswahlkörpern). Texte stehen in `LoweredScript#texts()`. Unterstützt: `say`, `$`/`default`, `if`/`elif`/`else`, `while`, `menu`, `jump`, `return`. Ausdrücke sind skalar (Int/Float/Bool).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static KagayakiIr.Module lowerSource(String sourceFile, String source)` | Prüft und senkt eine Kernsprachen-Quelle. | `sourceFile`: Dateiname für Positionen<br>`source`: vJava-Quelltext (Modulkopf `module name`) | KIR-Modul aller Funktionen mit skalarer Signatur | `IllegalArgumentException`: bei Typfehlern<br>`UnsupportedConstructException`: bei nicht senkbaren Konstrukten |
-| `static KagayakiIr.Module lower(VJavaTypeChecker.Result checked, String module)` | Senkt alle Funktionen mit skalarer Signatur (`Int`/`Float`/`Bool`/`Unit`) eines typgeprüften Moduls. Funktionen mit anderen Signaturen (Records, Strings, Generics) werden übersprungen. | `checked`: typgeprüftes Programm ohne Fehler<br>`module`: Modulname | KIR-Modul | `UnsupportedConstructException`: bei nicht senkbaren Konstrukten in einer skalaren Funktion |
-| `static IrLowering.LoweredScript lowerScript(VJavaAst.ProjectAst project, String entryLabel)` | Senkt ein VN-Skript ab dem Einstiegslabel (nur von dort erreichbare Labels). | `project`: gescanntes Projekt<br>`entryLabel`: Einstiegslabel | KIR-Modul `script` mit Funktion `main` und Texttabelle | `UnsupportedConstructException`: bei nicht senkbaren Anweisungen |
-
-## `IrLowering.LoweredScript`
-
-```text
-static final record IrLowering.LoweredScript
-```
-
-Ergebnis der Skript-Senkung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `module` | `KagayakiIr.Module` | KIR-Modul mit der Funktion `main` |
-| `texts` | `List<String>` | Texttabelle; die `textId`/`speakerId`/`captionId`-Operanden der Host-Builtins indizieren diese Liste |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LoweredScript(KagayakiIr.Module module, List<String> texts)` | Kopiert die Texttabelle. | `module`: KIR-Modul<br>`texts`: Texttabelle | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `KagayakiIr.Module module()` | – | – | – | – |
-| `List<String> texts()` | – | – | – | – |
-
-## `IrLowering.UnsupportedConstructException`
-
-```text
-static final class IrLowering.UnsupportedConstructException extends RuntimeException
-```
-
-Nicht senkbares Konstrukt (mit Quellposition, soweit bekannt).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UnsupportedConstructException(String message, VJavaCoreAst.Pos pos)` | Erzeugt die Ausnahme. | `message`: Beschreibung des Konstrukts<br>`pos`: Quellposition oder `null` | – |
-
-## `IrPass`
-
-```text
-interface IrPass
-```
-
-Ein KIR-Optimierungs-Pass (`#5304`). Passes nummerieren Werte und Blöcke nicht neu, damit Diffs nur die tatsächlichen Änderungen zeigen.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String name()` | Liefert den Namen, unter dem der Pass konfiguriert wird. | – | Pass-Name | – |
-| `KagayakiIr.Function run(KagayakiIr.Function function, IrPassManager.Analyses analyses)` | Transformiert eine Funktion. Ohne Änderung wird eine zur Eingabe gleiche Funktion zurückgegeben. | `function`: Eingabe<br>`analyses`: Analyse-Zugriff mit Cache | Ergebnis | – |
-| `Set<IrAnalysis<?>> preservedAnalyses()` | Liefert die Analysen, die auch nach einer Änderung durch diesen Pass gültig bleiben. | – | erhaltene Analysen (Standard: keine) | – |
-
-## `IrPassManager`
-
-```text
-final class IrPassManager
-```
-
-Registriert, ordnet und führt KIR-Passes aus und hält Analyse-Ergebnisse je Funktion vor (`#5304`). Die Pipeline ist eine Liste registrierter Pass-Namen; sie lässt sich per `configure(List)` oder aus dem Abschnitt `[ir]` einer `kagayaki.toml` (`passes = ["constfold", "dce"]`) setzen. Ein Analyse-Ergebnis bleibt gültig, solange sich die Funktion nicht ändert oder der ändernde Pass die Analyse in `IrPass#preservedAnalyses()` nennt. Nach jedem Pass prüft `IrVerifier` das Modul. Nicht threadsicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IrPassManager()` | Erzeugt einen Manager ohne Passes und mit leerer Pipeline. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static IrPassManager standard()` | Liefert einen Manager mit den Standard-Passes aus `IrStandardPasses` in deren Reihenfolge. | – | Manager mit konfigurierter Standard-Pipeline | – |
-| `void register(IrPass pass)` | Registriert einen Pass; er läuft erst, wenn die Pipeline ihn nennt. | `pass`: Pass | – | `IllegalArgumentException`: bei doppeltem Namen |
-| `void configure(List<String> names)` | Legt Reihenfolge und Auswahl der Passes fest; ein Name darf mehrfach vorkommen. | `names`: Pass-Namen | – | `IllegalArgumentException`: bei unbekanntem Namen (die alte Pipeline bleibt) |
-| `void configureFromToml(String toml)` | Setzt die Pipeline aus einem `kagayaki.toml`-Text. Fehlt `[ir] passes`, bleibt sie unverändert. | `toml`: Dateiinhalt | – | `IllegalArgumentException`: bei unbekanntem Pass-Namen oder wenn `passes` keine Liste ist |
-| `List<String> pipeline()` | Liefert die aktive Pipeline. | – | Pass-Namen in Ausführungsreihenfolge | – |
-| `IrPassManager.Result run(KagayakiIr.Module module)` | Führt die Pipeline aus: jeder Pass läuft über alle Funktionen, bevor der nächste beginnt. | `module`: Eingabemodul | optimiertes Modul und Zwischenstände | `IrVerifier.IrVerificationException`: wenn ein Pass ungültiges KIR erzeugt |
-| `IrPassManager.Analyses analyses()` | Liefert den gecachten Analyse-Zugriff (auch außerhalb eines Laufs nutzbar). | – | Zugriff | – |
-| `int computationCount(IrAnalysis<?> analysis, String function)` | Liefert, wie oft eine Analyse für eine Funktion tatsächlich berechnet wurde. | `analysis`: Analyse<br>`function`: Funktionsname | Anzahl der Berechnungen | – |
-
-## `IrPassManager.Analyses`
-
-```text
-static interface IrPassManager.Analyses
-```
-
-Zugriff der Passes auf gecachte Analysen.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `<R> R get(KagayakiIr.Function function, IrAnalysis<R> analysis)` | Liefert das Analyse-Ergebnis, bei Bedarf neu berechnet. | `function`: Funktion<br>`analysis`: Analyse | Ergebnis | – |
-
-## `IrPassManager.Result`
-
-```text
-static final record IrPassManager.Result
-```
-
-Ergebnis eines Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `module` | `KagayakiIr.Module` | optimiertes Modul |
-| `steps` | `List<IrPassManager.Step>` | alle Pass-Anwendungen in Ausführungsreihenfolge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(KagayakiIr.Module module, List<IrPassManager.Step> steps)` | Kopiert die Liste. | `module`: Modul<br>`steps`: Schritte | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `KagayakiIr.Module module()` | – | – | – | – |
-| `List<IrPassManager.Step> steps()` | – | – | – | – |
-
-## `IrPassManager.Step`
-
-```text
-static final record IrPassManager.Step
-```
-
-Anwendung eines Passes auf eine Funktion.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `index` | `int` | Position in der Pipeline (ab 0) |
-| `pass` | `String` | Pass-Name |
-| `before` | `KagayakiIr.Function` | Funktion vor dem Pass |
-| `after` | `KagayakiIr.Function` | Funktion nach dem Pass |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Step(int index, String pass, KagayakiIr.Function before, KagayakiIr.Function after)` | – | `index`<br>`pass`<br>`before`<br>`after` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int index()` | – | – | – | – |
-| `String pass()` | – | – | – | – |
-| `KagayakiIr.Function before()` | – | – | – | – |
-| `KagayakiIr.Function after()` | – | – | – | – |
-
-## `IrStandardPasses`
-
-```text
-final class IrStandardPasses
-```
-
-Standard-Passes und -Analysen für den `IrPassManager` (`#5304`): Konstantenfaltung (`constfold`), Entfernen toter Kanten und Blöcke (`simplifycfg`) und Entfernen toter Instruktionen (`dce`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `REACHABLE_BLOCKS` | `IrAnalysis<Set<Integer>>` | – | Vom Eintrittsblock erreichbare Block-IDs. |
-| `USE_COUNTS` | `IrAnalysis<Map<Integer, Integer>>` | – | Anzahl der Verwendungen je SSA-Wert. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<IrPass> all()` | Liefert die Standard-Passes in sinnvoller Reihenfolge. | – | `constfold`, `simplifycfg`, `dce` | – |
-
-## `IrSuperoptimizer`
-
-```text
-final class IrSuperoptimizer
-```
-
-Superoptimierer für kleine KIR-Funktionen (`#5407`): sucht für geradlinige Ganzzahlfunktionen (`add`, `sub`, `mul`, `neg`) die kürzeste äquivalente Instruktionsfolge. Die Suche zählt Programme mit wachsender Länge auf (iterative Vertiefung), filtert Kandidaten über feste Testvektoren und beweist jeden Treffer durch Vergleich der Polynom-Normalform im Ring `Z/2^64`. Gleiche Normalform bedeutet für alle Eingaben gleiche Ergebnisse (auch bei Überlauf). Es wird kein SMT-Solver eingesetzt; Funktionen mit Verzweigungen, Aufrufen, Division oder anderen Typen bleiben unverändert.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_LENGTH` | `int` | `4` | Größte gesuchte Programmlänge. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IrSuperoptimizer()` | Erzeugt den Superoptimierer mit einem Budget von zwei Millionen Suchknoten je Funktion. | – | – |
-| `IrSuperoptimizer(long nodeBudget)` | Erzeugt den Superoptimierer. | `nodeBudget`: maximale Zahl untersuchter Suchknoten je Funktion | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `KagayakiIr.Module optimize(KagayakiIr.Module module)` | Optimiert alle Funktionen eines Moduls. | `module`: KIR-Modul | neues Modul | – |
-| `IrSuperoptimizer.Result optimize(KagayakiIr.Function fn)` | Optimiert eine Funktion. | `fn`: Funktion | Ergebnis; bei nicht unterstützten Funktionen die Eingabe selbst | – |
-
-## `IrSuperoptimizer.Result`
-
-```text
-static final record IrSuperoptimizer.Result
-```
-
-Ergebnis für eine Funktion.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `function` | `KagayakiIr.Function` | optimierte (oder unveränderte) Funktion |
-| `before` | `int` | Instruktionen vorher |
-| `after` | `int` | Instruktionen nachher |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(KagayakiIr.Function function, int before, int after)` | – | `function`<br>`before`<br>`after` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double reduction()` | Liefert die relative Verkürzung. | – | Anteil eingesparter Instruktionen (0 bis 1) | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `KagayakiIr.Function function()` | – | – | – | – |
-| `int before()` | – | – | – | – |
-| `int after()` | – | – | – | – |
-
-## `IrToJsEmitter`
-
-```text
-final class IrToJsEmitter
-```
-
-KIR-Backend für JavaScript (`#5340`). Erzeugt eine Fabrik `function createModule(host)`, die ein Objekt mit allen Modulfunktionen und dem Array `trace` liefert. Semantik wie `IrInterpreter`: `int` ist ein `BigInt` mit 64-Bit-Überlauf, `float` eine `number`, `bool` ein `boolean`; Ganzzahldivision durch null wirft. Unbekannte Builtins rufen `host.name(..)` auf. Die Coroutinen-Builtins `frame` und `sleep` werden nicht unterstützt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String emit(KagayakiIr.Module module)` | Übersetzt ein Modul. | `module`: verifiziertes KIR-Modul | JavaScript-Quelltext mit der Fabrik `createModule` | `UnsupportedOperationException`: bei `frame`/`sleep` |
-
-## `IrToWasmEmitter`
-
-```text
-final class IrToWasmEmitter
-```
-
-KIR-Backend für WebAssembly (`#5341`); schreibt das Binärformat direkt, ohne externe Werkzeuge. Abbildung: `int` → `i64`, `float` → `f64`, `bool` → `i32`. Der beliebige KIR-Sprunggraph wird zu einer Schleife mit `br_table`. Das Protokoll von `trace` liegt in einem wachsenden WasmGC-Array; KIR selbst kennt nur Skalare, weitere GC-Typen entstehen deshalb nicht. Semantik wie `IrInterpreter`; Ganzzahldivision durch null ist ein Trap. Exporte: jede Modulfunktion unter ihrem Namen sowie `__traceLength()` und `__traceGet(i)`. Importe: `env.frem` (Gleitkommarest, in JavaScript `(a, b) => a % b`), falls benötigt, und je Host-Builtin `host.<name>$<Signatur>` (Signatur aus `I`, `F`, `B`, `V`). `frame` und `sleep` werden nicht unterstützt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] emit(KagayakiIr.Module module)` | Übersetzt ein Modul. | `module`: verifiziertes KIR-Modul | WebAssembly-Binärmodul | `UnsupportedOperationException`: bei `frame`/`sleep` |

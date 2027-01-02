@@ -19,6 +19,10 @@ import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamConstants;
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamReader;
 
 /**
  * Minimaler XLSX-Lese- und Schreibcodec ({@code #2646}) nur mit JDK-Mitteln ({@code java.util.zip} und
@@ -38,6 +42,9 @@ final class XlsxSheetCodec {
     static final long MAX_ENTRY_BYTES = 8L * 1024 * 1024;
     /** Maximale Gesamtgröße aller gelesenen Einträge in Byte. */
     static final long MAX_TOTAL_BYTES = 16L * 1024 * 1024;
+    /** Maximale Spaltenanzahl je Zeile (Excel-XFD-Grenze). */
+    static final int MAX_COLUMNS = 16_384;
+    private static final int MAX_XML_DEPTH = 64;
 
     private static final String NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
     private static final String REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -165,13 +172,22 @@ final class XlsxSheetCodec {
         NodeList rowNodes = doc.getElementsByTagNameNS(NS, "row");
         for (int i = 0; i < rowNodes.getLength(); i++) {
             Element rowEl = (Element) rowNodes.item(i);
-            int rowNumber = Integer.parseInt(rowEl.getAttribute("r").isEmpty()
-                    ? String.valueOf(i + 1) : rowEl.getAttribute("r"));
+            int rowNumber;
+            try {
+                rowNumber = Integer.parseInt(rowEl.getAttribute("r").isEmpty()
+                        ? String.valueOf(i + 1) : rowEl.getAttribute("r"));
+            } catch (NumberFormatException e) {
+                throw new IOException("Ungültige Zeilennummer im XLSX: " + rowEl.getAttribute("r"), e);
+            }
             List<Cell> cells = new ArrayList<>();
             NodeList cellNodes = rowEl.getElementsByTagNameNS(NS, "c");
             for (int j = 0; j < cellNodes.getLength(); j++) {
                 Element c = (Element) cellNodes.item(j);
                 int col = columnIndex(c.getAttribute("r"));
+                if (col >= MAX_COLUMNS) {
+                    throw new IOException("XLSX-Spaltenindex außerhalb des erlaubten Bereichs: "
+                            + c.getAttribute("r"));
+                }
                 while (cells.size() < col) {
                     cells.add(new Cell("", false));
                 }
@@ -182,7 +198,7 @@ final class XlsxSheetCodec {
         return rows;
     }
 
-    private static Cell cellOf(Element c, List<String> shared) {
+    private static Cell cellOf(Element c, List<String> shared) throws IOException {
         boolean formula = c.getElementsByTagNameNS(NS, "f").getLength() > 0;
         String type = c.getAttribute("t");
         String value;
@@ -190,7 +206,12 @@ final class XlsxSheetCodec {
             value = textOf(c);
         } else if ("s".equals(type)) {
             String idx = valueOf(c);
-            int index = idx.isEmpty() ? -1 : Integer.parseInt(idx);
+            int index;
+            try {
+                index = idx.isEmpty() ? -1 : Integer.parseInt(idx);
+            } catch (NumberFormatException e) {
+                throw new IOException("Ungültiger Shared-String-Index im XLSX: " + idx, e);
+            }
             value = index >= 0 && index < shared.size() ? shared.get(index) : "";
         } else {
             value = valueOf(c);
@@ -222,11 +243,15 @@ final class XlsxSheetCodec {
         int col = 0;
         for (int i = 0; i < ref.length() && Character.isLetter(ref.charAt(i)); i++) {
             col = col * 26 + (Character.toUpperCase(ref.charAt(i)) - 'A' + 1);
+            if (col > MAX_COLUMNS) {
+                return MAX_COLUMNS + 1;
+            }
         }
         return Math.max(0, col - 1);
     }
 
     private static Document parse(byte[] xml) throws IOException {
+        precheckXml(xml);
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
@@ -237,6 +262,39 @@ final class XlsxSheetCodec {
             return factory.newDocumentBuilder().parse(new ByteArrayInputStream(xml));
         } catch (Exception e) {
             throw new IOException("Ungültiges XML im XLSX: " + e.getMessage(), e);
+        }
+    }
+
+    private static void precheckXml(byte[] xml) throws IOException {
+        XMLInputFactory factory = XMLInputFactory.newFactory();
+        factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+        factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+        XMLStreamReader reader = null;
+        try {
+            reader = factory.createXMLStreamReader(new ByteArrayInputStream(xml));
+            int depth = 0;
+            while (reader.hasNext()) {
+                int event = reader.next();
+                if (event == XMLStreamConstants.DTD) {
+                    throw new IOException("DOCTYPE ist im XLSX nicht erlaubt");
+                }
+                if (event == XMLStreamConstants.START_ELEMENT && ++depth > MAX_XML_DEPTH) {
+                    throw new IOException("XML im XLSX zu tief verschachtelt");
+                }
+                if (event == XMLStreamConstants.END_ELEMENT && depth > 0) {
+                    depth--;
+                }
+            }
+        } catch (XMLStreamException e) {
+            throw new IOException("Ungültiges XML im XLSX: " + e.getMessage(), e);
+        } finally {
+            if (reader != null) {
+                try {
+                    reader.close();
+                } catch (XMLStreamException ignored) {
+                    // Schließen nach Prüfung/Fehler ignorieren.
+                }
+            }
         }
     }
 

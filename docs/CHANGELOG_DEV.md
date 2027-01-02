@@ -44,6 +44,490 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
   für die Prüfung durch den Nutzer aus.
 
 ---
+## [Kapitel 8] Stick-Kalibrierung und Aktionsleiste
+
+- Abgehakt: #2458, #2489. Beleg: `Ch08WiringTest`.
+- Neu: Einstellungen → „Kalibrieren“ misst Totzone und Anschlag der Sticks und speichert beide.
+- Neu: Einstellungen → Knopf neben „Dwell Click“ ersetzt die Schnellleiste durch eine verschiebbare Aktionsleiste
+  (Pille oder Einhand), Standard ist die gewohnte Leiste.
+
+## [Kapitel 7] Replay-Keyframes, Schema-Prüfung im Build, Rollback-Audio und Migrationsprobe
+
+- Abgehakt: #2292, #2307, #2316, #2346. Beleg: `BuildAndReplayBlocksTest`.
+- Grenzen: Eigenständige Klassen und Werkzeuge, noch nicht in Build, Spiel oder Studio eingebunden. #2316 prüft
+  das Überblenden an Testpuffern, nicht an der Audioausgabe der Engine.
+
+## [Kapitel 7] Plattformwechsel, Schattensimulation, schreibgeschützte Saves und Badges
+
+- Abgehakt: #2322, #2323, #2331, #2332, #2336, #2342, #2374, #2390, #2391. Beleg: `PortabilityBlocksTest`.
+- Grenzen: Eigenständige Klassen, noch nicht ins Spiel oder Studio eingebaut. #2332 ist die Aushandlung ohne
+  HTTP/2-Transport. #2336 ist mit entzogenen Schreibrechten getestet, nicht mit einem echten Datenträger.
+
+## [Kapitel 7] Fuzzing, Telemetrie, Belegketten und Speedrun-Splits
+
+- Abgehakt: #2269, #2318, #2328, #2333, #2340, #2345, #2347, #2354, #2358, #2364, #2394, #2399. Beleg:
+  `FuzzAndTelemetryBlocksTest`.
+- Behoben: `KStateV2Codec` konnte bei einer beschädigten Eintragszahl eine riesige Map anlegen. Die
+  Längenfelder prüft schon die Härtung aus Kapitel 12.
+- Grenzen: Eigenständige Klassen, noch nicht ins Spiel oder Studio eingebaut. #2328 misst mit einer simulierten
+  2-ms-Platte. #2358 hält die 80 KiB bei zusammenhängend erkundeten Gebieten, nicht bei verstreuten Einzelkacheln.
+  #2394 meldet Schäden als `CorruptSaveHeaderException`.
+
+## [Kapitel 7] Zweig-Export, Profile, Archive und Sync-Stresstests
+
+- Abgehakt: #2266, #2337, #2339, #2343, #2357, #2360, #2361, #2386, #2387, #2397. Beleg:
+  `ArchiveAndToolsBlocksTest`.
+- Grenzen: Eigenständige Klassen und Werkzeuge, noch nicht ins Spiel oder Studio eingebaut. #2357 ordnet Felder
+  nach Namen zu. #2387 spart nur bei komprimierbaren Daten.
+
+## [Kapitel 7] Aufräumen, Integrität und Verlauf
+
+- Abgehakt: #2315, #2325, #2335, #2352, #2356, #2367, #2377 (vorhandene `AccessibilityProfileShare`), #2382,
+  #2389, #2400. Beleg: `RetentionAndIntegrityBlocksTest`.
+- Grenzen: Eigenständige Klassen, noch nicht ins Spiel eingebaut. Die Größe in #2335 hängt vom Kurvenverlauf ab
+  (Test: Änderung in etwa jedem zehnten Schritt). #2400 bekommt Endings und Migrationen vom Aufrufer.
+
+## [Kapitel 7] Zweite Runde Korrekturen aus dem Gegenlesen
+
+- Beschädigte Journal-Basis und Geräte-ID werden abgefangen; die Schlüssel-ID ist an den Schlüssel gebunden;
+  der Rollback-Zähler nimmt nur noch Schritte bis 1.000.000 an; ein gescheiterter Rücksprung ändert nichts.
+  Beleg: `ReviewFindingsTest`. Geänderte Umschläge: Mit dem alten Stand versiegelte lassen sich nicht öffnen
+  (noch nirgends im Einsatz).
+
+## [Kapitel 7] Sortierte Maps, Sync-Register, Schlüsselteilung
+
+- Abgehakt: #2291, #2312 und #2348 (vorhandene `MerkleSyncClient` und `RgaSequence`), #2313, #2319, #2320,
+  #2321, #2330, #2359. Beleg: `SortedAndSyncBlocksTest`.
+- Grenzen: Eigenständige Klassen, noch nicht ins Spiel eingebaut. Eine verdichtete Vektoruhr muss vor dem
+  Vergleich mit dem Checkpoint zusammengeführt werden.
+
+## [Kapitel 7] Korrekturen aus dem Gegenlesen
+
+- Datensicherheit: WAL-Checkpoint sichert das Verzeichnis, Rollback-Zähler weist unplausible Werte ab,
+  Längenprüfungen gegen kaputte Dateien, Mod-Signatur nicht abschaltbar.
+- Außerdem: Uhr-Überlauf, Segmentnamen, Replay-Nachholen, Slot-Muster (nur noch `*` und `?`), Backoff,
+  Geräte-ID, Zyklen, Zählersumme, Karten-Sicht, Bereichsprüfungen. Beleg: `ReviewFindingsTest`.
+
+## [Kapitel 7] Verschlüsselte Speicherstände und Replays
+
+- Abgehakt: #2257 (vorhandener `RollbackStateRing`), #2270, #2282, #2284, #2287, #2298, #2300. Beleg:
+  `SealedAndReplayBlocksTest`.
+- Gebaut, nicht abgehakt: #2283 (das Spiel hat noch keinen verschlüsselten Speicherstand im Save-Browser).
+- Grenzen: Eigenständige Klassen. `ReplayBundle` und `ReplayCoverageHeatmap` werden noch nicht vom Spiel befüllt.
+
+## [Kapitel 7] Wartung von Speicherständen und Sync-Bausteine
+
+- Abgehakt: #2258, #2268, #2271, #2275, #2276, #2279, #2302, #2303. Beleg: `SyncAndMaintenanceBlocksTest`.
+- Gebaut, nicht abgehakt: #2267 (kein Flowchart-Tooltip im Spiel), #2278 (Frame-Zeit im laufenden Spiel nicht
+  gemessen), #2281 und #2290 (noch in keinen Upload- bzw. Mod-Weg eingebaut).
+- Grenzen: Eigenständige Klassen. Virtuelle Threads haben keine Priorität (#2258). Die Mermaid-Syntax (#2271)
+  prüft nur der Test, nicht Mermaid selbst.
+
+## [Kapitel 7] Keyframes, Replay und Speicherdatei mit Segmenten
+
+- Abgehakt: #2252, #2280, #2285, #2296, #2297, #2301, #2304, #2305, #2308, #2309. Beleg:
+  `TimelineAndReplayBlocksTest`.
+- `KeyframeIntervalPolicy` bezieht jedes Delta auf den Keyframe, nicht auf den Vorgänger.
+- Grenzen: Eigenständige Klassen; Save-Format, Replay, Skripte und Cloud-Manifest verwenden sie noch nicht.
+  `UnknownFieldPreservationBag` bewahrt nur Felder der obersten Ebene.
+
+## [Kapitel 7] Bausteine für Speicherstände und Cloud-Abgleich
+
+- Abgehakt: #2253, #2254, #2255, #2256, #2260, #2272, #2273, #2274, #2288, #2293, #2295, #2306. Beleg:
+  `SaveBuildingBlocksTest`. #2260 deckt der vorhandene `StateDiffInspector` ab.
+- Grenzen: Eigenständige Klassen in `de.swfdtf.state`; das Save-Format und der Cloud-Sync verwenden sie noch nicht.
+- Offen: #2249 (P1) ist gebaut, der Nachweis braucht einen GraalVM-Native-Image-Lauf.
+
+## [Kapitel 11] Kampf- und Bewegungsmodule für drei Vorlagen
+
+- Abgehakt: #3052, #3053, #3056, #3057, #3061, #3062, #3063. Belege: die gleichnamigen Tests in `de.swfdtf.gameplay`.
+- Neu: Rundenkämpfe und dauerhafte Truhen im RPG, Deckung und Gegner-KI in der Taktik, Wandsprung, Dash,
+  Einweg-Plattformen und Trefferreaktion im Plattformer.
+- Gebaut, nicht abgehakt: #3055 (Zug-Rücknahme ist noch nicht im Menü der Vorlage).
+
+## [Kapitel 12] Ausführbare Doku, Spielstand-Fuzzing und Prüfungen
+
+- Abgehakt: #3239, #3262, #3263, #3264, #3265. Belege: `DocSandboxRunnerTest`, `LocalizationAuditTest`,
+  `SavegameFuzzCorpusTest`, `AssetBudgetLinterTest`, `CliContractTest`.
+- Neu: `auditLocalization` läuft mit `check`. Das `KST2`-Format weist jetzt veränderte Füllbytes ab.
+- Grenzen: Die Szenenvorschau der Doku zeichnet vereinfacht, ohne Grafikkarte.
+
+## [Kapitel 8] Einbindung ins Spiel
+
+- Abgehakt: #2442, #2509, #2592. Beleg: `Ch08WiringTest`.
+- Geändert: Ein Spielstand wird erst gelöscht, wenn „Löschen“ gehalten wird (Standard 0,8 s, einstellbar unter
+  „Long-Press-Dauer“, jetzt bis 3 s). Verweil-Klick und Switch-Scan lösen weiter sofort aus.
+- #2442 und #2509 waren schon angebunden; neu ist nur der Beleg.
+
+## [Kapitel 9] Schriften und Kontrast prüfen
+
+- `Shift+K` im Studio zeigt Titel-, Oberflächen- und Dialogschrift vor den Textbox-Gründen mit WCAG-Stufe.
+
+## [Kapitel 9] Text auf Bögen
+
+- In Screens setzt `text "…" path "x,y x,y x,y x,y"` den Text entlang einer Bézier-Kurve.
+
+## [Kapitel 9] Furigana-Überhang
+
+- Überbreite Lesungen ragen über benachbarte Kana, statt eine Lücke um das Kanji zu reißen.
+
+## [Kapitel 9] Optische Schriftschnitte
+
+- `config opticalFamily.<Name> = "klein, text, titel"` wählt den Schnitt nach der Pixelgröße (bis 13 px, dazwischen, ab 36 px).
+
+## [Kapitel 9] Schattenrichtung in Sprechblasen
+
+- `$ scene_light_angle = <Grad>` richtet den Textschatten der Sprechblasen nach dem Licht.
+
+## [Kapitel 9] Devanagari-Kopflinie
+
+- Sperrung und Kerning reißen die Kopflinie von Devanagari, Bengali und Gurmukhi nicht mehr auf.
+
+## [Kapitel 9] Text-Messwerte
+
+- `Shift+P` im Studio zeigt Zeiten für Shaping, Umbruch, Atlas-Upload und Zeichnen (CPU) und warnt über 50 Uploads je Sekunde.
+- Unveränderte Beschriftungen behalten ihr Layout.
+
+## [Kapitel 9] Untertitel anpassen
+
+- Im Untertitel-Dialog lassen sich Größe, Deckkraft der Box und Sprechername einstellen.
+
+## [Kapitel 9] Glossar-Links im Dialog
+
+- Mit `glossaryLinks = true` werden freigeschaltete Codex-Begriffe unterstrichen und sind per Klick oder Taste G zu öffnen; Wort und Ziel je Sprache über `codex.<id>.title` und `codex.<id>.target`.
+
+## [Kapitel 9] Symbole in RTL spiegeln
+
+- `imagebutton ... mirrorOnRtl=true` spiegelt Navigationssymbole im RTL-Layout, andere bleiben.
+
+## [Kapitel 9] Delta-Schriften
+
+- `FontSubsetterService.subsetDelta` baut nur die neuen Zeichen.
+- Fehler behoben: Subsets variabler Schriften behielten `gvar`/`fvar` mit falschen Glyphennummern; sie sind jetzt statisch.
+
+## [Kapitel 9] Schriften im Studio neu laden
+
+- Überschriebene `.ttf`/`.otf` unter `fonts/` oder `assets/fonts/` wirken ohne Neustart (Änderungszeit statt `WatchService`, der unter macOS zu spät meldet).
+
+## [Kapitel 9] Aussprache im Codex
+
+- Liegt `assets/audio/codex/<sprache>/<eintrag>.ogg` vor, zeigt der Codex einen Aussprache-Knopf.
+
+## [Kapitel 9] Romaji-Lesespur
+
+- „2nd Subtitles“ bietet bei japanischen oder koreanischen Fassungen `romaji`: Kana und Hangul in Lateinschrift.
+
+## [Kapitel 9] Wellenlinie und Brüche
+
+- `{underline=wave}…{/underline}` unterstreicht mit einer Sinuswelle gleicher Strichstärke.
+- `{frac}3/16{/frac}` setzt Zähler hoch, Nenner klein und den schrägen Bruchstrich.
+
+## [Kapitel 9] Arabischer Blocksatz mit Kashida
+
+- Bei `textAlign = justify` strecken arabische Zeilen die Wortfugen mit Tatweel; Wortabstände wachsen kaum.
+
+## [Kapitel 9] Rückübersetzung im LQA-Bericht
+
+- `backTranslations` in `lqa.json`: verlorene Verneinungen, Zahlen und Einheiten erscheinen als kritisch.
+
+## [Kapitel 9] Gleichmäßiger Umbruch und Blocksatz
+
+- `textWrap = optimal` in `config:` bricht Absätze mit gleichmäßigen Zeilen um.
+- `textAlign = justify` setzt Blocksatz; Wortabstände bleiben zwischen 0,75 und 1,8 Leerzeichen.
+
+## [Kapitel 9] Warichu, Initialen, Rohsatz
+
+- `{warichu}…{/warichu}` setzt Anmerkungen in zwei halbhohe Zeilen ohne den Zeilenabstand zu ändern.
+- `{dropcap=3}` am Absatzanfang: Initiale über drei Zeilen, der Text fließt herum.
+- `{raw-layout}…{/raw-layout}`: feste Zellen ohne Kerning und Umbruch für ASCII-Bilder und Braille.
+
+## [Kapitel 9] Animierte Akzente, Text auf dem Pfad
+
+- `{wave}` und `{jitter}` bewegen Akzente und Vokalzeichen jetzt zusammen mit ihrem Grundzeichen.
+- `BezierPathTextLayout` rechnet Zeichenplätze auf Kurven (noch nicht im Spiel verdrahtet).
+
+## [Kapitel 9] Gespiegelte Textbox, Sprach-Smoke-Test, Spielstand-Matrix
+
+- Nine-Slice-Rahmen werden unter Rechts-nach-links-Sprachen seitenverkehrt gezeichnet.
+- `LocaleSmokeRunner` meldet je Sprache fehlende Glyphen und nicht aufgelöste Schlüssel.
+- Test: Spielstände aus fünf Sprachen laden in jeder der fünf.
+
+## [Kapitel 9] Pseudo-Lokalisierung, wortweises Einblenden, Knopfbreite je Sprache
+
+- Studio: Shift+F9 schaltet die Vorschau reihum auf Original, +40 % und rechts-nach-links.
+- `typewriterReveal[.sprache] = word | line` in `config:` blendet ganze Wörter oder Zeilen ein.
+- `choiceWidthScale.ru = 1.18` verbreitert die Auswahlknöpfe je Sprache.
+
+## [Kapitel 9] Mehrzahl-Codemod, paralleler Übersetzungs-Check, Lesehinweise
+
+- `IcuMigrationCli` schreibt `[n] Münze(n)` und `[n] Kind/Kinder` zu ICU-`plural` um.
+- `ParallelLocAudit` prüft alle Sprachen parallel und nur geänderte Dateien erneut.
+- `{reading=...}` im Charakternamen landet in Sprecherliste und XLIFF, nicht auf dem Bildschirm.
+
+## [Kapitel 9] Skript-Editor, Tippfehler-Meldung, Lektorenpaket
+
+- Studio: Skript-Editor (Shift+F6) mit Vorschlägen für Text-Tags und ICU-Gerüste und Palette für Sonderzeichen.
+- Shift+F10 nimmt die aktuelle Zeile mit Bildschirmfoto und Vorschlag in `reports/typos.jsonl` auf.
+- Lektoratspaket als einzelne HTML-Datei; Ladereihenfolge für Übersetzungen aus Spiel, DLCs und Mods.
+
+## [Kapitel 9] Übersetzungs-Ansicht im Studio
+
+- Abgehakt: #2699, #2718, #2747, #2749, #2751, #2755, #2776, #2798. Beleg: `Chapter9LocReviewTest`.
+- Im Studio-Modus öffnet Shift+F4 die Ansicht: Zeilenliste, Quelle und Ziel, Vorschau, Vorschläge, Glossar,
+  Steuerzeichen, Proben für `count` und `gender`, Lesezeit und Satzbild. Alt+↑/↓ springt zur offenen Zeile.
+
+## [Kapitel 9] Entwürfe, Store-Texte und Mundstellungen
+
+- Abgehakt: #2733, #2740, #2790. Beleg: `Chapter9DraftAndStoreTest`.
+- `MtDraftAdapter` spricht nur mit der angegebenen Adresse; Ergebnisse stehen als `# mt-draft unreviewed` in `tl/`.
+- `StoreTextExporter.export` prüft fehlende Schlüssel und Eigennamen; `VisemeMapper.map` liefert die Mundkurve.
+
+## [Kapitel 9] Laufschrift in der Jukebox
+
+- Abgehakt: #2783. Beleg: `Chapter9MarqueeTest`. `TextWidget.setMarquee`; der laufende Titel rollt in
+  Leserichtung.
+
+## [Kapitel 9] Lesehilfe mit fetten Wortanfängen
+
+- Abgehakt: #2773. Beleg: `Chapter9BionicTest`. Neuer Schalter „Bionic“ in den Einstellungen.
+
+## [Kapitel 9] Ziffern je Sprache und Setting
+
+- Abgehakt: #2777. Beleg: `Chapter9NumeralStyleTest`. `[chapter:num]` wird unter `ar`/`ar_EG` arabisch-indisch
+  und mit `kanjiNumerals = True` in Kanji geschrieben.
+
+## [Kapitel 9] Zeilenhöhe je Schriftsystem
+
+- Abgehakt: #2759. Beleg: `Chapter9ScriptProfileTest`.
+- `config: scriptLineHeight = "Han:1.45, Arab:1.65, Latn:1.25"` und `scriptTracking = "Han:0.05"`.
+
+## [Kapitel 9] Übergabe an Übersetzer und Tonstudio
+
+- Abgehakt: #2731, #2744, #2768, #2793. Beleg: `Chapter9HandoffTest`.
+- `LocDeltaPackager <projekt> <tag> <sprache> <ausgabe.json>`, `LocCiNotifier <projekt> <revision> <sprache>...`
+  (Webhook-Adresse aus `LOC_WEBHOOK_URL`), `RenameLocKey <projekt> <alt> <neu>`.
+- `VoiceScriptExporter.toRecordingHtml`: Aufnahmeskript je Charakter und Sitzung.
+
+## [Kapitel 9] Lesbarkeits-Index
+
+- Abgehakt: #2792. Beleg: `Chapter9ReadabilityTest`. `ReadabilityReport <projekt> de|en [<sprache>]` gibt je
+  Label den Flesch-Index und die fünf schwersten Zeilen aus.
+
+## [Kapitel 9] Prüfung neuer Sprachaufnahmen
+
+- Abgehakt: #2735. Beleg: `Chapter9VoiceImportTest`. `VoiceImportCheck <ordner>` meldet mehr als 500 ms
+  Stille am Anfang oder Ende und Lautheit außerhalb von -16 ± 2 LUFS.
+
+## [Kapitel 9] Inline-Icons
+
+- Abgehakt: #2670. Beleg: `Chapter9InlineIconTest`. `{icon=name}` setzt `assets/images/icons/name.png` wie
+  ein Zeichen in die Zeile, auch in arabischen Sätzen. Texturatlanten und SVG gibt es dafür noch nicht.
+
+## [Kapitel 9] Überlange Zeilen ausblenden
+
+- Abgehakt: #2708. Beleg: `Chapter9OverflowFadeTest`. Im Screen `text "…": fade_overflow True`; der Verlauf
+  liegt am Leseende, bei hebräischem oder arabischem Text links. Die Deckkraft wird je Zeichen gesetzt.
+
+## [Kapitel 9] Betonungspunkte
+
+- Abgehakt: #2657. Beleg: `Chapter9EmphasisDotsTest`. `{em=dot}`, `{em=circle}`, `{em=sesame}` … `{/em}`
+  setzen je Zeichen ein Zeichen mittig darüber. Vertikaltext (`VerticalTextLayout`) zeigt sie noch nicht.
+
+## [Kapitel 9] Fehler aus dem Gegenlesen
+
+- Weblate: Folgeseiten nur auf demselben Server und Schema (Token nie über `http`), Singular beim Hochladen.
+- Tabellenabgleich ändert nur `sheet.vjava` und behält Zusatzspalten; Merge-Treiber behält Kommentare am Ende
+  und doppelte Einträge; gesperrte IDs mit Doppelpunkt bleiben erhalten.
+- Endlosschleife im Blocksatz, `İ` und `start: null` bei Wort-Zeitstempeln, `..` in der Zeichensetzung,
+  Uhrzeit-Skeletons unter Android, `#` neben Pluralen im PO-Export, Fehlermeldungen statt Abbrüchen bei
+  beschädigten Schriften, ICU-Werten und `status.tsv`.
+
+## [Kapitel 9] Geschlechts-Übereinstimmung
+
+- Abgehakt: #2727. Beleg: `Chapter9GenderAgreementTest`. `{hero.gender, select, f {lista} other {listo}}`
+  liest die Variable `hero_gender`.
+
+## [Kapitel 9] Badge-Breiten
+
+- Abgehakt: #2770. Beleg: `Chapter9BadgeFitTest`. `"badges": {"SKIP": 60}` in `.vjavalint.json`
+  (Quelltext und Breite in px), der Linter meldet `BADGE_OVERFLOW`. Die Breite ist geschätzt.
+
+## [Kapitel 9] Auszeichnungen in Übersetzungen
+
+- Abgehakt: #2789. Beleg: `Chapter9TagBalanceTest`. Der Linter meldet `TAG_UNBALANCED` als Fehler mit
+  Position, wenn die Übersetzung Tags offen lässt und die Quelle nicht.
+
+## [Kapitel 9] Anrede-Prüfung
+
+- Abgehakt: #2729. Beleg: `Chapter9RegisterTest`.
+- `config:` mit `register_<sprecher> = "formal"` oder `"informal"`. Die Stufe gilt je Sprecher, nicht je
+  Sprecherpaar, weil das Skript den Angesprochenen nicht nennt. Nur Deutsch.
+
+## [Kapitel 9] Wort-Zeitstempel der Sprachausgabe
+
+- Abgehakt: #2689. Beleg: `Chapter9ForcedAlignmentTest` (20 Zeilen, Wortbeginn auf ±25 ms genau).
+- Liegt neben einer Aufnahme `name.TextGrid` oder `name.words.json` (MFA oder WhisperX), folgt der
+  ADV-Typewriter diesen Zeiten. Bubble- und NVL-Ansicht nutzen weiter das normale Tempo.
+
+## [Kapitel 9] Ligaturtrennung
+
+- Abgehakt: #2706. Beleg: `Chapter9LigatureBreakTest` auf Amiri (ZWNJ trennt `fl`, `-liga` sperrt sie).
+- Die Dialoganzeige bildet noch keine lateinischen Ligaturen, Variablen- und Monospace-Spans brauchen
+  deshalb keine eigene Sperre.
+
+## [Kapitel 9] Satzzeichen-Pausen
+
+- Abgehakt: #2669. Beleg: `Chapter9TypewriterPauseTest` (Pause nach `.` und `。` auf ±5 ms genau).
+- `config: typewriterPunctuationPauses = "true"` oder `"komma,punkt,auslassung"` in ms, je Sprache mit
+  `typewriterPunctuationPauses.<sprache>`. Ohne Angabe ändert sich nichts.
+- Text-Blip-Töne gibt es in der Engine noch nicht, eine Drosselung dafür fehlt daher.
+- Studio beschriftet Tastenkürzel jetzt fest auf Deutsch (der Sprachneutralitäts-Test verbietet
+  `Locale.getDefault`).
+
+## [Kapitel 9] Arabisches Shaping
+
+- Abgehakt: #2631. Beleg: `Chapter9ArabicShapingTest`: 30 Texte auf Noto Naskh Arabic, Amiri und Cairo
+  ergeben dieselben Glyphen und Positionen wie das HarfBuzz im JDK, dazu Golden-Bilder.
+- Eigene `OpenTypeLayoutEngine` (kein HarfBuzz als Abhängigkeit).
+- Noch offen: Die Dialogdarstellung im Spiel benutzt diesen Weg noch nicht, sie formt Arabisch weiter über
+  Darstellungsformen ohne Mark-Anker.
+- Testschriften (OFL, aus `google/fonts`) liegen mit Lizenz unter `src/test/resources/fonts/arabic/`.
+
+## [Kapitel 9] Geräuschbeschreibungen (SDH)
+
+- Abgehakt: #2692. Beleg: `Chapter9SdhCaptionTest`.
+- Einstellung `accessibilitySdhCaptions`: Geräusche und Musik erscheinen als `[…]`, Text aus
+  `old "sdh.<name>"`. Kamerawackeln wird nicht beschrieben.
+
+## [Kapitel 9] Produktionswerkzeuge
+
+- Abgehakt: #2723, #2728, #2734, #2741, #2742, #2745. Belege: `Chapter9ProductionToolsTest`,
+  `GlossaryVerifierTest`.
+- Geändert: Der Release-Export bricht ab, wenn eine Schrift unter `assets/` das Einbetten verbietet
+  (`fsType 0x0002`). XLIFF enthält jetzt auch Auswahloptionen mit Sprecher und Frage.
+- `TabularAligner`, `VoiceSubtitleCoverage`, `SubtitleRetimer` sind noch in keinem Fenster verdrahtet.
+
+## [Kapitel 9] Sprachregeln und Prüfwerkzeuge
+
+- Abgehakt: #2724, #2726, #2736, #2737, #2738, #2746, #2760, #2764, #2787. Beleg:
+  `Chapter9MacrosAndImportTest`.
+- `{q}…{/q}` und `{elision, fr|it, "de", [item]}` wirken im Dialog; Geschlecht aus `$item_gender`.
+- `HiddenCharSanitizer <ordner> [--fix]`, `ArbBridge`, `WidgetBudgetPolicy` (noch in keinem Werkzeugfenster).
+- `.vjavalint.json`: `"convertCurrencySymbol": true`. `tl/de_CH` erbt fehlende Einträge von `de`.
+
+## [Kapitel 9] Zweitsprache beim Weiterklicken
+
+- Abgehakt: #2705. Beleg: `DialogueModesTest` (die Zweitzeile war schon seit #2080 da).
+
+## [Kapitel 9] Japanische Klammern, hängende Satzzeichen
+
+- Abgehakt: #2652, #2653. Beleg: `Chapter9TypographyTest`.
+- Geändert: vollbreite öffnende Klammern rücken am Zeilenanfang und nach schließenden Zeichen um eine halbe
+  Geviertbreite zusammen. Am Zeilenende wird nicht gestaucht.
+- `config: opticalMarginAlignment = "true"` lässt Satzzeichen am Zeilenende über den Rand ragen.
+
+## [Kapitel 9] Abgleich mit Weblate
+
+- Abgehakt: #2680. Beleg: `Chapter9RemoteSyncTest` gegen einen nachgestellten Server, nicht gegen ein echtes
+  Weblate.
+- `RemoteLocSyncCli push|pull … [--dry-run]`, Token in `WEBLATE_TOKEN`; nur `approved` wird übernommen.
+
+## [Kapitel 9] Tabellenblatt-Abgleich
+
+- Abgehakt: #2681. Beleg: `Chapter9SheetSyncTest`.
+- `SheetSyncBridge import|export <projekt> <blatt.csv> en=english …`; gesperrte Zeilen bleiben stehen.
+
+## [Kapitel 9] Übersetzungen überstehen Verschieben
+
+- Abgehakt: #2679. Beleg: `Chapter9MovedLinesTest` (der Abgleich über den Ausgangstext war schon da;
+  `previous_id`-Annotationen gibt es nicht).
+
+## [Kapitel 9] Tastennamen nach Layout
+
+- Abgehakt: #2704. Beleg: `Chapter9ShortcutLabelTest`.
+- `StudioKeymap.displayChord` fragt `glfwGetKeyName` und schreibt auf Deutsch `Strg`/`Umschalt`.
+
+## [Kapitel 9] Klartextstrom für Screenreader
+
+- Abgehakt: #2703. Beleg: `Chapter9AccessibilitySinkTest`.
+- `TextToSpeechService.setAccessibilitySink` bekommt Dialogzeilen und Fokuswechsel ohne Steuer-Tags, auch bei
+  abgeschalteter Sprachausgabe.
+
+## [Kapitel 9] Fallformen nach Geschlecht
+
+- Abgehakt: #2674. Beleg: `Chapter9CaseFormTest`.
+- `[hero.dat]` liest `old "hero.dat.female"` aus `translate <sprache> strings:`; das Geschlecht steht in
+  `$hero_gender`, sonst `$gender`.
+
+## [Kapitel 9] Koreanischer Umbruch, Kinsoku, Absatzumbruch
+
+- Abgehakt: #2662, #2707. Beleg: `Chapter9TypographyTest`.
+- `config:` kennt `ko.wordBreak = "keep-all"` und `kinsoku = "loose"`.
+- Geändert: kleine Kana (`っ`, `ゃ` …) stehen jetzt ohne Einstellung nicht mehr am Zeilenanfang.
+- #2654 und #2665 sind gebaut, aber offen: `OptimalParagraphBreaker` wird im Spiel noch nicht benutzt.
+
+## [Kapitel 9] Merge-Treiber, Schnappschüsse, Bildvergleich, Glyphen-Matrix
+
+- Abgehakt: #2682, #2694, #2697, #2710. Beleg: `Chapter9MergeAndDiffTest`.
+- `VJavaLocMergeDriver` führt `tl/`-Dateien je Eintrag zusammen (Einrichtung im Javadoc der Klasse).
+- `LocSnapshotSuite` vergleicht Umbruch und ICU-Ausgaben mit einem gespeicherten Stand (`loc-snapshot-demo.txt`).
+- `VisualLocDiff` markiert abweichende Bereiche zweier Screenshots, `GlyphCoverageHeatmap` zählt Codepoints je
+  Sprache als CSV.
+
+## [Kapitel 9] Prüfwerkzeuge für Übersetzungen und Untertitel
+
+- Abgehakt: #2683, #2685, #2686, #2687, #2688, #2690, #2696. Beleg: `Chapter9QaToolsTest`.
+- Zahlen- und Einheitenprüfung, Satzzeichenregeln (FR, EN) mit Korrektur, Untertitel als SRT, VTT und ASS,
+  Lesbarkeitsgrenzen, TM-Teilstringsuche, Wortzählung nach Trefferklassen.
+- `TranslationExportService.importCsv` lässt Zeilen mit Status `LOCKED` (`status.tsv`) unverändert.
+- #2684 ist gebaut, aber offen: `BackTranslationAudit` braucht eine Rückübersetzung von außen.
+- Grenzen: außer der Sperre beim CSV-Import ist nichts ins Studio oder in eine Befehlszeile eingebaut.
+
+## [Kapitel 9] Pseudotext-Prüfung aller Screens
+
+- Abgehakt: #2644. Beleg: `PseudoLocScreenCheckTest` und `./gradlew pseudoLocScreenCheck`.
+- Der Test baut 17 Screens mit dem Demo-Projekt ohne Fenster auf; neue Überläufe machen ihn rot.
+- Grenzen: 127 bestehende Befunde stehen in `pseudoloc-demo-baseline.txt` und sind noch nicht behoben.
+
+## [Kapitel 9] PO-Export aus dem Projekt
+
+- Abgehakt: #2645. Beleg: `PoProjectExchangeTest` (`msgfmt --check` für de, en, pl, ru, ar).
+- `PoProjectExchange` schreibt Dialoge und Auswahlen mit `msgctxt` und `msgid_plural` und liest sie zurück.
+- Grenzen: noch kein Knopf im Studio und kein Befehl auf der Kommandozeile.
+
+## [Kapitel 9] ICU-Nachrichten gegen ICU4J geprüft
+
+- Abgehakt: #2623. Beleg: `IcuReferenceTest` (12 Sprachen, Mehrzahl, Auswahl, Zahlen, Datum). ICU4J ist nur
+  Testabhängigkeit.
+- Geändert: `1.0` zählt wie die angezeigte `1`; `ar` ohne Region schreibt europäische Ziffern (`ar_EG` bleibt
+  arabisch-indisch); kurzes vietnamesisches Datum `5/3/27`.
+- Grenzen: Es entsteht ein geprüfter Baum, kein JVM-Bytecode. Lange Uhrzeiten und Datums-Skeletons kommen aus den
+  Daten des JDK und sind nicht gegen ICU4J geprüft.
+
+## [Kapitel 9] Zeilenumbruch nach Unicode
+
+- Abgehakt: #2629. Beleg: `UnicodeLineBreakerTest` gegen die offizielle `LineBreakTest.txt` (Unicode 16, 0 Fehler
+  in 16672 Zeilen). Regel LB25 (Zahlen) war zu streng und ist berichtigt.
+- Dialoge dürfen jetzt auch im Wort umbrechen, z. B. nach Bindestrich oder Schrägstrich. Im Web-Build bleibt es
+  beim alten Umbruch.
+
+## [Kapitel 9] Formate im Text und Übersetzungsprüfungen
+
+- Abgehakt: #2672, #2673, #2675, #2676, #2677, #2678, #2711. Beleg: `Chapter9TextChecksTest`.
+- Dialoge verstehen jetzt `{preis, number, ::currency/EUR}`, `{tag, date, ::yMMMd}`, `{zeit, time}` und
+  `{dinge, list, and|or|unit}`.
+- Neue Lints: `PROTECTED_TOKEN_CHANGED` (eigene Muster über `doNotTranslate` in `.vjavalint.json`),
+  `TRAILING_NEWLINE_MISMATCH`, `EDGE_WHITESPACE_MISMATCH`, `BIDI_ISOLATE_UNBALANCED`, `BIDI_UNISOLATED_NUMBER`,
+  `MIXED_SCRIPT_HOMOGRAPH` und im strengen i18n-Lauf `LOC_CONCAT_ANTIPATTERN`.
+
+## [Kapitel 12] Pfad- und Parser-Schutz, neue Prüfwerkzeuge
+
+- Abgehakt: #3236, #3237, #3240, #3244, #3245, #3251. Belege: `PathTraversalFuzzTest`, `XxeAndBombProtectionTest`,
+  `DocSnippetVerifierTest`, `ShaderSpirvValidatorTest`, `src/jcstress`, `DeprecationCatalogTest`.
+- Neu: `./gradlew validateShaders` (mit `-PrequireShaderTools` braucht es glslang-tools und spirv-tools),
+  `./gradlew jcstress`, `./gradlew pitestGate`, ErrorProne mit NullAway auf `compileJava`.
+- Gebaut, nicht abgehakt: #3227 (PITest prüft erst fünf Klassen, nicht ganz `core` und `state`) und #3243
+  (NullAway prüft erst `de.swfdtf.core.api`).
 
 ## [Kapitel 8] Formate, Aufzeichnungen, Anordnung und Barrierefreiheit
 

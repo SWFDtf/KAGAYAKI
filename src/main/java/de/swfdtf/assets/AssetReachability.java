@@ -336,23 +336,40 @@ public final class AssetReachability {
         if (!Files.isDirectory(start)) {
             return found;
         }
+        Path realRoot;
+        try {
+            realRoot = root.toRealPath();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
         try (Stream<Path> walk = Files.walk(start)) {
-            walk.filter(Files::isRegularFile).map(root::relativize).forEach(relative -> {
-                for (Path part : relative) {
-                    if (SKIPPED_DIRECTORIES.contains(part.toString())) {
-                        return;
-                    }
-                }
-                String unix = relative.toString().replace('\\', '/');
-                if (!scripts || unix.endsWith(SCRIPT_EXTENSION)) {
-                    found.add(unix);
-                }
-            });
+            walk.filter(Files::isRegularFile)
+                    .filter(file -> isWithinRealRoot(file, realRoot))
+                    .map(root::relativize)
+                    .forEach(relative -> {
+                        for (Path part : relative) {
+                            if (SKIPPED_DIRECTORIES.contains(part.toString())) {
+                                return;
+                            }
+                        }
+                        String unix = relative.toString().replace('\\', '/');
+                        if (!scripts || unix.endsWith(SCRIPT_EXTENSION)) {
+                            found.add(unix);
+                        }
+                    });
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
         found.sort(String::compareTo);
         return found;
+    }
+
+    private static boolean isWithinRealRoot(Path candidate, Path realRoot) {
+        try {
+            return candidate.toRealPath().startsWith(realRoot);
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     private static String read(Path file) {

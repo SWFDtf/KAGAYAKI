@@ -20,6 +20,22 @@ Einstiegspunkt eines in einem eigenen `ModuleLayer` isolierten Plugins (`#2822`)
 | `String invoke(String command)` | Führt einen Plugin-Befehl aus und liefert dessen Ergebnis als Text. | `command`: Befehl (plugin-spezifisch) | Ergebnis | – |
 | `void stop()` | Stoppt das Plugin; Standard: nichts zu tun. | – | – | – |
 
+## `NonNull`
+
+```text
+@interface NonNull
+```
+
+Markiert Parameter, Rückgabewerte, Felder oder lokale Variablen, die niemals `null` sein dürfen (`#3243`). Wird von NullAway über den einfachen Annotationsnamen `NonNull` ohne zusätzliche Bibliothek erkannt.
+
+## `Nullable`
+
+```text
+@interface Nullable
+```
+
+Markiert Parameter, Rückgabewerte, Felder oder lokale Variablen, die `null` sein dürfen (`#3243`). Wird von NullAway über den einfachen Annotationsnamen `Nullable` ohne zusätzliche Bibliothek erkannt.
+
 ## `PluginCapability`
 
 ```text

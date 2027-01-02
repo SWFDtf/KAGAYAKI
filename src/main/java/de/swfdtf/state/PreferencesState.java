@@ -52,6 +52,8 @@ public final class PreferencesState {
     private String colorVision = "none";
     private float uiTextScale = 1.0f;
     private float gamepadDeadzone = 0.15f;
+    private float stickOuterThreshold = 1.0f;
+    private String actionBar = "off";
     private float textboxOpacity = 0.88f;
     private boolean reduceMotion = false;
     private int safezoneMarginPx = 0;
@@ -101,13 +103,18 @@ public final class PreferencesState {
     private boolean wireframeSkin = false;
     private String deviceProfile = "auto";
     private boolean streamerMode = false;
+    private boolean bionicReading = false;
     private String captionPreset = "";
+    private float captionScale = 1.0f;
+    private float captionOpacity = -1.0f;
+    private boolean captionSpeakerPrefix = true;
     private String secondSubtitleLanguage = "";
     private float secondSubtitleSize = 22.0f;
     private String secondSubtitleColor = "#a9c7ff";
     private boolean secondSubtitleAbove;
     private int avOffsetMillis;
     private boolean audioDescription;
+    private boolean accessibilitySdhCaptions;
     private boolean clickRipples = false;
     private boolean uiRumble = true;
     private Map<String, String> hudLayout = new LinkedHashMap<>();
@@ -209,6 +216,8 @@ public final class PreferencesState {
         } else if (gamepadDeadzone > 0.95f) {
             gamepadDeadzone = 0.95f;
         }
+        stickOuterThreshold = stickOuterThreshold > 0.0f ? Math.clamp(stickOuterThreshold, 0.7f, 1.0f) : 1.0f;
+        actionBar = "pill".equals(actionBar) || "one_hand".equals(actionBar) ? actionBar : "off";
         textboxOpacity = clampVolume(textboxOpacity, 0.88f);
         uiScale = Float.isFinite(uiScale) && uiScale > 0.0f ? Math.clamp(uiScale, 0.75f, 1.75f) : 1.0f;
         dwellClickSeconds = dwellClickSeconds > 0.0 ? Math.clamp(dwellClickSeconds, 0.3, 2.0) : 0.0;
@@ -296,6 +305,8 @@ public final class PreferencesState {
         colorVision = source.colorVision;
         uiTextScale = source.uiTextScale;
         gamepadDeadzone = source.gamepadDeadzone;
+        stickOuterThreshold = source.stickOuterThreshold;
+        actionBar = source.actionBar;
         textboxOpacity = source.textboxOpacity;
         reduceMotion = source.reduceMotion;
         safezoneMarginPx = source.safezoneMarginPx;
@@ -344,13 +355,18 @@ public final class PreferencesState {
         wireframeSkin = source.wireframeSkin;
         deviceProfile = source.deviceProfile;
         streamerMode = source.streamerMode;
+        bionicReading = source.bionicReading;
         captionPreset = source.captionPreset;
+        captionScale = source.captionScale;
+        captionOpacity = source.captionOpacity;
+        captionSpeakerPrefix = source.captionSpeakerPrefix;
         secondSubtitleLanguage = source.secondSubtitleLanguage;
         secondSubtitleSize = source.secondSubtitleSize;
         secondSubtitleColor = source.secondSubtitleColor;
         secondSubtitleAbove = source.secondSubtitleAbove;
         avOffsetMillis = source.avOffsetMillis;
         audioDescription = source.audioDescription;
+        accessibilitySdhCaptions = source.accessibilitySdhCaptions;
         clickRipples = source.clickRipples;
         uiRumble = source.uiRumble;
         hudLayout = source.hudLayout;
@@ -722,6 +738,60 @@ public final class PreferencesState {
     }
 
     /**
+     * Aktionsleiste ({@code #2489}).
+     *
+     * @return {@code off}, {@code pill} oder {@code one_hand}
+     */
+    public synchronized String getActionBar() {
+        return actionBar;
+    }
+
+    /**
+     * Wählt die Aktionsleiste; Unbekanntes schaltet sie ab.
+     *
+     * @param value {@code off}, {@code pill} oder {@code one_hand}
+     */
+    public synchronized void setActionBar(String value) {
+        this.actionBar = "pill".equals(value) || "one_hand".equals(value) ? value : "off";
+    }
+
+    /**
+     * Innere Totzone je Stick-Achse ({@code #2458}); derselbe Wert wie {@link #getGamepadDeadzone()}.
+     *
+     * @return Schwelle
+     */
+    public synchronized float getAxialDeadzone() {
+        return gamepadDeadzone;
+    }
+
+    /**
+     * Setzt die innere Totzone je Stick-Achse.
+     *
+     * @param value Schwelle in {@code [0.0, 0.95]}
+     */
+    public synchronized void setAxialDeadzone(float value) {
+        setGamepadDeadzone(value);
+    }
+
+    /**
+     * Ausschlag, ab dem ein Stick als voll ausgelenkt gilt ({@code #2458}).
+     *
+     * @return {@code [0.7, 1.0]}
+     */
+    public synchronized float getStickOuterThreshold() {
+        return stickOuterThreshold;
+    }
+
+    /**
+     * Setzt den äußeren Anschlag der Sticks.
+     *
+     * @param value Ausschlag, wird auf {@code [0.7, 1.0]} begrenzt
+     */
+    public synchronized void setStickOuterThreshold(float value) {
+        this.stickOuterThreshold = Float.isFinite(value) ? Math.clamp(value, 0.7f, 1.0f) : 1.0f;
+    }
+
+    /**
      * Returns dialogue textbox background opacity in {@code [0.0, 1.0]}.
      *
      * @return textbox opacity
@@ -808,7 +878,7 @@ public final class PreferencesState {
      * @param value Wert
      */
     public synchronized void setLongPressMs(int value) {
-        this.longPressMs = value <= 0 ? 0 : Math.clamp(value, 200, 2000);
+        this.longPressMs = value <= 0 ? 0 : Math.clamp(value, 200, 3000);
     }
 
     /**
@@ -1454,6 +1524,8 @@ public final class PreferencesState {
                 && getColorVision().equals(other.getColorVision())
                 && Float.compare(uiTextScale, other.uiTextScale) == 0
                 && Float.compare(gamepadDeadzone, other.gamepadDeadzone) == 0
+                && Float.compare(stickOuterThreshold, other.stickOuterThreshold) == 0
+                && actionBar.equals(other.actionBar)
                 && Float.compare(textboxOpacity, other.textboxOpacity) == 0
                 && reduceMotion == other.reduceMotion
                 && flashProtection == other.flashProtection
@@ -1508,6 +1580,7 @@ public final class PreferencesState {
                 textSpeedCps, autoForwardDelaySeconds, skipUnread, skipAfterChoices,
                 fullscreen, renderMode, language, dialogueMode,
                 selfVoicing, highContrastDyslexiaFont, getColorVision(), uiTextScale, gamepadDeadzone,
+                stickOuterThreshold, actionBar,
                 textboxOpacity, reduceMotion, flashProtection, uiScale, dwellClickSeconds, wireframeSkin, deviceProfile,
                 safezoneMarginPx,
                 accessibilityCursorStyle, textBackdropMode,
@@ -1741,6 +1814,60 @@ public final class PreferencesState {
     }
 
     /**
+     * Untertitelgröße ({@code #2753}).
+     *
+     * @return Faktor
+     */
+    public synchronized float getCaptionScale() {
+        return captionScale > 0.0f ? captionScale : 1.0f;
+    }
+
+    /**
+     * Setzt die Untertitelgröße.
+     *
+     * @param value Faktor von 0,75 bis 2
+     */
+    public synchronized void setCaptionScale(float value) {
+        this.captionScale = Math.clamp(value, 0.75f, 2.0f);
+    }
+
+    /**
+     * Deckkraft der Untertitel-Box ({@code #2753}).
+     *
+     * @return 0 bis 1; negativ folgt der Vorgabe
+     */
+    public synchronized float getCaptionOpacity() {
+        return captionOpacity;
+    }
+
+    /**
+     * Setzt die Deckkraft der Untertitel-Box.
+     *
+     * @param value 0 bis 1; negativ folgt der Vorgabe
+     */
+    public synchronized void setCaptionOpacity(float value) {
+        this.captionOpacity = value < 0.0f ? -1.0f : Math.min(1.0f, value);
+    }
+
+    /**
+     * Sprechername vor dem Untertitel ({@code #2753}).
+     *
+     * @return an oder aus
+     */
+    public synchronized boolean isCaptionSpeakerPrefix() {
+        return captionSpeakerPrefix;
+    }
+
+    /**
+     * Schaltet den Sprechernamen vor Untertiteln.
+     *
+     * @param value an oder aus
+     */
+    public synchronized void setCaptionSpeakerPrefix(boolean value) {
+        this.captionSpeakerPrefix = value;
+    }
+
+    /**
      * Ringe um Mausklicks ({@code #1979}).
      *
      * @return an oder aus
@@ -1756,6 +1883,24 @@ public final class PreferencesState {
      */
     public synchronized void setClickRipples(boolean value) {
         this.clickRipples = value;
+    }
+
+    /**
+     * Lesehilfe: Wortanfänge fett ({@code #2773}).
+     *
+     * @return {@code true}, wenn eingeschaltet
+     */
+    public synchronized boolean isBionicReading() {
+        return bionicReading;
+    }
+
+    /**
+     * Schaltet die Lesehilfe.
+     *
+     * @param value {@code true} für fette Wortanfänge
+     */
+    public synchronized void setBionicReading(boolean value) {
+        this.bionicReading = value;
     }
 
     /**
@@ -1918,5 +2063,23 @@ public final class PreferencesState {
      */
     public synchronized void setAudioDescription(boolean value) {
         this.audioDescription = value;
+    }
+
+    /**
+     * Returns whether sound and music cues are captioned for deaf and hard-of-hearing players ({@code #2692}).
+     *
+     * @return {@code true} when switched on
+     */
+    public synchronized boolean isAccessibilitySdhCaptions() {
+        return accessibilitySdhCaptions;
+    }
+
+    /**
+     * Switches the SDH cues.
+     *
+     * @param value {@code true} to caption them as {@code [cue]}
+     */
+    public synchronized void setAccessibilitySdhCaptions(boolean value) {
+        this.accessibilitySdhCaptions = value;
     }
 }

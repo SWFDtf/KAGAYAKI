@@ -1,8 +1,7 @@
 package de.swfdtf.parser;
 
-import de.swfdtf.state.ReflectionAccess;
-
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
@@ -50,11 +49,13 @@ public final class IcuMessageCompiler {
         /** Datum/Zeit ({@code date}, {@code time}). */
         DATE,
         /** Auswahlschlüssel ({@code select}). */
-        SELECT
+        SELECT,
+        /** Aufzählung ({@code list}). */
+        LIST
     }
 
     /** Knoten des kompilierten Nachrichtenbaums. */
-    public sealed interface Node permits Text, SimpleArg, NumberArg, DateArg, PluralArg, SelectArg, Pound {
+    public sealed interface Node permits Text, SimpleArg, NumberArg, DateArg, PluralArg, SelectArg, Pound, ListArg {
     }
 
     /**
@@ -145,6 +146,15 @@ public final class IcuMessageCompiler {
      * @param offset  Offset des umschließenden Pluralarguments
      */
     public record Pound(String argName, BigDecimal offset) implements Node {
+    }
+
+    /**
+     * Aufzählungsargument ({@code {items, list, and}}).
+     *
+     * @param name Argumentname
+     * @param type {@code and}, {@code or} oder {@code unit}
+     */
+    public record ListArg(String name, String type) implements Node {
     }
 
     /** Kompilierte, unveränderliche Nachricht. */
@@ -238,6 +248,7 @@ public final class IcuMessageCompiler {
                     }
                     case NumberArg a -> sb.append(formatNumber((Number) args.get(a.name()), a.style()));
                     case DateArg a -> sb.append(formatDate(args.get(a.name()), a.time(), a.style()));
+                    case ListArg a -> sb.append(IcuListFormat.format(listItems(args.get(a.name())), locale, a.type()));
                     case Pound p -> sb.append(poundValue == null ? "#" : numberFormat(null).format(poundValue));
                     case PluralArg p -> {
                         BigDecimal value = toDecimal((Number) args.get(p.name()));
@@ -251,7 +262,7 @@ public final class IcuMessageCompiler {
                         BigDecimal shifted = value.subtract(p.offset());
                         if (chosen == null) {
                             CldrPluralRules rules = p.ordinal() ? ordinal : cardinal;
-                            String keyword = rules.select(CldrPluralRules.Operands.of(shifted)).keyword();
+                            String keyword = rules.select(CldrPluralRules.Operands.of(asShown(shifted))).keyword();
                             chosen = p.cases().getOrDefault(keyword, p.cases().get("other"));
                         }
                         render(chosen, args, shifted, sb);
@@ -262,6 +273,26 @@ public final class IcuMessageCompiler {
                     }
                 }
             }
+        }
+
+        /** Die Kategorie richtet sich wie in ICU4J nach der angezeigten Zahl: {@code 1.0} erscheint als {@code 1}. */
+        private static BigDecimal asShown(BigDecimal value) {
+            BigDecimal shown = value.setScale(Math.min(value.scale(), 3), RoundingMode.HALF_EVEN).stripTrailingZeros();
+            return shown.scale() < 0 ? shown.setScale(0) : shown;
+        }
+
+        private static List<String> listItems(Object value) {
+            List<String> items = new ArrayList<>();
+            if (value instanceof Iterable<?> iterable) {
+                iterable.forEach(item -> items.add(String.valueOf(item)));
+            } else if (value instanceof Object[] array) {
+                for (Object item : array) {
+                    items.add(String.valueOf(item));
+                }
+            } else {
+                items.add(String.valueOf(value));
+            }
+            return items;
         }
 
         private static BigDecimal toDecimal(Number number) {
@@ -291,6 +322,23 @@ public final class IcuMessageCompiler {
             } else {
                 format = new DecimalFormat(style, DecimalFormatSymbols.getInstance(locale));
             }
+            return withCldrDigits(format);
+        }
+
+        /**
+         * Wie CLDR ab Version 42 und ICU4J: {@code ar} ohne Region schreibt europäische Ziffern. Das JDK 21 hat noch
+         * die alten Daten; {@code ar_EG} behält die arabisch-indischen Ziffern.
+         */
+        private NumberFormat withCldrDigits(NumberFormat format) {
+            if ("ar".equals(locale.getLanguage()) && locale.getCountry().isEmpty()
+                    && format instanceof DecimalFormat decimal) {
+                DecimalFormatSymbols symbols = decimal.getDecimalFormatSymbols();
+                symbols.setZeroDigit('0');
+                symbols.setDecimalSeparator('.');
+                symbols.setGroupingSeparator(',');
+                decimal.setDecimalFormatSymbols(symbols);
+                decimal.setNegativePrefix(decimal.getNegativePrefix().replace("\u061C", "\u200E"));
+            }
             return format;
         }
 
@@ -310,6 +358,9 @@ public final class IcuMessageCompiler {
                 } else if (token.startsWith("currency/")) {
                     NumberFormat currency = NumberFormat.getCurrencyInstance(locale);
                     currency.setCurrency(Currency.getInstance(token.substring(9)));
+                    int decimals = currency.getCurrency().getDefaultFractionDigits();
+                    currency.setMinimumFractionDigits(decimals);
+                    currency.setMaximumFractionDigits(decimals);
                     format = currency;
                 } else if ("precision-integer".equals(token) || ".".equals(token)) {
                     format.setMaximumFractionDigits(0);
@@ -329,6 +380,8 @@ public final class IcuMessageCompiler {
                     if (format instanceof DecimalFormat df) {
                         df.setMultiplier(Integer.parseInt(token.substring(6)));
                     }
+                } else if (token.startsWith("numbering-system/")) {
+                    continue;
                 } else {
                     throw new IllegalArgumentException("Nicht unterstütztes Number-Skeleton-Token: " + token);
                 }
@@ -337,26 +390,50 @@ public final class IcuMessageCompiler {
         }
 
         private String formatNumber(Number number, String style) {
-            return numberFormat(style).format(number instanceof BigDecimal ? number : toDecimal(number));
+            String text = numberFormat(style).format(number instanceof BigDecimal ? number : toDecimal(number));
+            return style != null && style.startsWith("::") ? applyNumberingSystem(text, style) : text;
+        }
+
+        private static String applyNumberingSystem(String text, String skeleton) {
+            String digits = null;
+            for (String token : skeleton.substring(2).trim().split("\\s+")) {
+                if (token.equals("numbering-system/arab")) {
+                    digits = "٠١٢٣٤٥٦٧٨٩";
+                } else if (token.equals("numbering-system/jpan")) {
+                    digits = "〇一二三四五六七八九";
+                } else if (token.startsWith("numbering-system/") && !token.equals("numbering-system/latn")) {
+                    throw new IllegalArgumentException("Unbekanntes Ziffernsystem: " + token);
+                }
+            }
+            if (digits == null) {
+                return text;
+            }
+            StringBuilder out = new StringBuilder(text.length());
+            for (int i = 0; i < text.length(); i++) {
+                char c = text.charAt(i);
+                out.append(c >= '0' && c <= '9' ? digits.charAt(c - '0') : c);
+            }
+            return out.toString();
         }
 
         private String formatDate(Object value, boolean time, String style) {
             TemporalAccessor temporal = value instanceof Date date
-                    ? date.toInstant().atZone(ZoneOffset.UTC) : (TemporalAccessor) value;
+                    ? IcuPlatform.temporal(date) : (TemporalAccessor) value;
             if (temporal instanceof Instant instant) {
                 temporal = instant.atZone(ZoneOffset.UTC);
             }
             DateTimeFormatter formatter;
-            // Android hat kein ofLocalizedPattern; Skeletons fallen dort auf das Format MEDIUM zurück.
-            boolean skeleton = style != null && style.startsWith("::");
-            if (skeleton && !ReflectionAccess.isAndroidRuntime()) {
-                formatter = DateTimeFormatter.ofLocalizedPattern(style.substring(2).trim());
+            if (style != null && style.startsWith("::")) {
+                formatter = IcuPlatform.skeleton(style.substring(2).trim());
             } else {
-                FormatStyle fs = style == null || skeleton ? FormatStyle.MEDIUM : FormatStyle.valueOf(style.toUpperCase(
+                FormatStyle fs = style == null ? FormatStyle.MEDIUM : FormatStyle.valueOf(style.toUpperCase(
                         Locale.ROOT));
                 if (time) {
                     formatter = DateTimeFormatter.ofLocalizedTime(fs == FormatStyle.FULL || fs == FormatStyle.LONG
                             ? FormatStyle.MEDIUM : fs);
+                } else if (fs == FormatStyle.SHORT && "vi".equals(locale.getLanguage())) {
+                    // CLDR ab Version 42, wie ICU4J; das JDK 21 liefert noch das alte Muster.
+                    formatter = DateTimeFormatter.ofPattern("d/M/yy");
                 } else {
                     formatter = DateTimeFormatter.ofLocalizedDate(fs);
                 }
@@ -579,6 +656,15 @@ public final class IcuMessageCompiler {
                     throw error("select ohne 'other'-Fall");
                 }
                 return new SelectArg(name, cases);
+            }
+            case "list" -> {
+                String style = optionalStyle();
+                String kind = style == null ? "and" : style;
+                if (!Set.of("and", "or", "unit").contains(kind)) {
+                    throw error("Unbekannter Listentyp: " + kind);
+                }
+                declare(name, ArgType.LIST);
+                return new ListArg(name, kind);
             }
             default -> throw error("Unbekannter Argumenttyp: " + type);
         }

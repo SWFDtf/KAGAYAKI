@@ -160,6 +160,10 @@ Paket `de.swfdtf.state`. Ungeprüfte Ausnahme für manipulierte oder beschädigt
 
 Paket `de.swfdtf.state`. Ausnahme bei Zugriff auf eine bereits freigegebene Seite oder einen freigegebenen Puffer.
 
+## `SealedSaveEnvelope.OpenException`
+
+Paket `de.swfdtf.state`. Failure with its code.
+
 ## `StateCoreEnhancements.TypeSafeStateView.StateTypeMismatchException`
 
 Paket `de.swfdtf.state`. Exception raised when a stored variable exists with an incompatible runtime type.

@@ -414,7 +414,7 @@ Keyword =
         | "floor"
         | "despawn3d"
         | "bloom3d"
-        | "accel" | "acceleration" | "add" | "after" | "allow" | "always" | "ambient" | "amp" | "anim_state"
+        | "reading" | "accel" | "acceleration" | "add" | "after" | "allow" | "always" | "ambient" | "amp" | "anim_state"
         | "asset" | "at" | "attach" | "attract" | "attribute" | "auto" | "auto_flip" | "bar" | "behavior"
         | "between" | "block" | "block_rollback" | "bounds" | "box" | "button" | "call" | "camera"
         | "camera3d" | "case" | "chapter" | "checkbox" | "choice" | "circle" | "clamp" | "clear"
