@@ -1,8 +1,65 @@
-# `de.swfdtf.tools`: ContextualMtPipeline bis EnergyProbe.SceneEnergy
+# `de.swfdtf.tools`: CompilerShootout bis EffectAnalyzer.Report
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `CompilerShootout`
+
+```text
+final class CompilerShootout
+```
+
+Vergleichs-Benchmark für äquivalente Skripte in vJava, Ren'Py und Ink (`#5390`). Erzeugt deterministisch dieselbe Geschichte in allen drei Sprachen, misst für vJava Kompilier- und Laufzeit in-process (best-of-N) und startet Ren'Py (`KAGAYAKI_RENPY`: Pfad zu `renpy.sh`) bzw. inklecate (`KAGAYAKI_INKLECATE`) nur, wenn sie konfiguriert sind; gemessen wird dort die Kompilierzeit des Prozesses inklusive Programmstart. Fehlt ein Werkzeug, steht das so im Bericht. Gradle-Task: `compilerShootout`. Bis auf den Abschnitt `{@value #TIMINGS}` ist der Bericht bei gleichen Eingaben byte-gleich.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TIMINGS` | `String` | `"## Messwerte"` | Überschrift des nicht deterministischen Abschnitts. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static CompilerShootout.Corpus corpus(int scenes, int lines)` | Erzeugt die äquivalenten Skripte. | `scenes`: Anzahl Szenen<br>`lines`: Dialogzeilen je Szene | Skripte | – |
+| `static Path run(Path out, int scenes, int lines, String renpy, String inklecate)` | Führt die Messung aus und schreibt `report.md` nach `out`. | `out`: Ausgabeverzeichnis<br>`scenes`: Anzahl Szenen<br>`lines`: Zeilen je Szene<br>`renpy`: Pfad zu `renpy.sh` oder `null`<br>`inklecate`: Pfad zu inklecate oder `null` | Berichtsdatei | `IOException`: bei Schreibfehlern |
+| `static void main(String[] args)` | Einstiegspunkt des Gradle-Tasks. | `args`: Ausgabeverzeichnis | – | `IOException`: bei Schreibfehlern |
+
+## `CompilerShootout.Corpus`
+
+```text
+static final record CompilerShootout.Corpus
+```
+
+Die erzeugte Geschichte in drei Sprachen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `vjava` | `String` | vJava-Quelltext |
+| `renpy` | `String` | Ren'Py-Quelltext |
+| `ink` | `String` | Ink-Quelltext |
+| `dialogues` | `int` | Anzahl Dialogzeilen eines Durchlaufs (immer erste Menüoption) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Corpus(String vjava, String renpy, String ink, int dialogues)` | – | `vjava`<br>`renpy`<br>`ink`<br>`dialogues` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String vjava()` | – | – | – | – |
+| `String renpy()` | – | – | – | – |
+| `String ink()` | – | – | – | – |
+| `int dialogues()` | – | – | – | – |
 
 ## `ContextualMtPipeline`
 
@@ -234,7 +291,7 @@ Ein Kontinuitätsfehler.
 final class CoopGateStarter
 ```
 
-Spielkern des Starter-Templates `COOP_LOCAL_ONLINE` (`#3036`): ein Zwei-Spieler-Koop-Level mit einem Schalter-Rätsel. Die Lobby läuft über `CoopLobbySubsystem`. Danach stehen zwei Spieler auf je einer Druckplatte, und das Tor öffnet sich, sobald beide gleichzeitig darauf stehen. Die Sitzung läuft als Loopback-Simulation im selben Prozess: ein autoritativer `Server` erhält die Eingaben der beiden `Client`s und sendet jeden Tick einen `Snapshot` an beide zurück. Clients sehen den Zustand nur über diese Snapshots.
+Spielkern und Vorlagen-Generator des Starter-Templates `COOP_LOCAL_ONLINE` (`#3036`): ein Zwei-Spieler-Koop-Level mit einem gemeinsamen Schalter- und Tor-Rätsel, wahlweise im lokalen Splitscreen über `CoopSplitScreenDirector` oder als Loopback-Netzwerk-Session über `CoopLobbySubsystem`. Im Netzwerkmodus läuft die Sitzung als Loopback-Simulation im selben Prozess: ein autoritativer `Server` erhält die Eingaben der beiden `Client`s und sendet jeden Tick einen `Snapshot` an beide zurück. Clients sehen den Zustand nur über diese Snapshots.
 
 **Felder und Konstanten**
 
@@ -257,6 +314,28 @@ Spielkern des Starter-Templates `COOP_LOCAL_ONLINE` (`#3036`): ein Zwei-Spieler-
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `CoopGateStarter.Result run()` | Startet eine Lobby mit zwei Spielern, wartet auf den Spielbeginn und löst das Rätsel. | – | Ergebnis des Laufs | – |
+
+## `CoopGateStarter.Mode`
+
+```text
+static final enum CoopGateStarter.Mode
+```
+
+Spielmodus des Zwei-Spieler-Koop-Levels.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LOCAL_SPLITSCREEN` | Lokaler Splitscreen mit getrennten Kameras und Eingabeprofilen. |
+| `LOOPBACK_ONLINE` | Loopback-Netzwerk-Session mit Lobby und zwei virtuellen Clients. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static CoopGateStarter.Mode[] values()` | – | – | – | – |
+| `static CoopGateStarter.Mode valueOf(String name)` | – | `name` | – | – |
 
 ## `CoopGateStarter.Result`
 
@@ -290,6 +369,37 @@ Ergebnis eines Laufs.
 | `int gateOpenTick()` | – | – | – | – |
 | `String lobbyState()` | – | – | – | – |
 | `boolean clientsAgree()` | – | – | – | – |
+
+## `CoopGateStarter.Session`
+
+```text
+static final class CoopGateStarter.Session
+```
+
+Schrittweise spielbare Sitzung des Koop-Schalter-Levels für `@->{ ... }<<`-Skriptblöcke und reproduzierbare Save/Load-Zustände (`#3036`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Session(CoopGateStarter.Mode mode)` | Erzeugt eine neue Koop-Sitzung im gewünschten Modus. | `mode`: lokaler Splitscreen oder Loopback-Netzwerk-Session | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static CoopGateStarter.Session fromState(StateStore state)` | Stellt eine Sitzung aus dem im `StateStore` gespeicherten Zustand wieder her oder startet eine neue Loopback-Sitzung, falls noch kein Zustand vorliegt. | `state`: Spielzustand | wiederhergestellte oder neue Sitzung | – |
+| `CoopGateStarter.Snapshot advanceTicks(int steps)` | Führt bis zu `steps` synchrone Simulationsticks aus (höchstens bis das Tor öffnet oder `MAX_TICKS` erreicht ist). | `steps`: Anzahl Ticks (`>= 0`) | aktueller Snapshot | – |
+| `void syncToStage(StateStore state, SceneController scene)` | Überträgt den Sitzungsstand in den `StateStore` und aktualisiert die Bühnen-Sprites. | `state`: Spielzustand<br>`scene`: Bühnencontroller (optional `null`) | – | – |
+| `CoopGateStarter.Mode mode()` | Liefert den Spielmodus. | – | Spielmodus | – |
+| `int tick()` | Liefert die verstrichenen Simulationsticks. | – | Tickzähler | – |
+| `int gateOpenTick()` | Liefert den Tick, an dem das Tor geöffnet wurde, oder `-1`. | – | Öffnungstick oder `-1` | – |
+| `String lobbyState()` | Liefert den aktuellen Lobby-Zustand. | – | Zustandsname | – |
+| `boolean clientsAgree()` | Gibt an, ob beide Clients denselben Snapshot wie der Server sehen. | – | `true` bei Synchronität | – |
+| `boolean viewportsNonOverlapping()` | Gibt an, ob beide Splitscreen-Viewports überlappungsfrei sind. | – | `true` ohne Überlappung | – |
+| `CoopSplitScreenDirector splitScreen()` | Liefert den `CoopSplitScreenDirector` der Sitzung. | – | Splitscreen-Director | – |
+| `CoopGateStarter.Snapshot snapshot()` | Liefert den letzten Snapshot. | – | letzter Snapshot | – |
+| `CoopGateStarter.Result result()` | Liefert das Ergebnis der Sitzung im Format `Result`. | – | Laufergebnis | – |
 
 ## `CoopGateStarter.Snapshot`
 
@@ -924,7 +1034,7 @@ Ergebnis der Suche.
 final class DetectiveBoardStarter
 ```
 
-Spielkern des Starter-Templates `DETECTIVE_BOARD` (`#3032`): ein Kriminalfall mit zehn sammelbaren Beweisstücken, drei Verhörszenen (Aussagen mit Alibi) und einer Pinnwand, auf der Beweise gegen Aussagen geprüft werden. Die Widerspruchsprüfung läuft über `EvidenceBoardGraph`. Genau ein Beweisstück widerlegt das Alibi des Täters. Die übrigen Beweise stützen die Alibis oder betreffen andere Merkmale. Der Bot prüft nur Paare aus Beweis und Aussage, die sich tatsächlich widersprechen, und klagt danach die einzige widerlegte Person an.
+Spielkern und Vorlagen-Generator für das Starter-Template `DETECTIVE_BOARD` (`#3032`): ein Kriminalfall mit Tatort-Hotspots, zehn sammelbaren Beweisstücken, drei Verhörszenen (Aussagen mit Alibi) und einer interaktiven Pinnwand zur Hypothesenprüfung über `EvidenceBoardGraph`. Genau ein Beweisstück widerlegt das Alibi des Täters. Die übrigen Beweise stützen die Alibis oder betreffen andere Merkmale. Der Bot prüft Paare aus Beweis und Aussage, deckt den Widerspruch auf und führt den Fall bis zum Überführungs-Ending.
 
 **Felder und Konstanten**
 
@@ -946,6 +1056,8 @@ Spielkern des Starter-Templates `DETECTIVE_BOARD` (`#3032`): ein Kriminalfall mi
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `List<String> evidenceIds()` | Liefert die Ids der zehn sammelbaren Beweisstücke. | – | Beweis-Ids in fester Reihenfolge | – |
+| `static EvidenceBoardGraph createCaseBoard(StateStore state, Consumer<String> labelHook)` | Erzeugt den `EvidenceBoardGraph` des Falls mit allen zehn Beweisstücken und drei Alibi-Aussagen und setzt den Indizien-Zustand im `StateStore` auf den Ausgangszustand zurück. | `state`: Spielzustand<br>`labelHook`: Empfänger ausgelöster Konter-Labels | initialisierter Indizien-Graph | – |
+| `static EvidenceBoardGraph openCaseBoard(StateStore state, Consumer<String> labelHook)` | Öffnet den `EvidenceBoardGraph` des Falls auf einem bestehenden `StateStore`, ohne bereits gespeicherte Glaubwürdigkeit oder widerlegte Aussagen zurückzusetzen (Save/Load-sicher). | `state`: Spielzustand<br>`labelHook`: Empfänger ausgelöster Konter-Labels | an `state` gebundener Indizien-Graph | – |
 | `DetectiveBoardStarter.Result solve()` | Löst den Fall: prüft jede Aussage gegen jedes Beweisstück, das ihr widerspricht, und klagt die einzige widerlegte Person an. | – | Ergebnis der Ermittlung | – |
 
 ## `DetectiveBoardStarter.Result`
@@ -3038,152 +3150,3 @@ Ergebnis der Analyse.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `Map<String, Set<EffectAnalyzer.Effect>> effects()` | – | – | – | – |
 | `List<EffectAnalyzer.Violation> violations()` | – | – | – | – |
-
-## `EffectAnalyzer.Violation`
-
-```text
-static final record EffectAnalyzer.Violation
-```
-
-Meldung zu einer als `@pure` annotierten, nicht reinen Funktion.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `function` | `String` | Funktionsname |
-| `line` | `int` | 1-basierte Zeile der Deklaration |
-| `column` | `int` | 1-basierte Spalte |
-| `effects` | `Set<EffectAnalyzer.Effect>` | festgestellte Effekte |
-| `message` | `String` | Meldungstext |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Violation(String function, int line, int column, Set<EffectAnalyzer.Effect> effects, String message)` | – | `function`<br>`line`<br>`column`<br>`effects`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String function()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `int column()` | – | – | – | – |
-| `Set<EffectAnalyzer.Effect> effects()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `EnergyProbe`
-
-```text
-final class EnergyProbe
-```
-
-Energie-Sonde (`#5585`), der prüfbare Rechenteil. Berechnet den Energieverbrauch einer Szene in mWh auf zwei Wegen: aus der Akkuentladung zwischen zwei `dumpsys battery`-Ständen und aus einer Leistungsreihe in mW per Trapezintegration. Das Auslesen am Gerät und die Anzeige im Studio sind nicht enthalten.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static EnergyProbe.BatterySnapshot parseBatteryDump(String dump)` | Liest Ladestand, Spannung und Ladungszähler aus der Ausgabe von `dumpsys battery`. | `dump`: Ausgabe des Befehls | gelesener Akkustand | `IllegalArgumentException`: wenn ein Feld fehlt oder keine Zahl ist |
-| `static double dischargeMilliWattHours(EnergyProbe.BatterySnapshot start, EnergyProbe.BatterySnapshot end)` | Energie aus der Akkuentladung: Ladungsverlust mal mittlere Spannung. | `start`: Akkustand am Anfang<br>`end`: Akkustand am Ende | verbrauchte Energie in mWh | `IllegalArgumentException`: wenn der Akku während der Messung geladen wurde |
-| `static double integrateMilliWattHours(List<EnergyProbe.PowerSample> samples)` | Energie aus einer Leistungsreihe per Trapezregel. | `samples`: mindestens zwei Messwerte mit streng aufsteigenden Zeitpunkten | verbrauchte Energie in mWh | `IllegalArgumentException`: wenn weniger als zwei Werte vorliegen oder die Zeit nicht aufsteigt |
-| `static EnergyProbe.SceneEnergy measureScene(String scene, List<EnergyProbe.PowerSample> samples)` | Energieverbrauch einer benannten Szene aus einer Leistungsreihe. | `scene`: Szenenname<br>`samples`: Leistungsreihe der Szene | Ergebnis der Szene | – |
-
-## `EnergyProbe.BatterySnapshot`
-
-```text
-static final record EnergyProbe.BatterySnapshot
-```
-
-Akkustand aus `dumpsys battery`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `levelPercent` | `int` | Ladestand in Prozent |
-| `voltageMilliVolt` | `int` | Spannung in mV |
-| `chargeCounterMicroAmpHour` | `long` | Ladungszähler in µAh |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `BatterySnapshot(int levelPercent, int voltageMilliVolt, long chargeCounterMicroAmpHour)` | – | `levelPercent`<br>`voltageMilliVolt`<br>`chargeCounterMicroAmpHour` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int levelPercent()` | – | – | – | – |
-| `int voltageMilliVolt()` | – | – | – | – |
-| `long chargeCounterMicroAmpHour()` | – | – | – | – |
-
-## `EnergyProbe.PowerSample`
-
-```text
-static final record EnergyProbe.PowerSample
-```
-
-Ein Leistungsmesswert.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `millis` | `long` | Zeitpunkt in Millisekunden, streng aufsteigend in einer Reihe |
-| `milliwatts` | `double` | Leistungsaufnahme in mW |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PowerSample(long millis, double milliwatts)` | – | `millis`<br>`milliwatts` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long millis()` | – | – | – | – |
-| `double milliwatts()` | – | – | – | – |
-
-## `EnergyProbe.SceneEnergy`
-
-```text
-static final record EnergyProbe.SceneEnergy
-```
-
-Energieverbrauch einer Szene.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `scene` | `String` | Szenenname |
-| `milliWattHours` | `double` | verbrauchte Energie in mWh |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SceneEnergy(String scene, double milliWattHours)` | – | `scene`<br>`milliWattHours` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String scene()` | – | – | – | – |
-| `double milliWattHours()` | – | – | – | – |

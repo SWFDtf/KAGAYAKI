@@ -1,4 +1,4 @@
-# `de.swfdtf.parser`: AnsiHighlighter bis ProjectionalEditorModel.Text
+# `de.swfdtf.parser`: AnsiHighlighter bis ProjectionalEditorModel.Dialogue
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -2572,6 +2572,69 @@ Registry and recursive expander for reusable `.vjava` text/snippet macros using 
 | `List<String> expansionStages(String callLine)` | Expandiert einen Aufruf schrittweise: Jede Stufe ersetzt alle Makroaufrufe der vorigen. | `callLine`: Aufrufzeile | Stufe 0 ist der Aufruf, die letzte das vollständige Ergebnis | `VJavaParseException`: bei zyklischen oder zu tief verschachtelten Makros |
 | `int getMaxExpansionDepth()` | Returns the configured maximum nested macro expansion depth. | – | maximum recursion depth | – |
 
+## `MmlParser`
+
+```text
+final class MmlParser
+```
+
+Parser für Music Macro Language (`#2075`): `t` Tempo, `o` Oktave, `l` Standardlänge, `v` Lautstärke (0–15), `a`–`g` mit `+`/`#`/`-`, `r` Pause, `>`/`<` Oktave wechseln, `.` Punktierung.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<MmlParser.Note> parse(String mml)` | Übersetzt eine Notenfolge. | `mml`: Text, etwa `t120 o4 l8 cdefg>c` | Töne in Spielreihenfolge | `MmlException`: bei ungültigen Zeichen oder Werten |
+
+## `MmlParser.MmlException`
+
+```text
+static final class MmlParser.MmlException extends IllegalArgumentException
+```
+
+Fehler mit Spaltenangabe.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int column()` | Fehlerstelle. | – | Spalte ab 1 | – |
+
+## `MmlParser.Note`
+
+```text
+static final record MmlParser.Note
+```
+
+Ein Ton.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `startSeconds` | `double` | Beginn |
+| `seconds` | `double` | Dauer |
+| `note` | `int` | MIDI-Note |
+| `velocity` | `float` | Anschlag 0–1 |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Note(double startSeconds, double seconds, int note, float velocity)` | – | `startSeconds`<br>`seconds`<br>`note`<br>`velocity` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double startSeconds()` | – | – | – | – |
+| `double seconds()` | – | – | – | – |
+| `int note()` | – | – | – | – |
+| `float velocity()` | – | – | – | – |
+
 ## `ModalLexer`
 
 ```text
@@ -3172,34 +3235,3 @@ Dialogzeile als Formular mit den Feldern Sprecher und Text.
 | `String text()` | Liefert den Dialogtext ohne Anführungszeichen und Escapes. | – | Text | – |
 | `void setSpeaker(String newSpeaker)` | Setzt den Sprecher. | `newSpeaker`: Kürzel oder leer | – | `IllegalArgumentException`: wenn das Kürzel kein Bezeichner ist |
 | `void setText(String newText)` | Setzt den Dialogtext; Anführungszeichen und Backslashes werden maskiert. | `newText`: Text ohne Zeilenumbruch | – | `IllegalArgumentException`: bei Zeilenumbrüchen |
-
-## `ProjectionalEditorModel.Logic`
-
-```text
-static final class ProjectionalEditorModel.Logic extends ProjectionalEditorModel.Block
-```
-
-Anweisung mit eingerücktem Rumpf (Label, Bedingung, Menü, Auswahl).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String header()` | Liefert die Kopfzeile ohne Einrückung und Zeilenende. | – | Kopfzeile | – |
-| `void setHeader(String newHeader)` | Ersetzt die Kopfzeile; Einrückung und Zeilenende bleiben. | `newHeader`: neue Anweisung ohne Zeilenumbruch | – | `IllegalArgumentException`: bei Zeilenumbrüchen |
-| `List<ProjectionalEditorModel.Block> children()` | Liefert die Unterblöcke; die Liste darf umgeordnet werden. | – | veränderbare Liste | – |
-| `ProjectionalEditorModel.Dialogue insertDialogue(int index, String speaker, String text)` | Fügt eine Dialogzeile mit der Einrückung der vorhandenen Geschwister ein. | `index`: Position in `children()`<br>`speaker`: Sprecherkürzel oder leer<br>`text`: Dialogtext | neue Dialogzeile | – |
-
-## `ProjectionalEditorModel.Text`
-
-```text
-static final class ProjectionalEditorModel.Text extends ProjectionalEditorModel.Block
-```
-
-Unveränderter Quelltext (Leerzeile, Kommentar, Befehl, Java-Block).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String raw()` | Liefert den Quelltext. | – | Text samt Zeilenende | – |

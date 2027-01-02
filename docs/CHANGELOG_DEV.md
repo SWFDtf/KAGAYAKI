@@ -365,6 +365,87 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
   `TRAILING_NEWLINE_MISMATCH`, `EDGE_WHITESPACE_MISMATCH`, `BIDI_ISOLATE_UNBALANCED`, `BIDI_UNISOLATED_NUMBER`,
   `MIXED_SCRIPT_HOMOGRAPH` und im strengen i18n-Lauf `LOC_CONCAT_ANTIPATTERN`.
 
+## [Kapitel 8] Formate, Aufzeichnungen, Anordnung und Barrierefreiheit
+
+- Abgehakt: #2452, #2473, #2484, #2494, #2499, #2505, #2525, #2526, #2543, #2568, #2572, #2576, #2582, #2586, #2590.
+  Beleg: `Ch08DataAndLayoutTest`.
+- Neu: Anordnung speichern und Sicherheitsränder im `VirtualTouchOverlay`, `.vhap`-Haptik, W3C-Gamepad-Brücke,
+  Eingabe-Kompression, Datei-Drop, Sprach-Token, Replay-Sprung, Nutzungszahlen, Ein-Stick-Prompt, Clip-Speichern,
+  Finger und Stift, Fokus-Ereignis, Scan-Rahmen, Rollover-Test.
+- Grenzen: Bausteine ohne Anbindung an Spiel, Studio oder `.vjava`. #2494 packt mit Deflate statt Zstd, weil dafür
+  eine neue Bibliothek nötig wäre. #2526 und #2543 liefern Daten, noch keine eigene Oberfläche.
+
+## [Kapitel 8] Radmenü, Blicksteuerung und Controller-Extras
+
+- Abgehakt: #2454, #2469, #2474, #2475, #2495, #2511, #2516, #2521, #2539, #2573, #2581, #2584, #2585, #2587.
+  Beleg: `Ch08MenusAndDevicesTest`.
+- Neu: Halten-und-Loslassen und Fingerzug im `RadialMenuWidget`, Zielprüfung im `DwellClickController`,
+  `GazeEdgeScroller`, `InputHistoryOverlay`, Stumm-LED im `DualSenseReportCodec`, Blender-Belegung, Schwertschlag,
+  Trackpad-Kacheln, CBOR-Frames, Steckmeldung, Akku-Sparen, Headset-Ereignis, Profilplätze.
+- Grenzen: Noch nicht ins Spiel oder Studio eingebunden und an keinem echten Gerät erprobt. Das Stumm-LED-Byte folgt
+  dem Aufbau des Linux-Treibers.
+
+## [Kapitel 8] Gesten, Schalterbedienung und Fremdgeräte
+
+- Abgehakt: #2522, #2523, #2527, #2534, #2538, #2542, #2544, #2550, #2551, #2552, #2553, #2559, #2569, #2570,
+  #2571, #2574, #2578, #2580, #2583, #2591, #2594, #2597, #2598. Beleg: `Ch08GesturesAndToolsTest`.
+- Neu unter `core`: Zwei-Finger-Zurück, Sprint-Nachlauf, Zoom-Anker, Drift-Erkennung, Kalligrafie-Feder, Münzkredit,
+  Blickpause, Einfüge-Filter, Rumble-Bänder, Shift-Hinweis, Schnelldrehung, Stick-Beschleunigung, Auswahlbogen,
+  Tipp-Takt-Prüfung, Halbierungs-Auswahl, Zwei-Stufen-Trigger, Lenkrad-Menü, Achteck-Tick, Blickdichte, MIDI- und
+  OSC-Auswertung, Ausdauer-Trigger; `DwellClickController.setRestZone`.
+- Grenzen: Bausteine, vom Spiel noch nicht genutzt. MIDI und OSC werten übergebene Nachrichten aus, ein Empfang
+  vom Gerät oder Netz fehlt.
+
+## [Kapitel 8] Filter, Adapter und Prüfwerkzeuge
+
+- Abgehakt: #2507, #2528, #2531, #2536, #2545, #2548, #2555, #2557, #2563, #2564, #2565, #2567, #2589, #2595, #2600.
+  Belege: `Ch08FiltersAndAdaptersTest`, `Ch08TouchInputTest`.
+- Neu: `ScrollStepAccumulator`, `ConnectSpikeGate`, `DancePadProfile`, `StickSwap`, `GyroRollYawMix`, `TremorFilter`,
+  `RemoteStickPredictor`, `LockstepValidator`, `ProceduralHapticSynth`, `InputJitterSimulator`, `RetroAdapterPreset`,
+  `StrumFretMapper`, `GazeScrollMenu`, `InputFuzzer`; 14 px Toleranz um die Touch-Buttons in `VirtualTouchOverlay`.
+- Grenzen: Bis auf die Touch-Toleranz Bausteine, die das Spiel noch nicht nutzt. Der Fuzzer prüft den `ScreenManager`;
+  ein eigenes Arena-System gibt es nicht. Adapter, Tanzmatte und Gitarre sind an keinem echten Gerät erprobt.
+
+## [Kapitel 8] Controller-Funktionen, Profile, Bewegungen und Korrekturen
+
+- Abgehakt: #2455, #2456, #2457, #2470, #2479, #2498, #2517, #2518, #2519, #2530, #2532, #2533, #2535, #2537, #2540,
+  #2546, #2549, #2554, #2560, #2561. Belege: `Ch08ControllersTest`, `Ch08TouchInputTest`.
+- Korrigiert nach Gegenlese: Neubelegen ersetzt nur Belegungen derselben Geräteart; `closeSet` sperrt nur gehaltene
+  Steuerelemente (jetzt mit `ControlReader`); `InertialScroller.release` braucht den Zeitpunkt; Nullgrößen,
+  ungültige Zahlen, Mode-Shift-Schwelle, Linkshänder-Umschalten und Doppeltipp aus der Gegenrichtung.
+- Grenzen: Bausteine, vom Spiel noch nicht genutzt. Touchpad, Lichter und Trackpad sind nicht an ein echtes Gerät
+  angeschlossen. #2554 erfüllte das vorhandene Overlay schon; der Anker folgt ab 1,0 statt 1,3 Radien.
+
+## [Kapitel 8] Geräteachsen, Assistenz, Scrollen und Makros
+
+- Abgehakt: #2476, #2477, #2478, #2480, #2481, #2482, #2483, #2485, #2487, #2488, #2490, #2491, #2492, #2497, #2500,
+  #2501, #2504, #2506, #2508, #2510. Belege: `Ch08DevicesAndContextsTest`, `Ch08AssistTest`, `Ch08TouchInputTest`,
+  `SpatialFocusNavigatorTest`.
+- Neu: `InputActionStack.closeSet/lock`, Lenkrad-, Pedal- und Schubregler-Normierung, räumliches Rumble,
+  Akku-Warnung, Rand-Panning, FOV-Empfindlichkeit, `InertialScroller`, Makros, Linkshänder-Spiegelung, Gyro-Zeiger,
+  Zielhilfe, QTE-Regler, Tipp-/Halte-Umschalter, Konflikt-Dialogdaten, Micro-Haptik, Autosave-Sperre, Turnierregeln.
+- Grenzen: Auch das sind Bausteine, die das Spiel noch nicht nutzt. #2481 war durch `SpatialFocusNavigator` (#1833)
+  schon erfüllt; sein Kegel ist 45° statt der im Titel genannten 35°. Der Akku wird nur aus einem übergebenen
+  DualSense-Statusbyte gelesen.
+
+## [Kapitel 8] Stick, Trigger, D-Pad und Touch
+
+- Abgehakt: #2459, #2460, #2462, #2463, #2464, #2465, #2466, #2467, #2496, #2503. Belege: `Ch08InputFeelTest`,
+  `Ch08TouchInputTest`.
+- Neu: `StickDeadzone`, `StickCurveProfile`, `OuterRingAction`, `TriggerThreshold`, `DirectionalDoubleTapDetector`,
+  `DpadDiagonalFilter`, `ModeShiftModifier`, Release-Trigger in `MotionInputMatcher`, Handballen-Abweisung in
+  `PointerFrameStream`, automatisches Ausblenden in `VirtualTouchOverlay`.
+- Grenzen: Es sind Bausteine der Engine. Das Spiel und das Einstellungsmenü nutzen sie noch nicht. GLFW meldet
+  keine Kontaktfläche, Handballen erkennt nur ein Backend, das `majorAxis` liefert.
+
+## [Kapitel 11] Sechs Genre-Vorlagen spielbar
+
+- Abgehakt: #3030, #3032, #3034, #3036, #3038, #3040. Belege: die gleichnamigen `*StarterTest`.
+- `TURN_TACTICS`, `DETECTIVE_BOARD`, `ACTION_PLATFORMER_2D`, `COOP_LOCAL_ONLINE`, `CARD_DECKBUILDER` und
+  `FARMING_LIFE_SIM` erzeugen jetzt spielbare Projekte mit Bildern, Ton und englischer Übersetzung.
+- Grenzen: Online-Koop läuft nur als Loopback im selben Prozess. Taktikfeld und Pinnwand werden über Menüs bedient,
+  nicht per Maus auf dem Spielfeld.
+
 ## [Kapitel 6] Akustik-Annotationen und Sound-Kurzschreibweise
 
 - Abgehakt: #2141, #2197. Beleg: `AudioAnnotationScriptTest`.

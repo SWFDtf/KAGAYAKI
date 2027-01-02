@@ -1,8 +1,64 @@
-# `de.swfdtf.state`: QuestJournal bis SimplePersistentAccess
+# `de.swfdtf.state`: QuestGraph.Node bis SignalStateStore
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `QuestGraph.Node`
+
+```text
+static final record QuestGraph.Node
+```
+
+Knoten.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | ID |
+| `kind` | `QuestGraph.NodeKind` | Art |
+| `title` | `String` | Anzeigetitel |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Node(String id, QuestGraph.NodeKind kind, String title)` | Prüft die Komponenten. | `id`<br>`kind`<br>`title` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `QuestGraph.NodeKind kind()` | – | – | – | – |
+| `String title()` | – | – | – | – |
+
+## `QuestGraph.NodeKind`
+
+```text
+static final enum QuestGraph.NodeKind
+```
+
+Knotenart.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `START` | Einstiegsphase (genau einer). |
+| `OBJECTIVE` | Ziel, das abgeschlossen werden muss, bevor Kanten weiterführen. |
+| `ENDING` | Quest-Ende (keine ausgehenden Kanten). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static QuestGraph.NodeKind[] values()` | – | – | – | – |
+| `static QuestGraph.NodeKind valueOf(String name)` | – | `name` | – | – |
 
 ## `QuestJournal`
 
@@ -2321,42 +2377,3 @@ final class SignalStateStore implements StateStore
 | `void blockRollback()` | – | – | – | – |
 | `boolean isRollbackBlocked()` | – | – | – | – |
 | `void clear()` | – | – | – | – |
-
-## `SimplePersistentAccess`
-
-```text
-class SimplePersistentAccess implements PersistentAccess
-```
-
-In-memory implementation of `PersistentAccess` used by M3 runtime and unit tests before disk-backed M4 `PersistentState` is wired in.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimplePersistentAccess()` | Creates a new empty in-memory `SimplePersistentAccess` store. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void set(String key, Object value)` | – | `key`<br>`value` | – | – |
-| `Object get(String key)` | – | `key` | – | – |
-| `Object getOrDefault(String key, Object defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `boolean has(String key)` | – | `key` | – | – |
-| `void markLineRead(String lineId)` | – | `lineId` | – | – |
-| `boolean isLineRead(String lineId)` | – | `lineId` | – | – |
-| `void unlockCg(String cgId)` | – | `cgId` | – | – |
-| `boolean isCgUnlocked(String cgId)` | – | `cgId` | – | – |
-| `void unlockTrack(String trackId)` | – | `trackId` | – | – |
-| `boolean isTrackUnlocked(String trackId)` | – | `trackId` | – | – |
-| `void unlockEnding(String endingId)` | – | `endingId` | – | – |
-| `boolean isEndingUnlocked(String endingId)` | – | `endingId` | – | – |
-| `void unlockAchievement(String achievementId)` | – | `achievementId` | – | – |
-| `boolean isAchievementUnlocked(String achievementId)` | – | `achievementId` | – | – |
-| `Set<String> getUnlockedCgs()` | – | – | – | – |
-| `Set<String> getUnlockedTracks()` | – | – | – | – |
-| `Set<String> getUnlockedEndings()` | – | – | – | – |
-| `Set<String> getUnlockedAchievements()` | – | – | – | – |
-| `Set<String> getReadLines()` | Returns an immutable copy of all read dialogue line identifiers (`#2225`). | – | immutable copy of all read dialogue line identifiers | – |
-| `Map<String, Object> getDataSnapshot()` | Returns an immutable copy of all custom persistent key-value pairs (`#2225`). | – | immutable copy of all custom persistent key-value pairs | – |

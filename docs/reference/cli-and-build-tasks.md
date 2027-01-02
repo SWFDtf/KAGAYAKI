@@ -562,6 +562,7 @@ Im Quellordner `src/web` liegen weitere Klassen mit `main`. Der Browser startet 
 | `de.swfdtf.tools.DslFuzzer` | `[Sekunden] [Startwert]` | Zufallstests; Default `600` und `3223` | `0`, `1` Fund |
 | `de.swfdtf.tools.PlatformSmokeRunner` | ohne Argumente | Kurztest hinter `platformSmoke` | `0`, `1` Fehlschlag |
 | `de.swfdtf.core.DeterministicReplayHarness` | `[Startwert] [Ticks]` | prüft, ob Wiederholungen bitgleich sind; Default `3242` und `600` | `0`, `1` Abweichung |
+| `de.swfdtf.audio.AudioBenchmark` | ohne Argumente | misst DSP, Faltung, Resampler und Nahfeld-HRTF, Ausgabe als JSON | `0` |
 | `de.swfdtf.platform.DeviceProfileLoader` | ohne Argumente | zeigt das erkannte Geräteprofil | `0` |
 | `de.swfdtf.liveops.IngestServer` | `[Port] [Datei]` | nimmt Telemetrie auf `127.0.0.1` an; Default `8080` und `ingest-events.ndjson` | läuft bis zum Abbruch |
 | `de.swfdtf.liveops.CrashWatchdog` | `<PID> <Absturzordner> <Arbeitsordner>` | überwacht den Spielprozess; die Engine startet ihn selbst | `0`, `2` falscher Aufruf |

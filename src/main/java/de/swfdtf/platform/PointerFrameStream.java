@@ -25,6 +25,12 @@ public final class PointerFrameStream {
     /** Maximal gleichzeitig verfolgte Touch-Kontakte. */
     public static final int MAX_TOUCH_CONTACTS = 10;
 
+    /** Touch-Kontakte mit größerer Ausdehnung (logische Pixel) gelten als Handballen ({@code #2466}). */
+    public static final float PALM_MAJOR_AXIS = 45.0f;
+
+    /** Randstreifen (logische Pixel), in dem während der Stiftnutzung kein Finger zählt ({@code #2466}). */
+    public static final float EDGE_MARGIN = 24.0f;
+
     /** Geräteart eines Pointers. */
     public enum PointerKind {
         /** Maus (eine persistente pointerId je Sitzung). */
@@ -82,9 +88,29 @@ public final class PointerFrameStream {
      * @param tiltY          Neigung Y in Grad
      * @param buttons        Tastenmaske (Maus/Stift)
      * @param timestampNanos Zeitstempel
+     * @param majorAxis      größte Ausdehnung der Kontaktfläche in {@link Units}, 0 = unbekannt
      */
     public record RawPointer(PointerKind kind, int nativeId, Phase phase, float x, float y, float pressure,
-                             float tiltX, float tiltY, int buttons, long timestampNanos) {
+                             float tiltX, float tiltY, int buttons, long timestampNanos, float majorAxis) {
+
+        /**
+         * Ereignis ohne Kontaktfläche.
+         *
+         * @param kind           Geräteart
+         * @param nativeId       native ID
+         * @param phase          Phase
+         * @param x              X
+         * @param y              Y
+         * @param pressure       Druck
+         * @param tiltX          Neigung X
+         * @param tiltY          Neigung Y
+         * @param buttons        Tastenmaske
+         * @param timestampNanos Zeitstempel
+         */
+        public RawPointer(PointerKind kind, int nativeId, Phase phase, float x, float y, float pressure,
+                          float tiltX, float tiltY, int buttons, long timestampNanos) {
+            this(kind, nativeId, phase, x, y, pressure, tiltX, tiltY, buttons, timestampNanos, 0.0f);
+        }
 
         /**
          * Kurzform für Finger-Ereignisse (Druck 1, kein Tilt).
@@ -310,6 +336,15 @@ public final class PointerFrameStream {
         }
         long key = ((long) raw.kind().ordinal() << 32) | (raw.nativeId() & 0xFFFFFFFFL);
         Contact c = contacts.get(key);
+        if (raw.kind() == PointerKind.TOUCH && isRejectedTouch(raw, c)) {
+            if (c != null) {
+                emit(c, raw, Phase.CANCEL);
+                contacts.remove(key);
+            } else if (raw.phase() == Phase.DOWN) {
+                rejectedContacts++;
+            }
+            return false;
+        }
         switch (raw.phase()) {
             case HOVER -> {
                 if (raw.kind() != PointerKind.PEN) {
@@ -355,6 +390,20 @@ public final class PointerFrameStream {
                 return true;
             }
         }
+    }
+
+    /** Handballen (jederzeit) und neue Randberührungen bei aktivem Stift. */
+    private boolean isRejectedTouch(RawPointer raw, Contact existing) {
+        double scale = units == Units.POINTS ? letterbox.contentScale() : 1.0;
+        if (raw.majorAxis() * scale / vpScale > PALM_MAJOR_AXIS) {
+            return true;
+        }
+        if (existing != null || contacts.values().stream().noneMatch(c -> c.last.kind() == PointerKind.PEN)) {
+            return false;
+        }
+        double[] p = toLogical(raw.x(), raw.y());
+        return p[0] < EDGE_MARGIN || p[1] < EDGE_MARGIN
+                || p[0] > letterbox.logicalWidth() - EDGE_MARGIN || p[1] > letterbox.logicalHeight() - EDGE_MARGIN;
     }
 
     private boolean submitMouse(RawPointer raw) {

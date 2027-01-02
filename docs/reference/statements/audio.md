@@ -1,6 +1,6 @@
 # Audio
 
-Diese Seite beschreibt die Anweisungen für Musik, Geräusche und Stimmen sowie die Deklarationen für Musikgraphen, DSP-Busse und Audiozonen. DSP steht für digitale Signalverarbeitung, also Filter und Effekte.
+Diese Seite beschreibt die Anweisungen für Musik, Geräusche und Stimmen sowie die Deklarationen für Musikgraphen, DSP-Busse, Audiozonen, Mischeinstellungen, Stimmengruppen und Raumakustik. DSP steht für digitale Signalverarbeitung, also Filter und Effekte.
 
 ## Was im Spiel wirklich läuft
 
@@ -11,6 +11,8 @@ Diese Seite beschreibt die Anweisungen für Musik, Geräusche und Stimmen sowie 
 | `dsp_bus` | Nein. Parser und Linter prüfen ihn. Aus Java baut `AudioBusMatrix.fromDeclarations` daraus Busse, die Engine schließt sie nicht an. |
 | `dsp_node` | Nein. Er wird nur gelesen. Auch die Java-API erzeugt daraus keinen Effekt. |
 | `audio_zone` | Nein. Sie wird nur gelesen. |
+| `audio_snapshot`, `apply_snapshot` | Ja. Sie ändern die Lautstärke der Kanäle. |
+| `polyphony_group`, `@audio_material`, `@audio_portal` | Nein. Sie werden nur gelesen. |
 
 Für Musik, die auf das Spiel reagiert, nimm heute `play music "…" crossfade <s>` an den passenden Stellen.
 
@@ -694,3 +696,227 @@ label start:
 ### Siehe auch
 
 - [`dsp_bus`](#dsp_bus)
+
+## `audio_snapshot`
+
+**Kategorie:** Audio | **Kontext:** oberste Ebene | **Visual-Graph-Support:** Nein | **AST-Knoten:** `SnapshotDecl`
+
+### Kurzbeschreibung
+
+Beschreibt eine Mischeinstellung: Wie viel leiser jeder genannte Kanal werden soll. [`apply_snapshot`](#apply_snapshot) schaltet sie ein.
+
+### Syntax
+
+```text
+audio_snapshot <name>:
+    bus_parameter <kanal> gain <dB>
+```
+
+### Argumente
+
+| Name | Art | Typ / Wertebereich | Pflicht | Standardwert | Beschreibung |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Name | positional | Wort | Ja | keiner | Name der Mischeinstellung |
+| `bus_parameter` | Eigenschaft | Kanalname, dann `gain` und eine Zahl bis 0 | Nein | keiner | Absenkung des Kanals in Dezibel |
+
+### Laufzeit-, Event- und Savegame-Verhalten
+
+Die Deklaration allein ändert nichts.
+
+### Minimalbeispiel
+
+```vjava
+audio_snapshot tunnel:
+    bus_parameter music gain -6
+
+label start:
+    apply_snapshot "tunnel" over 1.2s
+    "Alles klingt gedämpft."
+```
+
+### Typische Fehler und Hinweise
+
+- Ein Wert über 0 meldet `bus_parameter gain must be 0 dB or lower`.
+- Eine andere Zeile meldet `Expected 'bus_parameter BUS gain DB'`.
+
+### Siehe auch
+
+- [`apply_snapshot`](#apply_snapshot), [Kanäle](#kanäle)
+
+## `apply_snapshot`
+
+**Kategorie:** Audio | **Kontext:** Label | **Visual-Graph-Support:** Nein | **AST-Knoten:** `ApplySnapshotStatement`
+
+### Kurzbeschreibung
+
+Blendet auf eine [`audio_snapshot`](#audio_snapshot)-Mischeinstellung über.
+
+### Syntax
+
+```text
+apply_snapshot "<name>" [over <s>s]
+```
+
+### Argumente
+
+| Name | Art | Typ / Wertebereich | Pflicht | Standardwert | Beschreibung |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Name | positional | Text in Anführungszeichen | Ja | keiner | Name einer deklarierten Mischeinstellung |
+| `over` | benannt | feste Zahl ab 0 mit `s` | Nein | `0` | Dauer der Überblendung in Sekunden |
+
+### Laufzeit-, Event- und Savegame-Verhalten
+
+- **Ausführungszeitpunkt:** sofort. Das Skript wartet nicht auf das Ende der Überblendung.
+- **Nebeneffekte:** Die Absenkung kommt zu den Lautstärkereglern hinzu und bleibt bis zum nächsten `apply_snapshot`.
+- **Rollback:** stellt die vorherige Mischung wieder her.
+
+### Minimalbeispiel
+
+```vjava
+audio_snapshot normal:
+    bus_parameter music gain 0
+
+label start:
+    apply_snapshot "normal" over 0.5s
+    "Die Musik ist wieder voll da."
+```
+
+### Typische Fehler und Hinweise
+
+- Ein unbekannter Name meldet der Linter als [`VJ0052`](../diagnostics-and-lints.md#vj0052-audio-snapshot-nicht-deklariert). Im Spiel steht eine Warnung im Protokoll.
+
+### Siehe auch
+
+- [`audio_snapshot`](#audio_snapshot)
+
+## `polyphony_group`
+
+**Kategorie:** Audio | **Kontext:** oberste Ebene | **Visual-Graph-Support:** Nein | **AST-Knoten:** `PolyphonyGroupDecl`
+
+### Kurzbeschreibung
+
+Begrenzt, wie viele Stimmen einer Gruppe gleichzeitig klingen sollen. **Wird nur gelesen, ohne Wirkung im Spiel.**
+
+### Syntax
+
+```text
+polyphony_group <name>:
+    max_voices <anzahl>
+    stealing_policy oldest|quietest|furthest
+```
+
+### Argumente
+
+| Name | Art | Typ / Wertebereich | Pflicht | Standardwert | Beschreibung |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Name | positional | Wort | Ja | keiner | Name der Gruppe |
+| `max_voices` | Eigenschaft | ganze Zahl 1 bis 9999 | Ja | keiner | höchste Zahl gleichzeitiger Stimmen |
+| `stealing_policy` | Eigenschaft | `oldest`, `quietest`, `furthest` | Nein | `oldest` | welche Stimme weichen soll |
+
+### Laufzeit-, Event- und Savegame-Verhalten
+
+Keine Wirkung im Spiel, nichts im Spielstand.
+
+### Minimalbeispiel
+
+```vjava
+polyphony_group schritte:
+    max_voices 4
+    stealing_policy oldest
+
+label start:
+    "Die Gruppe ist nur beschrieben."
+```
+
+### Typische Fehler und Hinweise
+
+- Ohne `max_voices` meldet der Parser `polyphony_group needs max_voices`.
+
+### Siehe auch
+
+- [`play`](#play)
+
+## `@audio_material`
+
+**Kategorie:** Audio | **Kontext:** oberste Ebene | **Visual-Graph-Support:** Nein | **AST-Knoten:** `AudioMaterialDecl`
+
+### Kurzbeschreibung
+
+Ordnet einer Fläche ein Material für die Raumakustik zu. **Wird gelesen und vom Linter geprüft, ohne Wirkung im Spiel.**
+
+### Syntax
+
+```text
+@audio_material <flaeche> <material>
+```
+
+### Argumente
+
+| Name | Art | Typ / Wertebereich | Pflicht | Standardwert | Beschreibung |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Fläche | positional | Wort | Ja | keiner | Name der Fläche |
+| Material | positional | `concrete`, `wood`, `glass`, `fabric`, `water`, `carpet`, `marble` | Ja | keiner | Material der Fläche |
+
+### Laufzeit-, Event- und Savegame-Verhalten
+
+Keine Wirkung im Spiel, nichts im Spielstand.
+
+### Minimalbeispiel
+
+```vjava
+@audio_material boden wood
+
+label start:
+    "Das Material ist nur beschrieben."
+```
+
+### Typische Fehler und Hinweise
+
+- Ein unbekanntes Material meldet der Linter als [`VJ0053`](../diagnostics-and-lints.md#vj0053-akustik-material-unbekannt).
+
+### Siehe auch
+
+- [`@audio_portal`](#audio_portal)
+
+## `@audio_portal`
+
+**Kategorie:** Audio | **Kontext:** oberste Ebene | **Visual-Graph-Support:** Nein | **AST-Knoten:** `AudioPortalDecl`
+
+### Kurzbeschreibung
+
+Beschreibt eine Öffnung zwischen zwei Räumen, durch die Schall geht. **Wird nur gelesen, ohne Wirkung im Spiel.**
+
+### Syntax
+
+```text
+@audio_portal <von> <nach> [<breite>]
+```
+
+### Argumente
+
+| Name | Art | Typ / Wertebereich | Pflicht | Standardwert | Beschreibung |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Von | positional | Wort | Ja | keiner | erster Raum |
+| Nach | positional | Wort | Ja | keiner | zweiter Raum |
+| Breite | positional | feste Zahl über 0, Meter | Nein | `1.0` | Breite der Öffnung |
+
+### Laufzeit-, Event- und Savegame-Verhalten
+
+Keine Wirkung im Spiel, nichts im Spielstand.
+
+### Minimalbeispiel
+
+```vjava
+@audio_portal flur kueche 1.2
+
+label start:
+    "Die Öffnung ist nur beschrieben."
+```
+
+### Typische Fehler und Hinweise
+
+- Fehlt ein Raum oder ist die Breite nicht positiv, meldet der Parser `Expected '@audio_portal FROM TO [WIDTH]' with a positive width`.
+
+### Siehe auch
+
+- [`@audio_material`](#audio_material)

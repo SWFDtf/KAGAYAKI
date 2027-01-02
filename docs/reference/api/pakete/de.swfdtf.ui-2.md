@@ -1,8 +1,142 @@
-# `de.swfdtf.ui`: CompoundClip.CurvePoint bis GamepadNavigationCapture
+# `de.swfdtf.ui`: CompassBarWidget bis GalleryScreen.GalleryCardView
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `CompassBarWidget`
+
+```text
+class CompassBarWidget extends UiNode
+```
+
+Horizontales 360°-Kompassband (`#1837`). Azimute zählen im Uhrzeigersinn ab Norden (`-Z`), Osten ist `+X`. Das Band zeigt den Ausschnitt `Blickrichtung ± Sichtfeld/2`; alle Winkeldifferenzen laufen über den kürzesten Weg in `[-180°, 180°)`, daher gibt es beim Übergang `359.9° → 0.1°` keinen Sprung. Die angezeigte Blickrichtung folgt dem Ziel in `update(double)` exponentiell geglättet.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CompassBarWidget()` | Erzeugt ein leeres Kompassband mit 180° Sichtfeld. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static float normalize(float degrees)` | Normalisiert einen Winkel auf `[0°, 360°)`. | `degrees`: Winkel | normalisierter Winkel | – |
+| `static float shortestDelta(float from, float to)` | Kürzeste vorzeichenbehaftete Differenz von `from` nach `to`. | `from`: Startwinkel<br>`to`: Zielwinkel | Differenz in `[-180°, 180°)` | – |
+| `static float azimuthOf(float dx, float dz)` | Berechnet den Azimut einer Weltrichtung in der XZ-Ebene. | `dx`: Ost-Anteil<br>`dz`: Süd-Anteil | Azimut in `[0°, 360°)` | – |
+| `void setHeading(float degrees)` | Setzt die Ziel-Blickrichtung; die Anzeige gleitet in `update(double)` dorthin. | `degrees`: Azimut | – | – |
+| `void setForward(Vector3fc forward)` | Setzt die Ziel-Blickrichtung aus einem Kamera-Vorwärtsvektor. | `forward`: Vorwärtsrichtung in Weltkoordinaten | – | – |
+| `void snapHeading(float degrees)` | Setzt die Blickrichtung ohne Glättung. | `degrees`: Azimut | – | – |
+| `float getHeading()` | Liefert die angezeigte Blickrichtung. | – | Azimut in `[0°, 360°)` | – |
+| `void setSmoothingRate(float rate)` | Setzt die Glättungsrate (größer = schneller). | `rate`: Rate pro Sekunde | – | – |
+| `void setFieldOfView(float degrees)` | Setzt den sichtbaren Winkelausschnitt. | `degrees`: Sichtfeld in `[10°, 360°]` | – | – |
+| `void setObserverPosition(Vector3fc position)` | Setzt die Position des Beobachters. | `position`: Weltposition | – | – |
+| `void putMarker(String id, CompassBarWidget.MarkerKind kind, Vector3fc position)` | Legt einen Marker an oder verschiebt ihn. | `id`: eindeutige ID<br>`kind`: Art<br>`position`: Weltposition | – | – |
+| `void removeMarker(String id)` | Entfernt einen Marker. | `id`: Marker-ID | – | – |
+| `List<CompassBarWidget.Projection> visibleMarkers()` | Liefert die sichtbaren Marker mit Position im aktuellen Layout. | – | Projektionen in Einfügereihenfolge | – |
+| `List<CompassBarWidget.Projection> visibleCardinals()` | Liefert die sichtbaren Himmelsrichtungen. | – | Projektionen | – |
+| `float projectX(float azimuth)` | Projiziert einen Azimut auf das Band. | `azimuth`: Azimut | Bildschirm-X oder `NaN` außerhalb des Sichtfelds | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `CompassBarWidget.MarkerKind`
+
+```text
+static final enum CompassBarWidget.MarkerKind
+```
+
+Art eines Markers (bestimmt die Farbe).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `WAYPOINT` | Wegpunkt. |
+| `NPC` | Nicht-Spieler-Figur. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static CompassBarWidget.MarkerKind[] values()` | – | – | – | – |
+| `static CompassBarWidget.MarkerKind valueOf(String name)` | – | `name` | – | – |
+
+## `CompassBarWidget.Projection`
+
+```text
+static final record CompassBarWidget.Projection
+```
+
+Sichtbarer Marker oder Himmelsrichtung im Band.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Marker-ID bzw. Himmelsrichtungskürzel |
+| `x` | `float` | Bildschirm-X der Mitte |
+| `badge` | `String` | Entfernungstext, leer bei Himmelsrichtungen |
+| `distance` | `float` | Entfernung in Welteinheiten, `0` bei Himmelsrichtungen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Projection(String id, float x, String badge, float distance)` | – | `id`<br>`x`<br>`badge`<br>`distance` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `String badge()` | – | – | – | – |
+| `float distance()` | – | – | – | – |
+
+## `ComponentSlotCompiler`
+
+```text
+final class ComponentSlotCompiler
+```
+
+Wiederverwendbare `.vjava`-Komponenten mit Slot-Projektion (`#1931`). `@component Card(title):` definiert eine Vorlage; `component "Card" title="x":` setzt sie ein. `slot "name":` markiert die Einfügestelle (Kinder = Ersatzinhalt), `fill "name":` liefert Inhalt, übrige Kinder gehen in `slot "default":`. Parameter sind nur in der eigenen Vorlage sichtbar (`{title}` bzw. in `bind(...)`; `name=$player.name` bindet an den Zustand); Slot-Inhalt wird im Scope des Aufrufers aufgelöst. `style "textbutton":` gilt nur für die eigenen Knoten. `on "aktion" do="neu":` behandelt aufsteigende Aktionen (innen zuerst) und stoppt sie; mit `propagate=true` steigt die ursprüngliche Aktion weiter.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ComponentSlotCompiler parse(Path file, String source)` | Liest Komponenten und Screens aus einer Quelle. | `file`: Dateiname für Meldungen<br>`source`: `.vjava`-Text | Compiler | – |
+| `VJavaAst.ScreenDef expand(String screenName)` | Löst alle Komponenten eines Screens auf. | `screenName`: Screen | Screen-Definition ohne Komponenten | – |
+| `Screen build(String screenName, ScriptRuntime runtime, Consumer<String> dispatcher)` | Baut den Screen; Aktionen durchlaufen die Handler der umgebenden Komponenten. | `screenName`: Screen<br>`runtime`: Laufzeit oder `null`<br>`dispatcher`: Empfänger der Aktionen | Screen | – |
+
+## `CompoundClip`
+
+```text
+final class CompoundClip
+```
+
+Wiederverwendbarer `sequence`-Clip mit mehreren Spuren, verschachtelten Unterclips und Zeit-Kurve (`#1336`). Gespeichert werden die Quellzeiten; die wirksamen Zeiten werden bei `flatten` daraus berechnet, also driftfrei. Kürzen auf 50 % halbiert damit alle inneren Zeitpunkte, auch die der Unterclips. Die Zeit-Kurve bildet den Quellfortschritt `[0,1]` stückweise linear auf den Wiedergabefortschritt `[0,1]` ab; eine flache Steigung beschleunigt, eine steile verlangsamt, eine fallende Kurve spielt rückwärts.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CompoundClip(String name, double sourceDuration)` | Erzeugt einen leeren Clip. | `name`: Name<br>`sourceDuration`: Quelldauer in Sekunden (`> 0`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static CompoundClip of(String name, SceneTimeline timeline, double duration)` | Kapselt eine bestehende Zeitleiste. | `name`: Name<br>`timeline`: Spuren<br>`duration`: Dauer in Sekunden | Clip | – |
+| `String name()` | Liefert den Namen. | – | Name | – |
+| `double duration()` | Liefert die aktuelle Dauer. | – | Sekunden | – |
+| `void setDuration(double seconds)` | Setzt die Dauer (Kürzen oder Strecken). | `seconds`: Sekunden (`> 0`) | – | – |
+| `void nest(CompoundClip clip, double offset)` | Verschachtelt einen Unterclip. | `clip`: Unterclip<br>`offset`: Start in Quellsekunden dieses Clips | – | – |
+| `void setCurve(List<CompoundClip.CurvePoint> points)` | Setzt die Zeit-Kurve. | `points`: Stützpunkte mit streng steigendem Quellfortschritt von 0 bis 1 | – | – |
+| `SceneTimeline flatten(double start)` | Entfaltet den Clip in eine neue Zeitleiste. | `start`: Startzeit auf der Zielzeitleiste | Zeitleiste mit allen wirksamen Keyframes | – |
 
 ## `CompoundClip.CurvePoint`
 
@@ -1201,6 +1335,9 @@ Richtungs-Audio-Radar für gehörlose Spieler (`#1879`). Liest Hörer und verfol
 | :--- | :--- | :--- | :--- | :--- |
 | `void track(int source, DirectionalAudioRadarHud.Category category)` | Verfolgt eine Quelle. | `source`: OpenAL-Quellname<br>`category`: Art | – | – |
 | `void untrack(int source)` | Beendet das Verfolgen. | `source`: OpenAL-Quellname | – | – |
+| `void setEdgeMode(boolean enabled)` | Schaltet von der Radarscheibe auf Richtungspfeile am Bildschirmrand um (`#2082`); in diesem Modus entsprechen die Widget-Grenzen dem Bildschirm, und Quellen im Blickfeld werden nicht angezeigt. | `enabled`: Randmodus | – | – |
+| `static Vector2f edgePosition(Rect2f screen, float bearingDegrees)` | Punkt am Rand eines Rechtecks in Richtung einer Quelle. | `screen`: Bildschirmrechteck (y nach unten)<br>`bearingDegrees`: Richtung im Uhrzeigersinn, `0` = vorn = oben | Mittelpunkt des Indikators, um `{@value #EDGE_MARGIN}` Pixel eingerückt | – |
+| `List<DirectionalAudioRadarHud.Blip> offscreenBlips()` | Im Randmodus gezeigte Indikatoren. | – | Quellen außerhalb des Blickfelds (mehr als `{@value #VIEW_HALF_ANGLE}`° von vorn) | – |
 | `static float bearing(Vector3f offset, Vector3f forward, Vector3f up)` | Richtung einer Position relativ zum Hörer in seiner Blickebene. | `offset`: Quelle minus Hörer<br>`forward`: Blickrichtung<br>`up`: Oben-Vektor | Grad in `(-180, 180]`, rechts positiv | – |
 | `void sampleOpenAl()` | Liest Hörer und Quellen aus dem aktuellen OpenAL-Kontext. | – | – | – |
 | `List<DirectionalAudioRadarHud.Blip> blips()` | Zuletzt gelesene Quellen. | – | Anzeigen | – |
@@ -1255,6 +1392,7 @@ Geräuschart.
 | `ALARM` | Alarm (Icon: Ausrufezeichen). |
 | `DOOR` | Tür (Icon: Rahmen). |
 | `SPEECH` | Sprache (Icon: drei Balken). |
+| `EXPLOSION` | Explosion (Icon: Stern). |
 
 **Methoden**
 
@@ -3003,128 +3141,3 @@ Card view model for a gallery entry.
 | `boolean isUnlocked()` | Returns whether unlocked is active. | – | the resulting value | – |
 | `TextButton getSelectButton()` | Returns the selectButton value. | – | the resulting value | – |
 | `String getDisplayedAssetPath()` | Returns the displayedAssetPath value. | – | the resulting value | – |
-
-## `GamepadChordHintBar`
-
-```text
-final class GamepadChordHintBar extends Screen
-```
-
-Chord-Leiste für Gamepads (`#1990`): Solange `LB` oder `LT` gehalten wird, zeigt sie die Zweitbelegung und führt sie aus. Beim Loslassen verschwindet sie im selben Frame.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"chord_hints"` | Name in der Screen-Registry. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GamepadChordHintBar(List<GamepadChordHintBar.Chord> chords)` | Erzeugt die Leiste. | `chords`: Belegung | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean observe(InputManager input, boolean act)` | Wertet das Gamepad aus: blendet ein und aus und löst Chords aus. | `input`: Eingaben dieses Frames<br>`act`: ob Chords auslösen dürfen (nicht über einem modalen Screen) | ob ein Modifikator gehalten wird (die Tasten gehören dann der Leiste) | – |
-| `boolean tapped()` | Ob `LB` in diesem Frame ohne Chord losgelassen wurde; dann gilt die Tipp-Belegung. | – | `true` beim Tippen | – |
-| `List<String> shownLabels()` | Aufschriften der gerade gezeigten Chords. | – | Texte, leer ohne Modifikator | – |
-
-## `GamepadChordHintBar.Chord`
-
-```text
-static final record GamepadChordHintBar.Chord
-```
-
-Zweitbelegung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `modifier` | `GamepadChordHintBar.Modifier` | gehaltene Taste |
-| `button` | `int` | GLFW-Gamepad-Taste |
-| `label` | `String` | Aufschrift |
-| `action` | `Runnable` | Aktion |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Chord(GamepadChordHintBar.Modifier modifier, int button, String label, Runnable action)` | – | `modifier`<br>`button`<br>`label`<br>`action` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `GamepadChordHintBar.Modifier modifier()` | – | – | – | – |
-| `int button()` | – | – | – | – |
-| `String label()` | – | – | – | – |
-| `Runnable action()` | – | – | – | – |
-
-## `GamepadChordHintBar.Modifier`
-
-```text
-static final enum GamepadChordHintBar.Modifier
-```
-
-Modifikatortaste.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LB` | Linke Schultertaste. |
-| `LT` | Linker Trigger. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static GamepadChordHintBar.Modifier[] values()` | – | – | – | – |
-| `static GamepadChordHintBar.Modifier valueOf(String name)` | – | `name` | – | – |
-
-## `GamepadHintScreen`
-
-```text
-final class GamepadHintScreen extends Screen
-```
-
-Tastensymbol-Leiste für das Gamepad am oberen Rand. Die `{action:…}`-Tags löst der `ActionGlyphResolver` passend zum Controller auf; sichtbar nur, solange ein Gamepad benutzt wird.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"gamepad_hint"` | Screen-Name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GamepadHintScreen()` | Erzeugt die Leiste (verdeckt keine Eingaben). | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static InputActionStack padActions()` | Liefert die Gamepad-Belegung des Spiels als Action-Set-Stapel für die Symbolauflösung. | – | Stapel mit einem Set | – |
-
-## `GamepadNavigationCapture`
-
-```text
-interface GamepadNavigationCapture
-```
-
-Fokussierte Widgets, die Gamepad-Navigation selbst verbrauchen (z. B. der Greifmodus, `#1864`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean navigate(GamepadNavigationRouter.NavigationDirection direction)` | Behandelt ein Navigationsereignis. | `direction`: Richtung, Bestätigen oder Abbrechen | `true`, wenn verbraucht; sonst verschiebt der `ScreenManager` den Fokus | – |

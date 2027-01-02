@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: ActionPlatformerStarter bis CompilerShootout.Corpus
+# `de.swfdtf.tools`: ActionPlatformerStarter bis CompilerPluginHost.Target
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -10,7 +10,7 @@
 final class ActionPlatformerStarter
 ```
 
-Level-Kern des Starter-Templates `ACTION_PLATFORMER_2D` (`#3034`): ein Side-Scrolling-Abschnitt aus festen Bodensegmenten mit Lücken, dessen Plattform-Passagen mit `PlatformerBody2D` simuliert werden. Der Lauf ist vollständig deterministisch. `recordBotRun()` erzeugt einen Bot-Lauf und liefert seine Sprungeingaben; `replay(List)` spielt genau diese Eingaben erneut ab. Damit lässt sich jede Passage reproduzierbar prüfen.
+Level-Kern und Vorlagen-Generator für das Starter-Template `ACTION_PLATFORMER_2D` (`#3034`): ein Side-Scrolling-Level mit drei Gegnertypen, Checkpoints, Sammelobjekten, beweglichen Plattformen, einem Endgegner-Raum sowie deterministischem Headless-Physik-Replay über `PlatformerBody2D`. Der Lauf ist vollständig deterministisch. `recordBotRun()` erzeugt einen Bot-Lauf und liefert seine Sprungeingaben; `replay(List)` spielt genau diese Eingaben erneut ab. Damit lässt sich jede Passage reproduzierbar prüfen.
 
 **Felder und Konstanten**
 
@@ -37,6 +37,29 @@ Level-Kern des Starter-Templates `ACTION_PLATFORMER_2D` (`#3034`): ein Side-Scro
 | `int passageCount()` | Liefert die Anzahl der Lücken, die vollständig überquert werden müssen. | – | Lückenzahl | – |
 | `ActionPlatformerStarter.Run recordBotRun()` | Spielt einen Bot-Lauf, der vor jeder Lücke springt, und liefert seine Eingaben. | – | Ergebnis mit aufgezeichneten Sprungeingaben | – |
 | `ActionPlatformerStarter.Run replay(List<Boolean> jumps)` | Spielt eine aufgezeichnete Sprunghalte-Folge erneut ab, ohne weitere Entscheidungen. Der Tastendruck ergibt sich aus dem Wechsel von nicht gehalten zu gehalten. | `jumps`: Sprunghaltung je Frame | Ergebnis des Replays | – |
+
+## `ActionPlatformerStarter.EnemyType`
+
+```text
+static final enum ActionPlatformerStarter.EnemyType
+```
+
+Die drei Gegnertypen des Side-Scrolling-Levels.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `PATROL_SLIME` | Bodenpatrouille. |
+| `FLYING_BAT` | Fliegender Luftgegner. |
+| `GUARD_KNIGHT` | Gepanzerter Wächter vor dem Endgegner-Tor. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ActionPlatformerStarter.EnemyType[] values()` | – | – | – | – |
+| `static ActionPlatformerStarter.EnemyType valueOf(String name)` | – | `name` | – | – |
 
 ## `ActionPlatformerStarter.Run`
 
@@ -2790,7 +2813,7 @@ final class CapturingRenderDevice implements RenderDevice
 final class CardDeckbuilderStarter
 ```
 
-Spielkern des Starter-Templates `CARD_DECKBUILDER` (`#3038`): 18 Starter-Karten, ein Lauf aus drei Gegner-Begegnungen, einer Pfad-Auswahl (Kampf oder Kartenshop) und einem Bosskampf. Jeder Kampf läuft über `CardCombatEngine`; ein Zug ist nach `MAX_TURNS_PER_COMBAT` Zügen zwangsweise beendet.
+Spielkern und Vorlagen-Generator des Starter-Templates `CARD_DECKBUILDER` (`#3038`): 18 Starter-Karten, ein Lauf aus drei Gegner-Begegnungen, einer Pfad-Auswahlkarte (Kartenshop oder Rastroute) und einem Bosskampf. Jeder Kampf läuft über `CardCombatEngine`; ein Zug ist nach `MAX_TURNS_PER_COMBAT` Zügen zwangsweise beendet.
 
 **Felder und Konstanten**
 
@@ -2798,6 +2821,7 @@ Spielkern des Starter-Templates `CARD_DECKBUILDER` (`#3038`): 18 Starter-Karten,
 | :--- | :--- | :--- | :--- |
 | `MAX_TURNS_PER_COMBAT` | `int` | `50` | Obergrenze der Züge je Kampf; verhindert hängende Züge. |
 | `START_HP` | `int` | `30` | Startlebenspunkte des Helden über den ganzen Lauf. |
+| `START_GOLD` | `int` | `50` | Startgold für den Kartenshop. |
 
 **Konstruktoren**
 
@@ -2871,6 +2895,40 @@ Ergebnis eines Laufs.
 | `int turns()` | – | – | – | – |
 | `int heroHp()` | – | – | – | – |
 | `int deckSize()` | – | – | – | – |
+
+## `CardDeckbuilderStarter.RunSession`
+
+```text
+static final class CardDeckbuilderStarter.RunSession
+```
+
+Schrittweise spielbare Run-Sitzung für `@->{ ... }<<`-Skriptblöcke mit Save/Load-sicherer Serialisierung im `StateStore` (`#3038`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RunSession(long runSeed)` | Erzeugt einen neuen Deckbuilder-Lauf mit den 18 Starter-Karten. | `runSeed`: deterministischer Seed dieses Laufs | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static CardDeckbuilderStarter.RunSession fromState(StateStore state)` | Stellt eine Run-Sitzung aus dem `StateStore` wieder her oder beginnt einen neuen Lauf. | `state`: Spielzustand | wiederhergestellte oder neue Sitzung | – |
+| `boolean buyShopCard(String cardId, int price)` | Kauft eine Karte aus dem Kartenshop und schließt die Pfad-Auswahl ab. | `cardId`: Karten-ID (`"heavy_strike"` oder `"guard"`)<br>`price`: Goldkosten | `true`, wenn gekauft | – |
+| `void leaveShop()` | Verlässt den Kartenshop ohne Kauf. | – | – | – |
+| `void restAtCamp(int heal)` | Rastet auf der Alternativroute und heilt bis `START_HP`. | `heal`: Heilmenge (`>= 0`) | – | – |
+| `CardCombatEngine.Outcome fightCurrentEncounter(String strategy)` | Führt die aktuelle Begegnung (Begegnung 1 bis 3 oder Bosskampf) über `CardCombatEngine` aus. | `strategy`: Spielstrategie (`"AGGRESSIVE"`, `"DEFENSIVE"` oder `"BALANCED"`) | Ausgang des Laufs nach diesem Kampf | – |
+| `void syncToStage(StateStore state, SceneController scene)` | Überträgt den Laufzustand in den `StateStore` und aktualisiert Bühnen-Sprites. | `state`: Spielzustand<br>`scene`: Bühnencontroller (optional `null`) | – | – |
+| `CardCombatEngine.Outcome outcome()` | Liefert den aktuellen Ausgang. | – | Ausgang | – |
+| `int combatsWon()` | Liefert die Anzahl gewonnener Kämpfe. | – | Siege | – |
+| `int totalTurns()` | Liefert die gespielten Züge. | – | Züge | – |
+| `int heroHp()` | Liefert die aktuellen Lebenspunkte. | – | Lebenspunkte | – |
+| `int gold()` | Liefert das aktuelle Gold. | – | Gold | – |
+| `int deckSize()` | Liefert die aktuelle Deckgröße. | – | Karten im Deck | – |
+| `String currentNode()` | Liefert den aktuellen Knoten. | – | Knotenname | – |
+| `boolean conservationVerified()` | Gibt an, ob der Kartenerhaltungssatz in jedem Zug gewahrt blieb. | – | `true` bei gewahrter Invariante | – |
+| `CardDeckbuilderStarter.RunResult toRunResult()` | Wandelt die Sitzung in ein `RunResult` um. | – | Ergebnis | – |
 
 ## `ChurnHeatMap`
 
@@ -3178,60 +3236,3 @@ Codegen-Zielsprache.
 | :--- | :--- | :--- | :--- | :--- |
 | `static CompilerPluginHost.Target[] values()` | – | – | – | – |
 | `static CompilerPluginHost.Target valueOf(String name)` | – | `name` | – | – |
-
-## `CompilerShootout`
-
-```text
-final class CompilerShootout
-```
-
-Vergleichs-Benchmark für äquivalente Skripte in vJava, Ren'Py und Ink (`#5390`). Erzeugt deterministisch dieselbe Geschichte in allen drei Sprachen, misst für vJava Kompilier- und Laufzeit in-process (best-of-N) und startet Ren'Py (`KAGAYAKI_RENPY`: Pfad zu `renpy.sh`) bzw. inklecate (`KAGAYAKI_INKLECATE`) nur, wenn sie konfiguriert sind; gemessen wird dort die Kompilierzeit des Prozesses inklusive Programmstart. Fehlt ein Werkzeug, steht das so im Bericht. Gradle-Task: `compilerShootout`. Bis auf den Abschnitt `{@value #TIMINGS}` ist der Bericht bei gleichen Eingaben byte-gleich.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `TIMINGS` | `String` | `"## Messwerte"` | Überschrift des nicht deterministischen Abschnitts. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static CompilerShootout.Corpus corpus(int scenes, int lines)` | Erzeugt die äquivalenten Skripte. | `scenes`: Anzahl Szenen<br>`lines`: Dialogzeilen je Szene | Skripte | – |
-| `static Path run(Path out, int scenes, int lines, String renpy, String inklecate)` | Führt die Messung aus und schreibt `report.md` nach `out`. | `out`: Ausgabeverzeichnis<br>`scenes`: Anzahl Szenen<br>`lines`: Zeilen je Szene<br>`renpy`: Pfad zu `renpy.sh` oder `null`<br>`inklecate`: Pfad zu inklecate oder `null` | Berichtsdatei | `IOException`: bei Schreibfehlern |
-| `static void main(String[] args)` | Einstiegspunkt des Gradle-Tasks. | `args`: Ausgabeverzeichnis | – | `IOException`: bei Schreibfehlern |
-
-## `CompilerShootout.Corpus`
-
-```text
-static final record CompilerShootout.Corpus
-```
-
-Die erzeugte Geschichte in drei Sprachen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `vjava` | `String` | vJava-Quelltext |
-| `renpy` | `String` | Ren'Py-Quelltext |
-| `ink` | `String` | Ink-Quelltext |
-| `dialogues` | `int` | Anzahl Dialogzeilen eines Durchlaufs (immer erste Menüoption) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Corpus(String vjava, String renpy, String ink, int dialogues)` | – | `vjava`<br>`renpy`<br>`ink`<br>`dialogues` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String vjava()` | – | – | – | – |
-| `String renpy()` | – | – | – | – |
-| `String ink()` | – | – | – | – |
-| `int dialogues()` | – | – | – | – |
