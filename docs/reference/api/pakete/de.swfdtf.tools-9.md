@@ -1,8 +1,331 @@
-# `de.swfdtf.tools`: VJavaDiagnostic.Span bis ZstdFrameCodec
+# `de.swfdtf.tools`: VisualNodeGraphEditor.StoryGraph bis ZstdFrameCodec
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VisualNodeGraphEditor.StoryGraph`
+
+```text
+static final class VisualNodeGraphEditor.StoryGraph
+```
+
+Mutable No-Code StoryGraph canvas holding prelude declarations (including top-level Java blocks) and placed `StoryNode`s.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StoryGraph(String preludeText)` | Creates an empty `StoryGraph`. | `preludeText`: top-level declarations/blocks prior to labels (preserved verbatim) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String getPreludeText()` | Returns the preserved top-level script prelude before the first `label`. | – | verbatim prelude string | – |
+| `VisualNodeGraphEditor.StoryGraph putNode(VisualNodeGraphEditor.StoryNode node)` | Registers or replaces a node in the graph. | `node`: story node | `this` for fluent chaining | – |
+| `VisualNodeGraphEditor.StoryNode addNode(String labelName, float canvasX, float canvasY)` | Creates and places a new No-Code story node on the canvas. | `labelName`: new unique label identifier<br>`canvasX`: X coordinate on editor canvas<br>`canvasY`: Y coordinate on editor canvas | created `StoryNode` | – |
+| `VisualNodeGraphEditor.StoryNode moveNode(String labelName, float newX, float newY)` | Updates the 2D canvas coordinates of an existing node (Drag &amp; Drop move). | `labelName`: target node label<br>`newX`: new canvas X coordinate<br>`newY`: new canvas Y coordinate | updated `StoryNode` | – |
+| `VisualNodeGraphEditor.StoryNode addDialogueLine(String labelName, String speakerId, String text)` | Appends a dialogue line to an existing node. | `labelName`: target node label<br>`speakerId`: optional speaker ID<br>`text`: dialogue text | updated `StoryNode` | – |
+| `VisualNodeGraphEditor.StoryNode connectJump(String fromLabel, String toLabel)` | Connects a direct `jump` edge from `fromLabel` to `toLabel`. | `fromLabel`: source node label<br>`toLabel`: destination node label | updated source `StoryNode` | – |
+| `VisualNodeGraphEditor.StoryNode addChoiceEdge(String fromLabel, String choiceText, String toLabel)` | Adds a branching menu choice edge from `fromLabel` to `toLabel`. | `fromLabel`: source node label<br>`choiceText`: menu button label shown to players<br>`toLabel`: destination node label | updated source `StoryNode` | – |
+| `Map<String, VisualNodeGraphEditor.StoryNode> getNodes()` | Returns an immutable view of all nodes keyed by label name. | – | unmodifiable node map | – |
+| `List<VisualNodeGraphEditor.StoryEdge> getEdges()` | Computes all outgoing directed visual edges across choices and jumps. | – | immutable list of `StoryEdge` | – |
+
+## `VisualNodeGraphEditor.StoryNode`
+
+```text
+static final record VisualNodeGraphEditor.StoryNode
+```
+
+Single story label node placed on the 2D Studio node-graph canvas.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `labelName` | `String` | unique `label` name |
+| `canvasX` | `float` | 2D editor X coordinate |
+| `canvasY` | `float` | 2D editor Y coordinate |
+| `sceneTag` | `String` | optional `scene <bgTag>` statement at label start |
+| `dialogueLines` | `List<VisualNodeGraphEditor.DialogueEntry>` | dialogue entries in execution order |
+| `choicePorts` | `List<VisualNodeGraphEditor.ChoicePort>` | outgoing menu choice ports |
+| `jumpTarget` | `String` | optional trailing direct `jump <label>` target |
+| `preservedJavaBlocks` | `List<VisualNodeGraphEditor.PreservedJavaBlock>` | manual `@->{ ... }<<` blocks kept verbatim on export |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StoryNode(String labelName, float canvasX, float canvasY, String sceneTag, List<VisualNodeGraphEditor.DialogueEntry> dialogueLines, List<VisualNodeGraphEditor.ChoicePort> choicePorts, String jumpTarget, List<VisualNodeGraphEditor.PreservedJavaBlock> preservedJavaBlocks)` | Enforces non-null fields and immutable collections. | `labelName`<br>`canvasX`<br>`canvasY`<br>`sceneTag`<br>`dialogueLines`<br>`choicePorts`<br>`jumpTarget`<br>`preservedJavaBlocks` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String labelName()` | – | – | – | – |
+| `float canvasX()` | – | – | – | – |
+| `float canvasY()` | – | – | – | – |
+| `String sceneTag()` | – | – | – | – |
+| `List<VisualNodeGraphEditor.DialogueEntry> dialogueLines()` | – | – | – | – |
+| `List<VisualNodeGraphEditor.ChoicePort> choicePorts()` | – | – | – | – |
+| `String jumpTarget()` | – | – | – | – |
+| `List<VisualNodeGraphEditor.PreservedJavaBlock> preservedJavaBlocks()` | – | – | – | – |
+
+## `VJavaAutocompleteEngine`
+
+```text
+final class VJavaAutocompleteEngine
+```
+
+Context-aware code completion engine for `.vjava` scripts proposing DSL keywords, declared character/image tags, labels, transforms, and real project asset paths (`#0112`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VJavaAutocompleteEngine()` | Creates a new `VJavaAutocompleteEngine`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<VJavaAutocompleteEngine.Suggestion> suggest(VJavaAst.ProjectAst project, String linePrefix)` | Computes ranked completion suggestions for the current line prefix before cursor. | `project`: parsed project AST (nullable for keyword-only suggestions)<br>`linePrefix`: raw text on the current line up to cursor | immutable ranked list of matching `Suggestion` entries | – |
+
+## `VJavaAutocompleteEngine.Suggestion`
+
+```text
+static final record VJavaAutocompleteEngine.Suggestion
+```
+
+Single completion suggestion returned by `suggest`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | insertion candidate text |
+| `category` | `String` | semantic category (`keyword`, `tag`, `asset`, `label`, etc.) |
+| `detail` | `String` | short contextual detail string |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Suggestion(String text, String category, String detail)` | – | `text`<br>`category`<br>`detail` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `String category()` | – | – | – | – |
+| `String detail()` | – | – | – | – |
+
+## `VJavaCodemod`
+
+```text
+final class VJavaCodemod
+```
+
+Deklarative Umbau-Regeln (Codemods) für `.vjava`-Quelltext (`#5337`). Eine `CallRule` benennt Aufrufstellen `alt(…)` in `neu(…)` um. Der Scanner läuft zeichenweise über den Quelltext und erkennt Zeilenkommentare (`//` und `#`), Blockkommentare, Zeichenketten in `"` oder `'` mit Escapes sowie vollständige Bezeichner. Alles außerhalb der Treffer wird byte-genau übernommen, daher bleiben Kommentare, Leerzeilen, Einrückung und Zeilenenden erhalten. Ein Bezeichner trifft nur, wenn danach (nach Leerraum in derselben Zeile) eine öffnende Klammer folgt. Auch Deklarationen wie `void alt(` und Methodenaufrufe wie `obj.alt(` werden umbenannt. Alle Regeln werden in einem Durchlauf gegen den Originaltext angewendet, sie verketten sich also nicht.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaCodemod.Result apply(String source, List<VJavaCodemod.CallRule> rules)` | Wendet die Regeln auf `source` an. | `source`: Quelltext (nicht `null`)<br>`rules`: Regeln (nicht `null`); doppelte `from`-Bezeichner sind unzulässig | Ergebnis mit umgeschriebenem Text und Trefferanzahl | `IllegalArgumentException`: bei doppelten `from`-Bezeichnern |
+
+## `VJavaCodemod.CallRule`
+
+```text
+static final record VJavaCodemod.CallRule
+```
+
+Regel: benennt Aufrufstellen von `from` in `to` um.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `from` | `String` | bisheriger Bezeichner |
+| `to` | `String` | neuer Bezeichner |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CallRule(String from, String to)` | Prüft beide Bezeichner. | `from`<br>`to` | `IllegalArgumentException`: bei einem ungültigen Bezeichner |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String from()` | – | – | – | – |
+| `String to()` | – | – | – | – |
+
+## `VJavaCodemod.Result`
+
+```text
+static final record VJavaCodemod.Result
+```
+
+Ergebnis eines Durchlaufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | umgeschriebener Quelltext |
+| `replacements` | `int` | Anzahl ersetzter Aufrufstellen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(String text, int replacements)` | – | `text`<br>`replacements` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `int replacements()` | – | – | – | – |
+
+## `VJavaColorThemes`
+
+```text
+final class VJavaColorThemes
+```
+
+Abgestimmte Farbschemata für die Token-Typen des `VJavaSyntaxHighlighter` (`#5377`) mit WCAG-2.2-AA-Prüfung: jeder Token-Typ erreicht gegen den Hintergrund mindestens 4,5:1. Die VSCode-Ausgabe nutzt TextMate-Scopes der vJava-Grammatik (`source.vjava`). Die Anbindung an IntelliJ fehlt noch.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `WCAG_AA_NORMAL_TEXT` | `double` | `4.5` | Mindestkontrast für normalen Text nach WCAG 2.2 Stufe AA. |
+| `DARK_SLATE` | `VJavaColorThemes.Theme` | – | Dunkles Schema auf dem Dark-Slate-Hintergrund der Studio-Oberfläche. |
+| `LIGHT` | `VJavaColorThemes.Theme` | – | Helles Schema für helle Editoren. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double contrastRatio(String foregroundHex, String backgroundHex)` | Berechnet das WCAG-Kontrastverhältnis zweier Farben. | `foregroundHex`: Vordergrund als `#rrggbb`<br>`backgroundHex`: Hintergrund als `#rrggbb` | Verhältnis zwischen 1 und 21 | – |
+| `static List<VJavaSyntaxHighlighter.TokenType> wcagFailures(VJavaColorThemes.Theme theme)` | Liefert alle Token-Typen, die den AA-Mindestkontrast verfehlen. | `theme`: Schema | leere Liste, wenn das Schema konform ist | – |
+| `static String toVsCodeTokenColors(VJavaColorThemes.Theme theme)` | Erzeugt das Array `tokenColors` eines VSCode-Farbschemas mit TextMate-Scopes. | `theme`: Schema | JSON-Text mit einem Eintrag je Token-Typ | – |
+
+## `VJavaColorThemes.Theme`
+
+```text
+static final record VJavaColorThemes.Theme
+```
+
+Ein Farbschema.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Anzeigename |
+| `background` | `String` | Hintergrund als `#rrggbb` |
+| `tokenColors` | `Map<VJavaSyntaxHighlighter.TokenType, String>` | Vordergrundfarbe je Token-Typ, alle Typen müssen belegt sein |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Theme(String name, String background, Map<VJavaSyntaxHighlighter.TokenType, String> tokenColors)` | Kopiert die Farbtabelle unveränderlich und prüft Vollständigkeit. | `name`: Anzeigename<br>`background`: Hintergrund<br>`tokenColors`: Farben je Token-Typ | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `String background()` | – | – | – | – |
+| `Map<VJavaSyntaxHighlighter.TokenType, String> tokenColors()` | – | – | – | – |
+
+## `VJavaCompilerApi`
+
+```text
+final class VJavaCompilerApi
+```
+
+Stabile Java-Oberfläche für Drittwerkzeuge: Formatieren, Parsen und Syntaxprüfung von `.vjava`-Quelltext (`#5345`). Die Klasse bündelt die bestehenden Bausteine `VJavaFormatter` und `VJavaParser` unter einem kleinen, fest benannten Vertrag. Die Version folgt Semantic Versioning (`API_VERSION`): Methoden dürfen in Minor-Versionen nur hinzukommen; das Entfernen oder Ändern einer Signatur ist ein Breaking-Change und erfordert eine Major-Version. Die Einhaltung prüft `VJavaCompilerApiTest` gegen eine eingecheckte Signatur-Basislinie.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `API_VERSION` | `SemVer.Version` | – | Version der öffentlichen API nach Semantic Versioning. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String format(String source)` | Formatiert `.vjava`-Quelltext mit der Standardkonfiguration `FormatterConfig#DEFAULTS`. | `source`: Quelltext | formatierter Quelltext (idempotent) | `NullPointerException`: wenn `source` `null` ist |
+| `static String format(String source, FormatterConfig config)` | Formatiert `.vjava`-Quelltext mit einer expliziten Konfiguration. | `source`: Quelltext<br>`config`: Formatierungsoptionen | formatierter Quelltext (idempotent) | `NullPointerException`: wenn ein Argument `null` ist |
+| `static VJavaAst.ScriptFileAst parse(Path file, String source)` | Parst `.vjava`-Quelltext zu einem Syntaxbaum. | `file`: Pfad der Datei (nur für Diagnosen)<br>`source`: Quelltext | geparster Skript-Baum | `VJavaParseException`: bei Lex- oder Syntaxfehlern<br>`NullPointerException`: wenn ein Argument `null` ist |
+| `static List<String> syntaxErrors(Path file, String source)` | Liefert die Syntaxfehler eines Quelltexts, ohne eine Ausnahme zu werfen. | `file`: Pfad der Datei (nur für Diagnosen)<br>`source`: Quelltext | Liste der Fehlermeldungen; leer, wenn der Quelltext syntaktisch gültig ist | `NullPointerException`: wenn ein Argument `null` ist |
+
+## `VJavaDiagnostic`
+
+```text
+final record VJavaDiagnostic
+```
+
+Positionsgenaue Diagnose des VJava-Werkzeugs (Lint, Compiler, Export). Gemeinsamer Datentyp für `DiagnosticRenderer`, `SarifExporter` und `VJavaLintEngine`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `String` | Diagnosecode, etwa `VJ0001` aus dem `DiagnosticCatalog` |
+| `ruleId` | `String` | Regelkennung für Konfiguration und Unterdrückung, etwa `unused` |
+| `severity` | `VJavaLinter.Severity` | Schweregrad |
+| `message` | `String` | menschenlesbare Meldung |
+| `file` | `String` | Dateipfad, projektrelativ mit `/` als Trenner |
+| `span` | `VJavaDiagnostic.Span` | betroffener Bereich in der Datei |
+| `notes` | `List<String>` | zusätzliche Hinweise (als `note:`-Zeilen ausgegeben) |
+| `helps` | `List<String>` | Lösungsvorschläge (als `help:`-Zeilen ausgegeben) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VJavaDiagnostic(String code, String ruleId, VJavaLinter.Severity severity, String message, String file, VJavaDiagnostic.Span span, List<String> notes, List<String> helps)` | Prüft Pflichtfelder und kopiert die Hinweislisten. | `code`: Diagnosecode<br>`ruleId`: Regelkennung<br>`severity`: Schweregrad<br>`message`: Meldung<br>`file`: Dateipfad<br>`span`: Bereich<br>`notes`: Hinweise<br>`helps`: Lösungsvorschläge | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String code()` | – | – | – | – |
+| `String ruleId()` | – | – | – | – |
+| `VJavaLinter.Severity severity()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+| `String file()` | – | – | – | – |
+| `VJavaDiagnostic.Span span()` | – | – | – | – |
+| `List<String> notes()` | – | – | – | – |
+| `List<String> helps()` | – | – | – | – |
 
 ## `VJavaDiagnostic.Span`
 

@@ -59,6 +59,8 @@ public final class TemplateManifestValidator {
     public static final List<String> REQUIRED_FIELDS = List.of(
             "schema", "id", "name", "engineMinVersion", "genre", "modules", "inputMaps", "assetBudgets");
 
+    private static final int MAX_JSON_CHARS = 2 * 1024 * 1024;
+    private static final int MAX_JSON_DEPTH = 64;
     private static final List<String> BUDGET_FIELDS = List.of("totalBytes", "textureBytes", "audioBytes", "maxFiles");
     private static final Pattern ID_PATTERN = Pattern.compile("[a-z][a-z0-9_]*");
     private static final Pattern KEY_PATTERN = Pattern.compile("[A-Z][A-Z0-9_]*");
@@ -133,6 +135,10 @@ public final class TemplateManifestValidator {
                     "Manifest fehlt: " + manifestFile)), Optional.empty());
         }
         try {
+            if (Files.size(manifestFile) > MAX_JSON_CHARS) {
+                return new Result(List.of(new Diagnostic(BAD_SCHEMA, "$", "Manifest überschreitet Größenlimit")),
+                        Optional.empty());
+            }
             return validate(Files.readString(manifestFile, StandardCharsets.UTF_8));
         } catch (IOException ex) {
             return new Result(List.of(new Diagnostic(BAD_SCHEMA, TemplateManifest.FILE_NAME,
@@ -148,9 +154,14 @@ public final class TemplateManifestValidator {
      */
     public static Result validate(String json) {
         List<Diagnostic> out = new ArrayList<>();
+        String input = json == null ? "" : json;
+        String jsonLimitError = checkJsonLimits(input);
+        if (jsonLimitError != null) {
+            return new Result(List.of(new Diagnostic(BAD_SCHEMA, "$", jsonLimitError)), Optional.empty());
+        }
         JsonObject root;
         try {
-            JsonElement parsed = JsonParser.parseString(json == null ? "" : json);
+            JsonElement parsed = JsonParser.parseString(input);
             if (!parsed.isJsonObject()) {
                 return new Result(List.of(new Diagnostic(BAD_SCHEMA, "$", "Manifest ist kein JSON-Objekt")),
                         Optional.empty());
@@ -341,6 +352,38 @@ public final class TemplateManifestValidator {
             return null;
         }
         return el.getAsString();
+    }
+
+    private static String checkJsonLimits(String json) {
+        if (json.length() > MAX_JSON_CHARS) {
+            return "Manifest überschreitet Größenlimit (" + MAX_JSON_CHARS + " Zeichen)";
+        }
+        int depth = 0;
+        boolean inString = false;
+        boolean escaped = false;
+        for (int i = 0; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (inString) {
+                if (escaped) {
+                    escaped = false;
+                } else if (c == '\\') {
+                    escaped = true;
+                } else if (c == '"') {
+                    inString = false;
+                }
+                continue;
+            }
+            if (c == '"') {
+                inString = true;
+            } else if (c == '{' || c == '[') {
+                if (++depth > MAX_JSON_DEPTH) {
+                    return "Manifest überschreitet maximale Verschachtelungstiefe (" + MAX_JSON_DEPTH + ")";
+                }
+            } else if ((c == '}' || c == ']') && depth > 0) {
+                depth--;
+            }
+        }
+        return null;
     }
 
     private enum BudgetField {

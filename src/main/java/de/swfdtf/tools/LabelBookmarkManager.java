@@ -58,7 +58,7 @@ public final class LabelBookmarkManager {
         public LabelBookmark {
             label = requireNonBlank(label, "label");
             category = requireNonBlank(category, "category");
-            note = Objects.requireNonNull(note, "note must not be null");
+            Objects.requireNonNull(note, "note must not be null");
             createdAt = createdAt != null ? createdAt : Instant.now();
         }
     }

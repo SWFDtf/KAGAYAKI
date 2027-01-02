@@ -1,3 +1,5 @@
+import net.ltgt.gradle.errorprone.CheckSeverity
+
 plugins {
     id 'java'
     id 'application'
@@ -5,6 +7,9 @@ plugins {
     id 'jacoco'
     id 'maven-publish'
     id 'signing'
+    id 'info.solidsoft.pitest' version '1.19.0'
+    id 'net.ltgt.errorprone' version '5.2.0'
+    id 'io.github.reyerizo.gradle.jcstress' version '1.0.0'
 }
 
 group = 'de.swfdtf'
@@ -71,6 +76,14 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // #2249: eigener Annotation-Prozessor (SchemaRegistryCompiler) erzeugt BinaryCodecs für @SaveRecord-Testtypen.
     testAnnotationProcessor files(sourceSets.main.output.classesDirs)
+
+    // #3243: ErrorProne + NullAway (nur Compile-Zeit auf compileJava, nicht im Runtime-Classpath).
+    errorprone 'com.google.errorprone:error_prone_core:2.54.0'
+    errorprone 'com.uber.nullaway:nullaway:0.14.4'
+
+    // #3245: JCStress für die lock-freien Ringpuffer (eigenes Source-Set src/jcstress/java, nicht in check).
+    jcstressImplementation 'org.openjdk.jcstress:jcstress-core:0.16'
+    jcstressAnnotationProcessor 'org.openjdk.jcstress:jcstress-core:0.16'
 }
 
 // Schreibt die Engine-Version als Konstante: gilt so in JAR, nativen Android-/iOS-Builds und im Web ohne Ressourcen.
@@ -187,6 +200,29 @@ application {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    // #3243: ErrorProne/NullAway läuft gezielt auf compileJava (Produktionscode), nicht auf Test-/Hilfs-Source-Sets.
+    options.errorprone.enabled = false
+}
+
+// #3243: ErrorProne + NullAway auf compileJava; NullAway-Pakete per -PnullawayPackages erweiterbar.
+tasks.named('compileJava') {
+    options.errorprone {
+        enabled = true
+        disableWarningsInGeneratedCode = true
+        excludedPaths = '.*/build/generated/.*'
+        disableAllChecks = true
+        check('NullAway', CheckSeverity.ERROR)
+        check('EqualsHashCode', CheckSeverity.ERROR)
+        check('SelfAssignment', CheckSeverity.ERROR)
+        check('SelfComparison', CheckSeverity.ERROR)
+        check('SelfEquals', CheckSeverity.ERROR)
+        check('DeadException', CheckSeverity.ERROR)
+        check('InfiniteRecursion', CheckSeverity.ERROR)
+        check('CollectionIncompatibleType', CheckSeverity.ERROR)
+        check('FormatString', CheckSeverity.ERROR)
+        option('NullAway:AnnotatedPackages', (findProperty('nullawayPackages') ?: 'de.swfdtf.core.api').toString())
+        option('NullAway:CheckOptionalEmptiness', 'true')
+    }
 }
 
 checkstyle {
@@ -659,6 +695,78 @@ tasks.register('mutationGate', JavaExec) {
     if (changed) {
         args(['--changed'] + changed.split(',').toList())
     }
+}
+
+// #3227: echtes PITest-Mutation-Testing-Gate mit inkrementeller History und paketweisen Budgets (core/state >= 85 %).
+def pitestDefaultTargets = [
+    'de.swfdtf.core.FrameClock',
+    'de.swfdtf.core.FrameLinearArena',
+    'de.swfdtf.state.Hkdf',
+    'de.swfdtf.state.XChaCha20Poly1305',
+    'de.swfdtf.state.RevertableList'
+]
+def pitestChangedProp = project.findProperty('pitestChanged')?.toString()?.trim()
+def pitestSelectedTargets = pitestDefaultTargets
+if (pitestChangedProp) {
+    def changedSet = pitestChangedProp.split(',').collect { it.trim().replace('\\', '/') }
+            .findAll { it.endsWith('.java') && it.contains('de/swfdtf/') }
+            .collectMany { raw ->
+                def fqcn = raw.substring(raw.indexOf('de/swfdtf/'), raw.length() - 5).replace('/', '.')
+                fqcn.endsWith('Test') ? [fqcn, fqcn.substring(0, fqcn.length() - 4)] : [fqcn]
+            } as Set
+    pitestSelectedTargets = pitestDefaultTargets.findAll { changedSet.contains(it) }
+}
+
+pitest {
+    pitestVersion = '1.22.1'
+    junit5PluginVersion = '1.2.3'
+    targetClasses = pitestSelectedTargets
+    targetTests = [
+        'de.swfdtf.core.FrameDriverTest',
+        'de.swfdtf.core.DeterministicFrameClockReplayTest',
+        'de.swfdtf.core.FrameClockAndArenaEdgeTest',
+        'de.swfdtf.core.FrameLinearArenaTest',
+        'de.swfdtf.state.CrossSaveCipherTest',
+        'de.swfdtf.state.CryptoPrimitiveEdgeTest',
+        'de.swfdtf.state.RevertableStateStoreTest'
+    ]
+    threads = Math.max(1, Runtime.runtime.availableProcessors().intdiv(2))
+    outputFormats = ['XML', 'HTML']
+    timestampedReports = false
+    enableDefaultIncrementalAnalysis = true
+    mutationThreshold = 85
+    avoidCallsTo = ['java.util.logging', 'de.swfdtf.core.EngineLogger']
+}
+
+tasks.named('pitest') {
+    onlyIf { !pitestSelectedTargets.isEmpty() }
+}
+
+tasks.register('pitestGate', JavaExec) {
+    group = 'verification'
+    description = 'Runs PITest and enforces per-package kill-ratio budgets (core/state >= 85 %) (#3227).'
+    dependsOn tasks.named('pitest')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.PitestBudgetGate'
+    args '--xml', layout.buildDirectory.file('reports/pitest/mutations.xml').get().asFile.absolutePath
+}
+
+// #3244: Shader-SPIR-V-Validierung & Uniform-Binding-Lint; ohne -PrequireShaderTools auch ohne glslang lauffähig.
+tasks.register('validateShaders', JavaExec) {
+    group = 'verification'
+    description = 'Validates all engine GLSL shaders (bindings, glslangValidator and spirv-val) (#3244).'
+    dependsOn tasks.named('classes')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'de.swfdtf.tools.ShaderSpirvValidator'
+    if (project.hasProperty('requireShaderTools')) {
+        args '--require-tools'
+    }
+}
+
+// #3245: JCStress-Konfiguration für die lock-freien Ringpuffer (Aufruf: ./gradlew jcstress).
+jcstress {
+    mode = 'quick'
+    reportDir = layout.buildDirectory.dir('reports/jcstress').get().asFile.absolutePath
 }
 
 tasks.register('generateVJavaGrammar', JavaExec) {

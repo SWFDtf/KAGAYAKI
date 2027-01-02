@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 12] Pfad- und Parser-Schutz, neue Prüfwerkzeuge
+
+- Abgehakt: #3236, #3237, #3240, #3244, #3245, #3251. Belege: `PathTraversalFuzzTest`, `XxeAndBombProtectionTest`,
+  `DocSnippetVerifierTest`, `ShaderSpirvValidatorTest`, `src/jcstress`, `DeprecationCatalogTest`.
+- Neu: `./gradlew validateShaders` (mit `-PrequireShaderTools` braucht es glslang-tools und spirv-tools),
+  `./gradlew jcstress`, `./gradlew pitestGate`, ErrorProne mit NullAway auf `compileJava`.
+- Gebaut, nicht abgehakt: #3227 (PITest prüft erst fünf Klassen, nicht ganz `core` und `state`) und #3243
+  (NullAway prüft erst `de.swfdtf.core.api`).
+
 ## [Kapitel 8] Formate, Aufzeichnungen, Anordnung und Barrierefreiheit
 
 - Abgehakt: #2452, #2473, #2484, #2494, #2499, #2505, #2525, #2526, #2543, #2568, #2572, #2576, #2582, #2586, #2590.
