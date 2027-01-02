@@ -22,6 +22,8 @@ import java.util.Objects;
  */
 public class NvlDialogueScreen extends Screen {
 
+    private static final float VERTICAL_WIDTH = 1360.0f;
+    private static final float VERTICAL_HEIGHT = 860.0f;
     /** Canonical screen registry name. */
     public static final String SCREEN_NAME = "nvl_dialogue";
 
@@ -165,6 +167,14 @@ public class NvlDialogueScreen extends Screen {
         }
 
         float cps = session.getPreferencesState().getTextSpeedCps();
+        // #2700, #2750: Absätze stehen senkrecht nebeneinander, der erste ganz rechts.
+        boolean vertical = session.getPreferencesState().isVerticalTextActive();
+        Fixed columns = new Fixed();
+        columns.setPreferredSize(VERTICAL_WIDTH, VERTICAL_HEIGHT);
+        float right = VERTICAL_WIDTH;
+        if (vertical) {
+            paragraphBox.addChild(columns);
+        }
         for (int i = 0; i < lines.size(); i++) {
             boolean isLatest = (i == lines.size() - 1);
             String line = lines.get(i);
@@ -172,6 +182,8 @@ public class NvlDialogueScreen extends Screen {
             entry.setFontSize(28.0f);
             entry.setColorHex(isLatest ? ThemePalette.TEXT_PRIMARY : ThemePalette.TEXT_MUTED);
             entry.setDropShadow(true);
+            entry.setStylePreset(de.swfdtf.graphics.TextStylePreset
+                    .fromConfig(session.getRuntime().getProjectAst().configValues(), "dialogue").orElse(null));
             if (isLatest) {
                 entry.setTypewriterCps(cps);
                 latestFallbackTypewriter = new StyledTextLayout.TypewriterController(
@@ -181,7 +193,15 @@ public class NvlDialogueScreen extends Screen {
                 entry.setTypewriterCps(0.0f);
             }
             paragraphWidgets.add(entry);
-            paragraphBox.addChild(entry);
+            if (vertical) {
+                entry.setVertical(true);
+                float width = entry.verticalWidth(VERTICAL_HEIGHT);
+                right -= width;
+                columns.addChildAt(entry, right, 0.0f, width, VERTICAL_HEIGHT);
+                right -= 22.0f;
+            } else {
+                paragraphBox.addChild(entry);
+            }
         }
         viewport.setScrollY(viewport.getMaxScrollY());
     }

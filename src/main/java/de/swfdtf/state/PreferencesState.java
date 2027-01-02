@@ -108,6 +108,8 @@ public final class PreferencesState {
     private float captionScale = 1.0f;
     private float captionOpacity = -1.0f;
     private boolean captionSpeakerPrefix = true;
+    private boolean verticalReading = false;
+    private boolean voiceSubtitles = true;
     private String secondSubtitleLanguage = "";
     private float secondSubtitleSize = 22.0f;
     private String secondSubtitleColor = "#a9c7ff";
@@ -360,6 +362,8 @@ public final class PreferencesState {
         captionScale = source.captionScale;
         captionOpacity = source.captionOpacity;
         captionSpeakerPrefix = source.captionSpeakerPrefix;
+        verticalReading = source.verticalReading;
+        voiceSubtitles = source.voiceSubtitles;
         secondSubtitleLanguage = source.secondSubtitleLanguage;
         secondSubtitleSize = source.secondSubtitleSize;
         secondSubtitleColor = source.secondSubtitleColor;
@@ -1865,6 +1869,63 @@ public final class PreferencesState {
      */
     public synchronized void setCaptionSpeakerPrefix(boolean value) {
         this.captionSpeakerPrefix = value;
+    }
+
+    /**
+     * Lesemodus Tategaki statt Yokogaki ({@code #2750}).
+     *
+     * @return Vorgabe des Spielers
+     */
+    public synchronized boolean isVerticalReading() {
+        return verticalReading;
+    }
+
+    /**
+     * Wählt Tategaki oder Yokogaki.
+     *
+     * @param value senkrecht
+     */
+    public synchronized void setVerticalReading(boolean value) {
+        this.verticalReading = value;
+    }
+
+    /**
+     * Ob jetzt senkrecht gesetzt wird: gewählt und Japanisch oder Chinesisch aktiv.
+     *
+     * @return senkrecht
+     */
+    public synchronized boolean isVerticalTextActive() {
+        return verticalReading && supportsVerticalText(getLanguage());
+    }
+
+    /**
+     * Ob die Sprache senkrecht geschrieben werden kann.
+     *
+     * @param language Sprachname oder Kürzel
+     * @return Japanisch oder Chinesisch
+     */
+    public static boolean supportsVerticalText(String language) {
+        String name = language == null ? "" : language.toLowerCase(java.util.Locale.ROOT);
+        return name.startsWith("ja") || name.startsWith("zh") || name.startsWith("chin") || name.equals("日本語")
+                || name.startsWith("中");
+    }
+
+    /**
+     * Ob vertonte Zeilen auch als Text erscheinen ({@code #2691}).
+     *
+     * @return Vorgabe des Spielers
+     */
+    public synchronized boolean isVoiceSubtitles() {
+        return voiceSubtitles;
+    }
+
+    /**
+     * Schaltet den Text vertonter Zeilen.
+     *
+     * @param value anzeigen
+     */
+    public synchronized void setVoiceSubtitles(boolean value) {
+        this.voiceSubtitles = value;
     }
 
     /**

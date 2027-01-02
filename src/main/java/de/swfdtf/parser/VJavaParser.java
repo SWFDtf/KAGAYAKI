@@ -330,6 +330,7 @@ public final class VJavaParser {
                             case "default" -> defaultVariables.add(parseDefaultVar(token));
                             case "config" -> configValues.putAll(parseConfigBlock(token));
                             case "theme" -> configValues.putAll(parseThemeBlock(token));
+                            case "textstyle" -> configValues.putAll(parseTextStyleBlock(token));
                             case "startup" -> configValues.putAll(parseStartupBlock(token));
                             case "include" -> includes.add(parseIncludeDirective(token));
                             case "image" -> images.add(parseImageDef(token));
@@ -587,6 +588,17 @@ public final class VJavaParser {
         }
         Map<String, String> result = new LinkedHashMap<>();
         parseConfigEntries(token).forEach((key, value) -> result.put("startup." + key, value));
+        return result;
+    }
+
+    /** {@code textstyle <name>:} ({@code #2671}) wird zu {@code textstyle.<name>.<key>}. */
+    private Map<String, String> parseTextStyleBlock(Token token) {
+        String name = stripRequiredColon(stripKeyword(token.text(), "textstyle", token), token);
+        if (!name.matches("[\\p{L}_][\\p{L}\\p{N}_]*")) {
+            throw error(token, "Expected 'textstyle <name>:', got: " + token.text());
+        }
+        Map<String, String> result = new LinkedHashMap<>();
+        parseConfigEntries(token).forEach((key, value) -> result.put("textstyle." + name + "." + key, value));
         return result;
     }
 
