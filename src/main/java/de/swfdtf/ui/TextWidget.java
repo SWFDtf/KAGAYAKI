@@ -342,17 +342,14 @@ public class TextWidget extends UiNode {
         }
 
         StyledTextLayout layout = ensureLayout(wrapWidth, customFontManager, false);
+        // Rundungsreserve verhindert erneuten Umbruch auf 2 Zeilen bei exakt gemessener Breite.
         float w = getPreferredWidth() > 0.0f
                 ? getPreferredWidth()
-                : layout.getTotalWidth() + getPaddingLeft() + getPaddingRight();
+                : (float) Math.ceil(layout.getTotalWidth()) + 1.0f + getPaddingLeft() + getPaddingRight();
         float h = getPreferredHeight() > 0.0f
                 ? getPreferredHeight()
                 : layout.getTotalHeight() + getPaddingTop() + getPaddingBottom();
         if (UiRenderSupport.readingTypographyActive()) {
-            if (getPreferredWidth() <= 0.0f) {
-                // Rundungsreserve gegen erneuten Umbruch bei exakt gemessener Breite.
-                w = (float) Math.ceil(w) + 1.0f;
-            }
             h = Math.max(h, layout.getTotalHeight() + getPaddingTop() + getPaddingBottom());
         }
         return new Vec2f(w, h);

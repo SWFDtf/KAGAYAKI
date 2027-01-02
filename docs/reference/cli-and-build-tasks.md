@@ -57,6 +57,16 @@ Die Ordner `2d-dem` und `3d-dem` sind reine vJava-Projekte ohne eigene Build-Dat
 | `-PrequireShaderTools` | aus (Schalter) | `validateShaders` |
 | `-PnarrativeProject` | `demo/project` | `checkNarrative` |
 | `-Pl10nProject` | `demo/project` | `auditLocalization` |
+| `-PallocFrames` | `1000` | `jfrAllocGate` |
+| `-PallocMaxBytes` | `1024` | `jfrAllocGate` |
+| `-PbatchMaxDrawCalls` | `12` | `drawCallBenchmark` |
+| `-PfontMinHitRate` | `98.0` | `fontAtlasBenchmark` |
+| `-PgcCollector` | `zgc` | `gcPauseBudgetTest`; erlaubt sind `zgc`, `g1`, `current` |
+| `-PgcDurationSeconds` | `60` | `gcPauseBudgetTest` |
+| `-PgcMaxPauseMs` | `2.0` | `gcPauseBudgetTest` |
+| `-PbootProject` | `demo/project`, sonst temporäre `FULL_DEMO` | `coldBootGate` |
+| `-PbootBudgetMs` | `1200` | `coldBootGate` |
+| `-PuiAuditProject` | `demo/project`, sonst temporäre `FULL_DEMO` | `uiLayoutAudit` |
 | `-PtemplateProject` | keiner, Pflicht | `migrateTemplateProject` |
 | `-PtemplateDirs` | leer | `validateAllTemplates` |
 | `-PsbomSigningKey` | keiner | `sbom` |
@@ -208,6 +218,12 @@ Alle Bau-Tasks brauchen macOS mit Xcode.
 | `checkNarrative` | Prüft die Story auf Logikfehler. Nicht Teil von `check`. | keine | `-PnarrativeProject` |
 | `auditLocalization` | Prüft Übersetzungen auf fehlende Keys, verwaiste Einträge und Platzhalter-/ICU-Typfehler. Teil von `check`. | keine | `-Pl10nProject` |
 | `pseudoLocScreenCheck` | Prüft alle eingebauten Screens mit Pseudotext auf Überläufe. | `classes` | `-PpseudoProject` |
+| `jfrAllocGate` | Profiliert Render-Loop-Allokationen per JFR und erzwingt `< 1 KB/Frame`. Nicht Teil von `check`. | `classes` | `-PallocFrames`, `-PallocMaxBytes` |
+| `drawCallBenchmark` | Misst Draw-Calls und State-Changes für 1.000 gemischte Sprites, Partikel und Glyphen (`<= 12`). Nicht Teil von `check`. | `classes` | `-PbatchMaxDrawCalls` |
+| `fontAtlasBenchmark` | Prüft Cache-Trefferrate (`> 98 %`) und Atlas-Wachstum von `FontAtlas` unter Multi-Script-Last. Nicht Teil von `check`. | `classes` | `-PfontMinHitRate` |
+| `gcPauseBudgetTest` | Misst Stop-the-World-GC-Pausen und Safepoints unter ZGC/G1GC (`<= 2,0 ms` bei ZGC). Nicht Teil von `check`. | `classes` | `-PgcCollector`, `-PgcDurationSeconds`, `-PgcMaxPauseMs` |
+| `coldBootGate` | Misst die Startzeit einer frischen Kind-JVM bis zum ersten Titelbild-Frame (`< 1.200 ms`). Nicht Teil von `check`. | `classes` | `-PbootProject`, `-PbootBudgetMs` |
+| `uiLayoutAudit` | Prüft alle eingebauten UI-Screens in 720p/1080p/4K/Ultrawide und 5 Sprachen auf Überlappungen und abgeschnittene Labels. Nicht Teil von `check`. | `classes` | `-PuiAuditProject` |
 | `platformSmoke` | Kurzer Start ohne Fenster: starten, Szene laden, speichern. Budget 60 Sekunden. | `classes` | keine |
 | `mutationGate` | Verändert Code absichtlich und prüft, ob Tests das merken. | `testClasses` | `-PmutationChanged=a,b` |
 | `pitestGate` | Mutationstests mit PITest, je Paket mindestens 85 %. | `pitest` | `-PpitestChanged=a,b` |
@@ -486,6 +502,12 @@ Exitcodes: `0` ohne kritischen Befund, `1` mit kritischem Befund, `2` Fehler.
 | :--- | :--- | :--- | :--- |
 | `de.swfdtf.tools.NarrativeLintCli` | `<Projekt>` | Story-Prüfung hinter `checkNarrative` | `0`, `1` Fehler gefunden, `2` falscher Aufruf |
 | `de.swfdtf.tools.LocalizationAudit` | `<Projekt> [--json]` | Lokalisierungs-Audit hinter `auditLocalization` | `0` sauber, `1` Befunde, `2` falscher Aufruf |
+| `de.swfdtf.tools.JfrAllocationProfilerGate` | `[--frames N] [--warmup N] [--max-bytes-per-frame B]` | JFR-Allokations-Gate hinter `jfrAllocGate` | `0` im Budget, `1` überschritten, `2` Fehler |
+| `de.swfdtf.tools.DrawCallBatchBenchmark` | `[--max-draw-calls N]` | Batching-Benchmark hinter `drawCallBenchmark` | `0` im Limit, `1` überschritten, `2` falscher Aufruf |
+| `de.swfdtf.tools.FontAtlasBenchmark` | `[--min-hit-rate P] [--iterations N]` | Multi-Script-Glyphen-Cache-Benchmark hinter `fontAtlasBenchmark` | `0` bestanden, `1` verfehlt, `2` falscher Aufruf |
+| `de.swfdtf.core.GcPauseBudgetRunner` | `[--seconds N] [--max-pause-ms X] [--no-jfr]` | GC-Pausen- und Safepoint-Test hinter `gcPauseBudgetTest` | `0` im Budget, `1` überschritten, `2` falscher Aufruf |
+| `de.swfdtf.tools.ColdBootTimerGate` | `[--project <Ordner>] [--budget-ms N]` bzw. `--probe <Ordner>` | Cold-Boot- und Time-to-First-Frame-Gate hinter `coldBootGate` | `0` im Budget, `1` überschritten/Fehler, `2` falscher Aufruf |
+| `de.swfdtf.tools.UiLayoutAuditGate` | `[<Projekt>]` | Layout-Overlap- und Truncation-Prüfung hinter `uiLayoutAudit` | `0` ohne Überlappung, `1` Überlappung, `2` Fehler |
 | `de.swfdtf.core.ProjectResourceAudit` | `[Projekt]` | findet unbenutzte Assets | `0` sauber, `1` Funde, `2` Fehler |
 | `de.swfdtf.tools.VJavaToJava` | `<Projekt> <Ausgabe>` | schreibt Java-Quelltext | `0`, `1` Fehler |
 | `de.swfdtf.tools.IdeSetup` | `<Projekt>` | legt Build-Dateien für die IDE an | `0`, `1` Fehler, `2` falscher Aufruf |
@@ -609,6 +631,7 @@ Im Quellordner `src/web` liegen weitere Klassen mit `main`. Der Browser startet 
 | `de.swfdtf.tools.MutationGateMain` | `[--changed <Dateien>]` | Prüfung hinter `mutationGate`; liegt in `src/test` | `0`, sonst Budget verfehlt |
 | `de.swfdtf.tools.PitestBudgetGate` | `--xml <mutations.xml>` | Prüfung hinter `pitestGate` | `0`, sonst Budget verfehlt |
 | `de.swfdtf.tools.ShaderSpirvValidator` | `[--require-tools]` | Prüfung hinter `validateShaders` | `0`, sonst Fehler |
+| `de.swfdtf.core.FrameTimePercentileTracker` | Bibliotheksklasse (Dienst in `EngineApplication`) | allokationsfreies HDR-Histogramm für P50/P95/P99/P99.9-Framezeiten (`#3253`) | — |
 
 ## Kommandozeile der Demo
 

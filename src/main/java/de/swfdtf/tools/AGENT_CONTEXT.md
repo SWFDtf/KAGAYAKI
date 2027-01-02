@@ -469,6 +469,11 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `PseudoLocScreenCheck` | `final class` | `#2644`: Gradle-Task `pseudoLocScreenCheck`, alle Screens mit Pseudotext gegen eine Basisliste. |
 | `PoProjectExchange` | `final class` | `#2645`: `.vjava`-Projekt ↔ PO-Einträge mit `msgctxt` und Pluralformen. |
 | `LocalizationTextChecks` | `final class` | `#2675`–`#2678`, `#2711`: Lokalisierungs-Lints, von `VJavaLinter` aufgerufen. |
+| `JfrAllocationProfilerGate` (+ `Report`, `AllocGateBoundary`) | `final class` / `record` / `final class` | Kapitel 12 (`#3252`): JFR-Allocation-Profiler-Gate für den Render-Loop (`< 1 KB/Frame` über 1.000 Frames; Gradle-Task `jfrAllocGate`). |
+| `DrawCallBatchBenchmark` (+ `Report`) | `final class` / `record` | Kapitel 12 (`#3254`): Draw-Call-Batching-Effizienz-Benchmark für `MultiDrawIndirectBatcher` und `DynamicTextureAtlas` (`<= 12` Draw-Calls; Gradle-Task `drawCallBenchmark`). |
+| `FontAtlasBenchmark` (+ `Report`) | `final class` / `record` | Kapitel 12 (`#3255`): Font-Atlas-Glyph-Cache-Benchmark unter Multi-Script-Last (`> 98 %` Trefferrate; Gradle-Task `fontAtlasBenchmark`). |
+| `ColdBootTimerGate` (+ `Report`) | `final class` / `record` | Kapitel 12 (`#3260`): Cold-Boot- und Time-to-First-Frame-Timer-Gate (`< 1.200 ms`; Gradle-Task `coldBootGate`). |
+| `UiLayoutAuditGate` (+ `Resolution`, `FindingKind`, `Finding`, `Report`) | `final class` / `record`s / `enum` | Kapitel 12 (`#3261`): UI-Layout-Overlap- und Text-Truncation-Detektor über 720p/1080p/4K/Ultrawide und 5 Sprachen (Gradle-Task `uiLayoutAudit`). |
 
 ## Öffentliche API-Signaturen
 
@@ -1334,8 +1339,13 @@ public final class VoiceCodingCommands  // erkannter Text "gehe zu Label <Name>"
 - vpak-Export kürzt TrueType-Schriften über 2 MiB auf die benutzten Zeichen (`VpakArchiver.packReplacing`).
 - Das Studio liefert dem Verzweigungs-Graphen Daten und Zeilensprung.
 
-### Kapitel 12 (#3239, #3262–#3265)
+### Kapitel 12 (#3239, #3252, #3254, #3255, #3260–#3265)
 - `DocSandboxRunner` (#3239): interaktive HTML-Seite (`GET /`), Snippet-Liste (`GET /snippets`), Digest (`POST /run`), deterministische PNG-Szenenvorschau (`POST /preview`, `previewPng`) über `PngImageCodec` und CLI `main([--docs <dir>] [--port <port>])`.
+- `JfrAllocationProfilerGate` (#3252): zeichnet Render-Loop-Allokationen per Java Flight Recorder (`jdk.ObjectAllocationSample`, `jdk.ObjectAllocationInNewTLAB`, `jdk.ObjectAllocationOutsideTLAB`) und `ThreadMXBean` auf und erzwingt `< 1.024 B/Frame` über `1.000` Frames (Gradle-Task `jfrAllocGate`).
+- `DrawCallBatchBenchmark` (#3254): misst Draw-Calls und Material-State-Changes von `MultiDrawIndirectBatcher` sowie Bind-Reduktion von `DynamicTextureAtlas` für `1.000` gemischte Sprites, Partikel und Glyphen (`<= 12` Draw-Calls; Gradle-Task `drawCallBenchmark`).
+- `FontAtlasBenchmark` (#3255): misst Initial-Packzeit, Cache-Trefferrate und Atlas-Wachstum von `FontAtlas` unter Multi-Script-Last (Latein, Japanisch, Kyrillisch, Emoji; `> 98 %` ohne Atlas-Thrashing; Gradle-Task `fontAtlasBenchmark`).
+- `ColdBootTimerGate` (#3260): misst die reale Startzeit einer frischen Kind-JVM bis zum ersten Titelbild-Frame (`< 1.200 ms`; Gradle-Task `coldBootGate`).
+- `UiLayoutAuditGate` (#3261): prüft alle 15 eingebauten UI-Screens über 720p, 1080p, 4K sowie Ultrawide und alle 5 Sprachen auf `WIDGET_OVERLAP` und `LABEL_TRUNCATION` (Gradle-Task `uiLayoutAudit`).
 - `LocalizationAudit` (#3262): prüft alle Zielsprachen gegen die Basis-Locale auf `MISSING_KEY`, `ORPHAN_KEY`, `PLACEHOLDER_MISSING`, `PLACEHOLDER_EXTRA`, `PLACEHOLDER_TYPE_MISMATCH` und `ICU_ERROR` (Gradle-Task `auditLocalization`, CLI `StudioCliRunner l10n-audit`).
 - `SaveLoader` (#3263): gehärteter Lader für `.ksav` und `KST2` mit Größen-, Tiefen-, Striktheits- und Zahlenbereichsprüfungen; wirft `de.swfdtf.core.SaveCorruptionException` bei jedem Defekt.
 - `SavegameFuzzCorpus` (#3263): deterministischer Fuzzing-Corpus (Bit-Flips, Truncations, extreme Zahlen, tiefe Verschachtelung, Zufallsmutationen) gegen `SaveLoader`.

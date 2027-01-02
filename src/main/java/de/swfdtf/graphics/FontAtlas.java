@@ -115,6 +115,9 @@ public final class FontAtlas implements AutoCloseable {
 
     private final Map<Integer, GlyphMetrics> glyphs = new HashMap<>();
     private final Map<Long, Float> kerningCache = new HashMap<>();
+    private long cacheHits;
+    private long cacheMisses;
+    private int atlasGrowCount;
 
     private int glTextureId = 0;
     private boolean dirty = true;
@@ -386,9 +389,55 @@ public final class FontAtlas implements AutoCloseable {
         checkNotDisposed();
         GlyphMetrics existing = glyphs.get(codepoint);
         if (existing != null) {
+            cacheHits++;
             return existing;
         }
+        cacheMisses++;
         return bakeCodepoint(codepoint);
+    }
+
+    /**
+     * Anzahl bisheriger Glyphen-Cache-Treffer seit Erstellung oder letztem {@link #resetCacheStats()}.
+     *
+     * @return Cache-Treffer
+     */
+    public long getCacheHits() {
+        return cacheHits;
+    }
+
+    /**
+     * Anzahl bisheriger Glyphen-Cache-Fehltreffer seit Erstellung oder letztem {@link #resetCacheStats()}.
+     *
+     * @return Cache-Fehltreffer
+     */
+    public long getCacheMisses() {
+        return cacheMisses;
+    }
+
+    /**
+     * Cache-Trefferrate in {@code [0.0, 1.0]}; ohne Zugriffe wird {@code 1.0} geliefert.
+     *
+     * @return Trefferrate
+     */
+    public double getCacheHitRate() {
+        long total = cacheHits + cacheMisses;
+        return total == 0L ? 1.0 : cacheHits / (double) total;
+    }
+
+    /**
+     * Wie oft der Texturatlas vergrößert wurde seit Erstellung oder letztem {@link #resetCacheStats()}.
+     *
+     * @return Anzahl Atlas-Vergrößerungen
+     */
+    public int getAtlasGrowCount() {
+        return atlasGrowCount;
+    }
+
+    /** Setzt Cache-Treffer-, Fehltreffer- und Atlas-Wachstumszähler auf {@code 0} zurück. */
+    public void resetCacheStats() {
+        cacheHits = 0L;
+        cacheMisses = 0L;
+        atlasGrowCount = 0;
     }
 
     /**
@@ -1102,6 +1151,7 @@ public final class FontAtlas implements AutoCloseable {
         atlasRgba = grown;
         atlasWidth = nextW;
         atlasHeight = nextH;
+        atlasGrowCount++;
         dirty = true;
         return true;
     }

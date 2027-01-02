@@ -67,7 +67,7 @@ public class QuickMenuScreen extends Screen {
         this.backButton = createHudButton("Back", () -> session.rollback());
         this.historyButton = createHudButton("History", () -> openScreen(HistoryLogScreen.SCREEN_NAME));
         this.skipButton = createHudButton("Skip", this::toggleSkip);
-        this.skipChoiceButton = UiMediaSupport.createActionButton("Skip Choice", 140.0f, BUTTON_HEIGHT,
+        this.skipChoiceButton = UiMediaSupport.createActionButton("Skip Choice", 176.0f, BUTTON_HEIGHT,
                 this::skipToChoice);
         this.autoButton = createHudButton("Auto", this::toggleAuto);
         this.saveButton = createHudButton("Save", this::openSaveScreen);

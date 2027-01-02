@@ -233,11 +233,11 @@ public class SaveLoadScreen extends Screen {
         topBar.setAlignCenterY(true);
 
         this.headerTitle = UiMediaSupport.createTitleText("Load Game", 34.0f);
-        this.manualTabButton = UiMediaSupport.createActionButton("Save Slots", 150.0f, 40.0f,
+        this.manualTabButton = UiMediaSupport.createActionButton("Save Slots", 240.0f, 40.0f,
                 () -> setFilterTab(FilterTab.MANUAL));
-        this.quickTabButton = UiMediaSupport.createActionButton("Quick Save", 150.0f, 40.0f,
+        this.quickTabButton = UiMediaSupport.createActionButton("Quick Save", 260.0f, 40.0f,
                 () -> setFilterTab(FilterTab.QUICK));
-        this.autoTabButton = UiMediaSupport.createActionButton("Auto Save", 150.0f, 40.0f,
+        this.autoTabButton = UiMediaSupport.createActionButton("Auto Save", 240.0f, 40.0f,
                 () -> setFilterTab(FilterTab.AUTO));
         this.closeButton = UiMediaSupport.createActionButton("Back", 120.0f, 40.0f, this::closeScreen);
 
@@ -489,14 +489,14 @@ public class SaveLoadScreen extends Screen {
         boolean occupied = meta != null;
         Frame card = new Frame();
         UiMediaSupport.styleElevatedCard(card);
-        card.setPreferredSize(510.0f, 250.0f);
+        card.setPreferredSize(548.0f, 250.0f);
 
         HBox cardRow = new HBox();
-        cardRow.setSpacing(14.0f);
+        cardRow.setSpacing(12.0f);
         cardRow.setFillHeight(true);
 
         UiMediaSupport.PreviewImageNode thumb = new UiMediaSupport.PreviewImageNode();
-        thumb.setPreferredSize(180.0f, 110.0f);
+        thumb.setPreferredSize(150.0f, 110.0f);
         if (occupied && meta.thumbnailPng().length > 0) {
             thumb.setPngBytes(meta.thumbnailPng());
         } else {
@@ -528,7 +528,7 @@ public class SaveLoadScreen extends Screen {
         String actionText = mode == Mode.SAVE
                 ? UiTranslations.resolve(loc, "ui.save", "Save")
                 : UiTranslations.resolve(loc, "ui.load", "Load");
-        TextButton actionBtn = UiMediaSupport.createActionButton(actionText, 110.0f, 34.0f,
+        TextButton actionBtn = UiMediaSupport.createActionButton(actionText, 180.0f, 34.0f,
                 () -> handleSlotAction(slotId));
         actionBtn.setEnabled(mode == Mode.SAVE || occupied);
         if (!actionBtn.isEnabled()) {
@@ -537,7 +537,7 @@ public class SaveLoadScreen extends Screen {
 
         String deleteText = UiTranslations.resolve(loc, "ui.delete", "Delete");
         TextButton deleteBtn = UiMediaSupport.styleActionButton(
-                new HoldDeleteButton(deleteText, () -> handleSlotDelete(slotId)), 100.0f, 34.0f);
+                new HoldDeleteButton(deleteText, () -> handleSlotDelete(slotId)), 165.0f, 34.0f);
         deleteBtn.setEnabled(occupied);
         deleteBtn.setBorderColorHex(occupied ? ThemePalette.ERROR : ThemePalette.BORDER);
         if (!occupied) {
