@@ -652,6 +652,8 @@ public final class VJavaParser {
         }
     }
 
+    private static final Pattern READING_HINT = Pattern.compile("\\{reading=([^}]*)}");
+
     private CharacterDef parseCharacterDef(String id, String characterCall, Token token) {
         String inside = characterCall.substring("Character(".length(), characterCall.length() - 1).trim();
         String displayName = null;
@@ -699,6 +701,13 @@ public final class VJavaParser {
                     throw error(token, "Unexpected extra positional argument in Character(): " + rawArg);
                 }
             }
+        }
+
+        // {reading=...} ist ein Aussprachehinweis für Übersetzer und Sprecher, nicht Teil des Namens (#2788).
+        Matcher reading = displayName == null ? null : READING_HINT.matcher(displayName);
+        if (reading != null && reading.find()) {
+            properties.put("reading", reading.group(1).strip());
+            displayName = reading.replaceAll("").strip();
         }
 
         return new CharacterDef(

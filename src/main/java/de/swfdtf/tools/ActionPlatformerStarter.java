@@ -1,9 +1,13 @@
 package de.swfdtf.tools;
 
 import de.swfdtf.audio.AudioDecoder;
+import de.swfdtf.gameplay.CombatJuiceController;
+import de.swfdtf.gameplay.OneWayTileCollider;
+import de.swfdtf.gameplay.PlatformerAbilities;
 import de.swfdtf.gameplay.PlatformerBody2D;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.math.Rect2f;
+import de.swfdtf.state.StateStore;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -13,9 +17,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Level-Kern und Vorlagen-Generator für das Starter-Template {@code ACTION_PLATFORMER_2D} ({@code #3034}): ein
- * Side-Scrolling-Level mit drei Gegnertypen, Checkpoints, Sammelobjekten, beweglichen Plattformen, einem
- * Endgegner-Raum sowie deterministischem Headless-Physik-Replay über {@link PlatformerBody2D}.
+ * Level-Kern und Vorlagen-Generator für das Starter-Template {@code ACTION_PLATFORMER_2D} ({@code #3034},
+ * {@code #3061}, {@code #3062}, {@code #3063}): ein Side-Scrolling-Level mit drei Gegnertypen, Checkpoints,
+ * Sammelobjekten, beweglichen Plattformen, einem Endgegner-Raum, erweiterten Bewegungsfähigkeiten
+ * ({@link PlatformerAbilities}), Einweg-Plattformen und zerbrechlichen Blöcken ({@link OneWayTileCollider}),
+ * Treffer-Feedback ({@link CombatJuiceController}) sowie deterministischem Headless-Physik-Replay über
+ * {@link PlatformerBody2D}.
  *
  * <p>Der Lauf ist vollständig deterministisch. {@link #recordBotRun()} erzeugt einen Bot-Lauf und liefert seine
  * Sprungeingaben; {@link #replay(List)} spielt genau diese Eingaben erneut ab. Damit lässt sich jede Passage
@@ -74,8 +81,110 @@ public final class ActionPlatformerStarter {
         }
     }
 
+    /**
+     * Verknüpfte Level-Simulation der {@code ACTION_PLATFORMER_2D}-Vorlage mit {@link PlatformerAbilities}
+     * ({@code #3061}), {@link OneWayTileCollider} ({@code #3062}) und {@link CombatJuiceController} ({@code #3063}).
+     */
+    public static final class LevelSimulation {
+
+        private final OneWayTileCollider oneWayCollider;
+        private final CombatJuiceController combatJuice;
+        private final PlatformerAbilities abilities;
+
+        private LevelSimulation(List<Rect2f> solids) {
+            this.oneWayCollider = new OneWayTileCollider();
+            this.oneWayCollider.addOneWayPlatform("plat_1", new Rect2f(260, 320, 140, 16));
+            this.oneWayCollider.addOneWayPlatform("plat_2", new Rect2f(560, 300, 150, 16));
+            this.oneWayCollider.addBreakableBlock("brick_1", new Rect2f(450, 320, 40, 32), 1);
+            this.combatJuice = new CombatJuiceController();
+            this.abilities = new PlatformerAbilities(
+                    solids, oneWayCollider, combatJuice, 20, GROUND_Y - BODY_HEIGHT, BODY_WIDTH, BODY_HEIGHT);
+        }
+
+        /**
+         * Simuliert einen 60-Hz-Frame.
+         *
+         * @param input Frame-Eingabe
+         * @return Ereignisse des Frames
+         */
+        public PlatformerAbilities.StepEvent step(PlatformerAbilities.Input input) {
+            return abilities.step(input);
+        }
+
+        /**
+         * Meldet einen Gegnerkontakt an den {@link CombatJuiceController} (50 ms Hitstop, Rückstoß, 1,0 s I-Frames).
+         *
+         * @param damage  Schadenspunkte
+         * @param hazardX X-Position der Gefahrenquelle
+         * @return Trefferergebnis
+         */
+        public CombatJuiceController.HitResult onHazardContact(int damage, double hazardX) {
+            return combatJuice.onContactDamage(damage, hazardX, abilities.x());
+        }
+
+        /**
+         * Liefert den erweiterten Bewegungskörper.
+         *
+         * @return Fähigkeiten-Körper
+         */
+        public PlatformerAbilities abilities() {
+            return abilities;
+        }
+
+        /**
+         * Liefert den Collider für Einweg-Plattformen und zerbrechliche Blöcke.
+         *
+         * @return Einweg-/Block-Collider
+         */
+        public OneWayTileCollider oneWayCollider() {
+            return oneWayCollider;
+        }
+
+        /**
+         * Liefert den Hitstop-/Knockback-/I-Frame-Controller.
+         *
+         * @return Combat-Juice-Controller
+         */
+        public CombatJuiceController combatJuice() {
+            return combatJuice;
+        }
+    }
+
     /** Erzeugt den Level-Kern. */
     public ActionPlatformerStarter() {
+    }
+
+    /**
+     * Erzeugt eine vollständige {@link LevelSimulation} für das {@code ACTION_PLATFORMER_2D}-Level mit
+     * Wall-Slide/Wall-Jump/Air-Dash, Einweg-Plattformen, zerbrechlichem Block und Combat-Juice.
+     *
+     * @return neue Level-Simulation
+     */
+    public LevelSimulation createLevelSimulation() {
+        List<Rect2f> levelSolids = new ArrayList<>(solids());
+        levelSolids.add(new Rect2f(820, 220, 24, 180));
+        return new LevelSimulation(levelSolids);
+    }
+
+    /**
+     * Wendet einen Gefahrenkontakt im {@code .vjava}-Skript über {@link CombatJuiceController} auf den
+     * {@link StateStore} an. Aktive I-Frames ignorieren weitere Kontaktschäden zuverlässig.
+     *
+     * @param state   Spielzustand
+     * @param hazardX X-Koordinate der Gefahr
+     * @param playerX X-Koordinate der Spielfigur
+     * @return {@code true}, wenn Schaden wirksam wurde und ein Leben abgezogen wurde
+     */
+    public static boolean applyHazardContact(StateStore state, double hazardX, double playerX) {
+        CombatJuiceController juice = CombatJuiceController.fromState(state, "juice_");
+        CombatJuiceController.HitResult hit = juice.onContactDamage(1, hazardX, playerX);
+        juice.syncToState(state, "juice_");
+        if (hit.accepted()) {
+            int lives = Math.max(0, state.getInt("lives", 3) - hit.damageApplied());
+            state.set("lives", lives);
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -200,6 +309,10 @@ public final class ActionPlatformerStarter {
     private static String mainScript() {
         return """
                 // Datei: main.vjava (ACTION_PLATFORMER_2D Starter-Template)
+                :: Platformer-Imports @->{
+                    import de.swfdtf.tools.ActionPlatformerStarter;
+                }<<
+
                 define hero = Character("Kira", color="#58a6ff")
                 define boss = Character("Eisenwächter", color="#f85149")
 
@@ -210,6 +323,12 @@ public final class ActionPlatformerStarter {
                 default checkpoint_y = 840
                 default lives = 3
                 default boss_defeated = false
+                default juice_hitstop_ms = 0
+                default juice_iframe_ms = 0
+                default juice_invincible = false
+                default juice_kb_vx = 0.0
+                default juice_kb_vy = 0.0
+                default juice_hits = 0
 
                 image bg_platformer = "assets/images/bg/bg_platformer.png"
                 image bg_boss_room = "assets/images/bg/bg_boss_room.png"
@@ -347,7 +466,9 @@ public final class ActionPlatformerStarter {
                     jump stage_idle
 
                 label hit_hazard:
-                    $ lives = lives - 1
+                    :: Hitstop, Knockback und I-Frames bei Gefahrenkontakt anwenden @->{
+                        ActionPlatformerStarter.applyHazardContact(state, 400.0, 260.0);
+                    }<<
                     if checkpoint_id == 2:
                         move player to 1600 840
                     elif checkpoint_id == 1:
@@ -389,7 +510,9 @@ public final class ActionPlatformerStarter {
                     jump boss_idle
 
                 label boss_hit:
-                    $ lives = lives - 1
+                    :: Hitstop, Knockback und I-Frames im Bosskampf anwenden @->{
+                        ActionPlatformerStarter.applyHazardContact(state, 900.0, 760.0);
+                    }<<
                     move player to 160 840
                     jump boss_idle
 

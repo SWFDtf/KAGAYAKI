@@ -4,8 +4,11 @@ import de.swfdtf.math.ColorMatrix4f;
 import de.swfdtf.math.Rect2f;
 
 import java.text.Bidi;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -36,6 +39,8 @@ public final class StyledTextLayout {
             (int) '〕', (int) '〉', (int) '》', (int) '］', (int) '｝',
             (int) '…', (int) '‥', (int) '：', (int) '；'
     );
+    /** Kleine Kana und Längezeichen ({@code #2707}): streng nie am Zeilenanfang, locker erlaubt. */
+    private static final String KINSOKU_SMALL_KANA = "ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮー";
     private static final Set<Integer> KINSOKU_NO_END = Set.of(
             (int) '「', (int) '『', (int) '（', (int) '【',
             (int) '〔', (int) '〈', (int) '《', (int) '［', (int) '｛'
@@ -52,7 +57,9 @@ public final class StyledTextLayout {
         /** Drop Shadow option. */
         DROP_SHADOW,
         /** Outline option. */
-        OUTLINE
+        OUTLINE,
+        /** Wellenförmige Unterstreichung ({@code #2722}). */
+        WAVY_UNDERLINE
     }
 
     /**
@@ -262,10 +269,83 @@ public final class StyledTextLayout {
     }
 
     /**
+     * {@code #2669}: Mikro-Pausen des Typewriters nach Satzzeichen.
+     *
+     * @param comma    Sekunden nach Komma und Doppelpunkt
+     * @param period   Sekunden nach Satzende
+     * @param ellipsis Sekunden nach Auslassungspunkten
+     */
+    public record PunctuationPauses(double comma, double period, double ellipsis) {
+
+        /** Keine Pausen. */
+        public static final PunctuationPauses NONE = new PunctuationPauses(0, 0, 0);
+
+        /**
+         * Liest ein Sprachprofil: {@code true} für 90, 220 und 350 ms, sonst {@code "komma,punkt,auslassung"} in ms.
+         *
+         * @param value Konfigurationswert
+         * @return Pausen, {@link #NONE} bei allem anderen
+         */
+        public static PunctuationPauses parse(String value) {
+            String text = value == null ? "" : value.trim();
+            if ("true".equalsIgnoreCase(text)) {
+                return new PunctuationPauses(0.09, 0.22, 0.35);
+            }
+            if (!text.matches("\\d{1,5}\\s*,\\s*\\d{1,5}\\s*,\\s*\\d{1,5}")) {
+                return NONE;
+            }
+            String[] parts = text.split("\\s*,\\s*");
+            return new PunctuationPauses(Integer.parseInt(parts[0]) / 1000.0, Integer.parseInt(parts[1]) / 1000.0,
+                    Integer.parseInt(parts[2]) / 1000.0);
+        }
+
+        double after(String text, int index) {
+            char c = text.charAt(index);
+            boolean stop = ".!?\u3002\uFF01\uFF1F\u061F\u0964\u2026".indexOf(c) >= 0;
+            if (!stop && ",;:\u3001\uFF0C\u060C".indexOf(c) < 0) {
+                return 0;
+            }
+            if (index + 1 < text.length()) {
+                char next = text.charAt(index + 1);
+                // Nur am Ende einer Zeichenfolge, und nicht in "3.5" oder "a.b".
+                if (".!?,;:\u3002\u2026".indexOf(next) >= 0 || c < 128 && Character.isLetterOrDigit(next)) {
+                    return 0;
+                }
+            }
+            if (c == '\u2026' || c == '.' && index > 0 && text.charAt(index - 1) == '.') {
+                return ellipsis;
+            }
+            return stop ? period : comma;
+        }
+    }
+
+    /**
      * Progressive typewriter reveal controller managing {@code {cps=...}}, {@code {fast}},
      * {@code {w}}, {@code {w=t}}, {@code {p}}, {@code {p=t}}, and {@code {nw}} cues.
      */
     public static final class TypewriterController {
+
+        /** Was der Schreibmaschinen-Effekt auf einmal zeigt. */
+        public enum RevealUnit {
+            /** Zeichen für Zeichen. */
+            CHARACTER,
+            /** Ganze Wörter; verbundene Schriften wie Arabisch brechen so nicht auf. */
+            WORD,
+            /** Ganze Zeilen bis zum Umbruch im Text. */
+            LINE;
+
+            int snap(String text, int count) {
+                int end = count;
+                if (this != CHARACTER && count > 0) {
+                    while (end < text.length() && text.charAt(end - 1) != '\n'
+                            && (this == LINE || !Character.isWhitespace(text.charAt(end - 1)))
+                            && (this == LINE ? text.charAt(end) != '\n' : !Character.isWhitespace(text.charAt(end)))) {
+                        end++;
+                    }
+                }
+                return end;
+            }
+        }
 
         /** Default reveal rate in characters per second when no {@code {cps=...}} tag is active. */
         public static final float DEFAULT_CPS = 40.0f;
@@ -274,7 +354,15 @@ public final class StyledTextLayout {
         private final float[] perCharCps;
         private final int totalCharCount;
 
+        private static java.util.function.Supplier<PunctuationPauses> pauseSource = () -> PunctuationPauses.NONE;
+
+        private static java.util.function.Supplier<RevealUnit> unitSource = () -> RevealUnit.CHARACTER;
+
+        private final PunctuationPauses pauses = pauseSource.get();
+        private final RevealUnit revealUnit = unitSource.get();
         private float defaultCps;
+        private double[] charTimes;
+        private double elapsedSeconds;
         private int visibleCharCount;
         private double charAccumulator;
         private boolean waiting;
@@ -306,6 +394,24 @@ public final class StyledTextLayout {
             reset();
         }
 
+        /**
+         * Setzt das Pausenprofil für danach erzeugte Controller ({@code #2669}).
+         *
+         * @param source Profil der aktiven Sprache, {@code null} schaltet die Pausen ab
+         */
+        public static void setPauseSource(java.util.function.Supplier<PunctuationPauses> source) {
+            pauseSource = source == null ? () -> PunctuationPauses.NONE : source;
+        }
+
+        /**
+         * Setzt die Einblend-Einheit für danach erzeugte Controller ({@code #2800}).
+         *
+         * @param source Einheit, {@code null} blendet wieder zeichenweise ein
+         */
+        public static void setRevealUnitSource(java.util.function.Supplier<RevealUnit> source) {
+            unitSource = source == null ? () -> RevealUnit.CHARACTER : source;
+        }
+
         private static float[] buildPerCharCps(TextTagParser.ParsedRichText richText, int totalLen) {
             float[] arr = new float[totalLen];
             int cursor = 0;
@@ -323,12 +429,25 @@ public final class StyledTextLayout {
         }
 
         /**
+         * Lässt den Text nach festen Zeitpunkten erscheinen statt nach Zeichen je Sekunde ({@code #2689}).
+         *
+         * @param times Sekunde je Zeichen, aufsteigend; {@code null} oder falsche Länge wird ignoriert
+         */
+        public void setCharTimes(double[] times) {
+            if (times != null && times.length == totalCharCount) {
+                this.charTimes = times.clone();
+                reset();
+            }
+        }
+
+        /**
          * Resets the typewriter back to the initial state (immediately revealing any unblocked
          * {@code {fast}} prefix and triggering any cue at index {@code 0}).
          */
         public void reset() {
             this.visibleCharCount = 0;
             this.charAccumulator = 0.0;
+            this.elapsedSeconds = 0.0;
             this.waiting = false;
             this.waitingTimed = false;
             this.waitRemainingSeconds = 0.0;
@@ -416,12 +535,20 @@ public final class StyledTextLayout {
                 }
             }
 
+            elapsedSeconds += charTimes == null ? 0.0 : remainingDt;
             while (true) {
                 if (triggerBlockingCuesAtCurrentIndex()) {
                     return;
                 }
                 if (visibleCharCount >= totalCharCount) {
                     return;
+                }
+                if (charTimes != null) {
+                    if (charTimes[visibleCharCount] > elapsedSeconds + 1e-9) {
+                        return;
+                    }
+                    visibleCharCount++;
+                    continue;
                 }
                 if (visibleCharCount < richText.fastPrefixEndIndex()) {
                     visibleCharCount++;
@@ -442,6 +569,7 @@ public final class StyledTextLayout {
                 if (charAccumulator + 1e-12 >= secondsPerChar) {
                     charAccumulator -= secondsPerChar;
                     visibleCharCount++;
+                    charAccumulator -= pauses.after(richText.plainText(), visibleCharCount - 1);
                 } else {
                     return;
                 }
@@ -567,7 +695,7 @@ public final class StyledTextLayout {
          * @return number of characters currently revealed in {@link TextTagParser.ParsedRichText#plainText()}
          */
         public int getVisibleCharCount() {
-            return visibleCharCount;
+            return revealUnit.snap(richText.plainText(), visibleCharCount);
         }
 
         /**
@@ -631,6 +759,10 @@ public final class StyledTextLayout {
     private final float totalWidth;
     private final float totalHeight;
 
+    private float fadeFrom;
+    private float fadeTo;
+    private float leadFrom;
+    private float leadTo;
     private float shadowOffsetX = DEFAULT_SHADOW_OFFSET;
     private float shadowOffsetY = DEFAULT_SHADOW_OFFSET;
     private float[] shadowColorRgba = SceneNode.parseHexRgba(DEFAULT_SHADOW_HEX);
@@ -678,7 +810,10 @@ public final class StyledTextLayout {
                 this.baseColorRgba,
                 uploadGl
         );
+        long started = System.nanoTime();
         builder.build();
+        TextPerfStats.shaping(System.nanoTime() - started - builder.breakingNanos);
+        TextPerfStats.breaking(builder.breakingNanos);
 
         this.glyphQuads = Collections.unmodifiableList(builder.glyphQuads);
         this.decorations = Collections.unmodifiableList(builder.decorations);
@@ -795,12 +930,14 @@ public final class StyledTextLayout {
             return;
         }
         int effectiveLimit = visibleCharLimit < 0 ? Integer.MAX_VALUE : visibleCharLimit;
+        long started = System.nanoTime();
 
         for (GlyphQuad quad : glyphQuads) {
             if (quad.charIndex() >= effectiveLimit) {
                 continue;
             }
-            renderGlyphQuad(pipeline, quad, originX, originY, elapsedTimeSeconds, clampedGlobalAlpha);
+            renderGlyphQuad(pipeline, quad, originX, originY, elapsedTimeSeconds,
+                    clampedGlobalAlpha * edgeFadeAlpha(quad.x() + quad.width() / 2));
         }
 
         for (RubyLayout ruby : rubyLayouts) {
@@ -836,6 +973,13 @@ public final class StyledTextLayout {
                         shadowColorRgba[2],
                         shadowColorRgba[3] * effAlpha
                 );
+            }
+            if (dec.kind() == DecorationKind.WAVY_UNDERLINE) {
+                for (Rect2f part : waveSegments(visibleWidth, dec.thickness())) {
+                    pipeline.drawRect(originX + dec.x() + part.x(), originY + dec.y() + part.y(), part.width(),
+                            part.height(), color[0], color[1], color[2], effAlpha);
+                }
+                continue;
             }
             pipeline.drawRect(
                     originX + dec.x(),
@@ -884,6 +1028,92 @@ public final class StyledTextLayout {
                 }
             }
         }
+        TextPerfStats.raster(System.nanoTime() - started);
+    }
+
+    /**
+     * Blendet Glyphen zum Rand hin aus ({@code #2708}): voll bis {@code from}, unsichtbar ab {@code to}.
+     * Liegt {@code to} links von {@code from}, geht der Verlauf nach links. Gleiche Werte schalten ihn ab.
+     *
+     * @param from x im Layout, ab dem ausgeblendet wird
+     * @param to   x im Layout, ab dem nichts mehr zu sehen ist
+     */
+    public void setEdgeFade(float from, float to) {
+        this.fadeFrom = from;
+        this.fadeTo = to;
+    }
+
+    /**
+     * Zweiter Verlauf am linken Rand, für Laufschrift ({@code #2783}). Gleiche Werte schalten ihn ab.
+     *
+     * @param from x im Layout, links davon ist nichts zu sehen
+     * @param to x im Layout, ab dem alles zu sehen ist
+     */
+    public void setLeftFade(float from, float to) {
+        this.leadFrom = from;
+        this.leadTo = to;
+    }
+
+    /**
+     * Deckkraft des Randverlaufs.
+     *
+     * @param x Mitte einer Glyphe im Layout
+     * @return Faktor von 0 bis 1
+     */
+    public float edgeFadeAlpha(float x) {
+        float right = fadeFrom == fadeTo ? 1.0f : Math.clamp((fadeTo - x) / (fadeTo - fadeFrom), 0.0f, 1.0f);
+        return leadFrom == leadTo ? right : right * Math.clamp((x - leadFrom) / (leadTo - leadFrom), 0.0f, 1.0f);
+    }
+
+    /**
+     * Versatz durch {@code {wave}} und {@code {jitter}}. Akzente und andere kombinierende Zeichen bewegen sich wie
+     * ihr Grundzeichen ({@code #2717}).
+     */
+    static float[] animationOffset(String text, int charIndex, boolean wave, boolean jitter, float sizePx,
+                                   double elapsedTimeSeconds) {
+        int base = Math.min(charIndex, text.length() - 1);
+        while (base > 0 && isAttached(text.charAt(base))) {
+            base--;
+        }
+        float dx = 0.0f;
+        float dy = 0.0f;
+        if (wave) {
+            float amp = Math.max(2.0f, sizePx * 0.14f);
+            dy += (float) Math.sin(elapsedTimeSeconds * 5.0 + base * 0.65) * amp;
+        }
+        if (jitter) {
+            float amp = Math.max(1.0f, sizePx * 0.06f);
+            double phase = Math.floor(elapsedTimeSeconds * 45.0);
+            dx += (float) Math.sin(phase * 12.9898 + base * 78.233) * amp;
+            dy += (float) Math.cos(phase * 93.9898 + base * 37.719) * amp;
+        }
+        return new float[] {dx, dy};
+    }
+
+    private static boolean isAttached(char c) {
+        int type = Character.getType(c);
+        return type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK
+                || type == Character.ENCLOSING_MARK || c == '\u200D';
+    }
+
+    /**
+     * Sinuswelle als 1 px breite Säulen; die Höhe wächst mit der Steigung, damit der Strich quer zur Kurve gleich
+     * dick bleibt ({@code #2722}). Periode und Ausschlag hängen nur an der Strichstärke.
+     */
+    static List<Rect2f> waveSegments(float width, float thickness) {
+        double period = thickness * 6.0;
+        double amplitude = thickness;
+        double k = 2.0 * Math.PI / period;
+        List<Rect2f> parts = new ArrayList<>();
+        for (float x = 0.0f; x < width; x += 1.0f) {
+            float step = Math.min(1.0f, width - x);
+            double at = x + step / 2.0;
+            double slope = amplitude * k * Math.cos(k * at);
+            float height = (float) (thickness * Math.sqrt(1.0 + slope * slope));
+            parts.add(new Rect2f(x, (float) (amplitude * Math.sin(k * at)) - height / 2.0f + thickness / 2.0f,
+                    step, height));
+        }
+        return parts;
     }
 
     private void renderGlyphQuad(
@@ -906,18 +1136,10 @@ public final class StyledTextLayout {
             return;
         }
 
-        float dx = 0.0f;
-        float dy = 0.0f;
-        if (quad.wave()) {
-            float amp = Math.max(2.0f, quad.effectiveSizePx() * 0.14f);
-            dy += (float) Math.sin(elapsedTimeSeconds * 5.0 + quad.charIndex() * 0.65) * amp;
-        }
-        if (quad.jitter()) {
-            float amp = Math.max(1.0f, quad.effectiveSizePx() * 0.06f);
-            double phase = Math.floor(elapsedTimeSeconds * 45.0);
-            dx += (float) Math.sin(phase * 12.9898 + quad.charIndex() * 78.233) * amp;
-            dy += (float) Math.cos(phase * 93.9898 + quad.charIndex() * 37.719) * amp;
-        }
+        float[] offset = animationOffset(richText.plainText(), quad.charIndex(), quad.wave(), quad.jitter(),
+                quad.effectiveSizePx(), elapsedTimeSeconds);
+        float dx = offset[0];
+        float dy = offset[1];
 
         float baseX = originX + quad.x() + dx;
         float baseY = originY + quad.y() + dy;
@@ -1237,7 +1459,8 @@ public final class StyledTextLayout {
     ) {
     }
 
-    private sealed interface LayoutAtom permits WordAtom, SpaceAtom, NewlineAtom, RubyAtom, ImageAtom {
+    private sealed interface LayoutAtom permits WordAtom, SpaceAtom, NewlineAtom, RubyAtom,
+            ImageAtom, WarichuAtom {
         float width();
     }
 
@@ -1261,12 +1484,18 @@ public final class StyledTextLayout {
             float rubyWidth,
             float rubyFontSize,
             FontAtlas rubyAtlas,
-            float totalWidth
+            float totalWidth,
+            float leftHang,
+            float rightHang
     ) implements LayoutAtom {
         @Override
         public float width() {
             return totalWidth;
         }
+    }
+
+    /** Anmerkung in zwei halbhohen Zeilen ({@code #2658}); {@code split} Zeichen stehen oben. */
+    private record WarichuAtom(List<StyledChar> chars, int split, float width) implements LayoutAtom {
     }
 
     private record ImageAtom(
@@ -1297,6 +1526,11 @@ public final class StyledTextLayout {
         float totalWidth = 0.0f;
         float totalHeight = 0.0f;
 
+        /** Initiale ({@code #2668}): Zeilenzahl, eingerückte Breite und das Zeichen; {@code 0} ohne. */
+        private int dropLines;
+        private float dropWidth;
+        private StyledChar dropChar;
+
         /** Geformte Zeichen je Index ({@code #1883}); {@code null} ohne RTL-Zeichen. */
         private final char[] bidiGlyphs;
 
@@ -1321,9 +1555,14 @@ public final class StyledTextLayout {
                     ? BiDiRtlTextEngine.glyphs(plain) : null;
         }
 
+        private long breakingNanos;
+
         void build() {
             List<LayoutAtom> atoms = buildAtoms();
+            placeDropCap();
+            long breakStart = System.nanoTime();
             List<List<LayoutAtom>> wrappedLines = wrapAtoms(atoms);
+            breakingNanos += System.nanoTime() - breakStart;
             positionLines(wrappedLines);
         }
 
@@ -1356,13 +1595,43 @@ public final class StyledTextLayout {
                     continue;
                 }
 
+                if (span.rubyReading() != null && span.rubyReading().startsWith(TextTagParser.DROPCAP_MARK)) {
+                    if (globalCharIdx == 0) {
+                        dropLines = span.rubyReading().charAt(TextTagParser.DROPCAP_MARK.length()) - '0';
+                    }
+                    spanIdx++;
+                    continue;
+                }
+
+                if (TextTagParser.WARICHU_MARK.equals(span.rubyReading())) {
+                    flushWord(atoms, currentWord);
+                    List<StyledChar> small = new ArrayList<>();
+                    while (spanIdx < spans.size()
+                            && TextTagParser.WARICHU_MARK.equals(spans.get(spanIdx).rubyReading())) {
+                        TextTagParser.TextSpan part = spans.get(spanIdx++);
+                        TextTagParser.TextStyle half = halved(part.style());
+                        for (int cp : part.text().codePoints().toArray()) {
+                            small.add(makeStyledChar(cp, globalCharIdx, half, gradientColors));
+                            globalCharIdx += Character.charCount(cp);
+                        }
+                    }
+                    int split = (small.size() + 1) / 2;
+                    atoms.add(new WarichuAtom(small, split, Math.max(measureStyledCharsWidth(small.subList(0, split)),
+                            measureStyledCharsWidth(small.subList(split, small.size())))));
+                    continue;
+                }
+
                 if (span.rubyReading() != null && !span.rubyReading().isEmpty()) {
                     flushWord(atoms, currentWord);
                     String rubyReading = span.rubyReading();
                     List<StyledChar> rubyBaseChars = new ArrayList<>();
                     TextTagParser.TextStyle firstStyle = span.style();
 
+                    // Betonungspunkte (#2657) bleiben je Zeichen getrennt, Lesungen werden zusammengefasst.
+                    boolean emphasis = TextTagParser.EMPHASIS_MARKS.containsValue(rubyReading);
+                    int first = spanIdx;
                     while (spanIdx < spans.size()
+                            && (spanIdx == first || !emphasis)
                             && spans.get(spanIdx).inlineImagePath() == null
                             && rubyReading.equals(spans.get(spanIdx).rubyReading())) {
                         TextTagParser.TextSpan rSpan = spans.get(spanIdx);
@@ -1384,16 +1653,30 @@ public final class StyledTextLayout {
                     rubyAtlas.ensureCodepoints(rubyReading);
                     float extraK = firstStyle.kerning() + fontManager.getAccessibilityExtraKerning();
                     float rubyW = rubyAtlas.measureTextWidth(rubyReading, rubySize, extraK);
-                    float slotW = Math.max(baseW, rubyW);
-                    atoms.add(new RubyAtom(rubyBaseChars, rubyReading, baseW, rubyW, rubySize, rubyAtlas, slotW));
+                    // Überbreite Lesung ragt über benachbarte Kana (#2656), höchstens ein Ruby-Geviert je Seite.
+                    String plain = richText.plainText();
+                    int from = rubyBaseChars.get(0).charIndex();
+                    float hang = Math.min(rubySize, Math.max(0.0f, rubyW - baseW) * 0.5f);
+                    float leftHang = from > 0 && from <= plain.length() && isKana(plain.codePointBefore(from))
+                            ? hang : 0.0f;
+                    float rightHang = globalCharIdx < plain.length() && isKana(plain.codePointAt(globalCharIdx))
+                            ? hang : 0.0f;
+                    float slotW = Math.max(baseW, rubyW - leftHang - rightHang);
+                    atoms.add(new RubyAtom(rubyBaseChars, rubyReading, baseW, rubyW, rubySize, rubyAtlas, slotW,
+                            leftHang, rightHang));
                     continue;
                 }
 
                 String text = span.text();
+                boolean fraction = hasFeature(span.style(), TextTagParser.FRACTION_FEATURE);
+                int slash = fraction ? text.indexOf('/') : -1;
                 for (int i = 0; i < text.length(); ) {
                     int cp = text.codePointAt(i);
                     int count = Character.charCount(cp);
-                    if (cp == '\n') {
+                    if (cp != '\n' && cp != '\r' && isRaw(span.style())) {
+                        // Leerzeichen gehören zum Bild und dürfen weder umbrechen noch wegfallen.
+                        currentWord.add(makeStyledChar(cp, globalCharIdx, span.style(), gradientColors));
+                    } else if (cp == '\n') {
                         flushWord(atoms, currentWord);
                         atoms.add(new NewlineAtom(globalCharIdx, span.style()));
                     } else if (cp == '\r') {
@@ -1403,10 +1686,18 @@ public final class StyledTextLayout {
                         StyledChar sc = makeStyledChar(cp, globalCharIdx, span.style(), gradientColors);
                         float w = measureStyledCharsWidth(List.of(sc)) + fontManager.getAccessibilityWordSpacing();
                         atoms.add(new SpaceAtom(sc, w));
-                    } else if (isCjkBreakable(cp)) {
+                    } else if (isCjkBreakable(cp) && !(fontManager.isKoreanKeepAll() && isHangul(cp))) {
                         flushWord(atoms, currentWord);
                         StyledChar sc = makeStyledChar(cp, globalCharIdx, span.style(), gradientColors);
                         atoms.add(new WordAtom(List.of(sc), measureStyledCharsWidth(List.of(sc))));
+                    } else if (fraction && slash > 0) {
+                        // Zähler hoch, schräger Bruchstrich (U+2044), Nenner auf der Grundlinie.
+                        TextTagParser.TextStyle part = i == slash ? span.style()
+                                : fractionPart(span.style(), i < slash);
+                        currentWord.add(makeStyledChar(i == slash ? '\u2044' : cp, globalCharIdx, part,
+                                gradientColors));
+                    } else if (dropLines > 0 && dropChar == null && globalCharIdx == 0) {
+                        dropChar = makeStyledChar(cp, globalCharIdx, span.style(), gradientColors);
                     } else {
                         currentWord.add(makeStyledChar(cp, globalCharIdx, span.style(), gradientColors));
                     }
@@ -1418,6 +1709,65 @@ public final class StyledTextLayout {
 
             flushWord(atoms, currentWord);
             return atoms;
+        }
+
+        private static boolean hasFeature(TextTagParser.TextStyle style, String feature) {
+            return style.otFeatures() != null && style.otFeatures().contains(feature);
+        }
+
+        private TextTagParser.TextStyle fractionPart(TextTagParser.TextStyle s, boolean numerator) {
+            String features = numerator ? s.otFeatures() + "," + TextTagParser.NUMERATOR_FEATURE : s.otFeatures();
+            return new TextTagParser.TextStyle(s.bold(), s.italic(), s.underline(), s.strikethrough(), s.smallCaps(),
+                    s.colorHex(), s.alpha(), s.resolveFontSize(baseFontSize) * 0.62f, 0.0f, s.fontPath(), s.kerning(),
+                    s.cps(), s.wave(), s.jitter(), s.gradientStartHex(), s.gradientEndHex(), s.hyperlinkTarget(),
+                    features, s.axisSettings());
+        }
+
+        private TextTagParser.TextStyle halved(TextTagParser.TextStyle s) {
+            return new TextTagParser.TextStyle(s.bold(), s.italic(), s.underline(), s.strikethrough(), s.smallCaps(),
+                    s.colorHex(), s.alpha(), s.resolveFontSize(baseFontSize) * 0.5f, 0.0f, s.fontPath(), s.kerning(),
+                    s.cps(), s.wave(), s.jitter(), s.gradientStartHex(), s.gradientEndHex(), s.hyperlinkTarget(),
+                    s.otFeatures(), s.axisSettings());
+        }
+
+        /** Zeilenhöhe ohne Besonderheiten, Grundlage für die Initiale. */
+        private float plainLineHeight(FontAtlas atlas, float size) {
+            float scale = size / atlas.getBaseSize();
+            return (atlas.getAscent(size) + Math.abs(atlas.getDescent()) * scale + atlas.getLineGap() * scale)
+                    * Math.max(lineSpacing * fontManager.getAccessibilityLineSpacingMultiplier(),
+                    fontManager.getAccessibilityMinimumLineHeight());
+        }
+
+        /**
+         * Setzt die Initiale: Oberkante an der ersten Oberlänge, Unterkante auf der N-ten Grundlinie.
+         * Legt dabei die Einrückung der ersten N Zeilen fest.
+         */
+        private void placeDropCap() {
+            if (dropChar == null) {
+                return;
+            }
+            float size = fontManager.scaleFontSize(dropChar.style().resolveFontSize(baseFontSize));
+            FontAtlas atlas = atlasFor(dropChar.style().fontPath(), size, Character.toString(dropChar.codepoint()));
+            float height = atlas.getAscent(size) + (dropLines - 1) * plainLineHeight(atlas, size);
+            FontAtlas.GlyphMetrics small = atlas.getGlyph(dropChar.codepoint());
+            if (small.height() <= 0) {
+                dropChar = null;
+                return;
+            }
+            float big = Math.min(256.0f, height * atlas.getBaseSize() / small.height());
+            FontAtlas large = atlasFor(dropChar.style().fontPath(), big, Character.toString(dropChar.codepoint()));
+            FontAtlas.GlyphMetrics gm = large.getGlyph(dropChar.codepoint());
+            float scale = height / gm.height();
+            float width = gm.width() * scale;
+            glyphQuads.add(new GlyphQuad(large, dropChar.codepoint(), dropChar.charIndex(), 0, 0.0f, 0.0f, width,
+                    height, width, height, height, new Rect2f(gm.u0(), gm.v0(), gm.u1() - gm.u0(), gm.v1() - gm.v0()),
+                    dropChar.resolvedColorRgba(), dropChar.style().bold(), dropChar.style().italic(), false,
+                    dropChar.style().wave(), dropChar.style().jitter(), dropChar.hasGradient()));
+            dropWidth = width + size * 0.2f;
+        }
+
+        private float lineLimit(int line) {
+            return line < dropLines ? Math.max(1.0f, maxWidth - dropWidth) : maxWidth;
         }
 
         private float[][] resolvePerCharGradientColors(List<TextTagParser.TextSpan> spans, int totalChars) {
@@ -1479,16 +1829,70 @@ public final class StyledTextLayout {
                         baseColorRgba[3] * style.alpha()
                 };
             }
-            return new StyledChar(codepoint, charIndex, style, rgba, hasGrad);
+            float tracking = fontManager.getScriptTypographyProfile().trackingOf(codepoint);
+            TextTagParser.TextStyle spaced = tracking == 0 ? style : style.withKerning(style.kerning()
+                    + tracking * fontManager.scaleFontSize(style.resolveFontSize(baseFontSize)));
+            return new StyledChar(codepoint, charIndex, spaced, rgba, hasGrad);
+        }
+
+        /** Größte Zeilenhöhe der Schriftsysteme einer Zeile in Pixeln, {@code 0} ohne Angabe ({@code #2759}). */
+        private float scriptLineHeight(List<LayoutAtom> line) {
+            float height = 0;
+            for (LayoutAtom atom : line) {
+                List<StyledChar> chars = atom instanceof WordAtom word ? word.chars()
+                        : atom instanceof RubyAtom ruby ? ruby.baseChars() : List.of();
+                for (StyledChar sc : chars) {
+                    height = Math.max(height, fontManager.getScriptTypographyProfile().lineHeight(sc.codepoint())
+                            * fontManager.scaleFontSize(sc.style().resolveFontSize(baseFontSize)));
+                }
+            }
+            return height;
         }
 
         private void flushWord(List<LayoutAtom> atoms, List<StyledChar> currentWord) {
             if (currentWord.isEmpty()) {
                 return;
             }
-            List<StyledChar> copy = List.copyOf(currentWord);
+            List<StyledChar> copy = fontManager.isBionicReading() && !isRaw(currentWord.get(0).style())
+                    ? bionic(currentWord) : List.copyOf(currentWord);
             currentWord.clear();
             atoms.add(new WordAtom(copy, measureStyledCharsWidth(copy)));
+        }
+
+        /** Die erste Hälfte der Buchstaben eines Wortes fett, aufgerundet ({@code #2773}). */
+        private static List<StyledChar> bionic(List<StyledChar> word) {
+            int left = (int) (word.stream().filter(c -> Character.isLetter(c.codepoint())).count() + 1) / 2;
+            // Verbundene Schriften bleiben unangetastet: ein Stilwechsel würde sie trennen.
+            if (word.stream().anyMatch(c -> c.codepoint() >= 0x0530 && Character.isLetter(c.codepoint()))) {
+                return List.copyOf(word);
+            }
+            List<StyledChar> result = new ArrayList<>(word.size());
+            for (StyledChar c : word) {
+                boolean bold = left > 0 && Character.isLetter(c.codepoint());
+                if (bold) {
+                    left--;
+                }
+                result.add(bold ? new StyledChar(c.codepoint(), c.charIndex(), c.style().asBold(),
+                        c.resolvedColorRgba(), c.hasGradient()) : c);
+            }
+            return result;
+        }
+
+        /** UAX #14 ({@code #2629}): Teile eines Wortes, z. B. nach Bindestrich oder Schrägstrich. */
+        private List<WordAtom> breakParts(WordAtom word) {
+            List<StyledChar> chars = word.chars();
+            boolean[] breaks = WordBreaks.inside(chars.stream().mapToInt(StyledChar::codepoint).toArray());
+            List<WordAtom> parts = new ArrayList<>();
+            int start = 0;
+            for (int i = 1; i <= chars.size(); i++) {
+                if (i == chars.size() || breaks[i] && !(fontManager.isKoreanKeepAll()
+                        && isHangul(chars.get(i - 1).codepoint()) && isHangul(chars.get(i).codepoint()))) {
+                    List<StyledChar> part = chars.subList(start, i);
+                    parts.add(new WordAtom(part, measureStyledCharsWidth(part)));
+                    start = i;
+                }
+            }
+            return parts;
         }
 
         private float measureStyledCharsWidth(List<StyledChar> chars) {
@@ -1497,10 +1901,11 @@ public final class StyledTextLayout {
             FontAtlas prevAtlas = null;
             for (StyledChar sc : chars) {
                 ResolvedGlyph rg = resolveGlyph(sc);
-                if (prevCp != -1 && prevAtlas == rg.atlas() && !tabularPair(sc.style(), prevCp, rg.renderCp())) {
+                if (prevCp != -1 && prevAtlas == rg.atlas() && !tabularPair(sc.style(), prevCp, rg.renderCp())
+                        && !isRaw(sc.style())) {
                     w += rg.atlas().getKerning(prevCp, rg.renderCp(), rg.effectiveSizePx());
                 }
-                if (prevCp != -1) {
+                if (prevCp != -1 && !isRaw(sc.style())) {
                     w += sc.style().kerning() + fontManager.getAccessibilityExtraKerning();
                 }
                 w += rg.advance();
@@ -1522,6 +1927,10 @@ public final class StyledTextLayout {
         }
 
         /** Tabellenziffern ({@code {ot=tnum}}): gleiche Zelle je Ziffer und kein Kerning neben Ziffern (#1919). */
+        private static boolean isRaw(TextTagParser.TextStyle style) {
+            return style.otFeatures() != null && style.otFeatures().contains(TextTagParser.RAW_FEATURE);
+        }
+
         private boolean tabularPair(TextTagParser.TextStyle style, int prevCp, int cp) {
             return (isDigit(prevCp) || isDigit(cp)) && style.featureSet().isEnabled("tnum");
         }
@@ -1571,17 +1980,116 @@ public final class StyledTextLayout {
             float scale = effSize / atlas.getBaseSize();
             float boldExtra = style.bold() ? Math.max(0.75f, effSize * BOLD_OFFSET_FACTOR) : 0.0f;
             float cell = isDigit(renderCp) && style.featureSet().isEnabled("tnum") ? widestDigit(atlas)
-                    : metrics.advanceWidth();
+                    : isRaw(style) ? atlas.getGlyph('M').advanceWidth() : metrics.advanceWidth();
             float adv = absorbed ? 0.0f : cell * scale + boldExtra;
             return new ResolvedGlyph(atlas, metrics, renderCp, effSize, scale, adv, isLowerSc);
         }
 
+        /**
+         * Gleichmäßiger Umbruch über {@link OptimalParagraphBreaker}; {@code null}, wenn ein Wort nicht in die
+         * Zeile passt und deshalb Wort für Wort gebrochen werden muss.
+         */
+        private List<List<LayoutAtom>> wrapOptimally(List<LayoutAtom> atoms) {
+            List<List<LayoutAtom>> wrapped = new ArrayList<>();
+            List<List<LayoutAtom>> words = new ArrayList<>();
+            List<LayoutAtom> word = new ArrayList<>();
+            List<SpaceAtom> spaces = new ArrayList<>();
+            for (int i = 0; i <= atoms.size(); i++) {
+                LayoutAtom atom = i < atoms.size() ? atoms.get(i) : null;
+                if (atom != null && !(atom instanceof SpaceAtom) && !(atom instanceof NewlineAtom)) {
+                    word.add(atom);
+                    continue;
+                }
+                if (!word.isEmpty()) {
+                    words.add(word);
+                    word = new ArrayList<>();
+                }
+                if (atom instanceof SpaceAtom space) {
+                    // Mehrfache Leerzeichen zählen wie eines.
+                    if (spaces.size() < words.size()) {
+                        spaces.add(space);
+                    }
+                    continue;
+                }
+                if (words.stream().anyMatch(w -> recomputeAtomsWidth(w) > maxWidth)) {
+                    return null;
+                }
+                if (!words.isEmpty()) {
+                    List<List<LayoutAtom>> segment = words;
+                    float space = spaces.isEmpty() ? 0.0f : spaces.get(0).width();
+                    StringBuilder keys = new StringBuilder();
+                    for (int w = 0; w < segment.size(); w++) {
+                        keys.append(w).append(' ');
+                    }
+                    java.util.function.ToDoubleFunction<String> measure = key -> " ".equals(key) ? space
+                            : recomputeAtomsWidth(segment.get(Integer.parseInt(key)));
+                    List<List<String>> lines = fontManager.isJustifyText()
+                            ? OptimalParagraphBreaker.justify(keys.toString(), maxWidth, measure,
+                            OptimalParagraphBreaker.Justification.DEFAULT).stream()
+                            .map(OptimalParagraphBreaker.Line::words).toList()
+                            : OptimalParagraphBreaker.wrap(keys.toString(), maxWidth, measure);
+                    for (List<String> line : lines) {
+                        List<LayoutAtom> out = new ArrayList<>();
+                        for (String key : line) {
+                            int w = Integer.parseInt(key);
+                            if (!out.isEmpty() && w - 1 < spaces.size()) {
+                                out.add(spaces.get(w - 1));
+                            }
+                            out.addAll(segment.get(w));
+                        }
+                        wrapped.add(out);
+                    }
+                }
+                if (atom != null) {
+                    if (words.isEmpty()) {
+                        wrapped.add(new ArrayList<>());
+                    }
+                    wrapped.get(wrapped.size() - 1).add(atom);
+                }
+                words = new ArrayList<>();
+                spaces = new ArrayList<>();
+            }
+            return wrapped.isEmpty() ? null : wrapped;
+        }
+
+        private float justifySlack(List<LayoutAtom> line) {
+            List<LayoutAtom> trimmed = new ArrayList<>(line);
+            trimTrailingSpaces(trimmed);
+            return Math.max(0.0f, maxWidth - recomputeAtomsWidth(trimmed));
+        }
+
+        /** Zusatzbreite je Wortabstand im Blocksatz; Abschluss- und einzeilige Absätze bleiben linksbündig. */
+        private float justifyExtra(List<LayoutAtom> line, boolean last) {
+            if (!fontManager.isJustifyText() || last || !Float.isFinite(maxWidth)
+                    || !line.isEmpty() && line.get(line.size() - 1) instanceof NewlineAtom) {
+                return 0.0f;
+            }
+            List<LayoutAtom> trimmed = new ArrayList<>(line);
+            trimTrailingSpaces(trimmed);
+            long gaps = trimmed.stream().filter(a -> a instanceof SpaceAtom).count();
+            if (gaps == 0) {
+                return 0.0f;
+            }
+            float space = (float) trimmed.stream().filter(a -> a instanceof SpaceAtom)
+                    .mapToDouble(LayoutAtom::width).average().orElse(0.0);
+            float extra = (maxWidth - recomputeAtomsWidth(trimmed)) / gaps;
+            return Math.clamp(extra, -0.25f * space, 0.8f * space);
+        }
+
         private List<List<LayoutAtom>> wrapAtoms(List<LayoutAtom> atoms) {
+            if (fontManager.isOptimalWrap() && Float.isFinite(maxWidth) && dropLines == 0) {
+                List<List<LayoutAtom>> optimal = wrapOptimally(atoms);
+                if (optimal != null) {
+                    return optimal;
+                }
+            }
             List<List<LayoutAtom>> wrapped = new ArrayList<>();
             List<LayoutAtom> currentLine = new ArrayList<>();
             float currentLineWidth = 0.0f;
 
-            for (LayoutAtom atom : atoms) {
+            Deque<LayoutAtom> pending = new ArrayDeque<>(atoms);
+            while (!pending.isEmpty()) {
+                LayoutAtom atom = pending.poll();
                 if (atom instanceof NewlineAtom) {
                     currentLine.add(atom);
                     wrapped.add(currentLine);
@@ -1595,7 +2103,7 @@ public final class StyledTextLayout {
                     if (currentLine.isEmpty()) {
                         continue;
                     }
-                    if (Float.isFinite(maxWidth) && currentLineWidth + gap + atom.width() > maxWidth) {
+                    if (Float.isFinite(maxWidth) && currentLineWidth + gap + atom.width() > lineLimit(wrapped.size())) {
                         wrapped.add(currentLine);
                         currentLine = new ArrayList<>();
                         currentLineWidth = 0.0f;
@@ -1607,7 +2115,16 @@ public final class StyledTextLayout {
                 }
 
                 float atomW = atom.width();
-                if (Float.isFinite(maxWidth) && currentLineWidth + gap + atomW > maxWidth) {
+                if (Float.isFinite(maxWidth) && !(atom instanceof WordAtom raw && isRaw(raw.chars().get(0).style()))
+                        && currentLineWidth + gap + atomW - hangingWidth(atom) > lineLimit(wrapped.size())) {
+                    // Ein Wort erst dann an seinen Umbruchstellen teilen, wenn es nicht mehr passt.
+                    List<WordAtom> pieces = atom instanceof WordAtom whole ? breakParts(whole) : List.of();
+                    if (pieces.size() > 1) {
+                        for (int p = pieces.size() - 1; p >= 0; p--) {
+                            pending.addFirst(pieces.get(p));
+                        }
+                        continue;
+                    }
                     if (!currentLine.isEmpty()) {
                         trimTrailingSpaces(currentLine);
                         if (!currentLine.isEmpty()) {
@@ -1621,7 +2138,8 @@ public final class StyledTextLayout {
                         }
                     }
 
-                    if (currentLine.isEmpty() && atom instanceof WordAtom word && word.width() > maxWidth) {
+                    if (currentLine.isEmpty() && atom instanceof WordAtom word
+                            && word.width() > lineLimit(wrapped.size())) {
                         List<WordAtom> splitParts = splitOversizedWord(word);
                         for (int p = 0; p < splitParts.size(); p++) {
                             WordAtom part = splitParts.get(p);
@@ -1711,10 +2229,24 @@ public final class StyledTextLayout {
                 LineMetrics lm = computeLineMetrics(lineAtoms, defaultAtlas, defaultSize);
 
                 float lineBaselineY = cursorY + lm.rubyHeadroom + lm.ascent;
-                float bodyHeight = (lm.ascent + lm.descentAbs + lm.lineGap) * spacingMult;
+                float scripted = scriptLineHeight(lineAtoms);
+                float bodyHeight = scripted > 0 ? scripted * fontManager.getAccessibilityLineSpacingMultiplier()
+                        : (lm.ascent + lm.descentAbs + lm.lineGap) * spacingMult;
                 float lineTotalHeight = lm.rubyHeadroom + bodyHeight;
 
-                float cursorX = 0.0f;
+                float cursorX = lineIdx < dropLines ? dropWidth : 0.0f;
+                float extraSpace = justifyExtra(lineAtoms, lineIdx == wrappedLines.size() - 1);
+                Set<Integer> kashidas = extraSpace > 0 ? kashidaPoints(lineAtoms) : Set.of();
+                float stretch = 0.0f;
+                if (!kashidas.isEmpty()) {
+                    // Abstände wachsen höchstens um 8 %, den Rest tragen die Fugen.
+                    long gaps = lineAtoms.stream().filter(a -> a instanceof SpaceAtom).count();
+                    float space = (float) lineAtoms.stream().filter(a -> a instanceof SpaceAtom)
+                            .mapToDouble(LayoutAtom::width).average().orElse(0.0);
+                    float slack = justifySlack(lineAtoms);
+                    extraSpace = Math.min(slack / Math.max(1, gaps), 0.08f * space);
+                    stretch = Math.max(0.0f, slack - extraSpace * gaps) / kashidas.size();
+                }
                 int prevCp = -1;
                 FontAtlas prevAtlas = null;
 
@@ -1727,7 +2259,8 @@ public final class StyledTextLayout {
                 HyperlinkTracker linkTracker = new HyperlinkTracker(lineIdx);
 
                 List<BidiItem> items = new ArrayList<>();
-                boolean reorder = bidiGlyphs != null && lineAtoms.stream().noneMatch(a -> a instanceof RubyAtom);
+                boolean reorder = bidiGlyphs != null && dropLines == 0
+                        && lineAtoms.stream().noneMatch(a -> a instanceof RubyAtom || a instanceof WarichuAtom);
                 int firstDecoration = decorations.size();
                 int firstLink = hyperlinkHitboxes.size();
 
@@ -1744,7 +2277,7 @@ public final class StyledTextLayout {
                         ResolvedGlyph rg = resolveGlyph(sc);
                         float kern = computeInterGlyphAdvance(prevCp, prevAtlas, rg, sc.style());
                         float startX = cursorX + kern;
-                        float endX = startX + rg.advance() + fontManager.getAccessibilityWordSpacing();
+                        float endX = startX + rg.advance() + fontManager.getAccessibilityWordSpacing() + extraSpace;
                         updateTrackers(
                                 underlineTracker, strikeTracker, linkTracker,
                                 sc.style(), sc.resolvedColorRgba(),
@@ -1752,7 +2285,7 @@ public final class StyledTextLayout {
                                 cursorY + lm.rubyHeadroom, bodyHeight, sc.charIndex()
                         );
                         items.add(new BidiItem(sc, sc.charIndex(), cursorX, endX, rg.effectiveSizePx(),
-                                cursorY + lm.rubyHeadroom, bodyHeight, -1, -1));
+                                cursorY + lm.rubyHeadroom, bodyHeight, -1, -1, -1));
                         cursorX = endX;
                         prevCp = rg.renderCp();
                         prevAtlas = rg.atlas();
@@ -1768,8 +2301,14 @@ public final class StyledTextLayout {
                             if (bidiGlyphs != null && bidiGlyphs[sc.charIndex()] == 0) {
                                 continue;
                             }
-                            GlyphQuad quad = emitGlyphQuad(sc, rg, lineIdx, penX, lineBaselineY);
-                            float endX = penX + rg.advance();
+                            float extra = kashidas.contains(sc.charIndex()) ? stretch : 0.0f;
+                            // Das Tatweel liegt links vom Buchstaben, dort folgt in Leserichtung der nächste.
+                            GlyphQuad quad = emitGlyphQuad(sc, rg, lineIdx, penX + extra, lineBaselineY);
+                            int letterQuad = glyphQuads.size() - 1;
+                            if (extra > 0) {
+                                emitKashida(sc, rg, lineIdx, penX, lineBaselineY, extra);
+                            }
+                            float endX = penX + rg.advance() + extra;
                             updateTrackers(
                                     underlineTracker, strikeTracker, linkTracker,
                                     sc.style(), sc.resolvedColorRgba(),
@@ -1777,7 +2316,8 @@ public final class StyledTextLayout {
                                     quad.y(), Math.max(rg.effectiveSizePx(), quad.height()), sc.charIndex()
                             );
                             items.add(new BidiItem(sc, sc.charIndex(), cursorX, endX, rg.effectiveSizePx(), quad.y(),
-                                    Math.max(rg.effectiveSizePx(), quad.height()), glyphQuads.size() - 1, -1));
+                                    Math.max(rg.effectiveSizePx(), quad.height()), letterQuad, -1,
+                                    extra > 0 ? glyphQuads.size() - 1 : -1));
                             cursorX = endX;
                             prevCp = rg.renderCp();
                             prevAtlas = rg.atlas();
@@ -1788,6 +2328,10 @@ public final class StyledTextLayout {
                         float slotStartX = cursorX + (prevCp != -1
                                 ? ruby.baseChars().get(0).style().kerning() + fontManager.getAccessibilityExtraKerning()
                                 : 0.0f);
+                        if (prevCp == -1) {
+                            // Am Zeilenanfang ragt nichts in den Rand.
+                            slotStartX += ruby.leftHang();
+                        }
                         float slotEndX = slotStartX + ruby.totalWidth();
                         float slotCenterX = slotStartX + ruby.totalWidth() * 0.5f;
                         float baseOffsetX = Math.max(0.0f, (ruby.totalWidth() - ruby.baseWidth()) * 0.5f);
@@ -1821,7 +2365,9 @@ public final class StyledTextLayout {
                         }
 
                         // Position ruby reading centered directly above base text.
-                        float rubyX = slotCenterX - ruby.rubyWidth() * 0.5f;
+                        // Ohne Überhang bleibt die Lesung mittig; sonst zählt, auf welcher Seite Platz ist.
+                        float rubyX = slotCenterX - ruby.rubyWidth() * 0.5f
+                                + (ruby.rightHang() - ruby.leftHang()) * 0.5f;
                         float rubyDescentAbs = Math.abs(ruby.rubyAtlas().getDescent())
                                 * (ruby.rubyFontSize() / ruby.rubyAtlas().getBaseSize());
                         float rubyBaselineY = lineBaselineY - lm.ascent - rubyDescentAbs
@@ -1850,6 +2396,27 @@ public final class StyledTextLayout {
                         prevAtlas = rPrevAtlas;
                         continue;
                     }
+                    if (atom instanceof WarichuAtom note) {
+                        float slot = (lm.ascent + lm.descentAbs) * 0.5f;
+                        float start = cursorX + (prevCp != -1 ? fontManager.getAccessibilityExtraKerning() : 0.0f);
+                        float penX = start;
+                        for (int i = 0; i < note.chars().size(); i++) {
+                            StyledChar sc = note.chars().get(i);
+                            if (i == note.split()) {
+                                penX = start;
+                            }
+                            lineStartChar = Math.min(lineStartChar, sc.charIndex());
+                            lineEndChar = Math.max(lineEndChar, sc.charIndex() + 1);
+                            ResolvedGlyph rg = resolveGlyph(sc);
+                            float rowTop = lineBaselineY - lm.ascent + (i < note.split() ? 0.0f : slot);
+                            emitGlyphQuad(sc, rg, lineIdx, penX, rowTop + slot * 0.8f);
+                            penX += rg.advance() + sc.style().kerning();
+                        }
+                        cursorX = start + note.width();
+                        prevCp = -1;
+                        prevAtlas = null;
+                        continue;
+                    }
                     if (atom instanceof ImageAtom img) {
                         float gap = prevCp != -1 ? fontManager.getAccessibilityExtraKerning() : 0.0f;
                         float imgX = cursorX + gap;
@@ -1867,7 +2434,7 @@ public final class StyledTextLayout {
                         lineStartChar = Math.min(lineStartChar, img.charIndex());
                         lineEndChar = Math.max(lineEndChar, img.charIndex() + 1);
                         items.add(new BidiItem(null, img.charIndex(), cursorX, imgX + img.width(), 0.0f, 0.0f, 0.0f,
-                                -1, inlineImages.size() - 1));
+                                -1, inlineImages.size() - 1, -1));
                         cursorX = imgX + img.width();
                         prevCp = -1;
                         prevAtlas = null;
@@ -1894,10 +2461,57 @@ public final class StyledTextLayout {
                 cursorY += lineTotalHeight;
             }
             totalHeight = cursorY;
+            if (dropChar != null) {
+                totalHeight = Math.max(totalHeight, glyphQuads.get(0).height());
+                totalWidth = Math.max(totalWidth, dropWidth);
+            }
         }
 
         private record BidiItem(StyledChar ch, int charIndex, float start, float end, float size, float boxTop,
-                float boxHeight, int quad, int image) {
+                float boxHeight, int quad, int image, int kashida) {
+        }
+
+        /**
+         * Arabischer Blocksatz ({@code #2659}): Zeichen, hinter denen ein Tatweel stehen darf, je Wort die letzte
+         * Fuge. Nie hinter Buchstaben, die sich nach vorn nicht verbinden, und nie in Lam-Alef.
+         */
+        private Set<Integer> kashidaPoints(List<LayoutAtom> line) {
+            Set<Integer> points = new HashSet<>();
+            String plain = richText.plainText();
+            for (LayoutAtom atom : line) {
+                if (!(atom instanceof WordAtom word)) {
+                    continue;
+                }
+                for (int i = word.chars().size() - 1; i >= 0; i--) {
+                    int at = word.chars().get(i).charIndex();
+                    if (joinsForward(plain, at)) {
+                        points.add(at);
+                        break;
+                    }
+                }
+            }
+            return points;
+        }
+
+        static boolean joinsForward(String text, int index) {
+            char letter = text.charAt(index);
+            int next = index + 1;
+            while (next < text.length() && Character.getType(text.charAt(next)) == Character.NON_SPACING_MARK) {
+                next++;
+            }
+            if (!isArabicLetter(letter) || next >= text.length() || !isArabicLetter(text.charAt(next))
+                    || text.charAt(next) == '\u0621') {
+                return false;
+            }
+            // Hamza, Alef-Formen, Teh Marbuta, Dal, Dhal, Reh, Zain, Waw und persische Verwandte
+            boolean rightOnly = ("\u0621\u0622\u0623\u0624\u0625\u0627\u0629\u062F\u0630\u0631\u0632\u0648"
+                    + "\u0671\u0698\u0688\u0691").indexOf(letter) >= 0;
+            boolean lamAlef = letter == '\u0644' && "\u0622\u0623\u0625\u0627".indexOf(text.charAt(next)) >= 0;
+            return !rightOnly && !lamAlef;
+        }
+
+        private static boolean isArabicLetter(char c) {
+            return c >= 0x0621 && c <= 0x06D3 && c != 0x0640 && Character.isLetter(c);
         }
 
         /** Stellt eine logisch gesetzte Zeile nach UAX #9 in Anzeigereihenfolge um ({@code #1883}). */
@@ -1940,6 +2554,9 @@ public final class StyledTextLayout {
                     if (item.quad() >= 0) {
                         glyphQuads.set(item.quad(), shifted(glyphQuads.get(item.quad()), shift));
                     }
+                    if (item.kashida() >= 0) {
+                        glyphQuads.set(item.kashida(), shifted(glyphQuads.get(item.kashida()), shift));
+                    }
                     if (item.image() >= 0) {
                         InlineImageLayout img = inlineImages.get(item.image());
                         inlineImages.set(item.image(), new InlineImageLayout(img.imagePath(), img.charIndex(),
@@ -1963,6 +2580,18 @@ public final class StyledTextLayout {
                     q.italic(), q.smallCaps(), q.wave(), q.jitter(), q.hasGradient());
         }
 
+        /** Waagrecht gedehntes Tatweel, mit etwas Überlappung in beide Nachbarn. */
+        private void emitKashida(StyledChar sc, ResolvedGlyph rg, int lineIdx, float x, float baselineY, float width) {
+            FontAtlas.GlyphMetrics gm = rg.atlas().getGlyph(0x0640);
+            float scale = rg.scale();
+            float overlap = rg.effectiveSizePx() * 0.04f;
+            glyphQuads.add(new GlyphQuad(rg.atlas(), 0x0640, sc.charIndex(), lineIdx, x - overlap,
+                    baselineY + gm.y0() * scale, width + 2 * overlap, gm.height() * scale, width, baselineY,
+                    rg.effectiveSizePx(), new Rect2f(gm.u0(), gm.v0(), gm.u1() - gm.u0(), gm.v1() - gm.v0()),
+                    sc.resolvedColorRgba(), sc.style().bold(), sc.style().italic(), false, sc.style().wave(),
+                    sc.style().jitter(), sc.hasGradient()));
+        }
+
         private GlyphQuad emitGlyphQuad(
                 StyledChar sc,
                 ResolvedGlyph rg,
@@ -1972,6 +2601,10 @@ public final class StyledTextLayout {
         ) {
             FontAtlas.GlyphMetrics gm = rg.metrics();
             float scale = rg.scale();
+            if (hasFeature(sc.style(), TextTagParser.NUMERATOR_FEATURE)) {
+                // Zähler auf Höhe der Oberlänge: um 0,38 der vollen Größe angehoben.
+                baselineY -= rg.effectiveSizePx() / 0.62f * 0.34f;
+            }
             float qx = penX + gm.x0() * scale;
             float qy = baselineY + gm.y0() * scale;
             float qw = gm.width() * scale;
@@ -2062,13 +2695,52 @@ public final class StyledTextLayout {
                 ResolvedGlyph current,
                 TextTagParser.TextStyle style
         ) {
+            if (isRaw(style)) {
+                return 0.0f;
+            }
+            // Mojikumi (JIS X 4051, #2652): halbe Geviertbreite am Zeilenanfang und zwischen Klammerpaaren.
+            float squeeze = isFullwidthOpening(current.renderCp())
+                    && (prevCp == -1 || isFullwidthClosing(prevCp)) ? -0.5f * current.effectiveSizePx() : 0.0f;
             if (prevCp == -1) {
+                return squeeze;
+            }
+            // Shirorekha (#2660): Sperrung und Kerning würden die durchgehende Kopflinie aufreißen.
+            if (hasHeadline(prevCp) && hasHeadline(current.renderCp())) {
                 return 0.0f;
             }
             float kern = (prevAtlas == current.atlas() && !tabularPair(style, prevCp, current.renderCp()))
                     ? current.atlas().getKerning(prevCp, current.renderCp(), current.effectiveSizePx())
                     : 0.0f;
-            return kern + style.kerning() + fontManager.getAccessibilityExtraKerning();
+            return squeeze + kern + style.kerning() + fontManager.getAccessibilityExtraKerning();
+        }
+
+        private static boolean isKana(int cp) {
+            return cp >= 0x3041 && cp <= 0x30FF && cp != 0x30FB;
+        }
+
+        private static boolean hasHeadline(int cp) {
+            return cp >= 0x0900 && cp <= 0x09FF || cp >= 0x0A00 && cp <= 0x0A7F;
+        }
+
+        private static boolean isFullwidthOpening(int cp) {
+            return "「『（〔［｛〈《【".indexOf(cp) >= 0;
+        }
+
+        private static boolean isFullwidthClosing(int cp) {
+            return "」』）〕］｝〉》】、。，．".indexOf(cp) >= 0;
+        }
+
+        /** Breite der Satzzeichen am Wortende, die über den Rand ragen dürfen ({@code #2653}). */
+        private float hangingWidth(LayoutAtom atom) {
+            if (!fontManager.isOpticalMarginAlignment() || !(atom instanceof WordAtom word)) {
+                return 0.0f;
+            }
+            int from = word.chars().size();
+            while (from > 0 && "。、，．,.-".indexOf(word.chars().get(from - 1).codepoint()) >= 0) {
+                from--;
+            }
+            return from == word.chars().size() ? 0.0f
+                    : measureStyledCharsWidth(word.chars().subList(from, word.chars().size()));
         }
 
         private void updateTrackers(
@@ -2088,14 +2760,17 @@ public final class StyledTextLayout {
             float thickness = Math.max(1.0f, effSizePx * 0.07f);
             if (style.underline()) {
                 float uY = baselineY + Math.max(1.5f, effSizePx * 0.10f);
-                underline.extend(decorations, startX, endX, uY, thickness, rgba, charIndex);
+                boolean wavy = style.otFeatures() != null && style.otFeatures().contains(TextTagParser.WAVY_FEATURE);
+                underline.extend(decorations, wavy ? DecorationKind.WAVY_UNDERLINE : DecorationKind.UNDERLINE,
+                        startX, endX, uY, thickness, rgba, charIndex);
             } else {
                 underline.flush(decorations);
             }
 
             if (style.strikethrough()) {
                 float sY = baselineY - effSizePx * 0.30f;
-                strike.extend(decorations, startX, endX, sY, thickness, rgba, charIndex);
+                strike.extend(decorations, DecorationKind.STRIKETHROUGH, startX, endX, sY, thickness, rgba,
+                        charIndex);
             } else {
                 strike.flush(decorations);
             }
@@ -2167,6 +2842,10 @@ public final class StyledTextLayout {
             return new LineMetrics(maxAscent, maxDescentAbs, maxLineGap, maxRuby);
         }
 
+        private static boolean isHangul(int cp) {
+            return cp >= 0xAC00 && cp <= 0xD7AF;
+        }
+
         private static boolean isCjkBreakable(int cp) {
             return (cp >= 0x3000 && cp <= 0x30FF)
                     || (cp >= 0x4E00 && cp <= 0x9FFF)
@@ -2210,9 +2889,15 @@ public final class StyledTextLayout {
             return total;
         }
 
-        private static boolean isKinsokuNoStartAtom(LayoutAtom atom) {
+        private boolean isKinsokuNoStartAtom(LayoutAtom atom) {
             StyledChar sc = firstStyledChar(atom);
-            return sc != null && KINSOKU_NO_START.contains(sc.codepoint());
+            if (sc == null) {
+                return false;
+            }
+            if (KINSOKU_SMALL_KANA.indexOf(sc.codepoint()) >= 0) {
+                return !fontManager.isLooseKinsoku();
+            }
+            return KINSOKU_NO_START.contains(sc.codepoint());
         }
 
         private static boolean isKinsokuNoEndAtom(LayoutAtom atom) {
@@ -2224,7 +2909,7 @@ public final class StyledTextLayout {
     }
 
     private static final class DecorationTracker {
-        private final DecorationKind kind;
+        private DecorationKind kind;
         private final int lineIndex;
         private boolean active = false;
         private float startX;
@@ -2240,11 +2925,13 @@ public final class StyledTextLayout {
             this.lineIndex = lineIndex;
         }
 
-        void extend(List<LineDecoration> out, float x0, float x1, float lineY, float thick, float[] rgba, int charIdx) {
-            if (active && (!sameColor(colorRgba, rgba) || Math.abs(y - lineY) > 1.0f)) {
+        void extend(List<LineDecoration> out, DecorationKind next, float x0, float x1, float lineY, float thick,
+                float[] rgba, int charIdx) {
+            if (active && (kind != next || !sameColor(colorRgba, rgba) || Math.abs(y - lineY) > 1.0f)) {
                 flush(out);
             }
             if (!active) {
+                kind = next;
                 active = true;
                 startX = x0;
                 endX = x1;

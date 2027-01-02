@@ -1,8 +1,45 @@
-# `de.swfdtf.ui`: CompassBarWidget bis GalleryScreen.GalleryCardView
+# `de.swfdtf.ui`: ColorPickerPopover bis FrameBudgetGraph
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ColorPickerPopover`
+
+```text
+final class ColorPickerPopover extends UiNode
+```
+
+Farbwähler mit Sättigungs-/Helligkeitsfeld, Farbton-Regler, Pipette, Hex-, RGBA- und OKLCH-Eingabe sowie WCAG-Kontrast-Plakette (`#1898`). Einzige Wahrheit sind OKLCH und Alpha; Hex und RGBA werden daraus abgeleitet. Eine Eingabe, die der angezeigten Farbe entspricht, ändert den OKLCH-Wert nicht.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ColorPickerPopover(Supplier<String> sampler)` | Erzeugt den Wähler. | `sampler`: liefert die Farbe unter der Pipette als `#rrggbb` oder `null` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `OklchColor color()` | Aktuelle Farbe. | – | OKLCH-Wert | – |
+| `void setColor(OklchColor value)` | Setzt den OKLCH-Wert. | `value`: Farbe | – | – |
+| `void setAlpha255(int value)` | Setzt die Deckkraft. | `value`: `0..255` | – | – |
+| `String hex()` | Hex-Darstellung. | – | `#rrggbb`, bei Transparenz `#rrggbbaa` | – |
+| `int[] rgba()` | RGBA-Darstellung. | – | vier Werte `0..255` | – |
+| `boolean setHex(String value)` | Übernimmt eine Hex-Eingabe. | `value`: `#rrggbb` oder `#rrggbbaa` | `false` bei ungültiger Eingabe | – |
+| `void setRgba(int r, int g, int b, int a)` | Übernimmt eine RGBA-Eingabe. | `r`: Rot<br>`g`: Grün<br>`b`: Blau<br>`a`: Alpha, jeweils `0..255` | – | – |
+| `void setHsb(double hueDegrees, double saturation, double brightness)` | Setzt Sättigung und Helligkeit beim aktuellen HSB-Farbton. | `hueDegrees`: HSB-Farbton<br>`saturation`: `[0, 1]`<br>`brightness`: `[0, 1]` | – | – |
+| `double[] hsb()` | Aktuelle HSB-Werte der angezeigten Farbe. | – | Farbton in Grad, Sättigung, Helligkeit | – |
+| `void setContrastBackground(String hex)` | Setzt die Hintergrundfarbe der Kontrastprüfung. | `hex`: `#rrggbb` | – | – |
+| `double contrastRatio()` | Kontrast der (auf den Hintergrund komponierten) Farbe. | – | Verhältnis | – |
+| `String contrastBadge()` | Text der Kontrast-Plakette. | – | Verhältnis mit Stufe | – |
+| `TextInput hexInput()` | Hex-Eingabefeld. | – | Feld | – |
+| `TextInput rgbaInput()` | RGBA-Eingabefeld (`r, g, b, a`). | – | Feld | – |
+| `TextInput oklchInput()` | OKLCH-Eingabefeld (`L C H`). | – | Feld | – |
+| `Rect2f fieldBounds()` | Sättigungs-/Helligkeitsfeld. | – | Rechteck | – |
+| `Rect2f hueBounds()` | Farbton-Regler. | – | Rechteck | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
 
 ## `CompassBarWidget`
 
@@ -749,6 +786,27 @@ Ein Ring.
 | `String color()` | – | – | – | – |
 | `double life()` | – | – | – | – |
 | `double age()` | – | – | – | – |
+
+## `CurvedTextWidget`
+
+```text
+final class CurvedTextWidget extends UiNode
+```
+
+Text entlang einer kubischen Bézier-Kurve (`#2716`) für Banner, Karten und Siegel. Im Screen: `text "Kapitel 1" path "0,80 100,0 300,0 400,80"`, Punkte relativ zur linken oberen Ecke.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CurvedTextWidget(String text, String path)` | Erzeugt das Widget. | `text`: Text mit Tags<br>`path`: vier Punkte `x,y` durch Leerzeichen getrennt | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `CurvedTextWidget setStyle(float size, String color)` | Schrift. | `size`: Pixelgröße<br>`color`: Hex-Farbe oder `null` | `this` | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
 
 ## `CustomDisplayableWidget`
 
@@ -2957,6 +3015,49 @@ Code-Ansicht mit Gutter, Falten (`#1248`) sowie Go-to-Definition und Find-All-Re
 | `Map<Path, List<ProjectSymbolIndex.Occurrence>> references()` | Ergebnis der letzten Verweissuche. | – | Verweise gruppiert nach Datei | – |
 | `List<String> shownText()` | Texte der aktuell angezeigten Zeilen, wie sie gezeichnet werden (zugeklappte mit Vorschau). | – | Zeilentexte von oben nach unten | – |
 
+## `FontPairingTester`
+
+```text
+final class FontPairingTester extends Screen
+```
+
+Schrift-Paarungen und Kontrast im Studio (`#2774`, `Shift+K`): Titel-, Oberflächen- und Dialogschrift gleichzeitig vor den Textbox-Hintergründen, mit WCAG-Stufe.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"font_pairing"` | Name in der Screen-Registry. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FontPairingTester(Path projectDir)` | Erzeugt den Tester. | `projectDir`: Projektwurzel; Schriften unter `assets/fonts` und `fonts` bilden die Paarungen | – |
+
+## `FontPairingTester.Level`
+
+```text
+static final enum FontPairingTester.Level
+```
+
+WCAG-Stufe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FAIL` | Nicht erreicht. |
+| `AA` | AA. |
+| `AAA` | AAA. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FontPairingTester.Level[] values()` | – | – | – | – |
+| `static FontPairingTester.Level valueOf(String name)` | – | `name` | – | – |
+
 ## `Frame`
 
 ```text
@@ -3021,123 +3122,3 @@ CPU-Frame-Budget-Graph über die letzten `{@value #HISTORY}` Frames mit zwei Bud
 | `Optional<FrameBudgetGraph.FrameSample> frozenFrame()` | Eingefrorener Ausreißer. | – | Frame, falls per Klick gewählt | – |
 | `List<String> culpritPath()` | Verursachende Zone des eingefrorenen Frames: die Zone mit der größten Eigenzeit. | – | Pfad von der Wurzel bis zur Zone; leer, wenn nichts eingefroren ist oder die meiste Zeit außerhalb aller Zonen liegt | – |
 | `List<String> detailLines()` | Textzeilen des Call-Trees, wie sie unter dem Graphen gezeichnet werden. | – | Zeilen; die verursachende Zone trägt den Zusatz `<== Ursache` | – |
-
-## `FrameBudgetGraph.FrameSample`
-
-```text
-static final record FrameBudgetGraph.FrameSample
-```
-
-Ein Frame der Historie.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `index` | `long` | fortlaufende Frame-Nummer |
-| `durationNanos` | `long` | Frame-Dauer |
-| `zones` | `List<FrameBudgetGraph.Zone>` | Wurzelzonen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FrameSample(long index, long durationNanos, List<FrameBudgetGraph.Zone> zones)` | Kopiert die Zonenliste. | `index`<br>`durationNanos`<br>`zones` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long index()` | – | – | – | – |
-| `long durationNanos()` | – | – | – | – |
-| `List<FrameBudgetGraph.Zone> zones()` | – | – | – | – |
-
-## `FrameBudgetGraph.Zone`
-
-```text
-static final record FrameBudgetGraph.Zone
-```
-
-Eine gemessene Zone.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Subsystem-/Zonenname |
-| `durationNanos` | `long` | Dauer inklusive Kindzonen |
-| `children` | `List<FrameBudgetGraph.Zone>` | Kindzonen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Zone(String name, long durationNanos, List<FrameBudgetGraph.Zone> children)` | Kopiert die Kindliste. | `name`<br>`durationNanos`<br>`children` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long selfNanos()` | Eigenzeit ohne Kindzonen. | – | Nanosekunden | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `long durationNanos()` | – | – | – | – |
-| `List<FrameBudgetGraph.Zone> children()` | – | – | – | – |
-
-## `GalleryScreen`
-
-```text
-class GalleryScreen extends Screen
-```
-
-Built-in Dark-Slate CG Gallery screen (`Z = 400`, modal) powered by `GalleryManager`, supporting unlocked/locked CG cards, multi-variation cycling, and full-screen zoom mode.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"gallery"` | Canonical screen registry name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GalleryScreen(ScriptSession session, ScreenManager screenManager)` | Creates a `GalleryScreen` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onShow()` | – | – | – | – |
-| `void refreshGallery()` | Reloads gallery entries from `GalleryManager` and updates cards and viewer state. | – | – | – |
-| `void selectEntry(GalleryManager.GalleryEntry entry)` | Selects an unlocked gallery entry and resets variation index to `0`. | `entry`: gallery entry to select | – | – |
-| `void stepVariation(int delta)` | Cycles the active variation index by `delta` (`-1` or `+1`). | `delta`: relative step offset | – | – |
-| `void toggleZoom()` | Toggles full-screen CG zoom mode when an entry is selected. | – | – | – |
-| `void setZoomed(boolean zoomed)` | Sets the zoomed value. | `zoomed`: the zoomed argument | – | – |
-| `boolean isZoomed()` | Returns whether zoomed is active. | – | the resulting value | – |
-| `List<GalleryScreen.GalleryCardView> getCardViews()` | Returns the cardViews value. | – | the resulting value | – |
-| `GalleryManager.GalleryEntry getSelectedEntry()` | Returns the selectedEntry value. | – | the resulting value | – |
-| `int getVariationIndex()` | Returns the variationIndex value. | – | the resulting value | – |
-| `String getActiveVariationPath()` | Returns the activeVariationPath value. | – | the resulting value | – |
-
-## `GalleryScreen.GalleryCardView`
-
-```text
-static final class GalleryScreen.GalleryCardView
-```
-
-Card view model for a gallery entry.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `GalleryManager.GalleryEntry getEntry()` | Returns the entry value. | – | the resulting value | – |
-| `boolean isUnlocked()` | Returns whether unlocked is active. | – | the resulting value | – |
-| `TextButton getSelectButton()` | Returns the selectButton value. | – | the resulting value | – |
-| `String getDisplayedAssetPath()` | Returns the displayedAssetPath value. | – | the resulting value | – |

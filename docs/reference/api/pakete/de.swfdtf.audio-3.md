@@ -1,8 +1,54 @@
-# `de.swfdtf.audio`: SfzInstrument bis ZeroLatencyConvolver
+# `de.swfdtf.audio`: ResonatorBank bis ZeroLatencyConvolver
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ResonatorBank`
+
+```text
+final class ResonatorBank implements DspNode
+```
+
+32 abstimmbare Resonator-Kämme (`#2115`); Eingang und Ausgang dürfen derselbe Puffer sein. Parameter `{@value #FEEDBACK}`: Rückkopplung `0..0.99`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FEEDBACK` | `int` | `0` | Parameter: Rückkopplung. |
+| `BANDS` | `int` | `32` | Zahl der Bänder. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ResonatorBank(float sampleRate)` | Erzeugt die Bank, gestimmt auf Halbtöne ab 110 Hz. | `sampleRate`: Abtastrate in Hz | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void tune(int band, float hz)` | Stimmt ein Band. | `band`: `0..31`<br>`hz`: Grundfrequenz | – | – |
+| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
+| `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
+| `float getParameter(int paramId)` | – | `paramId` | – | – |
+
+## `ScalaTuning`
+
+```text
+final class ScalaTuning
+```
+
+Mikrotonale Stimmung aus Scala-Dateien (`#2170`): `.scl` liefert die Stufen, eine optionale `.kbm` die Referenztaste und -frequenz (lineare Belegung). Synthesizer fragen `frequency(int)`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ScalaTuning parse(String scl)` | Liest eine `.scl`-Datei. | `scl`: Inhalt | Stimmung mit A4 = 440 Hz auf Taste 69 | `IllegalArgumentException`: bei fehlerhaftem Inhalt |
+| `ScalaTuning keyboardMapping(String kbm)` | Übernimmt Referenztaste und -frequenz einer `.kbm`-Datei. | `kbm`: Inhalt | `this` | – |
+| `double frequency(int note)` | Frequenz einer MIDI-Taste. | `note`: Taste | Hz | – |
 
 ## `SfzInstrument`
 
@@ -1427,6 +1473,8 @@ Non-blocking Self-Voicing accessibility service (toggled via `V` key / preferenc
 | `boolean isEnabled()` | Returns whether self-voicing speech output is enabled. | – | `true` if self-voicing speech output is enabled | – |
 | `void setOsCommandExecutionEnabled(boolean osCommandExecutionEnabled)` | Controls whether external OS TTS processes are launched when utterances are processed. | `osCommandExecutionEnabled`: `false` in headless tests to skip spawning OS processes | – | – |
 | `boolean isOsCommandExecutionEnabled()` | Returns whether OS speech commands are executed. | – | `true` if OS speech commands are executed for spoken utterances | – |
+| `void setAccessibilitySink(TextToSpeechService.AccessibilitySink sink)` | Registriert den Empfänger; er bekommt Zeilen auch bei abgeschalteter Sprachausgabe. | `sink`: Empfänger oder `null` | – | – |
+| `void publish(String text)` | Gibt eine Zeile nur an den `AccessibilitySink` weiter, ohne sie zu sprechen. | `text`: Rohtext, darf `null` sein | – | – |
 | `void speak(String text)` | Enqueues a VN dialogue line for non-blocking speech after stripping inline tags such as `{b}`, `{w=0.4}`, `{color=...}`, and `{image=...}`. Does nothing when disabled, disposed, or when the stripped text is blank. | `text`: raw or plain dialogue text (nullable) | – | – |
 | `void stop()` | Clears all pending utterances and terminates any currently running OS speech process. | – | – | – |
 | `List<String> getSpokenHistory()` | Returns an immutable snapshot of spoken utterances processed by this service in order. | – | list of stripped spoken utterances | – |
@@ -1437,6 +1485,20 @@ Non-blocking Self-Voicing accessibility service (toggled via `V` key / preferenc
 | `boolean isDisposed()` | Returns whether this service has been disposed. | – | `true` if `dispose()` has been called | – |
 | `void dispose()` | Stops any active/queued speech and shuts down the background TTS worker thread cleanly. | – | – | – |
 | `void close()` | Disposes the TTS service; alias for `dispose()`. | – | – | – |
+
+## `TextToSpeechService.AccessibilitySink`
+
+```text
+static interface TextToSpeechService.AccessibilitySink
+```
+
+Empfänger des Klartextstroms für Screenreader oder eine eigene Sprachbrücke (`#2703`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void accept(String utterance)` | Nimmt eine Zeile ohne Steuer-Tags entgegen. | `utterance`: Klartext | – | – |
 
 ## `ThereminSynth`
 

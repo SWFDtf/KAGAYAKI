@@ -157,6 +157,41 @@ public final class TextToSpeechService implements AutoCloseable {
         return osCommandExecutionEnabled;
     }
 
+    /** Empfänger des Klartextstroms für Screenreader oder eine eigene Sprachbrücke ({@code #2703}). */
+    @FunctionalInterface
+    public interface AccessibilitySink {
+        /**
+         * Nimmt eine Zeile ohne Steuer-Tags entgegen.
+         *
+         * @param utterance Klartext
+         */
+        void accept(String utterance);
+    }
+
+    private volatile AccessibilitySink accessibilitySink;
+
+    /**
+     * Registriert den Empfänger; er bekommt Zeilen auch bei abgeschalteter Sprachausgabe.
+     *
+     * @param sink Empfänger oder {@code null}
+     */
+    public void setAccessibilitySink(AccessibilitySink sink) {
+        this.accessibilitySink = sink;
+    }
+
+    /**
+     * Gibt eine Zeile nur an den {@link AccessibilitySink} weiter, ohne sie zu sprechen.
+     *
+     * @param text Rohtext, darf {@code null} sein
+     */
+    public void publish(String text) {
+        AccessibilitySink sink = accessibilitySink;
+        String cleaned = sink == null ? "" : stripRichTextTags(text);
+        if (!cleaned.isEmpty()) {
+            sink.accept(cleaned);
+        }
+    }
+
     /**
      * Enqueues a VN dialogue line for non-blocking speech after stripping inline tags such as
      * {@code {b}}, {@code {w=0.4}}, {@code {color=...}}, and {@code {image=...}}.
@@ -166,6 +201,7 @@ public final class TextToSpeechService implements AutoCloseable {
      * @param text raw or plain dialogue text (nullable)
      */
     public void speak(String text) {
+        publish(text);
         if (!enabled || disposed || text == null) {
             return;
         }

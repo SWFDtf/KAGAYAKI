@@ -1,11 +1,14 @@
 package de.swfdtf.tools;
 
+import de.swfdtf.gameplay.CombatJuiceController;
+import de.swfdtf.gameplay.PlatformerAbilities;
 import de.swfdtf.graphics.ObjectMotionController;
 import de.swfdtf.graphics.SceneController;
 import de.swfdtf.graphics.SpriteNode;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.ScriptRuntime;
 import de.swfdtf.parser.VJavaAst;
+import de.swfdtf.state.SimpleStateStore;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -69,6 +72,31 @@ class ActionPlatformerStarterTest {
 
         assertTrue(run.fell(), "ohne Sprünge muss der Körper in die erste Lücke fallen");
         assertEquals(0, run.passagesCleared());
+    }
+
+    @Test
+    void levelSimulationIntegriertAbilitiesOneWayColliderUndCombatJuice() {
+        ActionPlatformerStarter starter = new ActionPlatformerStarter();
+        ActionPlatformerStarter.LevelSimulation sim = starter.createLevelSimulation();
+
+        assertEquals(2, sim.oneWayCollider().oneWayPlatforms().size());
+        assertEquals(1, sim.oneWayCollider().breakableBlocks().size());
+        assertTrue(sim.abilities().canDash());
+
+        // Air-Dash über 150 ms und Combat-Juice-I-Frames im selben Level
+        CombatJuiceController.HitResult hit = sim.onHazardContact(1, 100.0);
+        assertTrue(hit.accepted());
+        assertEquals(50, hit.hitstopMillis());
+        assertFalse(sim.onHazardContact(1, 100.0).accepted(), "I-Frames ignorieren Folgeschaden");
+        assertTrue(sim.step(PlatformerAbilities.Input.of(1.0, false, false)).hitstopFrozen());
+
+        // Skript-Helfer wendet I-Frames auch über StateStore an
+        SimpleStateStore state = new SimpleStateStore();
+        state.set("lives", 3);
+        assertTrue(ActionPlatformerStarter.applyHazardContact(state, 400.0, 260.0));
+        assertEquals(2, state.getInt("lives", 0));
+        assertFalse(ActionPlatformerStarter.applyHazardContact(state, 400.0, 260.0));
+        assertEquals(2, state.getInt("lives", 0), "Wiederholter Kontakt während I-Frames zieht kein Leben ab");
     }
 
     @Test

@@ -211,7 +211,13 @@ public final class IcuMessageExtractor {
         return prefix.isEmpty() ? part : prefix + "/" + part;
     }
 
-    private static String renderPlain(List<Node> nodes) {
+    /**
+     * Setzt Knoten ohne verschachtelte Auswahl wieder zu Mustertext zusammen.
+     *
+     * @param nodes Knoten
+     * @return Mustertext
+     */
+    public static String renderPlain(List<Node> nodes) {
         StringBuilder sb = new StringBuilder();
         for (Node n : nodes) {
             switch (n) {
@@ -222,6 +228,8 @@ public final class IcuMessageExtractor {
                         .append(a.style() == null ? "" : ", " + a.style()).append('}');
                 case DateArg a -> sb.append('{').append(a.name()).append(a.time() ? ", time" : ", date")
                         .append(a.style() == null ? "" : ", " + a.style()).append('}');
+                case IcuMessageCompiler.ListArg a -> sb.append('{').append(a.name()).append(", list, ")
+                        .append(a.type()).append('}');
                 default -> {
                     // verschachtelte Auswahl: eigener Slot
                 }

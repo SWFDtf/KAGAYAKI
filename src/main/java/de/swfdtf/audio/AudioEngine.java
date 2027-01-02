@@ -1289,6 +1289,14 @@ public final class AudioEngine implements AutoCloseable, ScriptRuntime.AudioBrid
         if (slash >= 0 && slash + 1 < displayName.length()) {
             displayName = displayName.substring(slash + 1);
         }
+        if (category != ClosedCaptionQueue.CaptionCategory.DIALOGUE
+                && preferencesState.isAccessibilitySdhCaptions()) {
+            // SDH-Beschreibung (#2692): old "sdh.door" / new "Tür knarrt" in translate strings.
+            int dot = displayName.lastIndexOf('.');
+            String cue = dot > 0 ? displayName.substring(0, dot) : displayName;
+            displayName = "[" + (localizationManager == null ? cue
+                    : localizationManager.translateUi("sdh." + cue, cue)) + "]";
+        }
         closedCaptionQueue.push(category, normalizedChannel, displayName, 4.0);
     }
 

@@ -1,8 +1,184 @@
-# `de.swfdtf.parser`: VJavaAst.InputStatement bis VJavaBudgetScheduler
+# `de.swfdtf.parser`: VJavaAst.HostCommandStatement bis VJavaAudioDslParser
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VJavaAst.HostCommandStatement`
+
+```text
+static final record VJavaAst.HostCommandStatement implements VJavaAst.Statement
+```
+
+Befehl an eine vom Host registrierte Schnittstelle, z. B. `vfx.play("spark", at = hero.hand_r)` (`#4848`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `namespace` | `String` | Namensraum vor dem Punkt (z. B. `vfx`) |
+| `command` | `String` | Befehlsname |
+| `arguments` | `List<String>` | unausgewertete Argumenttexte in Reihenfolge (benannte als `name = wert`) |
+| `sourceFile` | `String` | source script path |
+| `lineNumber` | `int` | 1-based line number |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HostCommandStatement(String namespace, String command, List<String> arguments, String sourceFile, int lineNumber)` | Copies the argument list. | `namespace`<br>`command`<br>`arguments`<br>`sourceFile`<br>`lineNumber` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String namespace()` | – | – | – | – |
+| `String command()` | – | – | – | – |
+| `List<String> arguments()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
+
+## `VJavaAst.IfBranch`
+
+```text
+static final record VJavaAst.IfBranch
+```
+
+Conditional branch (`if`/`elif`/`else`) inside `IfStatement`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `conditionExpr` | `String` | condition expression (`null` for `else`) |
+| `body` | `List<VJavaAst.Statement>` | branch body statements |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `IfBranch(String conditionExpr, List<VJavaAst.Statement> body)` | Copies body statements list defensively. | `conditionExpr`<br>`body` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String conditionExpr()` | – | – | – | – |
+| `List<VJavaAst.Statement> body()` | – | – | – | – |
+
+## `VJavaAst.IfStatement`
+
+```text
+static final record VJavaAst.IfStatement implements VJavaAst.Statement
+```
+
+Conditional control-flow block (`if ... elif ... else ...`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `branches` | `List<VJavaAst.IfBranch>` | ordered conditional branches |
+| `sourceFile` | `String` | source script path |
+| `lineNumber` | `int` | 1-based line number |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `IfStatement(List<VJavaAst.IfBranch> branches, String sourceFile, int lineNumber)` | Copies branches list defensively. | `branches`<br>`sourceFile`<br>`lineNumber` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<VJavaAst.IfBranch> branches()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
+
+## `VJavaAst.ImageDef`
+
+```text
+static final record VJavaAst.ImageDef
+```
+
+Standalone image declaration (`image bg_akademie = "assets/images/bg/akademie.png"`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `tag` | `String` | base image tag |
+| `attributes` | `List<String>` | optional attribute qualifiers |
+| `assetPath` | `String` | image asset path |
+| `sourceFile` | `String` | source script path |
+| `lineNumber` | `int` | 1-based line number |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ImageDef(String tag, List<String> attributes, String assetPath, String sourceFile, int lineNumber)` | Validates tag and asset path and copies attributes list. | `tag`<br>`attributes`<br>`assetPath`<br>`sourceFile`<br>`lineNumber` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String fullKey()` | Returns the space-joined full image key combining tag and attributes. | – | full image key | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String tag()` | – | – | – | – |
+| `List<String> attributes()` | – | – | – | – |
+| `String assetPath()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
+
+## `VJavaAst.ImpulseStatement`
+
+```text
+static final record VJavaAst.ImpulseStatement implements VJavaAst.Statement
+```
+
+Applies an instantaneous physics/velocity impulse (`impulse <tag> vx <x> vy <y>`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `tag` | `String` | sprite tag |
+| `vx` | `double` | horizontal impulse velocity |
+| `vy` | `double` | vertical impulse velocity |
+| `sourceFile` | `String` | source script path |
+| `lineNumber` | `int` | 1-based line number |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ImpulseStatement(String tag, double vx, double vy, String sourceFile, int lineNumber)` | – | `tag`<br>`vx`<br>`vy`<br>`sourceFile`<br>`lineNumber` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String tag()` | – | – | – | – |
+| `double vx()` | – | – | – | – |
+| `double vy()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
 
 ## `VJavaAst.InputStatement`
 
@@ -3406,153 +3582,3 @@ Parser der Adaptive-Music- und DSP-Graph-DSL (`#2025`). Arbeitet auf den einrüc
 | `static List<VJavaAudioAst.AudioDeclaration> parse(String sourceFile, String source)` | Parst eine Quelle, die ausschließlich Audio-DSL-Deklarationen enthält. | `sourceFile`: logischer Dateiname für Spans und Fehler<br>`source`: Quelltext | Deklarationen in Quellreihenfolge | `VJavaParseException`: bei Syntax- oder Semantikfehlern |
 | `static boolean isTopLevelKeyword(String keyword)` | Ob ein Top-Level-Schlüsselwort eine Audio-DSL-Deklaration einleitet. | `keyword`: erstes Wort einer Zeile | `true` für `music_graph`, `dsp_bus`, `dsp_node`, `audio_zone` | – |
 | `static VJavaAudioAst.AudioDeclaration parseDeclaration(List<VJavaLexer.Token> tokens)` | Parst eine einzelne Top-Level-Deklaration aus Kopfzeile plus Block-Tokens. | `tokens`: Kopf-LINE gefolgt von optionalem INDENT…DEDENT-Block | Deklaration | `VJavaParseException`: bei Fehlern |
-
-## `VJavaAudioGraphAnalyzer`
-
-```text
-final class VJavaAudioGraphAnalyzer
-```
-
-Statische Analyse der Adaptive-Music- und DSP-Graph-Deklarationen (`#2049`). Prüft Zyklenfreiheit der `dsp_bus`-Verbindungen (`-> parent`), das Vorhandensein der Stem-Dateien, konsistente Abtastraten und Stem-Längen sowie die Erreichbarkeit aller `state`-Knoten eines `music_graph` vom Startzustand. Die Analyse ist frei von Datei- und Audio-Abhängigkeiten: Audio-Metadaten liefert ein `StemProbe`, den `de.swfdtf.tools.VJavaLinter` über den Audio-Decoder bereitstellt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DURATION_TOLERANCE_SECONDS` | `double` | `0.002` | Toleranz in Sekunden, innerhalb derer zwei Stem-Längen als gleich lang gelten. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<VJavaAudioGraphAnalyzer.Finding> analyze(List<? extends VJavaAudioAst.AudioDeclaration> declarations, VJavaAudioGraphAnalyzer.StemProbe probe)` | Analysiert Audio-Deklarationen. | `declarations`: Deklarationen (beliebig viele Dateien; Spans tragen ihre Datei)<br>`probe`: Audio-Metadaten | Befunde in Quellreihenfolge je Prüfung | – |
-
-## `VJavaAudioGraphAnalyzer.Code`
-
-```text
-static final enum VJavaAudioGraphAnalyzer.Code
-```
-
-Stabile Fehlercodes der Audio-Graph-Analyse.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `AUDIO_GRAPH_CYCLE` | Zyklus in den `dsp_bus`-Verbindungen. |
-| `STEM_DURATION_MISMATCH` | Stems desselben Zustands haben unterschiedliche Längen. |
-| `UNREACHABLE_MUSIC_STATE` | Zustand ist vom Startzustand aus über keine Transition erreichbar. |
-| `MISSING_STEM_FILE` | Referenzierte Stem- oder Stinger-Datei existiert nicht. |
-| `STEM_SAMPLE_RATE_MISMATCH` | Stems eines `music_graph` haben unterschiedliche Abtastraten. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaAudioGraphAnalyzer.Code[] values()` | – | – | – | – |
-| `static VJavaAudioGraphAnalyzer.Code valueOf(String name)` | – | `name` | – | – |
-
-## `VJavaAudioGraphAnalyzer.Finding`
-
-```text
-static final record VJavaAudioGraphAnalyzer.Finding
-```
-
-Einzelner Befund mit exakter Quellposition.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `code` | `VJavaAudioGraphAnalyzer.Code` | Fehlercode |
-| `message` | `String` | Meldung |
-| `sourceFile` | `String` | Quelldatei |
-| `line` | `int` | 1-basierte Zeile |
-| `column` | `int` | 1-basierte Spalte |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(VJavaAudioGraphAnalyzer.Code code, String message, String sourceFile, int line, int column)` | – | `code`<br>`message`<br>`sourceFile`<br>`line`<br>`column` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `VJavaAudioGraphAnalyzer.Code code()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `int column()` | – | – | – | – |
-
-## `VJavaAudioGraphAnalyzer.StemInfo`
-
-```text
-static final record VJavaAudioGraphAnalyzer.StemInfo
-```
-
-Audio-Metadaten einer Datei.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `sampleRate` | `int` | Abtastrate in Hz (`<= 0`, wenn unbekannt) |
-| `durationSeconds` | `double` | Länge in Sekunden (`NaN`, wenn unbekannt) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StemInfo(int sampleRate, double durationSeconds)` | – | `sampleRate`<br>`durationSeconds` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int sampleRate()` | – | – | – | – |
-| `double durationSeconds()` | – | – | – | – |
-
-## `VJavaAudioGraphAnalyzer.StemProbe`
-
-```text
-static interface VJavaAudioGraphAnalyzer.StemProbe
-```
-
-Liefert Audio-Metadaten zu einem Asset-Pfad der Deklaration.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Optional<VJavaAudioGraphAnalyzer.StemInfo> probe(String assetPath)` | Untersucht eine Audiodatei. | `assetPath`: Pfad, wie er in der Deklaration steht (ohne Anführungszeichen) | Metadaten oder `Optional#empty()`, wenn die Datei nicht existiert | – |
-
-## `VJavaBudgetScheduler`
-
-```text
-final class VJavaBudgetScheduler
-```
-
-Kooperativer Scheduler mit Zeitbudget je Frame für Hintergrund-Coroutines (`#1120`). Unterbrochen wird an Schleifenkanten; synchrone Aufrufe innerhalb eines Schleifendurchlaufs laufen zu Ende. Die Prüfung rechnet den bisher längsten Durchlauf ein, damit der nächste das Budget nicht überzieht.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VJavaBudgetScheduler(long budgetNanos)` | Erzeugt einen Scheduler mit Systemuhr. | `budgetNanos`: Budget je Frame, z. B. `500_000` | – |
-| `VJavaBudgetScheduler(long budgetNanos, LongSupplier clock)` | Erzeugt einen Scheduler mit eigener Uhr. | `budgetNanos`: Budget je Frame<br>`clock`: monotone Uhr in Nanosekunden | `IllegalArgumentException`: bei nicht positivem Budget |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `CoroutineScheduler.Coroutine spawn(VJavaCoreInterpreter interpreter, String module, String function, Object... args)` | Startet eine `async def`-Funktion als Hintergrund-Task. | `interpreter`: Interpreter<br>`module`: Modul<br>`function`: Funktion<br>`args`: Argumente | Coroutine | – |
-| `long tick(double dt)` | Führt Tasks reihum aus, bis das Budget erschöpft ist oder jeder einmal an der Reihe war. | `dt`: Frame-Dauer in Sekunden | verbrauchte Nanosekunden | – |
-| `int activeCount()` | Anzahl noch laufender Tasks. | – | Anzahl | – |

@@ -1,4 +1,4 @@
-# `de.swfdtf.core`: AccessibilityInputBus bis DwellClickController.DwellMode
+# `de.swfdtf.core`: AccessibilityInputBus bis DwellClickController.ClickKind
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -2693,6 +2693,7 @@ final class DirectoryVfsSource implements VfsSource
 | `boolean writable()` | – | – | – | – |
 | `void write(String path, byte[] data)` | – | `path`<br>`data` | – | `IOException` |
 | `boolean delete(String path)` | – | `path` | – | `IOException` |
+| `static void rejectSymlinkEscape(Path root, Path resolved, String path)` | Verhindert, dass ein Symlink innerhalb der Wurzel auf Dateien außerhalb zeigt (#3236). Der nächste existierende Vorfahr des Pfads (ggf. der Pfad selbst, auch als defekter Link) wird über `Path#toRealPath` aufgelöst und muss unterhalb der realen Wurzel liegen. | `root`: autorisiertes Wurzelverzeichnis<br>`resolved`: lexikalisch bereits geprüfter Zielpfad<br>`path`: ursprünglicher Pfad für die Fehlermeldung | – | `IllegalArgumentException`: wenn der Pfad über einen Symlink aus der Wurzel ausbricht |
 
 ## `DirtyTransformTree`
 
@@ -2965,26 +2966,3 @@ Konkrete Klickart eines ausgelösten `PointerClick`.
 | :--- | :--- | :--- | :--- | :--- |
 | `static DwellClickController.ClickKind[] values()` | – | – | – | – |
 | `static DwellClickController.ClickKind valueOf(String name)` | – | `name` | – | – |
-
-## `DwellClickController.DwellMode`
-
-```text
-static final enum DwellClickController.DwellMode
-```
-
-Aktionsmodus bei Ablauf der Verweildauer.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LEFT_CLICK` | Normaler primärer Linksklick. |
-| `RIGHT_CLICK` | Sekundärer Rechtsklick (Kontextmenü). |
-| `DRAG` | Umschalten zwischen Drag-Start und Drag-Ende. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static DwellClickController.DwellMode[] values()` | – | – | – | – |
-| `static DwellClickController.DwellMode valueOf(String name)` | – | `name` | – | – |

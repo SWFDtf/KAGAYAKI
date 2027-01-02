@@ -548,8 +548,8 @@ public class SaveLoadScreen extends Screen {
         }
 
         String deleteText = UiTranslations.resolve(loc, "ui.delete", "Delete");
-        TextButton deleteBtn = UiMediaSupport.createActionButton(deleteText, 100.0f, 34.0f,
-                () -> handleSlotDelete(slotId));
+        TextButton deleteBtn = UiMediaSupport.styleActionButton(
+                new HoldDeleteButton(deleteText, () -> handleSlotDelete(slotId)), 100.0f, 34.0f);
         deleteBtn.setEnabled(occupied);
         deleteBtn.setBorderColorHex(occupied ? ThemePalette.ERROR : ThemePalette.BORDER);
         if (!occupied) {

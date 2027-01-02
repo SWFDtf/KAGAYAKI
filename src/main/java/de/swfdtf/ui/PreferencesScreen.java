@@ -54,6 +54,7 @@ public class PreferencesScreen extends Screen {
     private final TextButton renderModeButton;
     private final TextButton selfVoicingToggle;
     private final TextButton dyslexiaFontToggle;
+    private final TextButton bionicToggle;
     private final TextButton colorVisionToggle;
     private final TextButton switchScanToggle;
     private final TextButton statHintsToggle;
@@ -231,6 +232,16 @@ public class PreferencesScreen extends Screen {
                     }
                     refreshLabels();
                 });
+        // Neben dem Schalter statt als eigene Zeile, damit die Spalte in 1080p passt (#2773).
+        this.bionicToggle = UiMediaSupport.createActionButton("", 160.0f, 56.0f, () -> {
+            prefs.setBionicReading(!prefs.isBionicReading());
+            if (fontManager != null) {
+                fontManager.setBionicReading(prefs.isBionicReading());
+            }
+            refreshLabels();
+        });
+        bionicToggle.setId("prefs-bionic");
+        dyslexiaFontToggle.getParent().addChild(bionicToggle);
         this.colorVisionToggle = addToggleRow(rightCol, "Color Vision", false, () -> {
             List<String> modes = List.of("none", "protanopia", "deuteranopia", "tritanopia");
             prefs.setColorVision(modes.get((modes.indexOf(prefs.getColorVision()) + 1) % modes.size()));
@@ -268,6 +279,23 @@ public class PreferencesScreen extends Screen {
                         screenManager.getGamepadRouter().setDeadzone(prefs.getGamepadDeadzone());
                     }
                 });
+
+        gamepadDeadzoneSlider.setPreferredSize(160.0f, 34.0f);
+        TextButton calibrate = UiMediaSupport.createActionButton("Kalibrieren", 340.0f, 38.0f,
+                this::openCalibration);
+        gamepadDeadzoneSlider.getParent().addChild(calibrate);
+
+        TextButton[] actionBar = new TextButton[1];
+        actionBar[0] = UiMediaSupport.createActionButton(actionBarLabel(prefs.getActionBar()), 240.0f, 38.0f, () -> {
+            PreferencesState state = session.getPreferencesState();
+            state.setActionBar(switch (state.getActionBar()) {
+                case ActionPillScreen.OFF -> ActionPillScreen.PILL;
+                case ActionPillScreen.PILL -> ActionPillScreen.ONE_HAND;
+                default -> ActionPillScreen.OFF;
+            });
+            actionBar[0].setText(actionBarLabel(state.getActionBar()));
+        });
+        dwellClickButton.getParent().addChild(actionBar[0]);
 
         columns.addChild(leftCol);
         columns.addChild(rightCol);
@@ -343,6 +371,36 @@ public class PreferencesScreen extends Screen {
             button[0].setText(value.get());
         });
         return button[0];
+    }
+
+    private static String actionBarLabel(String mode) {
+        return switch (mode) {
+            case ActionPillScreen.PILL -> "Pille";
+            case ActionPillScreen.ONE_HAND -> "Einhand";
+            default -> "Leiste";
+        };
+    }
+
+    // Der Assistent wird beim ersten Öffnen angelegt (#2458).
+    private void openCalibration() {
+        if (screenManager == null) {
+            return;
+        }
+        if (screenManager.getScreen(CalibrationWizardScreen.SCREEN_NAME) == null) {
+            screenManager.registerScreen(new CalibrationWizardScreen(session.getEngineApi().getInput(),
+                    session.getPreferencesState(), this::applyCalibration,
+                    () -> screenManager.hideScreen(CalibrationWizardScreen.SCREEN_NAME)));
+        }
+        screenManager.showScreen(CalibrationWizardScreen.SCREEN_NAME);
+    }
+
+    private void applyCalibration() {
+        PreferencesState prefs = session.getPreferencesState();
+        gamepadDeadzoneSlider.setValue(prefs.getGamepadDeadzone());
+        session.getEngineApi().getInput().setGamepadDeadzone(prefs.getGamepadDeadzone());
+        session.getEngineApi().getInput().setStickOuterThreshold(prefs.getStickOuterThreshold());
+        screenManager.getGamepadRouter().setDeadzone(prefs.getGamepadDeadzone());
+        savePreferences();
     }
 
     private TextButton addSelectorRow(VBox container, String labelText, String initialValue, Runnable action) {
@@ -433,6 +491,9 @@ public class PreferencesScreen extends Screen {
 
         dyslexiaFontToggle.setText(prefs.isHighContrastDyslexiaFont() ? "ON" : "OFF");
         dyslexiaFontToggle.setSelected(prefs.isHighContrastDyslexiaFont());
+        // Ein Wort ohne Leerzeichen, sonst bricht der längere Pseudotext um.
+        bionicToggle.setText(prefs.isBionicReading() ? "Bionic✓" : "Bionic");
+        bionicToggle.setSelected(prefs.isBionicReading());
     }
 
     /**
@@ -453,6 +514,10 @@ public class PreferencesScreen extends Screen {
         LocalizationManager loc = session.getLocalizationManager();
         if (loc != null) {
             choices.addAll(loc.getAvailableLanguages());
+            // Lesespur in Lateinschrift (#2767), nur wenn es japanische oder koreanische Fassungen gibt.
+            if (loc.getAvailableLanguages().stream().anyMatch(l -> l.startsWith("ja") || l.startsWith("ko"))) {
+                choices.add("romaji");
+            }
         }
         int next = (choices.indexOf(prefs.getSecondSubtitleLanguage()) + 1) % choices.size();
         prefs.setSecondSubtitleLanguage(choices.get(next));

@@ -1,8 +1,97 @@
-# `de.swfdtf.parser`: ProjectionalEditorModel.Logic bis VJavaAst.ImpulseStatement
+# `de.swfdtf.parser`: PrecompiledGame bis VJavaAst.HitboxStatement
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PrecompiledGame`
+
+```text
+final record PrecompiledGame
+```
+
+Die beim Export uebersetzten eigenen Klassen samt `@->{ ... }<<`-Bloecken eines Projekts, so wie sie in `game.vpak` und `game.jar` liegen. Damit laeuft ein exportiertes Spiel ohne JDK und ohne Quelltext.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `GameBytecode` | eigene Klassen |
+| `libraries` | `List<String>` | Dateinamen aus `lib/`, die neben dem Spiel liegen (nur mit `fullAccess`) |
+| `blocks` | `JavaBlockCompiler.CompiledBytecodePackage` | Java-Bloecke oder `null`, wenn das Archiv sie selbst mitbringt |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ENTRY` | `String` | `"bytecode/kagayaki-java.bin"` | Eintrag im Archiv. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PrecompiledGame(GameBytecode code, List<String> libraries, JavaBlockCompiler.CompiledBytecodePackage blocks)` | Kopiert die Liste. | `code`<br>`libraries`<br>`blocks` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Optional<PrecompiledGame> compile(Path project)` | Uebersetzt ein Projekt fuer den Export. | `project`: Projektordner | leer, wenn kein Skript `@Java import` benutzt | `VJavaCompileException`: bei Fehlern in den Dateien oder verbotenen Aufrufen |
+| `static boolean developmentOnly(String path)` | Ob eine Datei des Projektordners nur dem Entwickeln dient und in kein exportiertes Spiel gehoert: Quelltext (auch die Tests in `test/`) und die Gradle-Dateien, die `setupIde` im Projektordner anlegt. | `path`: Pfad relativ zum Projektordner, mit `/` | ob ausschliessen | – |
+| `void copyLibraries(Path project, Path output)` | Legt die Bibliotheken neben das exportierte Spiel. | `project`: Projektordner<br>`output`: Exportordner | – | `IOException`: bei Kopierfehlern |
+| `static void install(ScriptRuntime runtime, ResourceProvider archive)` | Setzt Klassen und Bloecke aus dem Archiv, falls es welche enthaelt. Ohne Archiv (vom Streaming-Installer ausgepackter Ordner) zaehlt die Datei `ENTRY` im Spielordner. | `runtime`: Laufzeit<br>`archive`: Archiv des exportierten Spiels oder `null` | – | `VJavaCompileException`: bei verbotenen oder unladbaren Klassen |
+| `GameCode load(VJavaAst.ProjectAst project, Path root)` | Laedt die eigenen Klassen. | `project`: Projekt (`@Java import` und Freischaltung)<br>`root`: Ordner, unter dem `lib/` liegt | Klassen fuer `ScriptRuntime#setGameCode` | `VJavaCompileException`: bei verbotenen oder unladbaren Klassen |
+| `byte[] write()` | Zum Speichern im Archiv. | – | Bytes | – |
+| `static PrecompiledGame read(byte[] data)` | Gegenstueck zu `write`. | `data`: Bytes | gelesener Stand | `IOException`: bei beschaedigten Daten |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `GameBytecode code()` | – | – | – | – |
+| `List<String> libraries()` | – | – | – | – |
+| `JavaBlockCompiler.CompiledBytecodePackage blocks()` | – | – | – | – |
+
+## `ProjectionalEditorModel`
+
+```text
+final class ProjectionalEditorModel
+```
+
+Projektionale Ansicht eines `.vjava`-Skripts (`#5411`): Dialogzeilen als Formulare (`Dialogue`), Anweisungen mit eingerücktem Rumpf als Blöcke (`Logic`) und alles Übrige als unveränderter Text (`Text`). Jedes Zeichen der Quelle steckt in genau einem Block; ohne Bearbeitung liefert `toText()` die Quelle zeichengenau zurück. Dialoge werden am CST (`VJavaCstParser`) erkannt, gespeichert wird nur, wenn `VJavaParser` das Ergebnis annimmt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ProjectionalEditorModel of(String source)` | Baut die projektionale Ansicht einer Quelle. | `source`: Skripttext, auch fehlerhaft | Ansicht | – |
+| `List<ProjectionalEditorModel.Block> blocks()` | Liefert die obersten Blöcke. | – | veränderbare Liste | – |
+| `List<ProjectionalEditorModel.Dialogue> dialogues()` | Liefert alle Dialogformulare in Dokumentreihenfolge. | – | Dialoge | – |
+| `String toText()` | Schreibt die Ansicht als Text. | – | `.vjava`-Quelle | – |
+| `void save(Path file)` | Speichert die Ansicht als UTF-8-Datei, sofern der Parser das Ergebnis annimmt. | `file`: Zieldatei | – | `IOException`: bei Schreibfehlern<br>`VJavaParseException`: wenn die Bearbeitung ungültigen Code erzeugt hat |
+
+## `ProjectionalEditorModel.Block`
+
+```text
+abstract static sealed class ProjectionalEditorModel.Block
+```
+
+Ein Block der Ansicht.
+
+## `ProjectionalEditorModel.Dialogue`
+
+```text
+static final class ProjectionalEditorModel.Dialogue extends ProjectionalEditorModel.Block
+```
+
+Dialogzeile als Formular mit den Feldern Sprecher und Text.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String speaker()` | Liefert den Sprecher. | – | Sprecherkürzel, leer für Erzählzeilen | – |
+| `String text()` | Liefert den Dialogtext ohne Anführungszeichen und Escapes. | – | Text | – |
+| `void setSpeaker(String newSpeaker)` | Setzt den Sprecher. | `newSpeaker`: Kürzel oder leer | – | `IllegalArgumentException`: wenn das Kürzel kein Bezeichner ist |
+| `void setText(String newText)` | Setzt den Dialogtext; Anführungszeichen und Backslashes werden maskiert. | `newText`: Text ohne Zeilenumbruch | – | `IllegalArgumentException`: bei Zeilenumbrüchen |
 
 ## `ProjectionalEditorModel.Logic`
 
@@ -2867,181 +2956,5 @@ Configures an explicit circular or rectangular collision hitbox for a sprite tag
 | `String shape()` | – | – | – | – |
 | `double param1()` | – | – | – | – |
 | `double param2()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
-
-## `VJavaAst.HostCommandStatement`
-
-```text
-static final record VJavaAst.HostCommandStatement implements VJavaAst.Statement
-```
-
-Befehl an eine vom Host registrierte Schnittstelle, z. B. `vfx.play("spark", at = hero.hand_r)` (`#4848`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `namespace` | `String` | Namensraum vor dem Punkt (z. B. `vfx`) |
-| `command` | `String` | Befehlsname |
-| `arguments` | `List<String>` | unausgewertete Argumenttexte in Reihenfolge (benannte als `name = wert`) |
-| `sourceFile` | `String` | source script path |
-| `lineNumber` | `int` | 1-based line number |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HostCommandStatement(String namespace, String command, List<String> arguments, String sourceFile, int lineNumber)` | Copies the argument list. | `namespace`<br>`command`<br>`arguments`<br>`sourceFile`<br>`lineNumber` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String namespace()` | – | – | – | – |
-| `String command()` | – | – | – | – |
-| `List<String> arguments()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
-
-## `VJavaAst.IfBranch`
-
-```text
-static final record VJavaAst.IfBranch
-```
-
-Conditional branch (`if`/`elif`/`else`) inside `IfStatement`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `conditionExpr` | `String` | condition expression (`null` for `else`) |
-| `body` | `List<VJavaAst.Statement>` | branch body statements |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IfBranch(String conditionExpr, List<VJavaAst.Statement> body)` | Copies body statements list defensively. | `conditionExpr`<br>`body` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String conditionExpr()` | – | – | – | – |
-| `List<VJavaAst.Statement> body()` | – | – | – | – |
-
-## `VJavaAst.IfStatement`
-
-```text
-static final record VJavaAst.IfStatement implements VJavaAst.Statement
-```
-
-Conditional control-flow block (`if ... elif ... else ...`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `branches` | `List<VJavaAst.IfBranch>` | ordered conditional branches |
-| `sourceFile` | `String` | source script path |
-| `lineNumber` | `int` | 1-based line number |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IfStatement(List<VJavaAst.IfBranch> branches, String sourceFile, int lineNumber)` | Copies branches list defensively. | `branches`<br>`sourceFile`<br>`lineNumber` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<VJavaAst.IfBranch> branches()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
-
-## `VJavaAst.ImageDef`
-
-```text
-static final record VJavaAst.ImageDef
-```
-
-Standalone image declaration (`image bg_akademie = "assets/images/bg/akademie.png"`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `tag` | `String` | base image tag |
-| `attributes` | `List<String>` | optional attribute qualifiers |
-| `assetPath` | `String` | image asset path |
-| `sourceFile` | `String` | source script path |
-| `lineNumber` | `int` | 1-based line number |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ImageDef(String tag, List<String> attributes, String assetPath, String sourceFile, int lineNumber)` | Validates tag and asset path and copies attributes list. | `tag`<br>`attributes`<br>`assetPath`<br>`sourceFile`<br>`lineNumber` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String fullKey()` | Returns the space-joined full image key combining tag and attributes. | – | full image key | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String tag()` | – | – | – | – |
-| `List<String> attributes()` | – | – | – | – |
-| `String assetPath()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
-
-## `VJavaAst.ImpulseStatement`
-
-```text
-static final record VJavaAst.ImpulseStatement implements VJavaAst.Statement
-```
-
-Applies an instantaneous physics/velocity impulse (`impulse <tag> vx <x> vy <y>`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `tag` | `String` | sprite tag |
-| `vx` | `double` | horizontal impulse velocity |
-| `vy` | `double` | vertical impulse velocity |
-| `sourceFile` | `String` | source script path |
-| `lineNumber` | `int` | 1-based line number |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ImpulseStatement(String tag, double vx, double vy, String sourceFile, int lineNumber)` | – | `tag`<br>`vx`<br>`vy`<br>`sourceFile`<br>`lineNumber` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String tag()` | – | – | – | – |
-| `double vx()` | – | – | – | – |
-| `double vy()` | – | – | – | – |
 | `String sourceFile()` | – | – | – | – |
 | `int lineNumber()` | – | – | – | – |
