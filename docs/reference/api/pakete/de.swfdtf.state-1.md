@@ -1,4 +1,4 @@
-# `de.swfdtf.state`: AccessibilityProfileShare bis FactionReputationSystem.ReputationEvent
+# `de.swfdtf.state`: AccessibilityProfileShare bis EpochReclaimer.Guard
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -690,6 +690,24 @@ Binäre Deltas zwischen aufeinanderfolgenden `KStateV2Codec`-Keyframes (`#2228`)
 | `byte[] apply(byte[] base, byte[] delta)` | Rekonstruiert den Ziel-Keyframe aus Basis und Segment-Delta. | `base`: vorheriger Keyframe<br>`delta`: Delta aus `encode(byte[], byte[])` | rekonstruierter Keyframe | `IllegalArgumentException`: bei beschädigtem Delta oder falscher Basis |
 | `byte[] encodeNodes(Map<String, ?> base, Map<String, ?> target)` | Berechnet das Knoten-Delta (geänderte/neue Einträge und entfernte Schlüssel) zwischen zwei Zuständen. | `base`: vorheriger Zustand<br>`target`: nachfolgender Zustand | Zstd-komprimiertes Knoten-Delta | – |
 | `Map<String, Object> applyNodes(Map<String, ?> base, byte[] delta)` | Wendet ein Knoten-Delta auf einen Zustand an. | `base`: vorheriger Zustand<br>`delta`: Delta aus `encodeNodes(Map, Map)` | neuer Zustand (sortiert) | `IllegalArgumentException`: bei beschädigtem Delta |
+
+## `BinaryJsonDualCodecBridge`
+
+```text
+final class BinaryJsonDualCodecBridge
+```
+
+Lossless conversion between `KStateV2` images and typed NDJSON, one line per key (`#2326`). It also serves as git text converter for `.kstate` files (`#2375`): `<file>` prints the NDJSON, `--install <repository>` configures the diff driver there.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String toNdjson(byte[] image)` | To text. | `image`: `KStateV2` bytes | NDJSON in key order; floating point numbers as their exact bits | – |
+| `static byte[] fromNdjson(String ndjson)` | Back to binary. | `ndjson`: text from `toNdjson` | `KStateV2` bytes | `IllegalArgumentException`: if a line is not valid |
+| `static void installDiffDriver(Path repository, String converter)` | Makes `git diff` show keys instead of "Binary files differ". | `repository`: work tree<br>`converter`: shell command that takes a file and prints text | – | `IOException`: if git fails |
+| `static int run(String[] args, PrintStream out)` | Command line without `System.exit`. | `args`: see class description<br>`out`: output | 0 done, 1 error, 2 wrong usage | – |
+| `static void main(String[] args)` | Process entry. | `args`: see class description | – | – |
 
 ## `BindingRateLimiter`
 
@@ -2489,6 +2507,26 @@ One device.
 | `String engineVersion()` | – | – | – | – |
 | `Instant lastSync()` | – | – | – | – |
 
+## `DiagnosticSaveRedactor`
+
+```text
+final class DiagnosticSaveRedactor
+```
+
+Copy of a save for bug reports without personal data (`#2289`): sensitive variables are masked, and title, dialogue preview, history, voice bookmark and screenshot, which may quote them, are dropped.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MASK` | `String` | `"‹redacted›"` | Replacement for a sensitive value. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SaveSlotData redact(SaveSlotData data, Set<String> sensitive)` | Redacts a save. | `data`: original; not changed<br>`sensitive`: names of variables with personal data, for example the player name | loadable save with the same position and other variables | – |
+
 ## `DotGraphTimelineExporter`
 
 ```text
@@ -2503,6 +2541,7 @@ Renders a save tree as Mermaid flowchart or Graphviz graph with node statistics 
 | :--- | :--- | :--- | :--- | :--- |
 | `static String mermaid(List<DotGraphTimelineExporter.Node> nodes)` | Builds a Mermaid flowchart. | `nodes`: tree | `.mmd` content | – |
 | `static String dot(List<DotGraphTimelineExporter.Node> nodes)` | Builds a Graphviz graph. | `nodes`: tree | `.dot` content | – |
+| `static String dot(List<DotGraphTimelineExporter.Node> nodes, Map<String, Long> counts, String rare, String popular)` | Graphviz graph whose node colours show how often the community took a path (`#2383`). | `nodes`: tree<br>`counts`: visits per node id from opt-in telemetry, missing means none<br>`rare`: colour for the least visited, `#rrggbb`<br>`popular`: colour for the most visited | `.dot` content | – |
 | `static int run(String[] args, PrintStream out, PrintStream err)` | Command line entry without `System.exit`. | `args`: input and output path<br>`out`: normal output<br>`err`: error output | exit code: 0 done, 1 file error, 2 wrong usage | – |
 | `static void main(String[] args)` | Process entry. | `args`: see `run` | – | – |
 
@@ -2760,79 +2799,3 @@ Kritischer Leseabschnitt; per try-with-resources schließen.
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `void close()` | Verlässt den kritischen Abschnitt. | – | – | – |
-
-## `FactionReputationSystem`
-
-```text
-final class FactionReputationSystem
-```
-
-Fraktionsruf- und Gesinnungs-System (`#4048`): Ruf je Fraktion im Bereich `{@value #MIN}`..`{@value #MAX}`, diskrete `Tier`s, frei setzbare Schwellenwerte und eine Interferenz-Matrix. Eine Rufänderung bei Fraktion `A` wirkt mit dem Faktor `matrix[A][B]` (gerundet) direkt — nicht kaskadierend — auf jede Fraktion `B`; ein negativer Faktor modelliert Erzrivalen. Jeder Stufenwechsel meldet `ReputationTierChanged`, jedes Überschreiten eines Schwellenwerts `ReputationThresholdCrossed`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MIN` | `int` | `-1000` | Untergrenze des Rufs. |
-| `MAX` | `int` | `1000` | Obergrenze des Rufs. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FactionReputationSystem()` | Erzeugt ein leeres Rufsystem ohne Fraktionen. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void registerFaction(String faction, int initial)` | Registriert eine Fraktion. | `faction`: Fraktion<br>`initial`: Startwert (wird auf den Bereich begrenzt) | – | – |
-| `void setInterference(String source, String target, double factor)` | Setzt einen Eintrag der Interferenz-Matrix. | `source`: Fraktion, deren Ruf sich ändert<br>`target`: beeinflusste Fraktion (`!= source`)<br>`factor`: Faktor (z. B. `-0.5` für Erzrivalen) | – | – |
-| `void addThreshold(String faction, int threshold)` | Fügt einen Schwellenwert hinzu. | `faction`: Fraktion<br>`threshold`: Schwellenwert | – | – |
-| `void addListener(Consumer<FactionReputationSystem.ReputationEvent> listener)` | Registriert einen Listener. | `listener`: Listener | – | – |
-| `int reputation(String faction)` | Liefert den Ruf. | `faction`: Fraktion | Rufwert | – |
-| `FactionReputationSystem.Tier tier(String faction)` | Liefert die Stufe. | `faction`: Fraktion | Stufe | – |
-| `void change(String faction, int delta)` | Ändert den Ruf einer Fraktion und wendet die Interferenz-Matrix auf alle beeinflussten Fraktionen an. | `faction`: Fraktion<br>`delta`: Änderung | – | – |
-
-## `FactionReputationSystem.ReputationChanged`
-
-```text
-static final record FactionReputationSystem.ReputationChanged implements FactionReputationSystem.ReputationEvent
-```
-
-Rufwert geändert.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `faction` | `String` | Fraktion |
-| `from` | `int` | alter Wert |
-| `to` | `int` | neuer Wert |
-| `source` | `String` | auslösende Fraktion (`faction` selbst oder Interferenz-Quelle) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ReputationChanged(String faction, int from, int to, String source)` | – | `faction`<br>`from`<br>`to`<br>`source` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String faction()` | – | – | – | – |
-| `int from()` | – | – | – | – |
-| `int to()` | – | – | – | – |
-| `String source()` | – | – | – | – |
-
-## `FactionReputationSystem.ReputationEvent`
-
-```text
-static sealed interface FactionReputationSystem.ReputationEvent
-```
-
-Ereignis des Rufsystems.

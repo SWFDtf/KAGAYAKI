@@ -1,8 +1,31 @@
-# `de.swfdtf.tools`: VoiceCueSheet.Cue bis ZstdFrameCodec
+# `de.swfdtf.tools`: VoiceCueSheet bis ZstdFrameCodec
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VoiceCueSheet`
+
+```text
+final class VoiceCueSheet
+```
+
+Aufnahmebogen für Synchronstudios (`#1325`) als CSV und JSON, chronologisch oder nach Sprecher. Die Voice-Datei einer `say`-Zeile ist die der unmittelbar vorausgehenden `voice`-Anweisung desselben Blocks. Fehlt die Anweisung oder die Datei, trägt die Zeile den Status `MISSING`. Das Zielzeitfenster wird aus der Textlänge geschätzt (`{@value #CHARS_PER_SECOND}` Zeichen je Sekunde). Emotionstags sind die Rich-Text-Tags der Zeile. PDF wird nicht erzeugt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CHARS_PER_SECOND` | `int` | `14` | Geschätzte Sprechgeschwindigkeit. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VoiceCueSheet.Cue> cues(VJavaAst.ProjectAst project, VoiceCueSheet.Order order)` | Erzeugt die Zeilen des Bogens. | `project`: Projekt-AST<br>`order`: Sortierung | Zeilen | – |
+| `static String toCsv(List<VoiceCueSheet.Cue> cues)` | Rendert CSV (RFC 4180; Formelanfänge werden entschärft). | `cues`: Zeilen | CSV-Text | – |
+| `static String toJson(List<VoiceCueSheet.Cue> cues)` | Rendert JSON. | `cues`: Zeilen | JSON-Array | – |
+| `static void export(VJavaAst.ProjectAst project, VoiceCueSheet.Order order, Path target)` | Schreibt `voice-cues.csv` und `voice-cues.json`. | `project`: Projekt-AST<br>`order`: Sortierung<br>`target`: Zielordner | – | `IOException`: bei Schreibfehlern |
 
 ## `VoiceCueSheet.Cue`
 

@@ -1,8 +1,143 @@
-# `de.swfdtf.state`: ThreeWayMergeEngine bis ZstdDictionaryTrainer
+# `de.swfdtf.state`: SubByteHuffmanEventEncoder.Event bis ZstdDictionaryTrainer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SubByteHuffmanEventEncoder.Event`
+
+```text
+static final record SubByteHuffmanEventEncoder.Event
+```
+
+One input event.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `tickDelta` | `int` | ticks since the previous event, not negative |
+| `keyCode` | `int` | key, not negative |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Event(int tickDelta, int keyCode)` | – | `tickDelta`<br>`keyCode` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int tickDelta()` | – | – | – | – |
+| `int keyCode()` | – | – | – | – |
+
+## `SyncConflictDryRunSimulator`
+
+```text
+final class SyncConflictDryRunSimulator
+```
+
+Three-way comparison of two save directories that only reads (`#2279`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SyncConflictDryRunSimulator.Report simulate(CloudSyncManifest.ManifestDocument base, Path local, Path remote)` | Simulates a sync. | `base`: manifest of the last common state<br>`local`: local save directory<br>`remote`: directory holding the other side | what a sync would do; a deletion counts as a change | `IOException`: on read errors |
+
+## `SyncConflictDryRunSimulator.Report`
+
+```text
+static final record SyncConflictDryRunSimulator.Report
+```
+
+Audit result; paths are sorted.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `takeLocal` | `List<String>` | changed only locally |
+| `takeRemote` | `List<String>` | changed only remotely |
+| `same` | `List<String>` | changed on both sides in the same way |
+| `conflicts` | `List<String>` | changed on both sides differently |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(List<String> takeLocal, List<String> takeRemote, List<String> same, List<String> conflicts)` | – | `takeLocal`<br>`takeRemote`<br>`same`<br>`conflicts` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<String> takeLocal()` | – | – | – | – |
+| `List<String> takeRemote()` | – | – | – | – |
+| `List<String> same()` | – | – | – | – |
+| `List<String> conflicts()` | – | – | – | – |
+
+## `TamperEvidenceReceiptChain`
+
+```text
+final class TamperEvidenceReceiptChain
+```
+
+Hash chain over local checkpoints: every receipt includes the one before (`#2333`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TamperEvidenceReceiptChain()` | Creates an empty chain. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `TamperEvidenceReceiptChain.Receipt append(byte[] save)` | Appends a checkpoint. | `save`: bytes of the checkpoint | receipt; keep the newest one elsewhere to detect a rewritten or shortened chain | – |
+| `List<TamperEvidenceReceiptChain.Receipt> receipts()` | All links. | – | copy | – |
+| `static boolean verify(List<TamperEvidenceReceiptChain.Receipt> chain, ContentHash head)` | Checks a stored chain. | `chain`: links in order<br>`head`: expected newest hash | `true` if nothing was inserted, removed or changed | – |
+
+## `TamperEvidenceReceiptChain.Receipt`
+
+```text
+static final record TamperEvidenceReceiptChain.Receipt
+```
+
+One link.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `index` | `long` | position, from 0 |
+| `saveHash` | `ContentHash` | hash of the checkpoint |
+| `hash` | `ContentHash` | hash over previous link, position and checkpoint |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Receipt(long index, ContentHash saveHash, ContentHash hash)` | – | `index`<br>`saveHash`<br>`hash` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long index()` | – | – | – | – |
+| `ContentHash saveHash()` | – | – | – | – |
+| `ContentHash hash()` | – | – | – | – |
 
 ## `ThreeWayMergeEngine`
 

@@ -1064,6 +1064,8 @@ public final class ScriptRuntime {
         gameHost.setCode(nextJava);
         interpreter3d.define(updatedProject);
         registerAssetsAndTransforms();
+        // New "default" variables of the edited script start with their value, existing ones stay (#2349).
+        initializeDefaultVariables();
 
         boolean topLevelCurrent = callStack.isEmpty()
                 || callStack.get(callStack.size() - 1).isCallBoundary();

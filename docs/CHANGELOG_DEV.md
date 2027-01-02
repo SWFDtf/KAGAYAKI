@@ -4,6 +4,17 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 7] Einbau in Sync und Release-Audit, Diagnose-Export, NDJSON und Importe
+
+- Abgehakt: #2281, #2289, #2326, #2350, #2381, #2383. Belege: `WiringBlocksTest`, `SaveAuditWiringTest`.
+- Eingebaut: Als geschummelt oder flüchtig markierte Slots fehlen im Cloud-Manifest. Das Release-Audit meldet
+  Spielstände unter `saves/`, deren Label es nicht mehr gibt. `KStateV2` kann `BigDecimal`. Ein Hot-Reload legt
+  neue `default`-Variablen an.
+- Gebaut, nicht abgehakt: #2375 (der `git diff`-Treiber ist eingerichtet und der Konverter geprüft, aber nicht mit
+  einem echten `git diff` im Test), #2349 (noch nicht mit einem Studio-Playtest verbunden).
+- Offen: #2365 verlangt ausgeblendete Slot-Notizen, Kapitel 5 verlangt sie mit maskierten Pfaden sichtbar. Das
+  bisherige Verhalten bleibt.
+
 ## [Kapitel 7] Replay-Keyframes, Schema-Prüfung im Build, Rollback-Audio und Migrationsprobe
 
 - Abgehakt: #2292, #2307, #2316, #2346. Beleg: `BuildAndReplayBlocksTest`.

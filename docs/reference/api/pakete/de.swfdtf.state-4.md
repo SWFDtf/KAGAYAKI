@@ -1,8 +1,126 @@
-# `de.swfdtf.state`: SaveSlotQueryService bis TamperEvidenceReceiptChain.Receipt
+# `de.swfdtf.state`: SaveSlotData.SavedStackFrame bis SubByteHuffmanEventEncoder
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SaveSlotData.SavedStackFrame`
+
+```text
+static final record SaveSlotData.SavedStackFrame
+```
+
+Serializable call-stack or nested-block frame descriptor decoupled from AST statement objects.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `labelName` | `String` | enclosing label name |
+| `statementIndex` | `int` | resume statement index within that label/block |
+| `isCallBoundary` | `boolean` | `true` for subroutine `call` frames, `false` for nested blocks |
+| `block` | `Integer` | welcher Kind-Block der Blockanweisung betreten wurde (`null` bei Aufrufen und alten Spielständen) |
+| `loopRemaining` | `Integer` | restliche `repeat`-Durchläufe (`null` ohne Schleife) |
+| `loopIterations` | `Integer` | bisherige Schleifendurchläufe (`null` ohne Schleife) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SavedStackFrame(String labelName, int statementIndex, boolean isCallBoundary)` | Frame ohne Block- und Schleifenangaben. | `labelName`: enclosing label name<br>`statementIndex`: resume statement index<br>`isCallBoundary`: whether this is a `call` frame | – |
+| `SavedStackFrame(String labelName, int statementIndex, boolean isCallBoundary, Integer block, Integer loopRemaining, Integer loopIterations)` | – | `labelName`<br>`statementIndex`<br>`isCallBoundary`<br>`block`<br>`loopRemaining`<br>`loopIterations` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String labelName()` | – | – | – | – |
+| `int statementIndex()` | – | – | – | – |
+| `boolean isCallBoundary()` | – | – | – | – |
+| `Integer block()` | – | – | – | – |
+| `Integer loopRemaining()` | – | – | – | – |
+| `Integer loopIterations()` | – | – | – | – |
+
+## `SaveSlotData.SavedVoiceBookmark`
+
+```text
+static final record SaveSlotData.SavedVoiceBookmark
+```
+
+Serializable active voice playback bookmark stored in a save slot for monologue resume.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `assetPath` | `String` | voice audio asset path |
+| `offsetSeconds` | `double` | playback offset in seconds (`>= 0`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SavedVoiceBookmark(String assetPath, double offsetSeconds)` | Normalizes non-finite or negative offsets cleanly. | `assetPath`<br>`offsetSeconds` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String assetPath()` | – | – | – | – |
+| `double offsetSeconds()` | – | – | – | – |
+
+## `SaveSlotData.SaveMetadata`
+
+```text
+static final record SaveSlotData.SaveMetadata
+```
+
+Lightweight save-slot header metadata stored alongside the full state so save/load grids can render previews and PNG thumbnails without deserializing full game state or custom classes.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `slotId` | `String` | canonical slot identifier (e.g., `"slot_1"`, `"quick"`, `"auto_1"`) |
+| `customName` | `String` | player-defined or auto-generated slot title (nullable) |
+| `savedAt` | `Instant` | UTC timestamp when saved |
+| `currentLabel` | `String` | active `.vjava` label at save time (nullable) |
+| `dialoguePreview` | `String` | snippet of current dialogue or scene description (nullable) |
+| `playtimeSeconds` | `double` | accumulated session playtime in seconds |
+| `gameVersion` | `String` | game version string from project metadata |
+| `thumbnailWidth` | `int` | PNG thumbnail width in pixels (`0` if absent) |
+| `thumbnailHeight` | `int` | PNG thumbnail height in pixels (`0` if absent) |
+| `thumbnailPng` | `byte[]` | encoded PNG bytes (defensively copied; empty array if absent) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SaveMetadata(String slotId, String customName, Instant savedAt, String currentLabel, String dialoguePreview, double playtimeSeconds, String gameVersion, int thumbnailWidth, int thumbnailHeight, byte[] thumbnailPng)` | Defensively copies thumbnail PNG bytes. | `slotId`<br>`customName`<br>`savedAt`<br>`currentLabel`<br>`dialoguePreview`<br>`playtimeSeconds`<br>`gameVersion`<br>`thumbnailWidth`<br>`thumbnailHeight`<br>`thumbnailPng` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] thumbnailPng()` | Returns a defensive copy of the encoded PNG thumbnail bytes. | – | copy of PNG thumbnail bytes | – |
+| `boolean equals(Object obj)` | – | `obj` | – | – |
+| `int hashCode()` | – | – | – | – |
+| `final String toString()` | – | – | – | – |
+| `String slotId()` | – | – | – | – |
+| `String customName()` | – | – | – | – |
+| `Instant savedAt()` | – | – | – | – |
+| `String currentLabel()` | – | – | – | – |
+| `String dialoguePreview()` | – | – | – | – |
+| `double playtimeSeconds()` | – | – | – | – |
+| `String gameVersion()` | – | – | – | – |
+| `int thumbnailWidth()` | – | – | – | – |
+| `int thumbnailHeight()` | – | – | – | – |
 
 ## `SaveSlotQueryService`
 
@@ -2618,138 +2736,3 @@ Huffman coding for replay events of tick delta and key code, so that frequent ev
 | :--- | :--- | :--- | :--- | :--- |
 | `static byte[] encode(List<SubByteHuffmanEventEncoder.Event> events)` | Packs events. Each byte of the varint form of the events is Huffman coded. | `events`: events | packed stream | – |
 | `static List<SubByteHuffmanEventEncoder.Event> decode(byte[] data)` | Unpacks events. | `data`: stream from `encode` | events | `IllegalArgumentException`: if the stream is damaged |
-
-## `SubByteHuffmanEventEncoder.Event`
-
-```text
-static final record SubByteHuffmanEventEncoder.Event
-```
-
-One input event.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `tickDelta` | `int` | ticks since the previous event, not negative |
-| `keyCode` | `int` | key, not negative |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Event(int tickDelta, int keyCode)` | – | `tickDelta`<br>`keyCode` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int tickDelta()` | – | – | – | – |
-| `int keyCode()` | – | – | – | – |
-
-## `SyncConflictDryRunSimulator`
-
-```text
-final class SyncConflictDryRunSimulator
-```
-
-Three-way comparison of two save directories that only reads (`#2279`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SyncConflictDryRunSimulator.Report simulate(CloudSyncManifest.ManifestDocument base, Path local, Path remote)` | Simulates a sync. | `base`: manifest of the last common state<br>`local`: local save directory<br>`remote`: directory holding the other side | what a sync would do; a deletion counts as a change | `IOException`: on read errors |
-
-## `SyncConflictDryRunSimulator.Report`
-
-```text
-static final record SyncConflictDryRunSimulator.Report
-```
-
-Audit result; paths are sorted.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `takeLocal` | `List<String>` | changed only locally |
-| `takeRemote` | `List<String>` | changed only remotely |
-| `same` | `List<String>` | changed on both sides in the same way |
-| `conflicts` | `List<String>` | changed on both sides differently |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(List<String> takeLocal, List<String> takeRemote, List<String> same, List<String> conflicts)` | – | `takeLocal`<br>`takeRemote`<br>`same`<br>`conflicts` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<String> takeLocal()` | – | – | – | – |
-| `List<String> takeRemote()` | – | – | – | – |
-| `List<String> same()` | – | – | – | – |
-| `List<String> conflicts()` | – | – | – | – |
-
-## `TamperEvidenceReceiptChain`
-
-```text
-final class TamperEvidenceReceiptChain
-```
-
-Hash chain over local checkpoints: every receipt includes the one before (`#2333`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TamperEvidenceReceiptChain()` | Creates an empty chain. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TamperEvidenceReceiptChain.Receipt append(byte[] save)` | Appends a checkpoint. | `save`: bytes of the checkpoint | receipt; keep the newest one elsewhere to detect a rewritten or shortened chain | – |
-| `List<TamperEvidenceReceiptChain.Receipt> receipts()` | All links. | – | copy | – |
-| `static boolean verify(List<TamperEvidenceReceiptChain.Receipt> chain, ContentHash head)` | Checks a stored chain. | `chain`: links in order<br>`head`: expected newest hash | `true` if nothing was inserted, removed or changed | – |
-
-## `TamperEvidenceReceiptChain.Receipt`
-
-```text
-static final record TamperEvidenceReceiptChain.Receipt
-```
-
-One link.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `index` | `long` | position, from 0 |
-| `saveHash` | `ContentHash` | hash of the checkpoint |
-| `hash` | `ContentHash` | hash over previous link, position and checkpoint |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Receipt(long index, ContentHash saveHash, ContentHash hash)` | – | `index`<br>`saveHash`<br>`hash` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long index()` | – | – | – | – |
-| `ContentHash saveHash()` | – | – | – | – |
-| `ContentHash hash()` | – | – | – | – |

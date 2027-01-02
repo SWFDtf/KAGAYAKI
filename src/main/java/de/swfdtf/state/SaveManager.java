@@ -591,6 +591,17 @@ public final class SaveManager {
         return resolved;
     }
 
+    /** Whether a slot file is marked to stay on this machine ({@code #2281}). */
+    static boolean isLocalOnly(Path file) throws IOException {
+        JsonObject root = readSlotJson(file);
+        if (!root.has("variables") || !root.get("variables").isJsonObject()) {
+            return false;
+        }
+        Map<String, Object> variables = SaveValueCodec.decodeMap(root.getAsJsonObject("variables"), null);
+        return Boolean.TRUE.equals(variables.get("developerTainted"))
+                || Boolean.TRUE.equals(variables.get("ephemeral"));
+    }
+
     private static JsonObject readSlotJson(Path file) throws IOException {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                 new GZIPInputStream(Files.newInputStream(file)), StandardCharsets.UTF_8))) {
