@@ -51,6 +51,7 @@ public class PreferencesScreen extends Screen {
     private final TextButton languageButton;
     private final TextButton secondSubtitleButton;
     private final TextButton secondStyleButton;
+    private final TextButton writingButton;
     private final TextButton renderModeButton;
     private final TextButton selfVoicingToggle;
     private final TextButton dyslexiaFontToggle;
@@ -197,6 +198,12 @@ public class PreferencesScreen extends Screen {
         this.secondSubtitleButton = addSelectorRow(rightCol, "2nd Subtitles", "OFF", this::cycleSecondSubtitle);
         this.secondStyleButton = UiMediaSupport.createActionButton("", 160.0f, 38.0f, this::cycleSecondSubtitleStyle);
         secondSubtitleButton.getParent().addChild(secondStyleButton);
+        // #2750: nur für Japanisch und Chinesisch sichtbar.
+        this.writingButton = UiMediaSupport.createActionButton("", 160.0f, 38.0f, () -> {
+            prefs.setVerticalReading(!prefs.isVerticalReading());
+            refreshLabels();
+        });
+        languageButton.getParent().addChild(writingButton);
         this.renderModeButton = addSelectorRow(rightCol, "Render Mode", prefs.getRenderMode(), this::toggleRenderMode);
         this.selfVoicingToggle = addToggleRow(rightCol, "Self-Voicing [V]", prefs.isSelfVoicing(), () -> {
             boolean next = !prefs.isSelfVoicing();
@@ -479,6 +486,8 @@ public class PreferencesScreen extends Screen {
         secondStyleButton.setText((int) prefs.getSecondSubtitleSize() + (prefs.isSecondSubtitleAbove() ? " above"
                 : " below"));
         renderModeButton.setText(prefs.getRenderMode());
+        writingButton.setVisible(PreferencesState.supportsVerticalText(prefs.getLanguage()));
+        writingButton.setText(prefs.isVerticalReading() ? "Tategaki" : "Yokogaki");
 
         selfVoicingToggle.setText(prefs.isSelfVoicing() ? "ON" : "OFF");
         selfVoicingToggle.setSelected(prefs.isSelfVoicing());
