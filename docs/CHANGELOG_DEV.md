@@ -11,6 +11,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
   Einweg-Plattformen und Trefferreaktion im Plattformer.
 - Gebaut, nicht abgehakt: #3055 (Zug-Rücknahme ist noch nicht im Menü der Vorlage).
 
+## [Kapitel 12] Ausführbare Doku, Spielstand-Fuzzing und Prüfungen
+
+- Abgehakt: #3239, #3262, #3263, #3264, #3265. Belege: `DocSandboxRunnerTest`, `LocalizationAuditTest`,
+  `SavegameFuzzCorpusTest`, `AssetBudgetLinterTest`, `CliContractTest`.
+- Neu: `auditLocalization` läuft mit `check`. Das `KST2`-Format weist jetzt veränderte Füllbytes ab.
+- Grenzen: Die Szenenvorschau der Doku zeichnet vereinfacht, ohne Grafikkarte.
+
 ## [Kapitel 12] Pfad- und Parser-Schutz, neue Prüfwerkzeuge
 
 - Abgehakt: #3236, #3237, #3240, #3244, #3245, #3251. Belege: `PathTraversalFuzzTest`, `XxeAndBombProtectionTest`,

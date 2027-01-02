@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: ActionPlatformerStarter bis CompilerPluginHost.CodegenHook
+# `de.swfdtf.tools`: ActionPlatformerStarter bis ClipPreviewViewport
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -967,6 +967,65 @@ Virtualisiertes Treffer-Grid des Asset-Browsers (`#1243`): nur die sichtbaren Ze
 | `boolean select(String path)` | Selektiert ein Asset und scrollt es in den sichtbaren Bereich (`#1285`). | `path`: Asset-Pfad | `false`, wenn das Asset nicht unter den Treffern ist | – |
 | `String selected()` | Selektiertes Asset. | – | Pfad oder `null` | – |
 | `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+
+## `AssetBudgetLinter`
+
+```text
+final class AssetBudgetLinter
+```
+
+Asset-Budget-Linter für Texturgrößen, UI-Icons und Audiobitraten (`#3264`). Emittiert `VJavaLinter.Severity#WARNING`-Diagnosen mit Code `{@value #CODE}` bei: • Texturen über `maxTextureDimensionPx` (Standard: 4096 px) — mit Hinweis bei Nicht-Potenz-von-Zwei, • überdimensionierten UI-Icons über `maxUiIconDimensionPx` (Standard: 512 px), • unkomprimierten WAV-Musikdateien (ab `maxWavMusicDurationSeconds` bzw. `maxWavMusicBytes`) sowie • Audiodateien oberhalb der maximalen geschätzten Bitrate (`maxAudioBitrateKbps`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CODE` | `String` | `"ASSET_BUDGET_EXCEEDED"` | Stabiler Diagnosecode für alle Budget-Überschreitungen. |
+| `DEFAULT_BUDGET` | `AssetBudgetLinter.Budget` | – | Standard-Budget für KAGAYAKI-Projekte. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VJavaLinter.LintIssue> lint(Path projectDir)` | Prüft alle Assets unter `projectDir/assets` mit `DEFAULT_BUDGET`. | `projectDir`: Projektwurzel | Liste gefundener `{@value #CODE}`-Diagnosen | – |
+| `static List<VJavaLinter.LintIssue> lint(Path projectDir, AssetBudgetLinter.Budget budget)` | Prüft alle Assets unter `projectDir/assets` gegen das angegebene Budget. | `projectDir`: Projektwurzel<br>`budget`: Schwellenwerte | Liste gefundener `{@value #CODE}`-Diagnosen | – |
+
+## `AssetBudgetLinter.Budget`
+
+```text
+static final record AssetBudgetLinter.Budget
+```
+
+Konfigurierbare Schwellenwerte für den Asset-Budget-Linter.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `maxTextureDimensionPx` | `int` | maximale Breite/Höhe regulärer Texturen in Pixeln |
+| `maxUiIconDimensionPx` | `int` | maximale Breite/Höhe von UI-Icons in Pixeln |
+| `maxWavMusicDurationSeconds` | `double` | maximale Dauer unkomprimierter WAV-Musik in Sekunden |
+| `maxWavMusicBytes` | `long` | maximale Dateigröße unkomprimierter WAV-Musik in Bytes |
+| `maxAudioBitrateKbps` | `double` | maximale geschätzte Bitrate komprimierter Audiodateien in kbit/s |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Budget(int maxTextureDimensionPx, int maxUiIconDimensionPx, double maxWavMusicDurationSeconds, long maxWavMusicBytes, double maxAudioBitrateKbps)` | Prüft positive Schwellenwerte. | `maxTextureDimensionPx`<br>`maxUiIconDimensionPx`<br>`maxWavMusicDurationSeconds`<br>`maxWavMusicBytes`<br>`maxAudioBitrateKbps` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int maxTextureDimensionPx()` | – | – | – | – |
+| `int maxUiIconDimensionPx()` | – | – | – | – |
+| `double maxWavMusicDurationSeconds()` | – | – | – | – |
+| `long maxWavMusicBytes()` | – | – | – | – |
+| `double maxAudioBitrateKbps()` | – | – | – | – |
 
 ## `AssetCatalogIndex`
 
@@ -3116,57 +3175,3 @@ Vorschau-Zustand für Animationsclips im Studio (`#4840`): Frame-genaues Scrubbi
 | `void setSpeed(float factor)` | Setzt die Abspielgeschwindigkeit. | `factor`: Faktor zwischen `MIN_SPEED` und `MAX_SPEED` | – | `IllegalArgumentException`: bei Werten außerhalb des Bereichs |
 | `float speed()` | Liefert die Abspielgeschwindigkeit. | – | Faktor | – |
 | `void advance(double dtSeconds)` | Schaltet den Abspielkopf um `dtSeconds` weiter. Der Clip läuft als Schleife über alle Frames. | `dtSeconds`: Zeitschritt in Sekunden (endlich und nicht negativ) | – | `IllegalArgumentException`: bei ungültigem Zeitschritt |
-
-## `CompilerPluginHost`
-
-```text
-final class CompilerPluginHost
-```
-
-Compiler-Plugin-API (`#5344`): Plugins registrieren eigene KIR-Passes, Diagnosen und Codegen-Hooks. Plugins werden per `register(Plugin)` oder als `ServiceLoader`-Dienst (`META-INF/services/de.swfdtf.tools.CompilerPluginHost$Plugin`) geladen. Die Passes laufen hinter den Standard-Passes; der KIR-Explorer des Studios verwendet `passManager()` und zeigt sie deshalb an. Nicht threadsicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CompilerPluginHost()` | Erzeugt einen Host ohne Plugins. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static CompilerPluginHost discover(ClassLoader loader)` | Erzeugt einen Host mit allen per `ServiceLoader` auffindbaren Plugins. | `loader`: Klassenlader, in dem gesucht wird | Host | – |
-| `void register(CompilerPluginHost.Plugin plugin)` | Registriert ein Plugin. Schlägt die Anmeldung fehl, bleibt der Host unverändert. | `plugin`: Plugin | – | `IllegalArgumentException`: bei doppelter Plugin-Kennung oder doppeltem Pass-Namen |
-| `List<String> plugins()` | Liefert die Kennungen der registrierten Plugins. | – | Kennungen in Registrierreihenfolge | – |
-| `IrPassManager passManager()` | Baut einen Passmanager aus Standard- und Plugin-Passes. | – | neuer, konfigurierter Passmanager | – |
-| `List<CompilerPluginHost.Diagnostic> diagnose(KagayakiIr.Module module)` | Führt alle Plugin-Diagnosen aus. | `module`: KIR-Modul | Meldungen mit der Kennung des meldenden Plugins | – |
-| `byte[] generate(KagayakiIr.Module module, CompilerPluginHost.Target target)` | Optimiert mit `passManager()` und erzeugt Code; Codegen-Hooks wirken vorher und nachher. | `module`: KIR-Modul<br>`target`: Ziel | JavaScript als UTF-8 bzw. das WebAssembly-Binärmodul | – |
-
-## `CompilerPluginHost.Check`
-
-```text
-static interface CompilerPluginHost.Check
-```
-
-Prüft ein Modul.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<CompilerPluginHost.Diagnostic> check(KagayakiIr.Module module)` | Untersucht das Modul. | `module`: KIR-Modul | Meldungen | – |
-
-## `CompilerPluginHost.CodegenHook`
-
-```text
-static interface CompilerPluginHost.CodegenHook
-```
-
-Greift in die Codeerzeugung ein.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `KagayakiIr.Module beforeCodegen(KagayakiIr.Module module, CompilerPluginHost.Target target)` | Ändert das Modul unmittelbar vor der Codeerzeugung. | `module`: optimiertes Modul<br>`target`: Ziel | Modul, das übersetzt wird | – |
-| `String afterJavaScript(String source)` | Ändert den erzeugten JavaScript-Text. | `source`: Quelltext | neuer Quelltext | – |

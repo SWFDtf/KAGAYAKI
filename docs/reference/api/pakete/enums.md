@@ -7225,6 +7225,21 @@ Paket `de.swfdtf.tools`. Ereignisart.
 | `MOUSE` | Maus; `a` = x, `b` = y, `c` = Aktion (1 = Klick). |
 | `CHOICE` | Menüwahl; `a` = Optionsindex. |
 
+## `LocalizationAudit.IssueKind`
+
+Paket `de.swfdtf.tools`. Art eines Audit-Befunds.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MISSING_KEY` | Schlüssel aus der Basis-Locale fehlt oder ist leer. |
+| `ORPHAN_KEY` | Eintrag in der Zielsprache existiert nicht in der Basis-Locale. |
+| `PLACEHOLDER_MISSING` | Platzhalter aus der Quelle fehlt in der Übersetzung. |
+| `PLACEHOLDER_EXTRA` | Übersetzung enthält einen zusätzlichen Platzhalter ohne Quelle. |
+| `PLACEHOLDER_TYPE_MISMATCH` | Format- oder ICU-Typ eines Platzhalters weicht von der Quelle ab. |
+| `ICU_ERROR` | Ungültige ICU-Syntax in der Übersetzung. |
+
 ## `LqaAuditRunner.Category`
 
 Paket `de.swfdtf.tools`. MQM-Kategorie.
@@ -7487,6 +7502,17 @@ Paket `de.swfdtf.tools`. Interpolationsart.
 | :--- | :--- |
 | `CATMULL_ROM` | Zentripetaler Catmull-Rom-Spline. |
 | `HERMITE` | Kubischer Hermite-Spline mit (optional) eigenen Tangenten. |
+
+## `SavegameFuzzCorpus.Format`
+
+Paket `de.swfdtf.tools`. Format eines Testfalls.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `KSAV` | GZIP-komprimiertes JSON (`.ksav`). |
+| `KSTATE_V2` | Binäres `KST2`-Containerformat. |
 
 ## `ScenePacingDashboard.Column`
 

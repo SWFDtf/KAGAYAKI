@@ -84,6 +84,11 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `VpakArchiver.VpakEntryInfo` | `record` | Metadaten eines gepackten `.vpak`-Eintrags (`path`, `uncompressedSize`, `compressedSize`, `crc32`). |
 | `VpakArchiver.VpakArchive` | `static final class` | Geöffnetes `.vpak`-Archiv-Handle (`implements AutoCloseable`) für indiziertes Lesen, Pfadprüfung und CRC32-verifiziertes Entpacken. |
 | `SecretScanner` | `final class` | Pre-Push-Gate (#3238): sucht PEM-Privatschlüssel, AWS-/GitHub-Tokens und hartcodierte Zugangsdaten; Exit-Code `1` bei Fund (Hook `scripts/hooks/pre-push`). |
+| `AssetBudgetLinter` | `final class` | Asset-Budget-Linter (#3264) für Texturgrößen, UI-Icons und Audiobitraten (`ASSET_BUDGET_EXCEEDED`). |
+| `CliReportSchema` | `final class` | JSON-Berichtsformat und Schema-Prüfung der CLI-Unterkommandos (#3265). |
+| `LocalizationAudit` | `final class` | Vollständigkeits- und Platzhalter-Audit der Sprachdateien (#3262). |
+| `SaveLoader` | `final class` | Gehärteter Lader für `KST2`- und `.ksav`-Spielstände, wirft `SaveCorruptionException` (#3263). |
+| `SavegameFuzzCorpus` | `final class` | Deterministischer Fuzzing-Corpus korrupter Spielstände (#3263). |
 | `DocSnippetVerifier` | `final class` | Gradle-Task `verifyDocSnippets` (#3240): kompiliert `java`-Blöcke und linted `vjava`-Blöcke aus `docs/*.md`; Fragmente mit `<!-- verify: skip -->` werden übersprungen. |
 | `PitestBudgetGate` | `final class` | Gradle-Task `pitestGate` (`#3227`): parst PITest-`mutations.xml` (XXE-gesichert), erzwingt paketweise Kill-Ratio-Budgets (`de.swfdtf.core`/`state >= 85 %`) und filtert inkrementelle Zielklassen. |
 | `ShaderSpirvValidator` | `final class` | Gradle-Task `validateShaders` (`#3244`): prüft alle Engine-Core-Shader auf Uniform-Bindings über OpenGL Core und Vulkan sowie optional mit `glslangValidator` und `spirv-val`. |
@@ -1287,3 +1292,11 @@ public final class VoiceCodingCommands  // erkannter Text "gehe zu Label <Name>"
 
 - vpak-Export kürzt TrueType-Schriften über 2 MiB auf die benutzten Zeichen (`VpakArchiver.packReplacing`).
 - Das Studio liefert dem Verzweigungs-Graphen Daten und Zeilensprung.
+
+### Kapitel 12 (#3239, #3262–#3265)
+- `DocSandboxRunner` (#3239): interaktive HTML-Seite (`GET /`), Snippet-Liste (`GET /snippets`), Digest (`POST /run`), deterministische PNG-Szenenvorschau (`POST /preview`, `previewPng`) über `PngImageCodec` und CLI `main([--docs <dir>] [--port <port>])`.
+- `LocalizationAudit` (#3262): prüft alle Zielsprachen gegen die Basis-Locale auf `MISSING_KEY`, `ORPHAN_KEY`, `PLACEHOLDER_MISSING`, `PLACEHOLDER_EXTRA`, `PLACEHOLDER_TYPE_MISMATCH` und `ICU_ERROR` (Gradle-Task `auditLocalization`, CLI `StudioCliRunner l10n-audit`).
+- `SaveLoader` (#3263): gehärteter Lader für `.ksav` und `KST2` mit Größen-, Tiefen-, Striktheits- und Zahlenbereichsprüfungen; wirft `de.swfdtf.core.SaveCorruptionException` bei jedem Defekt.
+- `SavegameFuzzCorpus` (#3263): deterministischer Fuzzing-Corpus (Bit-Flips, Truncations, extreme Zahlen, tiefe Verschachtelung, Zufallsmutationen) gegen `SaveLoader`.
+- `AssetBudgetLinter` (#3264): prüft Texturgrößen (mit Hinweis bei Nicht-Potenz-von-Zwei), UI-Icons, unkomprimierte WAV-Musik und geschätzte OGG-Bitraten mit Diagnosecode `ASSET_BUDGET_EXCEEDED` (in `VJavaLinter` integriert, `VJ0055`).
+- `CliReportSchema` (#3265): lädt `/schemas/cli-report.schema.json` und validiert `--json`-Berichte der `StudioCliRunner`-Unterkommandos `lint`, `build`, `pack`, `test` und `bench` über `JsonSchemaValidator`.

@@ -1,8 +1,406 @@
-# `de.swfdtf.tools`: NarrativeScriptImporter.Result bis QualityAssuranceAndReleaseServices
+# `de.swfdtf.tools`: MutationTestingGate.Status bis ProjectSearchService.SearchMatch
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `MutationTestingGate.Status`
+
+```text
+static final enum MutationTestingGate.Status
+```
+
+Status eines Mutanten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `KILLED` | Mindestens ein Test schlug fehl. |
+| `TIMED_OUT` | Zeitlimit überschritten (zählt als getötet). |
+| `SURVIVED` | Alle Tests bestanden. |
+| `NON_VIABLE` | Mutant kompiliert nicht (zählt nicht). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static MutationTestingGate.Status[] values()` | – | – | – | – |
+| `static MutationTestingGate.Status valueOf(String name)` | – | `name` | – | – |
+
+## `MutationTestingGate.Target`
+
+```text
+static final record MutationTestingGate.Target
+```
+
+Ziel: eine Quelldatei mit den Testklassen, die sie prüfen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `packageName` | `String` | Paket des Ziels (z. B. `de.swfdtf.core`) |
+| `sourceFile` | `Path` | Quelldatei |
+| `testClasses` | `List<String>` | voll qualifizierte Testklassen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Target(String packageName, Path sourceFile, List<String> testClasses)` | Kopiert die Liste. | `packageName`: Paket<br>`sourceFile`: Quelldatei<br>`testClasses`: Testklassen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String packageName()` | – | – | – | – |
+| `Path sourceFile()` | – | – | – | – |
+| `List<String> testClasses()` | – | – | – | – |
+
+## `MutationTestingGate.TargetResult`
+
+```text
+static final record MutationTestingGate.TargetResult
+```
+
+Ergebnis einer Zielklasse.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `target` | `MutationTestingGate.Target` | Ziel |
+| `statuses` | `Map<String, MutationTestingGate.Status>` | Status je Mutanten-ID |
+| `mutants` | `List<MutationTestingGate.Mutant>` | erzeugte Mutanten |
+| `cached` | `boolean` | ob das Ergebnis aus dem Cache stammt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TargetResult(MutationTestingGate.Target target, Map<String, MutationTestingGate.Status> statuses, List<MutationTestingGate.Mutant> mutants, boolean cached)` | Kopiert die Sammlungen. | `target`: Ziel<br>`statuses`: Status<br>`mutants`: Mutanten<br>`cached`: Cache-Treffer | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long count(MutationTestingGate.Status status)` | Anzahl Mutanten eines Status. | `status`: Status | Anzahl | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `MutationTestingGate.Target target()` | – | – | – | – |
+| `Map<String, MutationTestingGate.Status> statuses()` | – | – | – | – |
+| `List<MutationTestingGate.Mutant> mutants()` | – | – | – | – |
+| `boolean cached()` | – | – | – | – |
+
+## `NarrativeFlowExtractor`
+
+```text
+final class NarrativeFlowExtractor
+```
+
+Extrahiert den Story-Flussgraphen eines Skripts aus dessen KIR-Senkung (`IrLowering#lowerScript`). Knoten sind Labels, die vom Einstiegslabel aus erreichbar sind. Eine Kante `A -> B` entsteht, wenn in Label `A` ein Sprung nach Label `B` liegt. Eine Kante hat die Art `EdgeKind#MENU`, wenn der Sprung von einer Auswahlzeile eines `menu` stammt, sonst `EdgeKind#JUMP`. Die Zuordnung von KIR-Blöcken zu Labels folgt den Quellankern: Ein Block gehört dem Label, dessen Zeilenbereich seine erste Anweisung enthält. Sprünge innerhalb desselben Labels sind keine Kanten des Graphen. Sprünge aus `if`-Zweigen werden über den Sprung im Zweig erfasst. Menüoptionen in verschachtelten Blöcken werden als `EdgeKind#JUMP` geführt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static NarrativeFlowExtractor.FlowGraph extract(VJavaAst.ProjectAst project, String entryLabel)` | Senkt das Skript ab dem Einstiegslabel und extrahiert den Flussgraphen. | `project`: gescanntes Projekt<br>`entryLabel`: Einstiegslabel | Flussgraph | `IrLowering.UnsupportedConstructException`: bei Konstrukten, die die KIR-Senkung nicht unterstützt |
+
+## `NarrativeFlowExtractor.Edge`
+
+```text
+static final record NarrativeFlowExtractor.Edge implements Comparable<NarrativeFlowExtractor.Edge>
+```
+
+Gerichtete Kante zwischen zwei Labels.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `from` | `String` | Quelllabel |
+| `to` | `String` | Zielllabel |
+| `kind` | `NarrativeFlowExtractor.EdgeKind` | Art der Kante |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Edge(String from, String to, NarrativeFlowExtractor.EdgeKind kind)` | Prüft, dass alle Felder gesetzt sind. | `from`<br>`to`<br>`kind` | `NullPointerException`: bei fehlenden Feldern |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int compareTo(NarrativeFlowExtractor.Edge other)` | Sortiert nach Quelle, Ziel und Art. | `other`: andere Kante | Vergleichsergebnis | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String from()` | – | – | – | – |
+| `String to()` | – | – | – | – |
+| `NarrativeFlowExtractor.EdgeKind kind()` | – | – | – | – |
+
+## `NarrativeFlowExtractor.EdgeKind`
+
+```text
+static final enum NarrativeFlowExtractor.EdgeKind
+```
+
+Art einer Kante.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `JUMP` | Sprung über `jump` oder über den Abschluss eines Zweiges. |
+| `MENU` | Auswahl einer Menüoption, die zu einem anderen Label führt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static NarrativeFlowExtractor.EdgeKind[] values()` | – | – | – | – |
+| `static NarrativeFlowExtractor.EdgeKind valueOf(String name)` | – | `name` | – | – |
+
+## `NarrativeFlowExtractor.FlowGraph`
+
+```text
+static final record NarrativeFlowExtractor.FlowGraph
+```
+
+Flussgraph eines Skripts.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `entry` | `String` | Einstiegslabel |
+| `labels` | `SortedSet<String>` | erreichbare Labels, sortiert |
+| `edges` | `SortedSet<NarrativeFlowExtractor.Edge>` | Kanten, sortiert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FlowGraph(String entry, SortedSet<String> labels, SortedSet<NarrativeFlowExtractor.Edge> edges)` | Kopiert die Mengen unveränderlich. | `entry`: Einstiegslabel<br>`labels`: Labels<br>`edges`: Kanten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String toText()` | Serialisiert den Graphen als deterministischen Text, der sich mit einer Referenz vergleichen lässt. Format: Zeile `entry <label>`, je Label eine Zeile `label <label>`, je Kante eine Zeile `edge <von> -> <nach> <jump\|menu>`. | – | Text mit abschließendem Zeilenumbruch | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String entry()` | – | – | – | – |
+| `SortedSet<String> labels()` | – | – | – | – |
+| `SortedSet<NarrativeFlowExtractor.Edge> edges()` | – | – | – | – |
+
+## `NarrativeLintCli`
+
+```text
+final class NarrativeLintCli
+```
+
+Kommandozeilen-Einstieg des Narrative-Linters (`#4250`), genutzt vom Gradle-Task `checkNarrative`. Exitcodes: `0` ohne Fehler (Warnungen sind erlaubt), `1` mit mindestens einem Fehler, `2` bei Aufrufs- oder Lesefehlern.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `EXIT_OK` | `int` | `0` | Exitcode ohne Fehler. |
+| `EXIT_ERRORS` | `int` | `1` | Exitcode bei mindestens einem Fehler. |
+| `EXIT_USAGE` | `int` | `2` | Exitcode bei Aufrufs- oder Lesefehlern. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int run(String[] args, PrintStream out, PrintStream err)` | Führt den Linter aus und schreibt Diagnosen samt Zusammenfassung. | `args`: genau ein Argument: Projektverzeichnis<br>`out`: Ausgabe für Diagnosen und Zusammenfassung<br>`err`: Ausgabe für Aufrufs- und Lesefehler | Exitcode, siehe Klassenbeschreibung | – |
+| `static void main(String[] args)` | Startpunkt für `java -cp … de.swfdtf.tools.NarrativeLintCli <projektverzeichnis>`. | `args`: Projektverzeichnis | – | – |
+
+## `NarrativeLinter`
+
+```text
+final class NarrativeLinter
+```
+
+Erweiterbarer Narrative-Linter (`#4250`). Ein Lauf parst alle `.vjava`-Dateien eines Projekts einmal und führt danach die registrierten `Rule`s aus. Jede Regel liefert `Diagnostic`s mit Diagnosecode, Schweregrad und Fundstelle. Der Lauf gilt als fehlgeschlagen, sobald eine Diagnose den Schweregrad `Severity#ERROR` hat. Registrierte Codes: `NAR001` (unerreichbare Szene), `NAR002` (Sackgasse), `NAR003` (Zwangs-Loop ohne Ausgang), `NAR004_UNSAT_GUARD`, `NAR002_ORPHAN_FLAG` (`#4244`), `NAR005_EMPTY_CHOICE` und `NAR006_UNKNOWN_SPEAKER`. Weitere Codes bis `NAR020` entstehen durch zusätzliche `Rule`s, ohne Leerregeln zu erfinden.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CODE_EMPTY_CHOICE` | `String` | `"NAR005_EMPTY_CHOICE"` | Diagnosecode für eine leere Auswahlmöglichkeit. |
+| `CODE_UNKNOWN_SPEAKER` | `String` | `"NAR006_UNKNOWN_SPEAKER"` | Diagnosecode für einen Sprecher, der in keiner Figurendefinition vorkommt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<NarrativeLinter.Rule> defaultRules()` | Liefert die Standardregeln des Linters. | – | unveränderliche Regelliste | – |
+| `static NarrativeLinter.Report lint(Path projectRoot)` | Lintet ein Projekt mit den Standardregeln. | `projectRoot`: Projektwurzel | Bericht | – |
+| `static NarrativeLinter.Report lint(Path projectRoot, List<NarrativeLinter.Rule> rules)` | Lintet ein Projekt mit den angegebenen Regeln. | `projectRoot`: Projektwurzel<br>`rules`: auszuführende Regeln | Bericht mit nach Datei, Zeile und Code sortierten Diagnosen | `UncheckedIOException`: bei Lesefehlern |
+
+## `NarrativeLinter.Context`
+
+```text
+static final record NarrativeLinter.Context
+```
+
+Eingabe einer Regel: Projekt, geparste Skripte, Story-Graph und Einstiegsschlüssel.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `projectRoot` | `Path` | Projektwurzel |
+| `scripts` | `List<VJavaAst.ScriptFileAst>` | geparste Skripte |
+| `graph` | `StoryGraph` | aus den Skripten abgeleiteter Story-Graph |
+| `entryKey` | `String` | Schlüssel des Einstiegslabels |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Context(Path projectRoot, List<VJavaAst.ScriptFileAst> scripts, StoryGraph graph, String entryKey)` | Kopiert die Skriptliste defensiv. | `projectRoot`<br>`scripts`<br>`graph`<br>`entryKey` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path projectRoot()` | – | – | – | – |
+| `List<VJavaAst.ScriptFileAst> scripts()` | – | – | – | – |
+| `StoryGraph graph()` | – | – | – | – |
+| `String entryKey()` | – | – | – | – |
+
+## `NarrativeLinter.Diagnostic`
+
+```text
+static final record NarrativeLinter.Diagnostic
+```
+
+Eine Diagnose mit Fundstelle.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `String` | Diagnosecode, z. B. `NAR003` |
+| `severity` | `NarrativeLinter.Severity` | Schweregrad |
+| `sourceFile` | `String` | Quelldatei (leer, wenn nicht zuordenbar) |
+| `lineNumber` | `int` | 1-basierte Zeile (0, wenn nicht zuordenbar) |
+| `message` | `String` | menschenlesbare Beschreibung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Diagnostic(String code, NarrativeLinter.Severity severity, String sourceFile, int lineNumber, String message)` | Prüft die Komponenten. | `code`<br>`severity`<br>`sourceFile`<br>`lineNumber`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String code()` | – | – | – | – |
+| `NarrativeLinter.Severity severity()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `NarrativeLinter.Report`
+
+```text
+static final record NarrativeLinter.Report
+```
+
+Ergebnis eines Laufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `diagnostics` | `List<NarrativeLinter.Diagnostic>` | sortierte Diagnosen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(List<NarrativeLinter.Diagnostic> diagnostics)` | Kopiert die Diagnoseliste defensiv. | `diagnostics` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long count(NarrativeLinter.Severity severity)` | Anzahl der Diagnosen mit dem Schweregrad. | `severity`: Schweregrad | Anzahl | – |
+| `boolean hasErrors()` | Gibt an, ob mindestens ein Fehler vorliegt. | – | `true` bei `Severity#ERROR` | – |
+| `String summary()` | Zusammenfassung für Konsole und Gradle-Log. | – | eine Zeile mit Zählern je Schweregrad | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<NarrativeLinter.Diagnostic> diagnostics()` | – | – | – | – |
+
+## `NarrativeLinter.Rule`
+
+```text
+static interface NarrativeLinter.Rule
+```
+
+Eine Lint-Regel.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<NarrativeLinter.Diagnostic> check(NarrativeLinter.Context context)` | Prüft den Kontext. | `context`: Eingabe der Regel | gefundene Diagnosen (leer, wenn keine) | – |
+
+## `NarrativeLinter.Severity`
+
+```text
+static final enum NarrativeLinter.Severity
+```
+
+Schweregrad einer Diagnose.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ERROR` | Fehler: lässt `checkNarrative` scheitern. |
+| `WARNING` | Warnung: wird gemeldet, bricht den Lauf aber nicht ab. |
+| `INFO` | Hinweis. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static NarrativeLinter.Severity[] values()` | – | – | – | – |
+| `static NarrativeLinter.Severity valueOf(String name)` | – | `name` | – | – |
+
+## `NarrativeScriptImporter`
+
+```text
+final class NarrativeScriptImporter
+```
+
+Gemeinsamer Import von Ink- und Yarn-Spinner-Skripten (`#5373`). Wählt nach Dateiendung: `.yarn` → `YarnImporter`, `.ink.json` (kompiliert) → `InkJsonTranspiler`, `.ink` (Quelltext) → `InkSourceTranslator`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static NarrativeScriptImporter.Result importScript(String fileName, String source)` | Konvertiert eine Geschichte. | `fileName`: Dateiname mit Endung `.ink`, `.ink.json` oder `.yarn`<br>`source`: Dateiinhalt | Ergebnis | `IllegalArgumentException`: bei unbekannter Endung oder Strukturfehlern |
 
 ## `NarrativeScriptImporter.Result`
 
@@ -2733,228 +3131,3 @@ Single text search match within a project file.
 | `int lineNumber()` | – | – | – | – |
 | `int column()` | – | – | – | – |
 | `String lineText()` | – | – | – | – |
-
-## `ProjectTemplateGenerator`
-
-```text
-final class ProjectTemplateGenerator
-```
-
-Generates complete, lint-clean KAGAYAKI starter projects with `project.vjava.json`, `.vjava` scripts (including embedded Java classes, `layeredimage` with lip-sync mouth groups, branching choices, UI screen, and English translation), plus procedural PNG and WAV assets generated without `java.awt.*` or `javax.imageio.*`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Path generate(Path targetDir)` | Generates a starter KAGAYAKI project in `targetDir` using a default title, `"2D"` render mode, and `TemplateType#STARTER`. | `targetDir`: destination project root directory | normalized path to the generated project root directory | `IOException`: if writing project files or assets fails |
-| `static Path generate(Path targetDir, String title, String renderMode)` | Generates a starter KAGAYAKI project in `targetDir` with the specified title and render mode, defaulting to `TemplateType#STARTER`. | `targetDir`: destination project root directory<br>`title`: project display title (falls back to default if null or blank)<br>`renderMode`: render backend mode (`"2D"` or `"3D"`) | normalized path to the generated project root directory | `IOException`: if writing project files or assets fails |
-| `static Path generate(Path targetDir, String title, String renderMode, ProjectTemplateGenerator.TemplateType templateType)` | Generates a KAGAYAKI project in `targetDir` using the requested `TemplateType`. | `targetDir`: destination project root directory<br>`title`: project display title (falls back to default if null or blank)<br>`renderMode`: render backend mode (`"2D"` or `"3D"`)<br>`templateType`: scaffolding preset (`TemplateType#FULL_DEMO`, `TemplateType#STARTER`, or `TemplateType#MINIMAL`) | normalized path to the generated project root directory | `IOException`: if writing project files or assets fails |
-| `static Path generate(Path targetDir, String title, String author, String renderMode, ProjectTemplateGenerator.TemplateType templateType)` | Generates a KAGAYAKI project in `targetDir` with custom author metadata using the requested `TemplateType`. | `targetDir`: destination project root directory<br>`title`: project display title (falls back to default if null or blank)<br>`author`: project author metadata (falls back to Studio default if null or blank)<br>`renderMode`: render backend mode (`"2D"` or `"3D"`)<br>`templateType`: scaffolding preset (`TemplateType#FULL_DEMO`, `TemplateType#STARTER`, or `TemplateType#MINIMAL`) | normalized path to the generated project root directory | `IOException`: if writing project files or assets fails |
-| `static Path generate(Path targetDir, String title, String author, String renderMode, ProjectTemplateGenerator.TemplateType templateType, String starterLanguage)` | Generates a KAGAYAKI project in `targetDir` with custom author and starter language (`"deutsch"` or `"english"`) (`#0909`). | `targetDir`: destination project root directory<br>`title`: project display title (falls back to default if null or blank)<br>`author`: project author metadata (falls back to Studio default if null or blank)<br>`renderMode`: render backend mode (`"2D"` or `"3D"`)<br>`templateType`: scaffolding preset<br>`starterLanguage`: base script language (`"deutsch"` or `"english"`) | normalized path to the generated project root directory | `IOException`: if writing project files or assets fails |
-
-## `ProjectTemplateGenerator.TemplateType`
-
-```text
-static final enum ProjectTemplateGenerator.TemplateType
-```
-
-Available project scaffolding templates offered in Studio and CLI generators.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `FULL_DEMO` | Full playable demo template with Main Menu, Save/Load screens, branching story, and WASD arena. |
-| `STARTER` | Classic compact visual-novel starter template (3 labels, layeredimage, HUD, EN translation). |
-| `MINIMAL` | Lightweight minimal project skeleton with entry label and HUD badge. |
-| `ACTION_ADVENTURE_2D` | Walkable 2D action-adventure template with platforms, NPCs, dialog zones, and key puzzle. |
-| `HYBRID_3D_EXPLORATION` | Hybrid 3D exploration template with 3D hall/pillar meshes, WASD3D camera, fog, and 2D backdrop fallback. |
-| `HYBRID_3D_MYSTERY` | Hybrid 3D mystery interrogation template combining 3D scene clues with ADV questioning (#0867). |
-| `NVL_LITERARY` | Literary NVL narrative preset with full-screen prose, epigraphs, and glossary cards (#0868). |
-| `TUTORIAL_5_MIN` | Five-minute interactive walkthrough covering say, menu, show, move, WASD, collide &amp; Java (#0869). |
-| `SANDBOX_2D_LAB` | Open 2D WASD + physics playground laboratory for rapid DSL prototyping (#0900). |
-| `TOP_DOWN_RPG` | Walkable top-down RPG: layered tilemap, village NPCs, quest log, inventory, dungeon portal (#3028). |
-| `TURN_TACTICS` | Turn-based 12x12 tactics battle with 3 hero classes, terrain heights, AP, and enemy AI (#3030). |
-| `DETECTIVE_BOARD` | Detective mystery with crime-scene hotspots, 10 clues, interrogations, and pinboard (#3032). |
-| `ACTION_PLATFORMER_2D` | Side-scrolling 2D platformer with 3 enemy types, checkpoints, moving platforms, and boss (#3034). |
-| `COOP_LOCAL_ONLINE` | Two-player co-op switch puzzle playable in local splitscreen or loopback online session (#3036). |
-| `CARD_DECKBUILDER` | Card deckbuilder with 18 starter cards, 3 encounters, path map, card shop, and boss (#3038). |
-| `FARMING_LIFE_SIM` | Farming life sim with 24 plots, 3 seed types, watering can, shipping box, and 2 NPC schedules (#3040). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ProjectTemplateGenerator.TemplateType[] values()` | – | – | – | – |
-| `static ProjectTemplateGenerator.TemplateType valueOf(String name)` | – | `name` | – | – |
-
-## `ProjectTemplateWizard`
-
-```text
-final class ProjectTemplateWizard
-```
-
-Neues-Projekt-Assistent mit Vorlagen für Kinetic-Novel und Hybrid-Spiel (`#5379`). Der Assistent erzeugt die Projekte über `OfficialTemplateCatalog`; der Editor-Dialog in IntelliJ und VSCode fehlt noch. Dating-Sim hat im `ProjectTemplateGenerator` keine Vorlage und steht deshalb in `UNAVAILABLE`. Kinetic-Novel wird auf die Starter-Visual-Novel abgebildet.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `PRESETS` | `List<ProjectTemplateWizard.Preset>` | – | Vorlagen, die der Assistent anbietet. |
-| `UNAVAILABLE` | `List<String>` | – | Vorlagen aus der Vorgabe ohne Generator-Unterstützung. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Path create(ProjectTemplateWizard.Preset preset, Path targetDir)` | Legt ein Projekt aus einer Vorlage an. | `preset`: gewählte Vorlage<br>`targetDir`: Zielverzeichnis | Projekt-Wurzel | `IOException`: wenn Dateien nicht geschrieben werden können |
-
-## `ProjectTemplateWizard.Preset`
-
-```text
-static final record ProjectTemplateWizard.Preset
-```
-
-Auswählbare Vorlage im Assistenten.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `label` | `String` | Anzeigename |
-| `template` | `ProjectTemplateGenerator.TemplateType` | Generator-Vorlage |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Preset(String label, ProjectTemplateGenerator.TemplateType template)` | Prüft, dass Anzeigename und Vorlage gesetzt sind. | `label`: Anzeigename<br>`template`: Vorlage | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String label()` | – | – | – | – |
-| `ProjectTemplateGenerator.TemplateType template()` | – | – | – | – |
-
-## `PseudoLocEngine`
-
-```text
-final class PseudoLocEngine
-```
-
-Multi-Profil-Pseudolokalisierung (`#2643`). Erzeugt aus einem Quelltext vier gezielte Test-Locales: • `de-PSEUDO`: reine ASCII-Buchstaben, Länge +35 % (Expansions-Simulation), • `acc-PSEUDO`: Diakritika auf jedem Buchstaben, Länge +20 % (Diakritika-Stress), • `ja-PSEUDO`: ASCII-Zeichen als CJK-Vollbreite (U+FF01–U+FF5E), Länge +30 %, • `ar-PSEUDO`: RTL-Simulation mit Bidi-Umschluss (RLE/PDF) und isoliertem Platzhalter (`LRI/PDI`), Länge +30 %. Platzhalter `{tags}` und `[vars]` bleiben zeichengenau und in unveränderter Reihenfolge erhalten. Die Längenerhöhung ist deterministisch: Für `v` sichtbare Codepunkte (ohne Platzhalter und Präfix) werden `ceil(v * (Prozent - 100) / 100)` Füllzeichen angehängt. Jeder Ausgabe ist ein eindeutiger Segment-Präfix `<Kürzel>:<Segment-ID>` vorangestellt.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PseudoLocEngine()` | Erstellt eine `PseudoLocEngine`; die Klasse besitzt nur statische Methoden. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String transform(String sourceText, PseudoLocEngine.Profile profile, String segmentId)` | Erzeugt die pseudolokalisierte Fassung eines Quelltexts für ein Profil. | `sourceText`: Quelltext mit optionalen `{tags}` und `[vars]`<br>`profile`: Ziel-Profil<br>`segmentId`: eindeutige Segment-ID (nur `A-Z a-z 0-9 _ . -`, max. 64 Zeichen) | pseudolokalisierter Text mit Segment-Präfix | `NullPointerException`: wenn ein Argument `null` ist<br>`IllegalArgumentException`: wenn die Segment-ID ungültig ist |
-| `static int visibleCodePointCount(String sourceText)` | Zählt die sichtbaren Codepunkte eines Quelltexts ohne `{tags}` und `[vars]`. | `sourceText`: Quelltext | Anzahl sichtbarer Codepunkte | `NullPointerException`: wenn `sourceText` `null` ist |
-| `static int expectedPadCodePoints(int visibleCodePoints, PseudoLocEngine.Profile profile)` | Berechnet die Anzahl der Füllzeichen für eine Quelllänge und ein Profil (aufgerundet, ganzzahlig). | `visibleCodePoints`: sichtbare Codepunkte des Quelltexts<br>`profile`: Ziel-Profil | Anzahl anzuhängender Füllzeichen | `NullPointerException`: wenn `profile` `null` ist |
-
-## `PseudoLocEngine.Profile`
-
-```text
-static final enum PseudoLocEngine.Profile
-```
-
-Pseudolokalisierungs-Profil mit Locale-Kennung, Präfix-Kürzel, Längenfaktor in Prozent und Füllzeichen.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `DE_EXPANSION` | Expansions-Simulation: `de-PSEUDO`, +35 %. |
-| `ACCENTED` | Diakritika-Stress: `acc-PSEUDO`, +20 %. |
-| `CJK_FULLWIDTH` | CJK-Vollbreite: `ja-PSEUDO`, +30 %. |
-| `RTL_MIRROR` | RTL-Simulation: `ar-PSEUDO`, +30 %. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static PseudoLocEngine.Profile[] values()` | – | – | – | – |
-| `static PseudoLocEngine.Profile valueOf(String name)` | – | `name` | – | – |
-| `String localeTag()` | Liefert die Locale-Kennung des Profils. | – | z. B. `de-PSEUDO` | – |
-| `String prefixCode()` | Liefert das kurze Präfix-Kürzel des Profils. | – | z. B. `DE` | – |
-| `int expansionPercent()` | Liefert den Längenfaktor in Prozent (135 entspricht +35 %). | – | Längenfaktor in Prozent | – |
-| `char padChar()` | Liefert das Füllzeichen, mit dem die Längenerhöhung aufgefüllt wird. | – | Füllzeichen | – |
-
-## `PseudoLocLayoutAuditor`
-
-```text
-final class PseudoLocLayoutAuditor
-```
-
-Headless-Clipping- und Overlap-Detektor für Pseudolokalisierung (`#2644`). Prüft einen bereits gelayouteten `UiNode`-Baum auf Text, der seinen Container überläuft (`CODE_TEXT_OVERFLOW`), und auf Geschwister-Textfelder, deren Begrenzungsrechtecke sich überlappen (`CODE_TEXT_OVERLAP`). Die Textmaße berechnet `StyledTextLayout` mit einem `FontManager`, also ohne GL-Kontext. Der Aufrufer legt die Texte in der Pseudo-Locale an (z. B. über `PseudoLocEngine`) und ruft vorher `root.layout(...)` auf. Ein Befund trägt den exakten Widget-Pfad: Segmente aus der `id` des Knotens, sonst aus Klassenname und Index unter dem Elternteil, getrennt durch `/`. `run(UiNode, PrintStream)` gibt den Bericht aus und liefert den CI-Exit-Code `1` bei mindestens einem Befund, sonst `0`. Nicht abgedeckt: das automatische Rendern aller registrierten Screens (braucht den GL-Kontext des Studios). Geprüft werden die Layout-Bounds eines übergebenen Baums.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CODE_TEXT_OVERFLOW` | `String` | `"TEXT_OVERFLOW"` | Diagnosecode: Text läuft über die Innenfläche seines Knotens hinaus. |
-| `CODE_TEXT_OVERLAP` | `String` | `"TEXT_OVERLAP"` | Diagnosecode: zwei Textknoten derselben Eltern überlappen sich. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PseudoLocLayoutAuditor()` | Erstellt einen `PseudoLocLayoutAuditor`; die Klasse besitzt nur statische Methoden. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<PseudoLocLayoutAuditor.Finding> audit(UiNode root)` | Prüft den Baum und liefert alle Befunde in Traversierungsreihenfolge. | `root`: Wurzelknoten, dessen Layout bereits berechnet ist | Befunde; leer, wenn kein Text überläuft oder überlappt | `NullPointerException`: wenn `root` `null` ist |
-| `static int run(UiNode root, PrintStream out)` | Gibt den Bericht aus und liefert den CI-Exit-Code. | `root`: Wurzelknoten mit berechnetem Layout<br>`out`: Ausgabe für den Bericht | `1` bei mindestens einem Befund, sonst `0` | `NullPointerException`: wenn ein Argument `null` ist |
-
-## `PseudoLocLayoutAuditor.Finding`
-
-```text
-static final record PseudoLocLayoutAuditor.Finding
-```
-
-Ein Befund.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `path` | `String` | exakter Widget-Pfad des betroffenen Knotens |
-| `code` | `String` | Diagnosecode |
-| `message` | `String` | Beschreibung mit Maßen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(String path, String code, String message)` | Prüft die Felder. | `path`: Widget-Pfad<br>`code`: Diagnosecode<br>`message`: Beschreibung | `NullPointerException`: wenn ein Feld `null` ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String path()` | – | – | – | – |
-| `String code()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `QualityAssuranceAndReleaseServices`
-
-```text
-final class QualityAssuranceAndReleaseServices
-```
-
-Chapter 12 quality assurance, roadmap statistics, repository link validation, compatibility notice formatting, live sprite inspection, studio collision warper, screenshot export formatters, changelog validation, and consolidated multi-template playtest runner (`#0982`, `#0986`, `#0989`, `#1005`, `#1006`, `#1010`, `#1011`, `#1016`, `#1017`).

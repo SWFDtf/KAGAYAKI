@@ -1,8 +1,167 @@
-# `de.swfdtf.tools`: CompilerPluginHost.Diagnostic bis EditorSupportMatrix.Entry
+# `de.swfdtf.tools`: CliReportSchema bis DuplicateAssetDetector.Duplicate
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `CliReportSchema`
+
+```text
+final class CliReportSchema
+```
+
+Maschinenlesbares JSON-Berichtsformat und Schema-Prüfung für die CLI-Unterkommandos (`#3265`). Alle Berichte von `StudioCliRunner` mit `--json` werden gegen `{@value #SCHEMA_RESOURCE}` mittels `JsonSchemaValidator` validiert.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCHEMA_RESOURCE` | `String` | `"/schemas/cli-report.schema.json"` | Klassenpfad-Ressource des JSON-Schemas. |
+| `SCHEMA_VERSION` | `String` | `"1.0"` | Aktuelle Schemaversion. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static JsonObject loadSchema()` | Lädt das gebündelte JSON-Schema aus dem Klassenpfad. | – | Schema-Objekt | – |
+| `static List<String> validate(String json)` | Prüft einen JSON-Bericht gegen `{@value #SCHEMA_RESOURCE}`. | `json`: JSON-Ausgabe eines CLI-Kommandos | Liste der Verstöße; leer bei Konformität | – |
+
+## `CliReportSchema.Finding`
+
+```text
+static final record CliReportSchema.Finding
+```
+
+Einzelner Diagnoseeintrag im CLI-JSON-Bericht.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `severity` | `String` | Schweregrad (`ERROR`, `WARNING` oder `INFO`) |
+| `code` | `String` | Diagnosecode |
+| `message` | `String` | Beschreibung |
+| `file` | `String` | optionaler Dateipfad (nullable) |
+| `line` | `int` | 1-basierte Zeile (`>= 0`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(String severity, String code, String message, String file, int line)` | Prüft Pflichtfelder. | `severity`<br>`code`<br>`message`<br>`file`<br>`line` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String severity()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+| `String file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+
+## `CliReportSchema.Report`
+
+```text
+static final record CliReportSchema.Report
+```
+
+Strukturierter JSON-Bericht eines CLI-Unterkommandos.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `schemaVersion` | `String` | Schemaversion (`{@value #SCHEMA_VERSION}`) |
+| `command` | `String` | Unterkommando (`lint`, `build`, `pack`, `test`, `bench`) |
+| `exitCode` | `int` | Exit-Code des Kommandos |
+| `status` | `String` | Status (`ok`, `failed` oder `error`) |
+| `summary` | `String` | kurze Zusammenfassung |
+| `durationMs` | `long` | Laufzeit in Millisekunden (`>= 0`) |
+| `outputPath` | `String` | optionaler Ausgabepfad |
+| `findings` | `List<CliReportSchema.Finding>` | Befunde |
+| `metrics` | `Map<String, Object>` | kommandospezifische Kennzahlen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(String schemaVersion, String command, int exitCode, String status, String summary, long durationMs, String outputPath, List<CliReportSchema.Finding> findings, Map<String, Object> metrics)` | Normalisiert Listen und Maps. | `schemaVersion`<br>`command`<br>`exitCode`<br>`status`<br>`summary`<br>`durationMs`<br>`outputPath`<br>`findings`<br>`metrics` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String toJson()` | Serialisiert diesen Bericht als JSON. | – | JSON-Text | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String schemaVersion()` | – | – | – | – |
+| `String command()` | – | – | – | – |
+| `int exitCode()` | – | – | – | – |
+| `String status()` | – | – | – | – |
+| `String summary()` | – | – | – | – |
+| `long durationMs()` | – | – | – | – |
+| `String outputPath()` | – | – | – | – |
+| `List<CliReportSchema.Finding> findings()` | – | – | – | – |
+| `Map<String, Object> metrics()` | – | – | – | – |
+
+## `CompilerPluginHost`
+
+```text
+final class CompilerPluginHost
+```
+
+Compiler-Plugin-API (`#5344`): Plugins registrieren eigene KIR-Passes, Diagnosen und Codegen-Hooks. Plugins werden per `register(Plugin)` oder als `ServiceLoader`-Dienst (`META-INF/services/de.swfdtf.tools.CompilerPluginHost$Plugin`) geladen. Die Passes laufen hinter den Standard-Passes; der KIR-Explorer des Studios verwendet `passManager()` und zeigt sie deshalb an. Nicht threadsicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CompilerPluginHost()` | Erzeugt einen Host ohne Plugins. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static CompilerPluginHost discover(ClassLoader loader)` | Erzeugt einen Host mit allen per `ServiceLoader` auffindbaren Plugins. | `loader`: Klassenlader, in dem gesucht wird | Host | – |
+| `void register(CompilerPluginHost.Plugin plugin)` | Registriert ein Plugin. Schlägt die Anmeldung fehl, bleibt der Host unverändert. | `plugin`: Plugin | – | `IllegalArgumentException`: bei doppelter Plugin-Kennung oder doppeltem Pass-Namen |
+| `List<String> plugins()` | Liefert die Kennungen der registrierten Plugins. | – | Kennungen in Registrierreihenfolge | – |
+| `IrPassManager passManager()` | Baut einen Passmanager aus Standard- und Plugin-Passes. | – | neuer, konfigurierter Passmanager | – |
+| `List<CompilerPluginHost.Diagnostic> diagnose(KagayakiIr.Module module)` | Führt alle Plugin-Diagnosen aus. | `module`: KIR-Modul | Meldungen mit der Kennung des meldenden Plugins | – |
+| `byte[] generate(KagayakiIr.Module module, CompilerPluginHost.Target target)` | Optimiert mit `passManager()` und erzeugt Code; Codegen-Hooks wirken vorher und nachher. | `module`: KIR-Modul<br>`target`: Ziel | JavaScript als UTF-8 bzw. das WebAssembly-Binärmodul | – |
+
+## `CompilerPluginHost.Check`
+
+```text
+static interface CompilerPluginHost.Check
+```
+
+Prüft ein Modul.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<CompilerPluginHost.Diagnostic> check(KagayakiIr.Module module)` | Untersucht das Modul. | `module`: KIR-Modul | Meldungen | – |
+
+## `CompilerPluginHost.CodegenHook`
+
+```text
+static interface CompilerPluginHost.CodegenHook
+```
+
+Greift in die Codeerzeugung ein.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `KagayakiIr.Module beforeCodegen(KagayakiIr.Module module, CompilerPluginHost.Target target)` | Ändert das Modul unmittelbar vor der Codeerzeugung. | `module`: optimiertes Modul<br>`target`: Ziel | Modul, das übersetzt wird | – |
+| `String afterJavaScript(String source)` | Ändert den erzeugten JavaScript-Text. | `source`: Quelltext | neuer Quelltext | – |
 
 ## `CompilerPluginHost.Diagnostic`
 
@@ -2292,13 +2451,15 @@ Entscheidungspunkt mit mindestens einer Option.
 final class DocSandboxRunner
 ```
 
-Doku-Sandbox-Runner für eingebettete vJava-Beispiele (`#3239`). Jeder `vjava`-Block aus den Markdown-Dateien unter `docs` wird mit `VJavaParser` übersetzt. Fragmente (mit `<!-- verify: skip -->` markiert) werden wie im Referenzgenerator in ein `label`-Gerüst gelegt, falls der Block ohne Gerüst nicht übersetzbar ist. Die Ausgabe ist der SHA-256 der kanonischen Darstellung von `de.swfdtf.parser.VJavaAst.ScriptFileAst`; sie ist deterministisch, weil der Parser keine Zufallswerte und keine Zeitstempel verwendet. Der lokale Worker `startWorker()` hört nur auf die Loopback-Adresse und nimmt Snippets als `POST /run` entgegen. Er ist keine Netzwerkdienst-Schnittstelle: Eingaben sind nicht vertrauenswürdig, es gibt ein Größenlimit von `{@value #MAX_BODY_BYTES}` Byte, und Antworten enthalten nur Digest oder Fehlermeldung.
+Doku-Sandbox-Runner für eingebettete vJava-Beispiele (`#3239`). Jeder `vjava`-Block aus den Markdown-Dateien unter `docs` wird mit `VJavaParser` übersetzt. Fragmente (mit `<!-- verify: skip -->` markiert) werden wie im Referenzgenerator in ein `label`-Gerüst gelegt, falls der Block ohne Gerüst nicht übersetzbar ist. Die Ausgabe ist der SHA-256 der kanonischen Darstellung von `de.swfdtf.parser.VJavaAst.ScriptFileAst`; sie ist deterministisch, weil der Parser keine Zufallswerte und keine Zeitstempel verwendet. Der lokale Worker `startWorker()` hört nur auf die Loopback-Adresse und bietet eine interaktive HTML-Oberfläche (`GET /`), die eingebetteten Snippets als JSON (`GET /snippets`), den Text-Digest (`POST /run`) sowie eine deterministische PNG-Szenenvorschau (`POST /preview`) über `PngImageCodec`. Er ist keine Netzwerkdienst-Schnittstelle: Eingaben sind nicht vertrauenswürdig, es gibt ein Größenlimit von `{@value #MAX_BODY_BYTES}` Byte, und Antworten enthalten nur Digest, Vorschau-PNG oder Fehlermeldung.
 
 **Felder und Konstanten**
 
 | Name | Typ | Wert | Beschreibung |
 | :--- | :--- | :--- | :--- |
 | `MAX_BODY_BYTES` | `int` | `1048576` | Größenlimit für einen eingehenden Snippet-Body in Byte. |
+| `PREVIEW_WIDTH` | `int` | `240` | Breite der deterministischen Szenenvorschau in Pixeln. |
+| `PREVIEW_HEIGHT` | `int` | `135` | Höhe der deterministischen Szenenvorschau in Pixeln. |
 
 **Methoden**
 
@@ -2307,7 +2468,10 @@ Doku-Sandbox-Runner für eingebettete vJava-Beispiele (`#3239`). Jeder `vjava`-B
 | `static List<DocSandboxRunner.Outcome> runAll(Path docsDir)` | Führt alle `vjava`-Blöcke der Markdown-Dateien in `docsDir` und ihren Unterordnern aus. | `docsDir`: Dokumentationsordner | Ergebnisse in Dateireihenfolge und Blockreihenfolge | `IOException`: bei Lesefehlern |
 | `static List<DocSandboxRunner.Block> vjavaBlocks(Path docsDir)` | Sammelt alle `vjava`-Blöcke der Markdown-Dateien in `docsDir` mit Unterordnern. Die Einrückung des Zauns wird je Zeile abgezogen, wie es CommonMark vorsieht; so stehen Blöcke in Listen korrekt am Zeilenanfang. | `docsDir`: Dokumentationsordner | Blöcke in Dateireihenfolge und Blockreihenfolge | `IOException`: bei Lesefehlern |
 | `static DocSandboxRunner.Outcome run(String location, String source)` | Übersetzt ein einzelnes Snippet und liefert den Digest oder die Fehlermeldung. | `location`: Herkunft für die Ausgabe<br>`source`: vJava-Quelltext | Ergebnis, nie `null` | – |
-| `static HttpServer startWorker()` | Startet den lokalen Worker auf `127.0.0.1` mit zufälligem freien Port. | – | laufender Server; Aufrufer ruft `HttpServer#stop(int)` | `IOException`: wenn der Port nicht gebunden werden kann |
+| `static byte[] previewPng(String source)` | Rendert für ein gültiges vJava-Snippet eine deterministische `{@value #PREVIEW_WIDTH}`×`{@value #PREVIEW_HEIGHT}` PNG-Szenenvorschau ohne OpenGL oder `java.awt`. | `source`: vJava-Quelltext | deterministische PNG-Bytes | `IllegalArgumentException`: wenn das Snippet nicht übersetzt werden kann |
+| `static HttpServer startWorker()` | Startet den lokalen Worker auf `127.0.0.1` mit zufälligem freien Port und Dokumentationsordner `docs`. | – | laufender Server; Aufrufer ruft `HttpServer#stop(int)` | `IOException`: wenn der Port nicht gebunden werden kann |
+| `static HttpServer startWorker(Path docsDir, int port)` | Startet den lokalen Worker auf `127.0.0.1` mit konfigurierbarem Dokumentationsordner und Port. | `docsDir`: Dokumentationsordner für `GET /` und `GET /snippets`<br>`port`: Port (`0` für zufälligen freien Port) | laufender Server; Aufrufer ruft `HttpServer#stop(int)` | `IOException`: wenn der Port nicht gebunden werden kann |
+| `static void main(String[] args)` | Kommandozeileneinstieg zum Start des lokalen Sandbox-Workers. | `args`: optional `[--docs <Ordner>] [--port <Port>]` | – | `IOException`: bei Start- oder Lesefehlern |
 
 ## `DocSandboxRunner.Block`
 
@@ -3023,145 +3187,3 @@ Ein gemeldetes Dubletten-Paar.
 | `Path first()` | – | – | – | – |
 | `Path second()` | – | – | – | – |
 | `double similarity()` | – | – | – | – |
-
-## `EditorConfigsBundle`
-
-```text
-final class EditorConfigsBundle
-```
-
-Erzeugt die Editor-Konfiguration für Zed und Helix mit Anbindung an den vJava-Sprachserver und die Tree-sitter-Grammatik (`#5351`). Helix liest `languages.toml` direkt. Zed verlangt für eine neue Sprache eine Extension mit Rust-Teil, die Zed beim Installieren selbst übersetzt (Rust-Toolchain nötig).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> serverCommand(Path engineLib)` | Baut den Startbefehl des Sprachservers aus einem Engine-Build. | `engineLib`: Verzeichnis mit den Jars (`build/install/KAGAYAKI/lib`) | Befehl samt Argumenten | – |
-| `static Map<String, String> files(List<String> command, Path treeSitterDir)` | Erzeugt alle Dateien. | `command`: Startbefehl des Sprachservers, mindestens das Programm<br>`treeSitterDir`: Verzeichnis der Tree-sitter-Grammatik (Git-Arbeitskopie) | Inhalte je relativem Pfad | – |
-| `static void write(Path target, List<String> command, Path treeSitterDir)` | Schreibt die Dateien von `files(List, Path)` unter ein Verzeichnis. | `target`: Zielverzeichnis<br>`command`: Startbefehl des Sprachservers<br>`treeSitterDir`: Verzeichnis der Tree-sitter-Grammatik | – | `IOException`: bei Schreibfehlern |
-
-## `EditorMacro`
-
-```text
-final class EditorMacro
-```
-
-Makro-Rekorder mit parametrisierbaren Editor-Aktionsketten und `.kagmacro`-Format (`#1332`). Format (UTF-8): je Zeile ein Schritt, Befehl und Argumente durch Tabulatoren getrennt. In Argumenten stehen `\\`, `\t` und `\n` für Backslash, Tabulator und Zeilenumbruch; `${name}` ist ein Parameter. Zeilen mit `#` sind Kommentare. Befehle: `goto <offset>`, `find <text>` (markiert den nächsten Treffer ab Cursor, sonst Fehler), `insert <text>` (ersetzt die Markierung), `delete`, `replaceAll <alt> <neu>`, `gotoStart`, `gotoEnd`, `lineStart`, `lineEnd`, `action <paletten-id>`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `EditorMacro()` | Erzeugt ein leeres Makro. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<EditorMacro.Step> steps()` | Liefert die Schritte (editierbar durch Speichern und Laden). | – | unveränderliche Kopie | – |
-| `void record(EditorMacro.Document document, StudioCommandPalette palette, String command, String... args)` | Führt einen Schritt aus und zeichnet ihn auf. | `document`: Dokument<br>`palette`: Command-Palette für `action`<br>`command`: Befehl<br>`args`: Argumente | – | – |
-| `void play(EditorMacro.Document document, StudioCommandPalette palette, Map<String, String> parameters)` | Spielt das Makro ab. | `document`: Dokument<br>`palette`: Command-Palette<br>`parameters`: Werte für `${name}` | – | `IllegalArgumentException`: bei unbekanntem Befehl, fehlendem Parameter oder Treffer |
-| `void bind(StudioCommandPalette palette, String name, Supplier<EditorMacro.Document> target, Map<String, String> parameters)` | Bindet das Makro als Befehl `macro.<name>` an die Palette. | `palette`: Palette<br>`name`: Makroname<br>`target`: liefert das aktive Dokument<br>`parameters`: Parameterwerte | – | – |
-| `void save(Path file)` | Schreibt eine `.kagmacro`-Datei. | `file`: Ziel | – | `IOException`: bei Schreibfehlern |
-| `static EditorMacro load(Path file)` | Lädt eine `.kagmacro`-Datei. | `file`: Quelle | Makro | `IOException`: bei Lesefehlern |
-
-## `EditorMacro.Document`
-
-```text
-static final class EditorMacro.Document
-```
-
-Editorzustand: Text, Cursor und Markierungsende.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Document(String content)` | Erzeugt ein Dokument. | `content`: Inhalt | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String text()` | Liefert den Inhalt. | – | Text | – |
-
-## `EditorMacro.Step`
-
-```text
-static final record EditorMacro.Step
-```
-
-Ein Schritt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `command` | `String` | Befehl |
-| `args` | `List<String>` | Argumente |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Step(String command, List<String> args)` | Kopiert die Argumente. | `command`<br>`args` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String command()` | – | – | – | – |
-| `List<String> args()` | – | – | – | – |
-
-## `EditorSupportMatrix`
-
-```text
-final class EditorSupportMatrix
-```
-
-Plugin-Kompatibilitätsmatrix (`#5395`): erzeugt aus JUnit-XML-Testberichten (Ausgabe der CI-Läufe) eine Tabelle, welche Features in welchen Editor-Versionen unterstützt werden. Ein Testfall gehört zur Matrix, wenn sein Name dem Muster `support[<Editor>|<Version>|<Feature>]` folgt. Ein Feature gilt als unterstützt, wenn alle Testfälle dieser Zelle bestanden haben. Übersprungene Testfälle erzeugen keinen Eintrag. Die Matrix ist eine Ableitung der Testergebnisse und wird nicht von Hand gepflegt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<EditorSupportMatrix.Entry> readJUnitReports(Path reportDir)` | Liest alle `*.xml`-Berichte eines Verzeichnisses (nicht rekursiv) und extrahiert die Matrixeinträge. | `reportDir`: Verzeichnis mit JUnit-XML-Berichten | Einträge in Dateinamen- und Dokumentreihenfolge | `IOException`: bei Lese- oder XML-Fehlern |
-| `static String markdown(List<EditorSupportMatrix.Entry> entries)` | Erzeugt die Markdown-Matrix: je Editor eine Tabelle mit Features als Zeilen und Versionen als Spalten. | `entries`: Matrixeinträge | Markdown-Text; `ja` = unterstützt, `nein` = Test fehlgeschlagen, `–` = nicht geprüft | – |
-
-## `EditorSupportMatrix.Entry`
-
-```text
-static final record EditorSupportMatrix.Entry
-```
-
-Ein Ergebnis einer Zelle aus einem Testfall.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `editor` | `String` | Editorname |
-| `version` | `String` | Editor-Version |
-| `feature` | `String` | Feature |
-| `passed` | `boolean` | `true`, wenn der Testfall bestanden hat |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Entry(String editor, String version, String feature, boolean passed)` | – | `editor`<br>`version`<br>`feature`<br>`passed` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String editor()` | – | – | – | – |
-| `String version()` | – | – | – | – |
-| `String feature()` | – | – | – | – |
-| `boolean passed()` | – | – | – | – |
