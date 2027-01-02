@@ -1,8 +1,104 @@
-# `de.swfdtf.tools`: ShowcaseBenchmarkSuite.ShowcaseScene bis StudioUndockedWindowManager.GlContextIsolationToken
+# `de.swfdtf.tools`: ShowcaseBenchmarkSuite bis StudioTutorialOverlay.StudioEvent
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ShowcaseBenchmarkSuite`
+
+```text
+final class ShowcaseBenchmarkSuite
+```
+
+Reproduzierbare Benchmark-Harness über alle Showcase-Szenen (`#3026`). Jede `ShowcaseScene` läuft nach einer Warmup-Phase über eine feste Anzahl Frames; gemessen werden Frame-Zeiten (min/avg/p95/p99/max), Draw-Calls der Mess-Frames, VRAM-Delta (Saldo von Szenen-Setup bis Messende) und GC-Pausen (über `GarbageCollectorMXBean`). Das Ergebnis wird als JSON-Report (Schema `SCHEMA_ID`) geschrieben und vor dem Schreiben gegen das Schema validiert. Ehrliche Einordnung: Draw-Calls und VRAM stammen aus einer `GpuProbe`. Die mitgelieferte Referenz `SimulatedGpuProbe` zählt die von den Szenen abgesetzten Batches und Texturallokationen headless (`"gpuMetricsSource": "headless-simulated"`); echte GPU-Zähler erfordern eine GL-/Vulkan-Implementierung der Probe. Frame-Zeiten messen die CPU-Arbeit der Szenen ohne Rendering. Pass-Dauern (`#3048`): Szenen mit mehreren Render-Passes melden deren Dauer je Frame über `GpuProbe#passNanos(String, long)`; der Report enthält sie getrennt je Pass unter `gpuPassMs` (Stichproben, min/avg/p95/p99/max in ms), z. B. `light_culling` und `shadow_map`. CLI: `--benchmark-suite [--frames N] [--warmup N] [--output pfad]`; Standardausgabe `build/reports/benchmark.json` relativ zum Arbeitsverzeichnis.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCHEMA_ID` | `String` | `"kagayaki.benchmark/v1"` | Schema-Kennung des Reports. |
+| `CLI_FLAG` | `String` | `"--benchmark-suite"` | CLI-Schalter. |
+| `DEFAULT_FRAMES` | `int` | `1200` | Standard-Frameanzahl. |
+| `DEFAULT_WARMUP` | `int` | `120` | Standard-Warmup-Frames. |
+| `DEFAULT_OUTPUT` | `String` | `"build/reports/benchmark.json"` | Standard-Ausgabepfad relativ zum Arbeitsverzeichnis. |
+| `EXIT_USAGE` | `int` | `1` | Exit-Code bei ungültigen Argumenten. |
+| `EXIT_INVALID_REPORT` | `int` | `3` | Exit-Code bei schemawidrigem Report. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ShowcaseBenchmarkSuite(List<ShowcaseBenchmarkSuite.ShowcaseScene> scenes, ShowcaseBenchmarkSuite.GpuProbe gpu)` | Erzeugt eine Suite. | `scenes`: Szenen<br>`gpu`: GPU-Probe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<ShowcaseBenchmarkSuite.ShowcaseScene> defaultScenes()` | Liefert die Standard-Showcase-Szenen: Visual-Novel-Dialog (FULL\_DEMO-Vorlage im `ScriptRuntime`), 2D-Sprite-Batching, CPU-Partikel und alle sieben Genre-Kernel-Module. | – | Szenen | – |
+| `JsonObject run(int frames, int warmup)` | Führt alle Szenen aus und liefert den Report. | `frames`: Mess-Frames je Szene (`> 0`)<br>`warmup`: Warmup-Frames je Szene (`>= 0`) | Report-JSON | `IOException`: bei Szenen-Ressourcenfehlern |
+| `static List<String> validateReport(JsonObject report)` | Validiert einen Report gegen das Schema `SCHEMA_ID`. | `report`: Report-JSON | Liste der Schemaverstöße (leer = gültig) | – |
+| `static boolean isRequested(String[] args)` | Prüft, ob die Argumente die Benchmark-Suite anfordern. | `args`: CLI-Argumente | `true`, wenn `CLI_FLAG` enthalten ist | – |
+| `static int runCli(String[] args, Path workingDir, PrintStream out)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `--benchmark-suite [--frames N] [--warmup N] [--output pfad]`<br>`workingDir`: Basis für relative Ausgabepfade<br>`out`: Ausgabestrom | Exit-Code (`0`, `EXIT_USAGE` oder `EXIT_INVALID_REPORT`) | – |
+
+## `ShowcaseBenchmarkSuite.FrameStats`
+
+```text
+static final record ShowcaseBenchmarkSuite.FrameStats
+```
+
+Frame-Zeit-Statistik in Millisekunden.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `min` | `double` | Minimum |
+| `avg` | `double` | Mittelwert |
+| `p95` | `double` | 95. Perzentil |
+| `p99` | `double` | 99. Perzentil |
+| `max` | `double` | Maximum |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FrameStats(double min, double avg, double p95, double p99, double max)` | – | `min`<br>`avg`<br>`p95`<br>`p99`<br>`max` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ShowcaseBenchmarkSuite.FrameStats of(long[] nanos)` | Berechnet die Statistik (Perzentile nach Nearest-Rank). | `nanos`: Frame-Zeiten in Nanosekunden (nicht leer) | Statistik | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double min()` | – | – | – | – |
+| `double avg()` | – | – | – | – |
+| `double p95()` | – | – | – | – |
+| `double p99()` | – | – | – | – |
+| `double max()` | – | – | – | – |
+
+## `ShowcaseBenchmarkSuite.GpuProbe`
+
+```text
+static interface ShowcaseBenchmarkSuite.GpuProbe
+```
+
+SPI für GPU-Metriken. Implementierungen mit echtem Grafik-Backend lesen Treiberzähler; die Referenz `SimulatedGpuProbe` zählt headless.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String source()` | Kennzeichnung der Metrikquelle im Report. | – | z. B. `"headless-simulated"` | – |
+| `void drawCalls(int count)` | Meldet abgesetzte Draw-Calls. | `count`: Anzahl | – | – |
+| `void allocate(long bytes)` | Meldet eine VRAM-Allokation (negativ = Freigabe). | `bytes`: Bytes | – | – |
+| `long totalDrawCalls()` | Liefert die Draw-Calls seit dem letzten `reset()`. | – | Draw-Calls | – |
+| `long vramDelta()` | Liefert den VRAM-Saldo seit dem letzten `reset()`. | – | Bytes | – |
+| `void reset()` | Setzt alle Zähler zurück. | – | – | – |
+| `void passNanos(String pass, long nanos)` | Meldet die Dauer eines benannten Render-Passes im aktuellen Frame (`#3048`), z. B. `light_culling` oder `shadow_map`. Echte Backends melden GPU-Zeit aus `GL_TIME_ELAPSED`-Queries, die headless-Referenz die CPU-Zeit der Referenz-Passes. Standard: ignoriert. | `pass`: Pass-Name<br>`nanos`: Dauer in Nanosekunden (`>= 0`) | – | – |
+| `Map<String, long[]> passSamples()` | Liefert die seit `resetPasses()` gemeldeten Pass-Dauern je Pass (eine Messung je Meldung). | – | Pass-Name auf Nanosekunden in Meldungsreihenfolge; Standard: leer | – |
+| `void resetPasses()` | Verwirft die gemeldeten Pass-Dauern; die Suite ruft dies nach dem Warmup jeder Szene. | – | – | – |
 
 ## `ShowcaseBenchmarkSuite.ShowcaseScene`
 
@@ -2836,139 +2932,3 @@ Ein Studio-Ereignis.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `StudioTutorialOverlay.StudioEventType type()` | – | – | – | – |
 | `String target()` | – | – | – | – |
-
-## `StudioTutorialOverlay.StudioEventType`
-
-```text
-static final enum StudioTutorialOverlay.StudioEventType
-```
-
-Ereignisarten, die das Studio meldet.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `FILE_OPENED` | Eine Datei wurde im Editor geöffnet. |
-| `TEXT_EDITED` | Text im Editor wurde geändert. |
-| `SCENE_NODE_SELECTED` | Ein Knoten im Szene-Canvas wurde ausgewählt. |
-| `SCENE_NODE_MOVED` | Ein Knoten wurde verschoben. |
-| `INSPECTOR_FIELD_EDITED` | Ein Inspector-Feld wurde geändert. |
-| `PROJECT_RUN` | Das Projekt wurde im Live-Fenster gestartet. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StudioTutorialOverlay.StudioEventType[] values()` | – | – | – | – |
-| `static StudioTutorialOverlay.StudioEventType valueOf(String name)` | – | `name` | – | – |
-
-## `StudioUiStylePanel`
-
-```text
-final class StudioUiStylePanel
-```
-
-Inspector-Abschnitt „Live UI Style“ (`#1937`): Regler und Zahlenfeld ändern Abstände, Größen und Flex-Eigenschaften eines Knotens (ID) oder ein Theme-Token (`--name`) im laufenden Spiel über die `UiStyleHotPatchBridge`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StudioUiStylePanel(Supplier<UiStyleHotPatchBridge> bridge)` | Erzeugt den Abschnitt. | `bridge`: Brücke des laufenden Spiels, `null` solange keines läuft | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `UiNode node()` | Widget des Abschnitts. | – | Wurzel | – |
-| `TextInput targetInput()` | Knoten-ID- bzw. Token-Feld. | – | Eingabe | – |
-| `Slider slider()` | Wertregler (Anteil am Höchstwert der Eigenschaft). | – | Regler | – |
-| `void bindPipette(Supplier<StudioThemePipetteTool> tool)` | Hängt die Pipette mit Kontrastprüfung an (`#1973`): Textfarbe eingeben, „Pipette“, dann in der Vorschau auf den Hintergrund klicken. | `tool`: Werkzeug des laufenden Spiels, sonst `null` | – | – |
-| `void close()` | Trennt die Verbindung. | – | – | – |
-
-## `StudioUndockedWindowManager`
-
-```text
-final class StudioUndockedWindowManager
-```
-
-Manages optional undocked secondary/tertiary Studio windows (Flow Graph, Live Variables, Script Linter, Console) with strict OpenGL context isolation from Window B (`#0163`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StudioUndockedWindowManager()` | Creates a `StudioUndockedWindowManager`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `StudioUndockedWindowManager.UndockedPanelWindow undock(StudioUndockedWindowManager.DockablePanel panel, List<WindowManager.MonitorInfo> monitors, int targetMonitorIndex, long gameWindowHandle)` | Undocks `panel` onto the target monitor index while preserving strict OpenGL context isolation from `gameWindowHandle`. | `panel`: panel to detach into a dedicated window<br>`monitors`: available OS display monitors (may be empty in headless mode)<br>`targetMonitorIndex`: preferred zero-based monitor index (clamped safely)<br>`gameWindowHandle`: Window B GLFW handle used only as shared texture owner reference | descriptor of the opened `UndockedPanelWindow` | – |
-| `boolean redock(StudioUndockedWindowManager.DockablePanel panel)` | Re-docks `panel` back into the main Studio window and closes its detached descriptor. | `panel`: panel to re-dock | `true` if the panel was previously undocked | – |
-| `boolean isUndocked(StudioUndockedWindowManager.DockablePanel panel)` | Checks whether `panel` is currently undocked. | `panel`: panel identifier | `true` if undocked | – |
-| `List<StudioUndockedWindowManager.UndockedPanelWindow> getUndockedWindows()` | Returns an immutable list of all currently open undocked panel windows. | – | immutable list of `UndockedPanelWindow` | – |
-| `void closeAll()` | Closes and clears all undocked Studio windows. | – | – | – |
-
-## `StudioUndockedWindowManager.DockablePanel`
-
-```text
-static final enum StudioUndockedWindowManager.DockablePanel
-```
-
-Studio tool panels eligible for multi-monitor undocking.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `FLOW_GRAPH` | Interactive Story Flow Graph panel. |
-| `LIVE_VARIABLES` | Live StateStore / Persistent variable inspector panel. |
-| `SCRIPT_LINTER` | Project lint diagnostics panel. |
-| `CONSOLE` | Engine log and live Java evaluation console panel. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StudioUndockedWindowManager.DockablePanel[] values()` | – | – | – | – |
-| `static StudioUndockedWindowManager.DockablePanel valueOf(String name)` | – | `name` | – | – |
-| `String getDefaultTitle()` | Returns the window title for this undocked panel. | – | panel window title | – |
-| `int getDefaultWidth()` | Returns the default window width in screen coordinates. | – | width | – |
-| `int getDefaultHeight()` | Returns the default window height in screen coordinates. | – | height | – |
-
-## `StudioUndockedWindowManager.GlContextIsolationToken`
-
-```text
-static final record StudioUndockedWindowManager.GlContextIsolationToken
-```
-
-Explicit OpenGL 3.3 context isolation descriptor enforcing context-current switching and separate VAO/FBO namespaces between Window B (Live Game) and each undocked panel.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `contextId` | `String` | unique logical OpenGL context identifier |
-| `shareGroupOwnerHandle` | `long` | optional shared texture-namespace owner handle (Window B) |
-| `isolatedFromGameContext` | `boolean` | always `true` to enforce context isolation |
-| `requiresContextSwitchOnDraw` | `boolean` | always `true` so callers bind this window context before draw |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlContextIsolationToken(String contextId, long shareGroupOwnerHandle, boolean isolatedFromGameContext, boolean requiresContextSwitchOnDraw)` | Enforces strict context isolation invariants. | `contextId`<br>`shareGroupOwnerHandle`<br>`isolatedFromGameContext`<br>`requiresContextSwitchOnDraw` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String contextId()` | – | – | – | – |
-| `long shareGroupOwnerHandle()` | – | – | – | – |
-| `boolean isolatedFromGameContext()` | – | – | – | – |
-| `boolean requiresContextSwitchOnDraw()` | – | – | – | – |

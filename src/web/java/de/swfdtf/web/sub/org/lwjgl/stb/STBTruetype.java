@@ -103,6 +103,20 @@ public final class STBTruetype {
         }
     }
 
+    /** Siehe LWJGL. Der Browser zeichnet keine Glyphen-Nummern; der Aufrufer prüft das vorher. */
+    public static void stbtt_GetGlyphHMetrics(STBTTFontinfo info, int glyph, IntBuffer advance, IntBuffer bearing) {
+    }
+
+    /** Siehe LWJGL. */
+    public static void stbtt_GetGlyphBitmapBox(STBTTFontinfo info, int glyph, float scaleX, float scaleY,
+                                               IntBuffer x0, IntBuffer y0, IntBuffer x1, IntBuffer y1) {
+    }
+
+    /** Siehe LWJGL. */
+    public static void stbtt_MakeGlyphBitmap(STBTTFontinfo info, ByteBuffer output, int width, int height,
+                                             int stride, float scaleX, float scaleY, int glyph) {
+    }
+
     private static String text(int codepoint) {
         return new String(Character.toChars(codepoint));
     }

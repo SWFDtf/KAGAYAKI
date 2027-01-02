@@ -443,7 +443,8 @@ public final class OpenTypeFontFile {
     private Map<String, int[]> parseDirectory() {
         ByteBuffer buf = ByteBuffer.wrap(data).order(ByteOrder.BIG_ENDIAN);
         int version = buf.getInt(0);
-        if (version != 0x00010000 && version != 0x74727565) {
+        // {@code OTTO}: CFF-Umrisse; Zeichentabelle und Satztabellen lesen sich wie bei TrueType ({@code #2780}).
+        if (version != 0x00010000 && version != 0x74727565 && version != 0x4F54544F) {
             throw new IllegalArgumentException("Keine TrueType-Schrift (sfntVersion 0x"
                     + Integer.toHexString(version) + ")");
         }
@@ -667,21 +668,14 @@ public final class OpenTypeFontFile {
             String tag = tag(table, rec);
             int scriptOffset = scriptListOffset + (table.getShort(rec + 4) & 0xFFFF);
             int defaultLangSys = table.getShort(scriptOffset) & 0xFFFF;
-            if (defaultLangSys == 0) {
-                scripts.put(tag, new int[0]);
-                continue;
+            scripts.put(tag, defaultLangSys == 0 ? new int[0] : langSysFeatures(table, scriptOffset + defaultLangSys));
+            // Sprachsysteme unter "skript/SPRACHE", etwa "hani/ZHT " ({@code #2780}).
+            int languages = table.getShort(scriptOffset + 2) & 0xFFFF;
+            for (int l = 0; l < languages; l++) {
+                int record = scriptOffset + 4 + l * 6;
+                scripts.put(tag + "/" + tag(table, record),
+                        langSysFeatures(table, scriptOffset + (table.getShort(record + 4) & 0xFFFF)));
             }
-            int langSys = scriptOffset + defaultLangSys;
-            int required = table.getShort(langSys + 2) & 0xFFFF;
-            int featureCount = table.getShort(langSys + 4) & 0xFFFF;
-            List<Integer> indices = new ArrayList<>();
-            if (required != 0xFFFF) {
-                indices.add(required);
-            }
-            for (int f = 0; f < featureCount; f++) {
-                indices.add(table.getShort(langSys + 6 + f * 2) & 0xFFFF);
-            }
-            scripts.put(tag, indices.stream().mapToInt(Integer::intValue).toArray());
         }
 
         List<Feature> features = new ArrayList<>();
@@ -705,6 +699,19 @@ public final class OpenTypeFontFile {
             lookups.add(parseLookup(table, lookupOffset, isGsub));
         }
         return new LayoutTable(Collections.unmodifiableMap(scripts), List.copyOf(features), List.copyOf(lookups));
+    }
+
+    private static int[] langSysFeatures(ByteBuffer table, int langSys) {
+        int required = table.getShort(langSys + 2) & 0xFFFF;
+        int featureCount = table.getShort(langSys + 4) & 0xFFFF;
+        List<Integer> indices = new ArrayList<>();
+        if (required != 0xFFFF) {
+            indices.add(required);
+        }
+        for (int f = 0; f < featureCount; f++) {
+            indices.add(table.getShort(langSys + 6 + f * 2) & 0xFFFF);
+        }
+        return indices.stream().mapToInt(Integer::intValue).toArray();
     }
 
     private Lookup parseLookup(ByteBuffer table, int lookupOffset, boolean isGsub) {

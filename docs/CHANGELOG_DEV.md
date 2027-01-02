@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Weitere Schriften und Werkzeuge
+
+- Thai bricht im Spieltext an Wortgrenzen um, Tonzeichen stehen über dem Vokal. Mongolisch läuft senkrecht in
+  verbundenen Formen mit Spalten von links nach rechts.
+- Der Shaper setzt Thai, Lao, Khmer, Tibetisch, Mongolisch und die regionalen chinesischen Satzzeichen wie HarfBuzz.
+  Im Dialogfeld werden Khmer, Tibetisch und die Regionalformen noch nicht über den Shaper gesetzt.
+- Neu: langes ſ mit `{ot=hist}`, Zentrierung an der Versalhöhe (`TextButton.setCapHeightCentering`), Farbschrift-
+  Paletten je Theme, EPUB3-Skriptbuch (`EpubScriptExporter`) und `FontOptimizer` für kleinere Schriften.
+
 ## [Kapitel 19] Reine Java-Bausteine (Meshlets, Shader-Graph, Material-Domänen, Lightmap-Seams, PBR/IES)
 
 - Abgehakt: #4653, #4659, #4672, #4675, #4676, #4679, #4685, #4702, #4703, #4705.

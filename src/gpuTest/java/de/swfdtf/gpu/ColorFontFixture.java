@@ -122,6 +122,25 @@ final class ColorFontFixture {
                 "CPAL", cpal(new int[][] {{0, 0, 255, 255}, {0, 255, 255, 255}})));
     }
 
+    /** Wie {@link #colrV0Font()}, aber mit zwei Paletten: Rot/Gelb für hell, Blau/Grün für dunkel. */
+    static OpenTypeFontFile themedColorFont() {
+        OpenTypeFontBuilder b = new OpenTypeFontBuilder("FixtureThemed", 1000, 800, -200);
+        int fire = b.addGlyph("fire", 1000, List.of());
+        int disc = b.addGlyph("fire.disc", 1000, List.of(OpenTypeFontBuilder.ellipse(500, 400, 450, 450)));
+        int core = b.addGlyph("fire.core", 1000, List.of(OpenTypeFontBuilder.ellipse(500, 400, 220, 220)));
+        b.mapCodepoint(FIRE, fire);
+        Bin colr = new Bin();
+        colr.u16(0).u16(1).u32(14).u32(20).u16(2);
+        colr.u16(fire).u16(0).u16(2);
+        colr.u16(disc).u16(0).u16(core).u16(1);
+        Bin cpal = new Bin();
+        cpal.u16(0).u16(2).u16(2).u16(4).u32(16).u16(0).u16(2);
+        for (int[] c : new int[][] {{0, 0, 255, 255}, {0, 255, 255, 255}, {255, 0, 0, 255}, {0, 255, 0, 255}}) {
+            cpal.u8(c[0]).u8(c[1]).u8(c[2]).u8(c[3]);
+        }
+        return withTables(b, Map.of("COLR", colr.toBytes(), "CPAL", cpal.toBytes()));
+    }
+
     /** COLRv1: PaintColrLayers mit grünem Balken (PaintSolid) und rot→blauem Verlaufsbalken. */
     static OpenTypeFontFile colrV1Font() {
         OpenTypeFontBuilder b = new OpenTypeFontBuilder("FixtureColrV1", 1000, 800, -200);

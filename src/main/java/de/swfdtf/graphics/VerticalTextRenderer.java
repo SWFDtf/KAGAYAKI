@@ -48,7 +48,7 @@ public final class VerticalTextRenderer {
      *
      * @param codePoint Zeichen
      * @param role      Rolle
-     * @param column    Spalte, 0 steht ganz rechts
+     * @param column    Spalte, 0 steht ganz rechts (Mongolisch: ganz links)
      * @param charIndex Zeichen des Grundtexts, für die Schreibmaschine
      * @param cell      Feld des Zeichens vor der Drehung
      * @param glyph     Bild vor der Drehung; leer ohne Kontur
@@ -99,6 +99,9 @@ public final class VerticalTextRenderer {
             colors.put(quad.charIndex(), quad.colorRgba());
         }
         float[] base = SceneNode.parseHexRgba(colorHex);
+        if (isMongolian(plain) && atlas.openType() != null) {
+            return mongolian(plain, atlas, scaled, right, top, height, colors, base);
+        }
         List<Glyph> out = new ArrayList<>();
         List<VerticalTextLayout.Column> columns = VerticalTextLayout.layoutColumns(plain,
                 Math.max(1.0f, height / scaled), metrics(fonts, atlas, scaled, uploadGl),
@@ -153,6 +156,68 @@ public final class VerticalTextRenderer {
                             gm.v1() - gm.v0()), color, ColorMatrix4f.identity(),
                     glyph.degrees(), glyph.pivot().x(), glyph.pivot().y());
         }
+    }
+
+    private static boolean isMongolian(String text) {
+        return text.codePoints().anyMatch(cp -> Character.UnicodeScript.of(cp) == Character.UnicodeScript.MONGOLIAN
+                && Character.isLetter(cp));
+    }
+
+    /**
+     * Mongolisch ({@code #2713}): jedes Wort wird waagerecht verbunden gesetzt und um 90° gedreht; die Spalten
+     * laufen von links nach rechts. {@code right} bleibt die rechte Kante der ersten Spalte, die damit links beginnt
+     * bei {@code right - pitch}.
+     */
+    private static Layout mongolian(String plain, FontAtlas atlas, float size, float right, float top, float height,
+            Map<Integer, float[]> colors, float[] base) {
+        OpenTypeShaper shaper = new OpenTypeShaper(atlas.openType());
+        float scale = size / atlas.getBaseSize();
+        float units = atlas.unitScale() * scale;
+        float pitch = size * PITCH;
+        List<Glyph> out = new ArrayList<>();
+        int column = 0;
+        float y = 0;
+        int start = 0;
+        while (start < plain.length()) {
+            if (plain.charAt(start) == '\n') {
+                column++;
+                y = 0;
+                start++;
+                continue;
+            }
+            int end = start;
+            while (end < plain.length() && plain.charAt(end) != ' ' && plain.charAt(end) != '\n') {
+                end++;
+            }
+            // Das Leerzeichen hinter dem Wort gehört dazu.
+            end = end < plain.length() && plain.charAt(end) == ' ' ? end + 1 : end;
+            List<TextShaper.ShapedGlyph> word = shaper.shape(plain.substring(start, end), "mong",
+                    TextShaper.Direction.LTR).glyphs();
+            float length = 0;
+            for (TextShaper.ShapedGlyph g : word) {
+                length += g.xAdvance() * units;
+            }
+            if (y > 0 && y + length > height) {
+                column++;
+                y = 0;
+            }
+            float baseline = right - pitch + column * pitch + size * 0.2f;
+            for (TextShaper.ShapedGlyph g : word) {
+                FontAtlas.GlyphMetrics gm = atlas.getGlyph(FontAtlas.GLYPH_BASE + g.glyphId());
+                float pen = top + y + g.xOffset() * units;
+                float line = baseline + g.yOffset() * units;
+                Rect2f quad = new Rect2f(line + gm.x0() * scale, pen + gm.y0() * scale, gm.width() * scale,
+                        gm.height() * scale);
+                int charIndex = start + g.cluster();
+                out.add(new Glyph(FontAtlas.GLYPH_BASE + g.glyphId(), Role.BASE, column, charIndex,
+                        new Rect2f(baseline - size * 0.2f, top + y, size, g.xAdvance() * units), quad,
+                        new Vec2f(line, pen), 90, atlas, new Rect2f(gm.u0(), gm.v0(), gm.u1() - gm.u0(),
+                                gm.v1() - gm.v0()), colors.getOrDefault(charIndex, base)));
+                y += g.xAdvance() * units;
+            }
+            start = end;
+        }
+        return new Layout(List.copyOf(out), column + 1, pitch);
     }
 
     private static List<Annotation> annotations(TextTagParser.ParsedRichText text) {

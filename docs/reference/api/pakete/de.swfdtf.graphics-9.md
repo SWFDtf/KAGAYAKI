@@ -1210,13 +1210,15 @@ Reine-Java-Referenzimplementierung von `TextShaper` auf Basis von `OpenTypeFontF
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
 | `OpenTypeShaper(OpenTypeFontFile font)` | Erzeugt einen Referenz-Shaper für eine Schrift. | `font`: geparste Schrift | – |
+| `OpenTypeShaper(OpenTypeFontFile font, String language)` | Shaper für ein OpenType-Sprachsystem, damit `locl` die regionalen Formen wählt (`#2780`). | `font`: geparste Schrift<br>`language`: OpenType-Sprachtag mit vier Zeichen wie `"ZHS "`, `"ZHT "` oder `"JAN "`; `null` = Standard | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `static String languageFor(String localeTag)` | OpenType-Sprachtag zum aktiven Regional-Tag (`#2780`). | `localeTag`: Regional-Tag wie `zh_TW`, `zh-CN` oder `ja` | `"ZHT "`, `"ZHH "`, `"ZHS "`, `"JAN "`, `"KOR "` oder `null` | – |
 | `String backendName()` | – | – | – | – |
-| `static String detectScript(String text)` | Ermittelt das OpenType-Skript-Tag anhand des ersten Zeichens mit eindeutigem Skript. | `text`: Eingabetext | `arab`, `dev2`, `hebr` oder `latn` | – |
+| `static String detectScript(String text)` | Ermittelt das OpenType-Skript-Tag anhand des ersten Zeichens mit eindeutigem Skript. | `text`: Eingabetext | `arab`, `dev2`, `hebr`, `thai`, `lao`, `tibt`, `khmr`, `mong`, `hani` oder `latn` | – |
 | `TextShaper.ShapedRun shape(String text, String script, TextShaper.Direction direction)` | – | `text`<br>`script`<br>`direction` | – | – |
 | `TextShaper.ShapedRun shape(String text, String script, TextShaper.Direction direction, FontFeatureSet features)` | – | `text`<br>`script`<br>`direction`<br>`features` | – | – |
 

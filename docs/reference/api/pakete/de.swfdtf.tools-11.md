@@ -1,8 +1,118 @@
-# `de.swfdtf.tools`: VoiceSubtitleSyncService.SyncResult bis ZstdFrameCodec
+# `de.swfdtf.tools`: VoiceSubtitleCoverage bis ZstdFrameCodec
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VoiceSubtitleCoverage`
+
+```text
+final class VoiceSubtitleCoverage
+```
+
+Sucht `.ogg`-Sprachaufnahmen, zu deren Zeile keine Übersetzung existiert (`#2734`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> orphans(VJavaAst.ProjectAst project, String voiceDir, String language)` | Sucht Aufnahmen ohne Übersetzung. | `project`: Projekt<br>`voiceDir`: Ordner der Aufnahmen relativ zum Projekt, z. B. `assets/audio/vo`<br>`language`: Name des `translate`-Blocks | verwaiste Dateien, relativ zum Projekt und sortiert | `IOException`: bei Lesefehlern |
+
+## `VoiceSubtitleSyncService`
+
+```text
+final class VoiceSubtitleSyncService
+```
+
+Voice-over-zu-Untertitel-Zeitcode-Synchronisation (`#2641`). Liest SRT- oder WebVTT-Untertitel je Szene, quantisiert jede Cue-Zeit auf ganze Frames (Frame-Dauer `1000 / fps` ms, daher muss `fps` die Zahl 1000 teilen), erzeugt je vertonter Szene eine WebVTT-Spur und meldet `SUBTITLE_DURATION_OVERRUN`, wenn die Sprachaudio einer Cue ihre Anzeigedauer um mehr als 15 % überschreitet (`audioMs > anzeigeMs * 1,15`). Die Sprachlängen liefert der Aufrufer, zum Beispiel über `AudioDecoder.probeDuration`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `OVERRUN_TOLERANCE_PERCENT` | `int` | `15` | Erlaubter Überhang der Sprachaudio gegenüber der Anzeigedauer in Prozent. |
+| `CODE_DURATION_OVERRUN` | `String` | `"SUBTITLE_DURATION_OVERRUN"` | Diagnosecode für einen Überhang über `OVERRUN_TOLERANCE_PERCENT`. |
+| `CODE_CUE_MISMATCH` | `String` | `"VOICE_CUE_MISMATCH"` | Diagnosecode, wenn Anzahl Cues und Sprachclips einer Szene nicht übereinstimmen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VoiceSubtitleSyncService()` | Erstellt einen `VoiceSubtitleSyncService`; die Klasse besitzt nur statische Methoden. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VoiceSubtitleSyncService.SubtitleCue> parseCues(String subtitleText)` | Parst SRT- oder WebVTT-Text in Cues. Zeilen ohne Zeitcode werden als Index- bzw. Kopfzeilen ignoriert. | `subtitleText`: Untertiteltext | Cues in Dateireihenfolge | `NullPointerException`: wenn `subtitleText` `null` ist |
+| `static long quantizeToFrame(long ms, int fps)` | Quantisiert eine Zeit in Millisekunden auf die nächste Frame-Grenze. | `ms`: Zeit in Millisekunden<br>`fps`: Bilder pro Sekunde (muss 1000 teilen) | Zeit in Millisekunden, die ein ganzzahliges Vielfaches von `1000 / fps` ist | `IllegalArgumentException`: wenn `fps` nicht 1000 teilt |
+| `static VoiceSubtitleSyncService.SyncResult sync(Map<String, String> subtitleTextBySceneId, Map<String, List<Double>> audioSecondsByScene, int fps)` | Erzeugt aus Untertiteln und Sprachlängen je Szene WebVTT-Spuren und Befunde. | `subtitleTextBySceneId`: SRT-/WebVTT-Text je Szene; nur vertonte Szenen erzeugen eine Spur<br>`audioSecondsByScene`: Sprachlängen in Sekunden je Szene, in Cue-Reihenfolge<br>`fps`: Bilder pro Sekunde (muss 1000 teilen, z. B. 25) | Spuren je vertonter Szene und Befunde | `NullPointerException`: wenn ein Argument `null` ist<br>`IllegalArgumentException`: wenn `fps` nicht 1000 teilt oder eine Sprachlänge negativ ist |
+
+## `VoiceSubtitleSyncService.Finding`
+
+```text
+static final record VoiceSubtitleSyncService.Finding
+```
+
+Ein Befund der Synchronisation.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sceneId` | `String` | betroffene Szene |
+| `code` | `String` | Diagnosecode (`CODE_DURATION_OVERRUN` oder `CODE_CUE_MISMATCH`) |
+| `message` | `String` | menschenlesbare Beschreibung mit Cue-Index und Werten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(String sceneId, String code, String message)` | Prüft, dass alle Felder gesetzt sind. | `sceneId`: betroffene Szene<br>`code`: Diagnosecode<br>`message`: Beschreibung | `NullPointerException`: wenn ein Feld `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String sceneId()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `VoiceSubtitleSyncService.SubtitleCue`
+
+```text
+static final record VoiceSubtitleSyncService.SubtitleCue
+```
+
+Eine geparste Untertitel-Cue mit Zeiten in Millisekunden.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `startMs` | `long` | Beginn in Millisekunden |
+| `endMs` | `long` | Ende in Millisekunden |
+| `text` | `String` | Anzeigetext (Zeilen mit Zeilenumbruch) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SubtitleCue(long startMs, long endMs, String text)` | Prüft die Zeitwerte der Cue. | `startMs`: Beginn in Millisekunden<br>`endMs`: Ende in Millisekunden<br>`text`: Anzeigetext | `IllegalArgumentException`: wenn das Ende nicht nach dem Beginn liegt oder ein Wert negativ ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long startMs()` | – | – | – | – |
+| `long endMs()` | – | – | – | – |
+| `String text()` | – | – | – | – |
 
 ## `VoiceSubtitleSyncService.SyncResult`
 

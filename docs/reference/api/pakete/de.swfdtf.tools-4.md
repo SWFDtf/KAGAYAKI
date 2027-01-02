@@ -1,8 +1,28 @@
-# `de.swfdtf.tools`: GlossaryStemmer bis LintAutofixer
+# `de.swfdtf.tools`: GlFramebufferReader bis LinguistDefinition
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `GlFramebufferReader`
+
+```text
+final class GlFramebufferReader implements FrameCaptureRecorder.AttachmentReader
+```
+
+Liest Attachments eines OpenGL-Framebuffer-Objekts für den `FrameCaptureRecorder` zurück (`#4645`) per `glReadPixels` in ihrem eigenen Format (kein Umweg über RGBA8). Das Ergebnis hat Zeile 0 oben (OpenGL liefert unten zuerst; die Zeilen werden umgedreht). Der aufrufende Thread braucht den GL-Kontext.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlFramebufferReader(int framebuffer, Map<String, Integer> colorIndex, String depthName)` | Erzeugt einen Leser. | `framebuffer`: FBO-Name<br>`colorIndex`: Attachmentname → Index des Farb-Attachments (`GL_COLOR_ATTACHMENT0 + index`)<br>`depthName`: Name des Tiefen-Attachments oder `null` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] read(FrameCapture.AttachmentDesc desc)` | – | `desc` | – | – |
 
 ## `GlossaryStemmer`
 
@@ -3281,27 +3301,3 @@ GitHub-Linguist-Sprachdefinition für vJava (`#5368`): Eintrag für `languages.y
 | `static String languagesYaml()` | Eintrag für `lib/linguist/languages.yml`. | – | YAML | – |
 | `static String gitattributesLine()` | Zeile für `.gitattributes` eines Repositorys. | – | Attributzeile | – |
 | `static void write(Path dir)` | Schreibt `languages.yml` und `gitattributes` in ein Verzeichnis. | `dir`: Zielverzeichnis | – | `IOException`: bei Schreibfehlern |
-
-## `LintAutofixer`
-
-```text
-final class LintAutofixer
-```
-
-Automatische Lint-Fixes für `vjlint --fix` (`#5312`): wendet sichere, idempotente Korrekturen projektweit über alle `.vjava`-Dateien auf Basis von `VJavaLintEngine` an. Behebt sicher und deterministisch: • unbekannte Sprecher (`UNDEFINED_SPEAKER` / `VJ0037`) durch `Character`-Definitionen, • fehlende Sprung-, Aufruf-, Menü-, Kollisions-, Timer-, Trigger-, Event-, Interaktions-, Overlap-, Cutscene-, Timeout-, Tween-End- und Einstiegs-Labels (`MISSING_*_TARGET`, `MISSING_ENTRY_LABEL`) durch Stub-Labels mit `return`, • negative Fade-Dauern (`NEGATIVE_FADE_DURATION` / `VJ0031`) durch Klemmen auf `0.0`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `AUTO_FIXABLE_LINT_CODES` | `Set<String>` | – | Interne Lint-Codes, für die eine sichere automatische Korrektur existiert. |
-| `AUTO_FIXABLE_CODES` | `Set<String>` | – | Katalog-Codes (`VJxxxx`), die zu `AUTO_FIXABLE_LINT_CODES` gehören. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean isAutoFixable(VJavaDiagnostic diagnostic)` | Prüft, ob eine Diagnose aus `VJavaLintEngine` automatisch sicher behebbar ist. | `diagnostic`: Diagnose | `true`, wenn ein sicherer Auto-Fix existiert | – |
-| `static LintAutofixer.FixResult fixProject(Path projectRoot)` | Wendet alle sicheren Korrekturen projektweit an und lintet danach erneut. | `projectRoot`: Projektwurzelverzeichnis | Ergebnis mit angewandten Korrekturen und verbleibenden Diagnosen | `IOException`: wenn das Verzeichnis fehlt oder Dateien nicht gelesen/geschrieben werden können |
-| `static int runCli(String[] args, PrintStream out, PrintStream err)` | Kommandozeileneinstieg für `vjlint [--fix] <projektverzeichnis>`. | `args`: Argumente<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | Exit-Code: `0` fehlerfrei, `1` bei verbleibenden Fehlern, `2` bei Aufruffehlern | – |
-| `static void main(String[] args)` | Hauptmethode für den direkten Aufruf als `vjlint`-CLI. | `args`: Kommandozeilenargumente | – | – |

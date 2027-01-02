@@ -1,8 +1,144 @@
-# `de.swfdtf.tools`: StudioUndockedWindowManager.UndockedPanelWindow bis TranslationCoverageAuditor
+# `de.swfdtf.tools`: StudioTutorialOverlay.StudioEventType bis TmxMemoryStore.Variant
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `StudioTutorialOverlay.StudioEventType`
+
+```text
+static final enum StudioTutorialOverlay.StudioEventType
+```
+
+Ereignisarten, die das Studio meldet.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FILE_OPENED` | Eine Datei wurde im Editor geöffnet. |
+| `TEXT_EDITED` | Text im Editor wurde geändert. |
+| `SCENE_NODE_SELECTED` | Ein Knoten im Szene-Canvas wurde ausgewählt. |
+| `SCENE_NODE_MOVED` | Ein Knoten wurde verschoben. |
+| `INSPECTOR_FIELD_EDITED` | Ein Inspector-Feld wurde geändert. |
+| `PROJECT_RUN` | Das Projekt wurde im Live-Fenster gestartet. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StudioTutorialOverlay.StudioEventType[] values()` | – | – | – | – |
+| `static StudioTutorialOverlay.StudioEventType valueOf(String name)` | – | `name` | – | – |
+
+## `StudioUiStylePanel`
+
+```text
+final class StudioUiStylePanel
+```
+
+Inspector-Abschnitt „Live UI Style“ (`#1937`): Regler und Zahlenfeld ändern Abstände, Größen und Flex-Eigenschaften eines Knotens (ID) oder ein Theme-Token (`--name`) im laufenden Spiel über die `UiStyleHotPatchBridge`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioUiStylePanel(Supplier<UiStyleHotPatchBridge> bridge)` | Erzeugt den Abschnitt. | `bridge`: Brücke des laufenden Spiels, `null` solange keines läuft | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `UiNode node()` | Widget des Abschnitts. | – | Wurzel | – |
+| `TextInput targetInput()` | Knoten-ID- bzw. Token-Feld. | – | Eingabe | – |
+| `Slider slider()` | Wertregler (Anteil am Höchstwert der Eigenschaft). | – | Regler | – |
+| `void bindPipette(Supplier<StudioThemePipetteTool> tool)` | Hängt die Pipette mit Kontrastprüfung an (`#1973`): Textfarbe eingeben, „Pipette“, dann in der Vorschau auf den Hintergrund klicken. | `tool`: Werkzeug des laufenden Spiels, sonst `null` | – | – |
+| `void close()` | Trennt die Verbindung. | – | – | – |
+
+## `StudioUndockedWindowManager`
+
+```text
+final class StudioUndockedWindowManager
+```
+
+Manages optional undocked secondary/tertiary Studio windows (Flow Graph, Live Variables, Script Linter, Console) with strict OpenGL context isolation from Window B (`#0163`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioUndockedWindowManager()` | Creates a `StudioUndockedWindowManager`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `StudioUndockedWindowManager.UndockedPanelWindow undock(StudioUndockedWindowManager.DockablePanel panel, List<WindowManager.MonitorInfo> monitors, int targetMonitorIndex, long gameWindowHandle)` | Undocks `panel` onto the target monitor index while preserving strict OpenGL context isolation from `gameWindowHandle`. | `panel`: panel to detach into a dedicated window<br>`monitors`: available OS display monitors (may be empty in headless mode)<br>`targetMonitorIndex`: preferred zero-based monitor index (clamped safely)<br>`gameWindowHandle`: Window B GLFW handle used only as shared texture owner reference | descriptor of the opened `UndockedPanelWindow` | – |
+| `boolean redock(StudioUndockedWindowManager.DockablePanel panel)` | Re-docks `panel` back into the main Studio window and closes its detached descriptor. | `panel`: panel to re-dock | `true` if the panel was previously undocked | – |
+| `boolean isUndocked(StudioUndockedWindowManager.DockablePanel panel)` | Checks whether `panel` is currently undocked. | `panel`: panel identifier | `true` if undocked | – |
+| `List<StudioUndockedWindowManager.UndockedPanelWindow> getUndockedWindows()` | Returns an immutable list of all currently open undocked panel windows. | – | immutable list of `UndockedPanelWindow` | – |
+| `void closeAll()` | Closes and clears all undocked Studio windows. | – | – | – |
+
+## `StudioUndockedWindowManager.DockablePanel`
+
+```text
+static final enum StudioUndockedWindowManager.DockablePanel
+```
+
+Studio tool panels eligible for multi-monitor undocking.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FLOW_GRAPH` | Interactive Story Flow Graph panel. |
+| `LIVE_VARIABLES` | Live StateStore / Persistent variable inspector panel. |
+| `SCRIPT_LINTER` | Project lint diagnostics panel. |
+| `CONSOLE` | Engine log and live Java evaluation console panel. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StudioUndockedWindowManager.DockablePanel[] values()` | – | – | – | – |
+| `static StudioUndockedWindowManager.DockablePanel valueOf(String name)` | – | `name` | – | – |
+| `String getDefaultTitle()` | Returns the window title for this undocked panel. | – | panel window title | – |
+| `int getDefaultWidth()` | Returns the default window width in screen coordinates. | – | width | – |
+| `int getDefaultHeight()` | Returns the default window height in screen coordinates. | – | height | – |
+
+## `StudioUndockedWindowManager.GlContextIsolationToken`
+
+```text
+static final record StudioUndockedWindowManager.GlContextIsolationToken
+```
+
+Explicit OpenGL 3.3 context isolation descriptor enforcing context-current switching and separate VAO/FBO namespaces between Window B (Live Game) and each undocked panel.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `contextId` | `String` | unique logical OpenGL context identifier |
+| `shareGroupOwnerHandle` | `long` | optional shared texture-namespace owner handle (Window B) |
+| `isolatedFromGameContext` | `boolean` | always `true` to enforce context isolation |
+| `requiresContextSwitchOnDraw` | `boolean` | always `true` so callers bind this window context before draw |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlContextIsolationToken(String contextId, long shareGroupOwnerHandle, boolean isolatedFromGameContext, boolean requiresContextSwitchOnDraw)` | Enforces strict context isolation invariants. | `contextId`<br>`shareGroupOwnerHandle`<br>`isolatedFromGameContext`<br>`requiresContextSwitchOnDraw` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String contextId()` | – | – | – | – |
+| `long shareGroupOwnerHandle()` | – | – | – | – |
+| `boolean isolatedFromGameContext()` | – | – | – | – |
+| `boolean requiresContextSwitchOnDraw()` | – | – | – | – |
 
 ## `StudioUndockedWindowManager.UndockedPanelWindow`
 
@@ -2606,124 +2742,3 @@ Sprachvariante (`tuv`).
 | `Map<String, String> attributes()` | – | – | – | – |
 | `List<TmxMemoryStore.Element> metadata()` | – | – | – | – |
 | `List<TmxMemoryStore.Part> segment()` | – | – | – | – |
-
-## `TokenDiff`
-
-```text
-final class TokenDiff
-```
-
-Unterschied zweier Texte auf Wort- und Zeichenebene, farbig ausgezeichnet (`#2755`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<TokenDiff.Part> diff(String before, String after)` | Vergleicht über die längste gemeinsame Teilfolge. | `before`: alter Text<br>`after`: neuer Text | Stücke in Lesereihenfolge | – |
-| `static String markup(List<TokenDiff.Part> parts)` | Auszeichnung für die Anzeige: Hinzugefügtes grün, Gelöschtes rot und durchgestrichen. | `parts`: Stücke | Text mit `{color}`-Tags; Klammern des Originals sind maskiert | – |
-
-## `TokenDiff.Kind`
-
-```text
-static final enum TokenDiff.Kind
-```
-
-Art eines Stücks.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SAME` | In beiden Texten. |
-| `ADDED` | Nur im neuen. |
-| `REMOVED` | Nur im alten. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TokenDiff.Kind[] values()` | – | – | – | – |
-| `static TokenDiff.Kind valueOf(String name)` | – | `name` | – | – |
-
-## `TokenDiff.Part`
-
-```text
-static final record TokenDiff.Part
-```
-
-Ein Stück.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `TokenDiff.Kind` | Art |
-| `text` | `String` | Wort, Leerraum oder einzelnes Satzzeichen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Part(TokenDiff.Kind kind, String text)` | – | `kind`<br>`text` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `TokenDiff.Kind kind()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-
-## `TopDownRpgStarter`
-
-```text
-final class TopDownRpgStarter
-```
-
-Erzeugt die Vorlage `TOP_DOWN_RPG` (`#3028`, `#3052`, `#3053`): begehbares Dorf mit Mehr-Ebenen-Tilemap (`assets/maps/*.tmj` plus `@tilemap`-Deklaration), drei NPCs, Quest-Log, Inventar (Anzeige im HUD und Menü per Taste), Portalübergang in ein Dungeon-Gebiet sowie integriertem Rundenkampf (`RpgTurnBattleSystem`) und persistenter Welt-Interaktion (`WorldInteractableMap`). Hintergrundbilder und Kollisionsrechtecke werden aus denselben Kacheldaten erzeugt wie die Kartendateien, da die Laufzeit `@tilemap`-Deklarationen nicht selbst zeichnet.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAP_VILLAGE` | `String` | `"village"` | Kartenkennung des Dorfes. |
-| `MAP_DUNGEON` | `String` | `"dungeon"` | Kartenkennung des Gewölbes. |
-| `DUNGEON_CHEST_X` | `int` | `16` | Kachel-Spalte der Gewölbe-Schatztruhe. |
-| `DUNGEON_CHEST_Y` | `int` | `4` | Kachel-Zeile der Gewölbe-Schatztruhe. |
-| `DUNGEON_LEVER_X` | `int` | `6` | Kachel-Spalte des Gewölbe-Hebels. |
-| `DUNGEON_LEVER_Y` | `int` | `13` | Kachel-Zeile des Gewölbe-Hebels. |
-| `DUNGEON_MINIBOSS_X` | `int` | `16` | Kachel-Spalte des Gewölbe-Minibosses. |
-| `DUNGEON_MINIBOSS_Y` | `int` | `13` | Kachel-Zeile des Gewölbe-Minibosses. |
-| `DUNGEON_BOSS_ID` | `String` | `"frost_warden"` | Kennung des Gewölbe-Minibosses. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static WorldInteractableMap createWorldMap(StateStore state)` | Erzeugt die persistente `WorldInteractableMap` der Vorlage mit Truhe, Hebel und Miniboss im Gewölbe. | `state`: Spielzustand | konfigurierte Interaktionskarte | – |
-| `static RpgTurnBattleSystem createDungeonBattle(StateStore state, long seed, boolean restore)` | Erzeugt oder rekonstruiert den Rundenkampf gegen den Gewölbe-Miniboss aus dem `StateStore`. | `state`: Spielzustand<br>`seed`: deterministischer Kampf-Seed<br>`restore`: `true`, um gespeicherte Kampf-HP/-MP zu übernehmen | konfiguriertes `RpgTurnBattleSystem` | – |
-| `static RpgBalancePreview.HeroBaseline defaultHeroBaseline(boolean hasSword)` | Liefert die Helden-Referenzwerte der `TOP_DOWN_RPG`-Vorlage für den Studio-Balancer (`RpgBalancePreview`, `#3054`). | `hasSword`: `true`, wenn das Kurzschwert aus dem Dorf ausgerüstet ist | Helden-Baseline | – |
-| `static List<RpgBalancePreview.DungeonFloorSpec> defaultBalanceFloors()` | Liefert die Standard-Dungeon-Ebenen mit `LootTable`s und Gegnerwerten der `TOP_DOWN_RPG`-Vorlage für den Studio-Balancer (`RpgBalancePreview`, `#3054`). | – | Dungeon-Ebenen-Definitionen | – |
-| `static List<RpgTurnBattleSystem.TurnResult> stepDungeonBattle(StateStore state, RpgTurnBattleSystem.ActionKind action, String actionParam)` | Führt einen Zug im Gewölbe-Rundenkampf aus und speichert alle Ergebnisse zurück in den `StateStore`. | `state`: Spielzustand<br>`action`: Aktionsart<br>`actionParam`: Zauber- oder Item-ID | ausgeführte Rundenergebnisse | – |
-
-## `TranslationCoverageAuditor`
-
-```text
-final class TranslationCoverageAuditor
-```
-
-Audits localization coverage by comparing dialogue `VJavaAst.SayStatement` texts across all labels against `VJavaAst.TranslateBlock` entries per target language.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TranslationCoverageAuditor()` | Creates a new `TranslationCoverageAuditor`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TranslationCoverageAuditor.CoverageReport audit(VJavaAst.ProjectAst project)` | Audits translation coverage for every language declared in `project.translations()`. | `project`: unified project AST (must not be `null`) | immutable `CoverageReport` | – |

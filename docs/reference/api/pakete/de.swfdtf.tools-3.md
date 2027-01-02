@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: DialogScriptGitDiffService.LabelDiff bis GlFramebufferReader
+# `de.swfdtf.tools`: DialogScriptGitDiffService.LabelDiff bis GiBakeJobPanel
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1430,6 +1430,20 @@ Energieverbrauch einer Szene.
 | `String scene()` | – | – | – | – |
 | `double milliWattHours()` | – | – | – | – |
 
+## `EpubScriptExporter`
+
+```text
+final class EpubScriptExporter
+```
+
+Skriptbuch als EPUB3 zum Korrekturlesen auf E-Readern (`#2771`): je Label ein Kapitel mit Sprechernamen und Ruby; japanische Ausgaben stehen senkrecht.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void export(VJavaAst.ProjectAst project, String translation, String languageTag, String title, Path target)` | Schreibt das Buch. | `project`: Projekt<br>`translation`: Name des `translate`-Blocks oder `null` für die Originalsprache<br>`languageTag`: Sprache des Buchs, z. B. `de` oder `ja`<br>`title`: Buchtitel<br>`target`: Zieldatei | – | `IOException`: bei Schreibfehlern |
+
 ## `ExperimentalSyntaxGate`
 
 ```text
@@ -2161,6 +2175,20 @@ Liest die Einbettungsrechte (`OS/2.fsType`) der Projektschriften (`#2742`).
 | :--- | :--- | :--- | :--- | :--- |
 | `static boolean isRestricted(byte[] font)` | Prüft die Einbettungsrechte einer Schrift. | `font`: Inhalt einer `.ttf`/`.otf`/`.ttc` | `true`, wenn die (erste) Schrift „Restricted License Embedding“ setzt | – |
 | `static List<String> restrictedFonts(Path project)` | Sucht Schriften mit gesperrter Einbettung. | `project`: Projektordner | Schriften unter `assets/`, die nicht eingebettet werden dürfen | `IOException`: bei Lesefehlern |
+
+## `FontOptimizer`
+
+```text
+final class FontOptimizer
+```
+
+Entfernt aus TrueType-Schriften, was weder Shaping noch unser Rastern braucht (`#2695`): Signatur, Gerätemaße, Hinting, Glyphnamen und auf Wunsch die Variationsdaten. `GSUB`, `GPOS`, `GDEF`, `cmap` und die Vorschübe bleiben Byte für Byte gleich.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] optimize(byte[] font, boolean keepVariations)` | Verkleinert eine Schrift. | `font`: TrueType-Schrift mit `glyf`<br>`keepVariations`: `false` behält nur die Standard-Instanz einer variablen Schrift | neue Schrift; CFF-Schriften unverändert | – |
 
 ## `FontPackBaker`
 
@@ -3160,23 +3188,3 @@ Studio-Panel „GI-Bake“ (`#4642`): Knöpfe Starten, Pausieren/Weiter und Abbr
 | `String summaryText()` | Liefert die Zusammenfassung. | – | Text | – |
 | `void update(double dt)` | – | `dt` | – | – |
 | `void refresh()` | Liest Zustand und Fortschritt aus dem Job und aktualisiert Balken, Zeilen und Knöpfe. | – | – | – |
-
-## `GlFramebufferReader`
-
-```text
-final class GlFramebufferReader implements FrameCaptureRecorder.AttachmentReader
-```
-
-Liest Attachments eines OpenGL-Framebuffer-Objekts für den `FrameCaptureRecorder` zurück (`#4645`) per `glReadPixels` in ihrem eigenen Format (kein Umweg über RGBA8). Das Ergebnis hat Zeile 0 oben (OpenGL liefert unten zuerst; die Zeilen werden umgedreht). Der aufrufende Thread braucht den GL-Kontext.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlFramebufferReader(int framebuffer, Map<String, Integer> colorIndex, String depthName)` | Erzeugt einen Leser. | `framebuffer`: FBO-Name<br>`colorIndex`: Attachmentname → Index des Farb-Attachments (`GL_COLOR_ATTACHMENT0 + index`)<br>`depthName`: Name des Tiefen-Attachments oder `null` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `byte[] read(FrameCapture.AttachmentDesc desc)` | – | `desc` | – | – |

@@ -120,6 +120,17 @@ public final class ColorTextBatch implements AutoCloseable {
         atlas.setEvictionListener(meta::remove);
     }
 
+    private int paletteNumber;
+
+    /**
+     * {@code CPAL}-Palette für folgende {@link #addLayout}-Aufrufe, etwa passend zum UI-Theme ({@code #2778}).
+     *
+     * @param number Nummer der Palette, 0 = Standard
+     */
+    public void selectPalette(int number) {
+        this.paletteNumber = Math.max(0, number);
+    }
+
     /** Verwirft alle vorgemerkten Glyphen (Beginn eines Frames/Textfelds). */
     public void begin() {
         pending.clear();
@@ -184,7 +195,8 @@ public final class ColorTextBatch implements AutoCloseable {
         for (FontCascadeResolver.PositionedGlyph g : layout.glyphs()) {
             FontCascadeResolver.FontSlot slot = resolver.chain().get(g.slotIndex());
             float size = pixelSize * (float) slot.sizeScale();
-            long key = key(g.slotIndex(), g.glyphId(), size);
+            // Die Palette steht über dem Schriftplatz, damit jede ihre eigenen Atlas-Bilder hat.
+            long key = key(g.slotIndex(), g.glyphId(), size) | (long) (paletteNumber & 0x7F) << 56;
             GlyphAtlas.GlyphRegion region = atlas.get(key);
             Meta m = region == null ? null : meta.get(key);
             if (m == null) {
@@ -212,6 +224,7 @@ public final class ColorTextBatch implements AutoCloseable {
                            long key) {
         OpenTypeFontFile font = slot.font();
         ColorGlyphDecoder decoder = decoders.computeIfAbsent(g.slotIndex(), i -> ColorGlyphDecoder.of(font));
+        decoder.selectPalette(paletteNumber);
         ColorGlyphDecoder.ColorBitmap color = decoder.render(g.glyphId(), size);
         if (color != null) {
             atlas.put(key, color.width(), color.height(), color.rgba());

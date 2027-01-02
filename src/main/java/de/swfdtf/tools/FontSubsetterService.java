@@ -411,7 +411,7 @@ public final class FontSubsetterService {
                 font.numGlyphs(), covered, missing, true));
     }
 
-    private static byte[] postVersion3(OpenTypeFontFile font) {
+    static byte[] postVersion3(OpenTypeFontFile font) {
         byte[] post = font.hasTable("post") ? font.tableBytes("post") : OpenTypeFontBuilder.postTable();
         byte[] v3 = new byte[32];
         System.arraycopy(post, 0, v3, 0, Math.min(32, post.length));

@@ -1355,6 +1355,7 @@ Interactive Dark-Slate button widget displaying rich text and reacting to mouse 
 | `float getFontSize()` | Returns label font size. | – | label font size | – |
 | `TextButton setReduceMotion(boolean reduceMotion)` | Enables or disables reduced motion for button hover scaling (`#0396`). | `reduceMotion`: `true` to keep hover scale pinned at `1.0` | `this` | – |
 | `boolean isReduceMotion()` | Returns whether reduced-motion hover snap is enabled. | – | `true` if reduced motion is active | – |
+| `TextButton setCapHeightCentering(boolean capHeightCentering)` | Zentriert eine einzeilige Beschriftung an der Versalhöhe statt an der Zeilenbox (`#2709`). | `capHeightCentering`: `true` für die optische Mitte | `this` | – |
 | `float getHoverScale()` | Returns current animated hover scale factor in `[1.0, 1.04]` (`#0396`). | – | hover scale multiplier | – |
 | `void updateHoverAnimation(double dt)` | Advances hover scale interpolation over `dt` seconds. | `dt`: delta seconds | – | – |
 | `void update(double dt)` | – | `dt` | – | – |
@@ -1610,6 +1611,7 @@ Curated Studio &amp; UI color theme variants (`#0129`).
 | :--- | :--- | :--- | :--- | :--- |
 | `static ThemePalette.ThemeVariant[] values()` | – | – | – | – |
 | `static ThemePalette.ThemeVariant valueOf(String name)` | – | `name` | – | – |
+| `int colorFontPalette()` | Palette einer Farbschrift zu diesem Theme (`#2778`): hell, dunkel, kontrastreich. | – | Nummer der `CPAL`-Palette | – |
 | `String displayName()` | Returns the human-readable theme display name. | – | human-readable theme display name | – |
 | `String canvasBg()` | Returns the canvas background hex color. | – | canvas background hex | – |
 | `String panelSurface()` | Returns the panel surface hex color. | – | panel surface hex | – |
