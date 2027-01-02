@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Vertonung je Sprache
+
+- Liegen Zeilen unter `assets/audio/vo/<lang>/` und ist `voiceLanguage = "ja"` im `config:`-Block gesetzt, spielt
+  die Sprache des Spielers; fehlt ein Dub, läuft das Original.
+- Wer den Text vertonter Zeilen abschaltet (Einstellungen), bekommt ihn bei fehlendem Dub trotzdem.
+
 ## [Kapitel 9] Senkrechter Satz
 
 - In den Einstellungen wählbar (nur Japanisch und Chinesisch): Tategaki für Dialog, NVL und Verlauf.

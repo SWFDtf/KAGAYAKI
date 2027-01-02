@@ -11,7 +11,7 @@ erzeugt aus Signatur und Javadoc. Für eigene Spiele ist zuerst
 | `de.swfdtf` | 2 | [alle Typen](de.swfdtf.md) |
 | `de.swfdtf.ai` | 123 | [alle Typen](de.swfdtf.ai.md) |
 | `de.swfdtf.assets` | 76 | [alle Typen](de.swfdtf.assets.md) |
-| `de.swfdtf.audio` | 302 | [AcousticMaterial bis BusCompressor](de.swfdtf.audio-1.md)<br>[CabinetSimulator bis RadioTuner](de.swfdtf.audio-2.md)<br>[ResonatorBank bis ZeroLatencyConvolver](de.swfdtf.audio-3.md) |
+| `de.swfdtf.audio` | 303 | [AcousticMaterial bis BrirSynthesizer.Path](de.swfdtf.audio-1.md)<br>[BusCompressor bis ProximityVoiceRouter](de.swfdtf.audio-2.md)<br>[RadioTuner bis ZeroLatencyConvolver](de.swfdtf.audio-3.md) |
 | `de.swfdtf.core` | 672 | [AccessibilityInputBus bis DwellClickController.ClickKind](de.swfdtf.core-1.md)<br>[DwellClickController.DwellMode bis HotSwapPatchEngine](de.swfdtf.core-2.md)<br>[HotSwapPatchEngine.PatchApplier bis KernelSubsystem](de.swfdtf.core-3.md)<br>[KeybindingRemapper bis PipelineStateCache](de.swfdtf.core-4.md)<br>[PipelineStateCache.Description bis ResourceProvider](de.swfdtf.core-5.md)<br>[ResponseSpring bis TextureBudgetPolicy.Decision](de.swfdtf.core-6.md)<br>[ThreadAffinity bis ZoomAnchor](de.swfdtf.core-7.md) |
 | `de.swfdtf.core.api` | 10 | [alle Typen](de.swfdtf.core.api.md) |
 | `de.swfdtf.ecs` | 43 | [alle Typen](de.swfdtf.ecs.md) |

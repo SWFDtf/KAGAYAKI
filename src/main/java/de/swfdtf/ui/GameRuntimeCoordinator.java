@@ -286,6 +286,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (lowMemory != null) {
             audioEngine.setDecodedCacheBudgetBytes(lowMemory.audioCacheBytes());
         }
+        this.audioEngine.setOriginalVoiceLanguage(
+                session.getRuntime().getProjectAst().configValues().get("voiceLanguage"));
         this.audioEngine.init();
         this.session.getRuntime().setAudioBridge(this.audioEngine.createScriptAudioBridge());
         this.session.getRuntime().setGameErrorListener(this::showGameError);

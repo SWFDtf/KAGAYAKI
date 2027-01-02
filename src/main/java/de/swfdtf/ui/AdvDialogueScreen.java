@@ -226,6 +226,12 @@ public class AdvDialogueScreen extends Screen {
         registerDefaultBindings();
     }
 
+    private boolean voiceFallsBack(ScriptRuntime runtime, String voicePath) {
+        return de.swfdtf.audio.AudioRuntimeServices.LocalizedVoiceResolver.resolveDub(
+                runtime.getProjectAst().projectRoot(), voicePath, session.getLocalizationManager().getCurrentLanguage(),
+                runtime.getProjectAst().configValues().get("voiceLanguage")).fallback();
+    }
+
     private PreferencesState prefs() {
         return session.getPreferencesState();
     }
@@ -785,6 +791,7 @@ public class AdvDialogueScreen extends Screen {
             sidePortraitAssetPath = null;
             speakerText.setText("");
             dialogueText.setText("");
+            dialogueText.setVisible(true);
             showSecondSubtitle(runtime, null, "");
             fallbackTypewriter = null;
             lastObservedVisibleChars = 0;
@@ -829,6 +836,9 @@ public class AdvDialogueScreen extends Screen {
         }
         dialogueText.shiftReveal(prefs.getAvOffsetMillis() / 1000.0);
         showSecondSubtitle(runtime, prompt, lineText);
+        // #2691: Wer den Text vertonter Zeilen abschaltet, bekommt ihn zurück, sobald der Dub fehlt.
+        dialogueText.setVisible(prefs.isVoiceSubtitles() || prompt.voicePath() == null
+                || prompt.voicePath().isBlank() || voiceFallsBack(runtime, prompt.voicePath()));
 
         fallbackTypewriter = new StyledTextLayout.TypewriterController(TextTagParser.parse(lineText), cps);
         StyledTextLayout.TypewriterController tw = resolveActiveTypewriter();
