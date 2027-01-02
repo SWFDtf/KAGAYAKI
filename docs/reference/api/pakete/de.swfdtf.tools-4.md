@@ -1,8 +1,205 @@
-# `de.swfdtf.tools`: GlossaryStemmer bis LintAutofixer
+# `de.swfdtf.tools`: GameVfsAndModServices.PluginHotReloader bis LightmapUvGenerator.Chart
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `GameVfsAndModServices.PluginHotReloader`
+
+```text
+static final class GameVfsAndModServices.PluginHotReloader implements AutoCloseable
+```
+
+Manages hot-reloadable plugin JARs over isolated `URLClassLoader` closing old loaders cleanly (`#0838`) plus multi-module \`.vjava\` dependency lookup (`#0847`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PluginHotReloader()` | Creates a `PluginHotReloader`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `URLClassLoader reload(List<Path> jarOrDirPaths)` | Replaces any existing isolated `URLClassLoader`, closing the previous loader cleanly, and opens a fresh loader for `jarOrDirPaths` (`#0838`). | `jarOrDirPaths`: plugin JAR/directory paths | newly opened `URLClassLoader` | `IOException`: if closing prior loader or building URLs fails |
+| `boolean hasActiveLoader()` | Returns whether an active plugin classloader is loaded. | – | `true` if active | – |
+| `int getReloadCount()` | Returns reload invocation count. | – | reload count | – |
+| `void close()` | – | – | – | `IOException` |
+| `static Optional<Path> resolveModuleScript(List<Path> moduleRoots, String moduleName)` | Resolves reusable `.vjava` module dependency paths by namespace (`#0847`). | `moduleRoots`: configured shared library directories<br>`moduleName`: requested library package name (e.g. `"inventory_pack"`) | resolved module script path if present | – |
+| `static boolean isValidModsJson(String modsJson)` | Parses valid JSON syntax check cleanly on mod manifests (\`mods.json\`) (`#0772`). | `modsJson`: raw `mods.json` text | true if syntactically valid JSON | – |
+
+## `GiBakeJob`
+
+```text
+final class GiBakeJob
+```
+
+Hintergrund-Job für GI-Lightmap-Bakes (`#4642`): backt eine Liste von Lightmap-Atlanten nacheinander mit dem `PathTracedLightmapBaker`, kann pausiert, abgebrochen und später fortgesetzt werden und schreibt jedes Ergebnis als KTX2 (`VK_FORMAT_R16G16B16A16_SFLOAT`) in ein Projektverzeichnis. Abbruch-Sicherheit: Jeder Atlas wird zuerst in `<name>.ktx2.part` geschrieben und erst nach vollständigem Schreiben atomar nach `<name>.ktx2` verschoben. Beim Abbruch (und beim Start nach einem Absturz) werden `.part`-Dateien gelöscht, sodass nie halbfertige Dateien liegen bleiben. Ein Manifest (`{@value #MANIFEST}`) hält je fertigem Atlas Fingerabdruck der Eingabe und SHA-256 der Datei; ein neuer Job mit derselben Eingabe überspringt geprüfte Atlanten und setzt am ersten unfertigen Atlas fort (der laufende Atlas wird komplett neu gebacken, die Samples sind deterministisch). Der Job läuft auf einem eigenen Daemon-Thread; Pause und Abbruch greifen zwischen zwei Sample-Blöcken.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MANIFEST` | `String` | `"gi-bake.manifest.json"` | Dateiname des Manifests im Ausgabeverzeichnis. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GiBakeJob(Path outputDir, List<GiBakeJob.AtlasSpec> atlases, int batchSamples, long seed)` | Erzeugt einen Job. | `outputDir`: Ausgabeverzeichnis (wird angelegt)<br>`atlases`: Atlanten in Backreihenfolge<br>`batchSamples`: Samples je Block zwischen zwei Pause-/Abbruch-Prüfungen<br>`seed`: Zufallsstartwert (Atlas `i` verwendet `seed + i`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addListener(Consumer<GiBakeJob> listener)` | Registriert einen Beobachter, der nach jedem Sample-Block und jedem Zustandswechsel auf dem Job-Thread aufgerufen wird. | `listener`: Beobachter | – | – |
+| `void start()` | Startet den Job im Hintergrund. | – | – | `IllegalStateException`: wenn der Job bereits gestartet wurde |
+| `void pause()` | Hält den Job vor dem nächsten Sample-Block an. | – | – | – |
+| `void resume()` | Setzt einen pausierten Job fort. | – | – | – |
+| `void cancel()` | Bricht den Job ab; halbfertige Dateien werden gelöscht, fertige Atlanten bleiben. | – | – | – |
+| `GiBakeJob.State await(long timeoutMillis)` | Wartet auf das Ende des Jobs. | `timeoutMillis`: längste Wartezeit | Endzustand (oder aktueller Zustand bei Zeitüberschreitung) | `InterruptedException`: bei Unterbrechung |
+| `GiBakeJob.State state()` | Liefert den Zustand. | – | Zustand | – |
+| `Throwable failure()` | Liefert den Fehler eines gescheiterten Jobs. | – | Fehler oder `null` | – |
+| `List<GiBakeJob.AtlasSpec> atlases()` | Liefert die Atlanten. | – | Beschreibungen | – |
+| `GiBakeJob.AtlasState atlasState(int index)` | Liefert den Zustand eines Atlas. | `index`: Atlas | Zustand | – |
+| `double atlasProgress(int index)` | Liefert den Fortschritt eines Atlas. | `index`: Atlas | Anteil `0..1` | – |
+| `double overallProgress()` | Liefert den Gesamtfortschritt. | – | Mittel der Atlas-Fortschritte | – |
+| `int bakedAtlasCount()` | Zählt die in diesem Lauf tatsächlich gebackenen Atlanten (ohne übernommene). | – | gebackene Atlanten | – |
+| `Path outputFile(int index)` | Liefert den Pfad der fertigen KTX2-Datei eines Atlas. | `index`: Atlas | Pfad | – |
+
+## `GiBakeJob.AtlasSpec`
+
+```text
+static final record GiBakeJob.AtlasSpec
+```
+
+Beschreibung eines Atlas.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Dateiname ohne Endung (`[A-Za-z0-9_-]+`) |
+| `surfaces` | `List<PathTracedLightmapBaker.Surface>` | Szene des Atlas |
+| `texelsPerSide` | `int` | Texel je Seite und gebackener Fläche |
+| `samples` | `int` | Ziel-Samples je Texel |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AtlasSpec(String name, List<PathTracedLightmapBaker.Surface> surfaces, int texelsPerSide, int samples)` | Prüft Name und Größen. | `name`<br>`surfaces`<br>`texelsPerSide`<br>`samples` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `List<PathTracedLightmapBaker.Surface> surfaces()` | – | – | – | – |
+| `int texelsPerSide()` | – | – | – | – |
+| `int samples()` | – | – | – | – |
+
+## `GiBakeJob.AtlasState`
+
+```text
+static final enum GiBakeJob.AtlasState
+```
+
+Zustand eines einzelnen Atlas.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `PENDING` | Wartet. |
+| `BAKING` | Wird gebacken. |
+| `DONE` | In diesem Lauf fertig gebacken. |
+| `RESUMED` | Aus einem früheren Lauf übernommen (Manifest und SHA-256 geprüft). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GiBakeJob.AtlasState[] values()` | – | – | – | – |
+| `static GiBakeJob.AtlasState valueOf(String name)` | – | `name` | – | – |
+
+## `GiBakeJob.State`
+
+```text
+static final enum GiBakeJob.State
+```
+
+Zustand des Gesamtjobs.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `IDLE` | Noch nicht gestartet. |
+| `RUNNING` | Läuft. |
+| `PAUSED` | Pausiert zwischen zwei Sample-Blöcken. |
+| `CANCELLED` | Abgebrochen; keine halbfertigen Dateien. |
+| `COMPLETED` | Alle Atlanten fertig. |
+| `FAILED` | Mit Fehler beendet. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GiBakeJob.State[] values()` | – | – | – | – |
+| `static GiBakeJob.State valueOf(String name)` | – | `name` | – | – |
+
+## `GiBakeJobPanel`
+
+```text
+final class GiBakeJobPanel extends UiNode
+```
+
+Studio-Panel „GI-Bake“ (`#4642`): Knöpfe Starten, Pausieren/Weiter und Abbrechen steuern einen `GiBakeJob` im Hintergrund, je Lightmap-Atlas zeigt ein Fortschrittsbalken (`Bar`) mit Statuszeile den Stand. „Starten“ erzeugt über die Fabrik einen neuen Job; nach einem Abbruch setzt er dank Manifest am ersten unfertigen Atlas fort. Das Panel liest den Job in `update(double)`; es ist noch nicht in das `StudioWindowController`- Layout eingehängt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GiBakeJobPanel(Supplier<GiBakeJob> jobFactory)` | Erzeugt das Panel. | `jobFactory`: erzeugt bei „Starten“ einen frischen Job (jeweils mit Ausgabeverzeichnis des Projekts) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `GiBakeJob job()` | Liefert den laufenden oder zuletzt gestarteten Job. | – | Job oder `null` | – |
+| `TextButton startButton()` | Knopf „Starten“. | – | Knopf | – |
+| `TextButton pauseButton()` | Knopf „Pausieren“ bzw. „Weiter“. | – | Knopf | – |
+| `TextButton cancelButton()` | Knopf „Abbrechen“. | – | Knopf | – |
+| `List<Bar> atlasBars()` | Liefert die Fortschrittsbalken (einer je Atlas). | – | Balken | – |
+| `List<String> atlasLabels()` | Liefert die Statuszeilen (eine je Atlas). | – | Texte | – |
+| `String summaryText()` | Liefert die Zusammenfassung. | – | Text | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void refresh()` | Liest Zustand und Fortschritt aus dem Job und aktualisiert Balken, Zeilen und Knöpfe. | – | – | – |
+
+## `GlFramebufferReader`
+
+```text
+final class GlFramebufferReader implements FrameCaptureRecorder.AttachmentReader
+```
+
+Liest Attachments eines OpenGL-Framebuffer-Objekts für den `FrameCaptureRecorder` zurück (`#4645`) per `glReadPixels` in ihrem eigenen Format (kein Umweg über RGBA8). Das Ergebnis hat Zeile 0 oben (OpenGL liefert unten zuerst; die Zeilen werden umgedreht). Der aufrufende Thread braucht den GL-Kontext.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlFramebufferReader(int framebuffer, Map<String, Integer> colorIndex, String depthName)` | Erzeugt einen Leser. | `framebuffer`: FBO-Name<br>`colorIndex`: Attachmentname → Index des Farb-Attachments (`GL_COLOR_ATTACHMENT0 + index`)<br>`depthName`: Name des Tiefen-Attachments oder `null` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] read(FrameCapture.AttachmentDesc desc)` | – | `desc` | – | – |
 
 ## `GlossaryStemmer`
 
@@ -3118,190 +3315,3 @@ Ein Chart im Atlas.
 | `int rotation()` | – | – | – | – |
 | `double worldArea()` | – | – | – | – |
 | `double uvAreaTexels()` | – | – | – | – |
-
-## `LightmapUvGenerator.Config`
-
-```text
-static final record LightmapUvGenerator.Config
-```
-
-Parameter des Unwrappers.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `maxNormalAngleDegrees` | `double` | größte erlaubte Normalenabweichung innerhalb eines Charts in Grad (`1..89`) |
-| `maxAtlasSize` | `int` | größte Atlas-Kantenlänge in Texeln (Vielfaches von 4) |
-| `paddingTexels` | `int` | Gutter in Texeln zwischen Charts und zum Atlasrand |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Config(double maxNormalAngleDegrees, int maxAtlasSize, int paddingTexels)` | Prüft die Parameter. | `maxNormalAngleDegrees`<br>`maxAtlasSize`<br>`paddingTexels` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static LightmapUvGenerator.Config defaults()` | Standardwerte: 45° Normalenwinkel, Atlas bis 1024 Texel, 2 Texel Gutter. | – | Standard-Konfiguration | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double maxNormalAngleDegrees()` | – | – | – | – |
-| `int maxAtlasSize()` | – | – | – | – |
-| `int paddingTexels()` | – | – | – | – |
-
-## `LightmapUvGenerator.Mesh`
-
-```text
-static final record LightmapUvGenerator.Mesh
-```
-
-Dreiecksnetz als Eingabe.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `positions` | `float[]` | Positionen `x,y,z` je Vertex |
-| `indices` | `int[]` | Dreiecksindizes (Vielfaches von 3, gegen den Uhrzeigersinn von außen gesehen) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Mesh(float[] positions, int[] indices)` | Prüft Längen und Indexbereich. | `positions`<br>`indices` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int triangleCount()` | Liefert die Dreieckszahl. | – | Dreiecke | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float[] positions()` | – | – | – | – |
-| `int[] indices()` | – | – | – | – |
-
-## `LightmapUvGenerator.Result`
-
-```text
-static final record LightmapUvGenerator.Result
-```
-
-Ergebnis des Unwraps. Die Vertexliste ist je Chart aufgetrennt; `sourceVertex()` verweist auf den Ursprungsvertex, damit weitere Attribute kopiert werden können.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `positions` | `float[]` | Positionen der neuen Vertexliste |
-| `indices` | `int[]` | Dreiecksindizes in dieselbe Reihenfolge wie das Eingabenetz |
-| `lightmapUv` | `float[]` | UV-Set `u,v` in `[0,1]` je neuem Vertex |
-| `sourceVertex` | `int[]` | Ursprungsindex je neuem Vertex |
-| `charts` | `List<LightmapUvGenerator.Chart>` | alle Charts |
-| `atlasWidth` | `int` | Atlasbreite in Texeln |
-| `atlasHeight` | `int` | Atlashöhe in Texeln |
-| `paddingTexels` | `int` | verwendeter Gutter |
-| `utilization` | `double` | Summe der UV-Dreiecksflächen geteilt durch die Atlasfläche |
-| `texelsPerUnit` | `double` | gemeinsame Texeldichte (Texel je Welteinheit, flächengemittelt je Chart) |
-| `minTriangleDensity` | `double` | kleinste Dichte eines Dreiecks (Texel je Welteinheit) nach der Projektion |
-| `maxTriangleDensity` | `double` | größte Dichte eines Dreiecks |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(float[] positions, int[] indices, float[] lightmapUv, int[] sourceVertex, List<LightmapUvGenerator.Chart> charts, int atlasWidth, int atlasHeight, int paddingTexels, double utilization, double texelsPerUnit, double minTriangleDensity, double maxTriangleDensity)` | – | `positions`<br>`indices`<br>`lightmapUv`<br>`sourceVertex`<br>`charts`<br>`atlasWidth`<br>`atlasHeight`<br>`paddingTexels`<br>`utilization`<br>`texelsPerUnit`<br>`minTriangleDensity`<br>`maxTriangleDensity` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float[] positions()` | – | – | – | – |
-| `int[] indices()` | – | – | – | – |
-| `float[] lightmapUv()` | – | – | – | – |
-| `int[] sourceVertex()` | – | – | – | – |
-| `List<LightmapUvGenerator.Chart> charts()` | – | – | – | – |
-| `int atlasWidth()` | – | – | – | – |
-| `int atlasHeight()` | – | – | – | – |
-| `int paddingTexels()` | – | – | – | – |
-| `double utilization()` | – | – | – | – |
-| `double texelsPerUnit()` | – | – | – | – |
-| `double minTriangleDensity()` | – | – | – | – |
-| `double maxTriangleDensity()` | – | – | – | – |
-
-## `LineIdAssigner`
-
-```text
-final class LineIdAssigner
-```
-
-Vergibt stabile, im Quelltext verankerte IDs für Dialogzeilen (`#5398`). Eine Dialogzeile ist eine Codezeile mit einem Zeichenkettenliteral außerhalb von Kommentaren und `@->{ … }<<`-Java-Blöcken. Die ID steht als eigene Kommentarzeile `# @id <ID>` unmittelbar darüber, mit gleicher Einrückung. Da der `VJavaFormatter` Kommentarzeilen unverändert lässt und ein verschobener Block die ID-Zeile mitführt, überleben IDs Formatierung und Verschieben. Die ID ist einmal vergeben und wird nie neu erzeugt; `assign(String)` ist idempotent. Ein Block umfasst die ID-Zeile, die Dialogzeile und deren Umbruchfortsetzungen (Zeilen mit größerer Einrückung). Mehrere Dialogzeilen ohne Leerzeile dazwischen sind getrennte Blöcke, sobald jede eine eigene ID-Zeile erhält.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `ID_PREFIX` | `String` | `"# @id "` | Präfix der ID-Kommentarzeile. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String assign(String source)` | Fügt jeder Dialogzeile ohne unmittelbar darüber stehende ID-Zeile eine neue ID-Zeile hinzu. | `source`: Quelltext | Quelltext mit ergänzten ID-Zeilen; Zeilenumbrüche als `\n` | – |
-| `static Map<String, String> idToContent(String source)` | Liefert je ID den normalisierten Inhalt ihres Blocks (alle Leerraumzeichen entfernt), damit Umbrüche und Einrückungen den Vergleich nicht verfälschen. | `source`: Quelltext | Abbildung ID → normalisierter Blockinhalt in Quelltextreihenfolge | – |
-
-## `LinguistDefinition`
-
-```text
-final class LinguistDefinition
-```
-
-GitHub-Linguist-Sprachdefinition für vJava (`#5368`): Eintrag für `languages.yml` und `.gitattributes`-Zeile. GitHub erkennt eine neue Sprache erst, wenn der Eintrag in `github-linguist/linguist` übernommen wurde; die `language_id` vergibt dort das Skript `script/update-ids` und fehlt deshalb hier.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `NAME` | `String` | `"vJava"` | Sprachname. |
-| `COLOR` | `String` | `"#2558d9"` | Sprachfarbe in der GitHub-Statistik. |
-| `EXTENSION` | `String` | `".vjava"` | Dateiendung. |
-| `TM_SCOPE` | `String` | `"source.vjava"` | Scope der TextMate-Grammatik. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String languagesYaml()` | Eintrag für `lib/linguist/languages.yml`. | – | YAML | – |
-| `static String gitattributesLine()` | Zeile für `.gitattributes` eines Repositorys. | – | Attributzeile | – |
-| `static void write(Path dir)` | Schreibt `languages.yml` und `gitattributes` in ein Verzeichnis. | `dir`: Zielverzeichnis | – | `IOException`: bei Schreibfehlern |
-
-## `LintAutofixer`
-
-```text
-final class LintAutofixer
-```
-
-Automatische Lint-Fixes für `vjlint --fix` (`#5312`): wendet sichere, idempotente Korrekturen projektweit über alle `.vjava`-Dateien auf Basis von `VJavaLintEngine` an. Behebt sicher und deterministisch: • unbekannte Sprecher (`UNDEFINED_SPEAKER` / `VJ0037`) durch `Character`-Definitionen, • fehlende Sprung-, Aufruf-, Menü-, Kollisions-, Timer-, Trigger-, Event-, Interaktions-, Overlap-, Cutscene-, Timeout-, Tween-End- und Einstiegs-Labels (`MISSING_*_TARGET`, `MISSING_ENTRY_LABEL`) durch Stub-Labels mit `return`, • negative Fade-Dauern (`NEGATIVE_FADE_DURATION` / `VJ0031`) durch Klemmen auf `0.0`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `AUTO_FIXABLE_LINT_CODES` | `Set<String>` | – | Interne Lint-Codes, für die eine sichere automatische Korrektur existiert. |
-| `AUTO_FIXABLE_CODES` | `Set<String>` | – | Katalog-Codes (`VJxxxx`), die zu `AUTO_FIXABLE_LINT_CODES` gehören. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean isAutoFixable(VJavaDiagnostic diagnostic)` | Prüft, ob eine Diagnose aus `VJavaLintEngine` automatisch sicher behebbar ist. | `diagnostic`: Diagnose | `true`, wenn ein sicherer Auto-Fix existiert | – |
-| `static LintAutofixer.FixResult fixProject(Path projectRoot)` | Wendet alle sicheren Korrekturen projektweit an und lintet danach erneut. | `projectRoot`: Projektwurzelverzeichnis | Ergebnis mit angewandten Korrekturen und verbleibenden Diagnosen | `IOException`: wenn das Verzeichnis fehlt oder Dateien nicht gelesen/geschrieben werden können |
-| `static int runCli(String[] args, PrintStream out, PrintStream err)` | Kommandozeileneinstieg für `vjlint [--fix] <projektverzeichnis>`. | `args`: Argumente<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | Exit-Code: `0` fehlerfrei, `1` bei verbleibenden Fehlern, `2` bei Aufruffehlern | – |
-| `static void main(String[] args)` | Hauptmethode für den direkten Aufruf als `vjlint`-CLI. | `args`: Kommandozeilenargumente | – | – |

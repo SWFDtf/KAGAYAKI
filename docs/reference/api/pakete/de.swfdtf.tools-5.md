@@ -1,8 +1,195 @@
-# `de.swfdtf.tools`: LintAutofixer.FixResult bis PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils
+# `de.swfdtf.tools`: LightmapUvGenerator.Config bis NoveltyPlaytestBot.Game
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `LightmapUvGenerator.Config`
+
+```text
+static final record LightmapUvGenerator.Config
+```
+
+Parameter des Unwrappers.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `maxNormalAngleDegrees` | `double` | größte erlaubte Normalenabweichung innerhalb eines Charts in Grad (`1..89`) |
+| `maxAtlasSize` | `int` | größte Atlas-Kantenlänge in Texeln (Vielfaches von 4) |
+| `paddingTexels` | `int` | Gutter in Texeln zwischen Charts und zum Atlasrand |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Config(double maxNormalAngleDegrees, int maxAtlasSize, int paddingTexels)` | Prüft die Parameter. | `maxNormalAngleDegrees`<br>`maxAtlasSize`<br>`paddingTexels` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static LightmapUvGenerator.Config defaults()` | Standardwerte: 45° Normalenwinkel, Atlas bis 1024 Texel, 2 Texel Gutter. | – | Standard-Konfiguration | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double maxNormalAngleDegrees()` | – | – | – | – |
+| `int maxAtlasSize()` | – | – | – | – |
+| `int paddingTexels()` | – | – | – | – |
+
+## `LightmapUvGenerator.Mesh`
+
+```text
+static final record LightmapUvGenerator.Mesh
+```
+
+Dreiecksnetz als Eingabe.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `positions` | `float[]` | Positionen `x,y,z` je Vertex |
+| `indices` | `int[]` | Dreiecksindizes (Vielfaches von 3, gegen den Uhrzeigersinn von außen gesehen) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Mesh(float[] positions, int[] indices)` | Prüft Längen und Indexbereich. | `positions`<br>`indices` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int triangleCount()` | Liefert die Dreieckszahl. | – | Dreiecke | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float[] positions()` | – | – | – | – |
+| `int[] indices()` | – | – | – | – |
+
+## `LightmapUvGenerator.Result`
+
+```text
+static final record LightmapUvGenerator.Result
+```
+
+Ergebnis des Unwraps. Die Vertexliste ist je Chart aufgetrennt; `sourceVertex()` verweist auf den Ursprungsvertex, damit weitere Attribute kopiert werden können.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `positions` | `float[]` | Positionen der neuen Vertexliste |
+| `indices` | `int[]` | Dreiecksindizes in dieselbe Reihenfolge wie das Eingabenetz |
+| `lightmapUv` | `float[]` | UV-Set `u,v` in `[0,1]` je neuem Vertex |
+| `sourceVertex` | `int[]` | Ursprungsindex je neuem Vertex |
+| `charts` | `List<LightmapUvGenerator.Chart>` | alle Charts |
+| `atlasWidth` | `int` | Atlasbreite in Texeln |
+| `atlasHeight` | `int` | Atlashöhe in Texeln |
+| `paddingTexels` | `int` | verwendeter Gutter |
+| `utilization` | `double` | Summe der UV-Dreiecksflächen geteilt durch die Atlasfläche |
+| `texelsPerUnit` | `double` | gemeinsame Texeldichte (Texel je Welteinheit, flächengemittelt je Chart) |
+| `minTriangleDensity` | `double` | kleinste Dichte eines Dreiecks (Texel je Welteinheit) nach der Projektion |
+| `maxTriangleDensity` | `double` | größte Dichte eines Dreiecks |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(float[] positions, int[] indices, float[] lightmapUv, int[] sourceVertex, List<LightmapUvGenerator.Chart> charts, int atlasWidth, int atlasHeight, int paddingTexels, double utilization, double texelsPerUnit, double minTriangleDensity, double maxTriangleDensity)` | – | `positions`<br>`indices`<br>`lightmapUv`<br>`sourceVertex`<br>`charts`<br>`atlasWidth`<br>`atlasHeight`<br>`paddingTexels`<br>`utilization`<br>`texelsPerUnit`<br>`minTriangleDensity`<br>`maxTriangleDensity` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float[] positions()` | – | – | – | – |
+| `int[] indices()` | – | – | – | – |
+| `float[] lightmapUv()` | – | – | – | – |
+| `int[] sourceVertex()` | – | – | – | – |
+| `List<LightmapUvGenerator.Chart> charts()` | – | – | – | – |
+| `int atlasWidth()` | – | – | – | – |
+| `int atlasHeight()` | – | – | – | – |
+| `int paddingTexels()` | – | – | – | – |
+| `double utilization()` | – | – | – | – |
+| `double texelsPerUnit()` | – | – | – | – |
+| `double minTriangleDensity()` | – | – | – | – |
+| `double maxTriangleDensity()` | – | – | – | – |
+
+## `LineIdAssigner`
+
+```text
+final class LineIdAssigner
+```
+
+Vergibt stabile, im Quelltext verankerte IDs für Dialogzeilen (`#5398`). Eine Dialogzeile ist eine Codezeile mit einem Zeichenkettenliteral außerhalb von Kommentaren und `@->{ … }<<`-Java-Blöcken. Die ID steht als eigene Kommentarzeile `# @id <ID>` unmittelbar darüber, mit gleicher Einrückung. Da der `VJavaFormatter` Kommentarzeilen unverändert lässt und ein verschobener Block die ID-Zeile mitführt, überleben IDs Formatierung und Verschieben. Die ID ist einmal vergeben und wird nie neu erzeugt; `assign(String)` ist idempotent. Ein Block umfasst die ID-Zeile, die Dialogzeile und deren Umbruchfortsetzungen (Zeilen mit größerer Einrückung). Mehrere Dialogzeilen ohne Leerzeile dazwischen sind getrennte Blöcke, sobald jede eine eigene ID-Zeile erhält.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ID_PREFIX` | `String` | `"# @id "` | Präfix der ID-Kommentarzeile. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String assign(String source)` | Fügt jeder Dialogzeile ohne unmittelbar darüber stehende ID-Zeile eine neue ID-Zeile hinzu. | `source`: Quelltext | Quelltext mit ergänzten ID-Zeilen; Zeilenumbrüche als `\n` | – |
+| `static Map<String, String> idToContent(String source)` | Liefert je ID den normalisierten Inhalt ihres Blocks (alle Leerraumzeichen entfernt), damit Umbrüche und Einrückungen den Vergleich nicht verfälschen. | `source`: Quelltext | Abbildung ID → normalisierter Blockinhalt in Quelltextreihenfolge | – |
+
+## `LinguistDefinition`
+
+```text
+final class LinguistDefinition
+```
+
+GitHub-Linguist-Sprachdefinition für vJava (`#5368`): Eintrag für `languages.yml` und `.gitattributes`-Zeile. GitHub erkennt eine neue Sprache erst, wenn der Eintrag in `github-linguist/linguist` übernommen wurde; die `language_id` vergibt dort das Skript `script/update-ids` und fehlt deshalb hier.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `NAME` | `String` | `"vJava"` | Sprachname. |
+| `COLOR` | `String` | `"#2558d9"` | Sprachfarbe in der GitHub-Statistik. |
+| `EXTENSION` | `String` | `".vjava"` | Dateiendung. |
+| `TM_SCOPE` | `String` | `"source.vjava"` | Scope der TextMate-Grammatik. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String languagesYaml()` | Eintrag für `lib/linguist/languages.yml`. | – | YAML | – |
+| `static String gitattributesLine()` | Zeile für `.gitattributes` eines Repositorys. | – | Attributzeile | – |
+| `static void write(Path dir)` | Schreibt `languages.yml` und `gitattributes` in ein Verzeichnis. | `dir`: Zielverzeichnis | – | `IOException`: bei Schreibfehlern |
+
+## `LintAutofixer`
+
+```text
+final class LintAutofixer
+```
+
+Automatische Lint-Fixes für `vjlint --fix` (`#5312`): wendet sichere, idempotente Korrekturen projektweit über alle `.vjava`-Dateien auf Basis von `VJavaLintEngine` an. Behebt sicher und deterministisch: • unbekannte Sprecher (`UNDEFINED_SPEAKER` / `VJ0037`) durch `Character`-Definitionen, • fehlende Sprung-, Aufruf-, Menü-, Kollisions-, Timer-, Trigger-, Event-, Interaktions-, Overlap-, Cutscene-, Timeout-, Tween-End- und Einstiegs-Labels (`MISSING_*_TARGET`, `MISSING_ENTRY_LABEL`) durch Stub-Labels mit `return`, • negative Fade-Dauern (`NEGATIVE_FADE_DURATION` / `VJ0031`) durch Klemmen auf `0.0`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `AUTO_FIXABLE_LINT_CODES` | `Set<String>` | – | Interne Lint-Codes, für die eine sichere automatische Korrektur existiert. |
+| `AUTO_FIXABLE_CODES` | `Set<String>` | – | Katalog-Codes (`VJxxxx`), die zu `AUTO_FIXABLE_LINT_CODES` gehören. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isAutoFixable(VJavaDiagnostic diagnostic)` | Prüft, ob eine Diagnose aus `VJavaLintEngine` automatisch sicher behebbar ist. | `diagnostic`: Diagnose | `true`, wenn ein sicherer Auto-Fix existiert | – |
+| `static LintAutofixer.FixResult fixProject(Path projectRoot)` | Wendet alle sicheren Korrekturen projektweit an und lintet danach erneut. | `projectRoot`: Projektwurzelverzeichnis | Ergebnis mit angewandten Korrekturen und verbleibenden Diagnosen | `IOException`: wenn das Verzeichnis fehlt oder Dateien nicht gelesen/geschrieben werden können |
+| `static int runCli(String[] args, PrintStream out, PrintStream err)` | Kommandozeileneinstieg für `vjlint [--fix] <projektverzeichnis>`. | `args`: Argumente<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | Exit-Code: `0` fehlerfrei, `1` bei verbleibenden Fehlern, `2` bei Aufruffehlern | – |
+| `static void main(String[] args)` | Hauptmethode für den direkten Aufruf als `vjlint`-CLI. | `args`: Kommandozeilenargumente | – | – |
 
 ## `LintAutofixer.FixResult`
 
@@ -2928,161 +3115,3 @@ Zustandsmodell eines Spiels; Zustände sind als `long` kodiert.
 | `int actionCount()` | Anzahl der Aktionen in jedem Zustand. | – | Anzahl Aktionen, größer als 0 | – |
 | `long apply(long state, int action)` | Folgezustand nach einer Aktion. | `state`: aktueller Zustand<br>`action`: Aktion im Bereich `[0, actionCount())` | Folgezustand | – |
 | `boolean isEnding(long state)` | Prüft, ob ein Zustand ein Ende darstellt. | `state`: Zustand | `true` bei einem Ende | – |
-
-## `NoveltyPlaytestBot.Result`
-
-```text
-static final record NoveltyPlaytestBot.Result
-```
-
-Ergebnis eines Testlaufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `steps` | `int` | Anzahl ausgeführter Schritte bis zum Abbruch |
-| `endingsFound` | `int` | Anzahl verschiedener gefundener Enden |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(int steps, int endingsFound)` | – | `steps`<br>`endingsFound` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int steps()` | – | – | – | – |
-| `int endingsFound()` | – | – | – | – |
-
-## `NumericUnitQaCheck`
-
-```text
-final class NumericUnitQaCheck
-```
-
-Vergleicht Zahlen, Einheiten und Verneinungen zwischen Quelle und Übersetzung (`#2685`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<QaFinding> check(String source, String target)` | Vergleicht Zahlen, Einheiten und Verneinungen. | `source`: Quelltext<br>`target`: Übersetzung | `QA_NUMBER_MISMATCH`, `QA_UNIT_MISMATCH` (Fehler), `QA_NEGATION_MISMATCH` (Warnung) | – |
-
-## `OfficialTemplateCatalog`
-
-```text
-final class OfficialTemplateCatalog
-```
-
-Katalog der offiziellen Vorlagen mit ihren Template-Manifest-v2-Deklarationen (`#3022`). Jede `ProjectTemplateGenerator.TemplateType` erhält Genre, DSL-Module, Input-Maps und Asset-Budgets; `materialize(ProjectTemplateGenerator.TemplateType, Path)` erzeugt die Vorlage samt `template.vjava.json`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `TOTAL_BUDGET` | `long` | `4194304` | Gesamtbudget je offizieller Vorlage (4 MiB; generierte Vorlagen liegen deutlich unter 2 MB). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<TemplateManifest> all()` | Liefert die Manifeste aller offiziellen Vorlagen in Enum-Reihenfolge. | – | Manifeste | – |
-| `static TemplateManifest manifestFor(ProjectTemplateGenerator.TemplateType type)` | Liefert das Manifest einer offiziellen Vorlage. | `type`: Vorlagentyp | Manifest v2 | – |
-| `static Path materialize(ProjectTemplateGenerator.TemplateType type, Path targetDir)` | Erzeugt eine offizielle Vorlage in `targetDir` und schreibt ihr Manifest. | `type`: Vorlagentyp<br>`targetDir`: Zielverzeichnis | Projekt-Wurzel | `IOException`: bei Schreibfehlern |
-
-## `OpenAlLoopbackMixdown`
-
-```text
-final class OpenAlLoopbackMixdown
-```
-
-Rendert Stimmen über das echte OpenAL-Backend ohne Audiogerät in einen Float-Puffer (`#3246`). Dafür dient die Erweiterung `ALC_SOFT_loopback`: der Mixer läuft deterministisch und schneller als Echtzeit, HRTF und Ausgangs-Limiter sind abgeschaltet, damit der Puffer den reinen Mixdown zeigt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CHANNELS` | `int` | `2` | Kanalzahl des Mixdowns (Stereo). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean isSupported(int sampleRate)` | Prüft, ob die OpenAL-Bibliothek Loopback-Rendering mit Stereo-Float anbietet. | `sampleRate`: Abtastrate in Hz | `true` wenn `render` lauffähig ist | – |
-| `static float[] render(List<OpenAlLoopbackMixdown.Voice> voices, int sampleRate, int frames)` | Rendert alle Stimmen gleichzeitig ab Zeitpunkt 0 und liefert den Stereo-Mixdown. | `voices`: Stimmen (mindestens eine)<br>`sampleRate`: Abtastrate in Hz<br>`frames`: Anzahl zu rendernder Frames (`> 0`) | interleaved Stereo-Samples (`frames * 2`) | `IllegalStateException`: wenn OpenAL kein Loopback-Rendering anbietet oder ein OpenAL-Fehler auftritt |
-
-## `OpenAlLoopbackMixdown.Voice`
-
-```text
-static final record OpenAlLoopbackMixdown.Voice
-```
-
-Eine Mono-Stimme des Mixdowns.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `audio` | `AudioDecoder.DecodedAudio` | Quelle (mono, 16-Bit-PCM wird hochgeladen) |
-| `gain` | `float` | Quellenlautstärke (&ge; 0) |
-| `pan` | `float` | Stereoposition von `-1` (links) bis `1` (rechts) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Voice(AudioDecoder.DecodedAudio audio, float gain, float pan)` | Prüft Kanalzahl, Lautstärke und Panning. | `audio`<br>`gain`<br>`pan` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `AudioDecoder.DecodedAudio audio()` | – | – | – | – |
-| `float gain()` | – | – | – | – |
-| `float pan()` | – | – | – | – |
-
-## `PackagingAndDistributionServices`
-
-```text
-final class PackagingAndDistributionServices
-```
-
-Chapter 10 packaging, compression optimization, deterministic parallel \`.vpak\` building, Ed25519 signature verification, delta patching, content deduplication, ZIP-bomb / Zip-Slip safe extraction, target platform launcher generation, compliance/troubleshooting bundles, case/Windows filename portability validation, update manifest parsing, and build synchronization checks (`#0774`–`#0780`, `#0782`–`#0821`, `#0825`–`#0849`).
-
-## `PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils`
-
-```text
-static final class PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils
-```
-
-Content-addressable asset deduplication helper (`#0789`) and deterministic/streaming VPAK utilities (`#0774`, `#0775`, `#0779`, `#0780`, `#0800`, `#0801`, `#0815`, `#0828`, `#0829`, `#0842`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ArchiveSecurityAndPerfUtils()` | Creates an `ArchiveSecurityAndPerfUtils`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean isPreCompressedMedia(String relativePath)` | Returns whether an asset format is already compressed so archivers use Store mode (`#0774`). | `relativePath`: archive path | `true` for PNG/OGG/JPEG/WEBP media | – |
-| `static byte[] readFileRangeStreaming(Path file, long offset, int length)` | Reads a specific byte range from disk via `FileChannel` without buffering the whole file (`#0775`, `#0829`). | `file`: source file path<br>`offset`: byte start offset (`>= 0`)<br>`length`: byte count to read (`>= 0`) | exact read bytes | `IOException`: if read fails |
-| `static PackagingAndDistributionServices.PackagingReport analyzeAndCompressParallel(Map<String, byte[]> filesByPath, Set<String> excludedPaths, int threadCount)` | Compresses entries in parallel over `threadCount` workers keeping deterministic sorted TOC order and zeroed timestamps, returning bit-identical output SHA-256 across runs (`#0779`, `#0800`, `#0807`, `#0811`, `#0816`). | `filesByPath`: sorted/arbitrary map of relative path -&gt; raw bytes<br>`excludedPaths`: optional unused paths omitted from release pack (`#0811`)<br>`threadCount`: worker threads (`>= 1`) | `PackagingReport` summary | `IOException`: if parallel compression fails |
-| `static Map<String, String> buildContentDeduplicationIndex(Map<String, byte[]> logicalFiles)` | Deduplicates identical asset byte payloads via SHA-256 content-addressable storage while preserving all logical archive path bindings (`#0789`). | `logicalFiles`: map of logical path -&gt; raw bytes | map of logical path -&gt; shared SHA-256 content hash | – |
-| `static Map<String, byte[]> applyDeltaPatch(Map<String, byte[]> currentEntries, String actualBaseSha, PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils.DeltaPatchBundle patch)` | Applies a `DeltaPatchBundle` strictly verifying base SHA-256 before mutating entries (`#0780`). | `currentEntries`: existing base archive map<br>`actualBaseSha`: computed SHA-256 hex digest of base archive<br>`patch`: patch delta bundle | patched sorted entry map | – |
-| `static KeyPair generateEd25519KeyPair()` | Generates a Java 21 native `Ed25519` signing keypair (`#0815`). | – | `KeyPair` using Ed25519 | – |
-| `static byte[] signEd25519(byte[] data, PrivateKey privateKey)` | Signs arbitrary archive bytes with Ed25519 (`#0815`). | `data`: archive bytes<br>`privateKey`: signing key | Ed25519 signature bytes | – |
-| `static void verifyEd25519OrThrow(byte[] data, byte[] signature, PublicKey publicKey)` | Verifies archive Ed25519 signature, throwing `SecurityException` on tampering (`#0815`). | `data`: archive bytes<br>`signature`: signature bytes<br>`publicKey`: verification public key | – | – |
-| `static List<Path> extractZipSafely(Path zipPath, Path targetDir, long maxUncompressedBytes, PackagingAndDistributionServices.ExtractionProgressListener listener)` | Extracts ZIP project/mod template enforcing Zip-Slip protection (`#0801`), ZIP bomb byte limit (`#0842`), and optional progress callback (`#0828`). | `zipPath`: input ZIP archive<br>`targetDir`: destination directory<br>`maxUncompressedBytes`: bomb limit across all entries before allocation<br>`listener`: optional extraction progress callback | list of extracted target files | `IOException`: if archive exceeds limits, escapes destination, or I/O fails |
-| `static String sha256Hex(byte[] bytes)` | Computes lowercase SHA-256 hex digest. | `bytes`: payload bytes | 64-char SHA-256 hex string | – |

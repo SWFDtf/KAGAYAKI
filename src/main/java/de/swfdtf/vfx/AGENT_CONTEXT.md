@@ -101,6 +101,10 @@ eine Laufzeit mit globalem Partikelbudget, Prioritäts-Drosselung, CPU-/GPU-Plan
 | `VfxSimCache` (+ `CachedFrame`) | `final class` | Kapitel 20 (`#4951`): Bitgenauer Simulations-Cache und Random-Access-Scrubbing für `VfxWorld`. |
 | `BoneTrailRenderer` (+ `SocketSample`, `RibbonSlice`) | `final class` | Kapitel 20 (`#4952`): Catmull-Rom-Unterteilung für glatte Waffen-Trails zwischen zwei Bone-Sockets. |
 | `WeatherVolumeEmitter` (+ `RoofHeightMap`) | `final class` | Kapitel 20 (`#4953`): Kamera-zentriertes Wettervolumen mit Dach-Okklusion per Höhenkarte. |
+| `VfxCameraImpulse` (+ `Falloff`, `Sample`) | `final class` | Kapitel 20 (`#4958`): Kamera-Impulse und Post-Effekte (Chromatik, Vignette) mit konfigurierbarem Distanzabfall. |
+| `RibbonOutputModule` (+ `RibbonVertexPair`) | `final class` | Kapitel 20 (`#4959`): Verdrehungsfreies Parallel-Transport-Ribbon mit Breiten-, UV- und Twist-Kurve. |
+| `PersistentVfxHandle` (+ `Entry`) | `final class` | Kapitel 20 (`#4960`): Persistente VFX-Handle-Verwaltung über Szenenwechsel ohne Neustart oder Sprung. |
+| `VfxScalabilityProfile` (+ `Tier`) | `final class` | Kapitel 20 (`#4961`): Plattformspezifische Qualitätsskalierung (Spawn-Faktor, Modul-Filter) ohne Asset-Änderung. |
 | `VfxNoise` | `final class` (paketintern) | Wert-Rauschen und fBm für die prozeduralen Effekte (`#1577`, `#1578`, `#1592`, `#1547`). |
 
 Erweiterung `FluidSim2D#velocity(float, float, float[])` für die Geschwindigkeitsabtastung (`#1546`, `#1612`).

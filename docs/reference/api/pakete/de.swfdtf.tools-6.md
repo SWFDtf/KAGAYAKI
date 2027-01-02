@@ -1,8 +1,166 @@
-# `de.swfdtf.tools`: PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils.DeltaPatchBundle bis QualityAssuranceAndReleaseServices.RoadmapProgressReporter
+# `de.swfdtf.tools`: NoveltyPlaytestBot.Result bis QualityAssuranceAndReleaseServices.ArenaScenarioCollisionWarper
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `NoveltyPlaytestBot.Result`
+
+```text
+static final record NoveltyPlaytestBot.Result
+```
+
+Ergebnis eines Testlaufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `steps` | `int` | Anzahl ausgeführter Schritte bis zum Abbruch |
+| `endingsFound` | `int` | Anzahl verschiedener gefundener Enden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(int steps, int endingsFound)` | – | `steps`<br>`endingsFound` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int steps()` | – | – | – | – |
+| `int endingsFound()` | – | – | – | – |
+
+## `NumericUnitQaCheck`
+
+```text
+final class NumericUnitQaCheck
+```
+
+Vergleicht Zahlen, Einheiten und Verneinungen zwischen Quelle und Übersetzung (`#2685`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QaFinding> check(String source, String target)` | Vergleicht Zahlen, Einheiten und Verneinungen. | `source`: Quelltext<br>`target`: Übersetzung | `QA_NUMBER_MISMATCH`, `QA_UNIT_MISMATCH` (Fehler), `QA_NEGATION_MISMATCH` (Warnung) | – |
+
+## `OfficialTemplateCatalog`
+
+```text
+final class OfficialTemplateCatalog
+```
+
+Katalog der offiziellen Vorlagen mit ihren Template-Manifest-v2-Deklarationen (`#3022`). Jede `ProjectTemplateGenerator.TemplateType` erhält Genre, DSL-Module, Input-Maps und Asset-Budgets; `materialize(ProjectTemplateGenerator.TemplateType, Path)` erzeugt die Vorlage samt `template.vjava.json`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TOTAL_BUDGET` | `long` | `4194304` | Gesamtbudget je offizieller Vorlage (4 MiB; generierte Vorlagen liegen deutlich unter 2 MB). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<TemplateManifest> all()` | Liefert die Manifeste aller offiziellen Vorlagen in Enum-Reihenfolge. | – | Manifeste | – |
+| `static TemplateManifest manifestFor(ProjectTemplateGenerator.TemplateType type)` | Liefert das Manifest einer offiziellen Vorlage. | `type`: Vorlagentyp | Manifest v2 | – |
+| `static Path materialize(ProjectTemplateGenerator.TemplateType type, Path targetDir)` | Erzeugt eine offizielle Vorlage in `targetDir` und schreibt ihr Manifest. | `type`: Vorlagentyp<br>`targetDir`: Zielverzeichnis | Projekt-Wurzel | `IOException`: bei Schreibfehlern |
+
+## `OpenAlLoopbackMixdown`
+
+```text
+final class OpenAlLoopbackMixdown
+```
+
+Rendert Stimmen über das echte OpenAL-Backend ohne Audiogerät in einen Float-Puffer (`#3246`). Dafür dient die Erweiterung `ALC_SOFT_loopback`: der Mixer läuft deterministisch und schneller als Echtzeit, HRTF und Ausgangs-Limiter sind abgeschaltet, damit der Puffer den reinen Mixdown zeigt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CHANNELS` | `int` | `2` | Kanalzahl des Mixdowns (Stereo). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isSupported(int sampleRate)` | Prüft, ob die OpenAL-Bibliothek Loopback-Rendering mit Stereo-Float anbietet. | `sampleRate`: Abtastrate in Hz | `true` wenn `render` lauffähig ist | – |
+| `static float[] render(List<OpenAlLoopbackMixdown.Voice> voices, int sampleRate, int frames)` | Rendert alle Stimmen gleichzeitig ab Zeitpunkt 0 und liefert den Stereo-Mixdown. | `voices`: Stimmen (mindestens eine)<br>`sampleRate`: Abtastrate in Hz<br>`frames`: Anzahl zu rendernder Frames (`> 0`) | interleaved Stereo-Samples (`frames * 2`) | `IllegalStateException`: wenn OpenAL kein Loopback-Rendering anbietet oder ein OpenAL-Fehler auftritt |
+
+## `OpenAlLoopbackMixdown.Voice`
+
+```text
+static final record OpenAlLoopbackMixdown.Voice
+```
+
+Eine Mono-Stimme des Mixdowns.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `audio` | `AudioDecoder.DecodedAudio` | Quelle (mono, 16-Bit-PCM wird hochgeladen) |
+| `gain` | `float` | Quellenlautstärke (&ge; 0) |
+| `pan` | `float` | Stereoposition von `-1` (links) bis `1` (rechts) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Voice(AudioDecoder.DecodedAudio audio, float gain, float pan)` | Prüft Kanalzahl, Lautstärke und Panning. | `audio`<br>`gain`<br>`pan` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `AudioDecoder.DecodedAudio audio()` | – | – | – | – |
+| `float gain()` | – | – | – | – |
+| `float pan()` | – | – | – | – |
+
+## `PackagingAndDistributionServices`
+
+```text
+final class PackagingAndDistributionServices
+```
+
+Chapter 10 packaging, compression optimization, deterministic parallel \`.vpak\` building, Ed25519 signature verification, delta patching, content deduplication, ZIP-bomb / Zip-Slip safe extraction, target platform launcher generation, compliance/troubleshooting bundles, case/Windows filename portability validation, update manifest parsing, and build synchronization checks (`#0774`–`#0780`, `#0782`–`#0821`, `#0825`–`#0849`).
+
+## `PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils`
+
+```text
+static final class PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils
+```
+
+Content-addressable asset deduplication helper (`#0789`) and deterministic/streaming VPAK utilities (`#0774`, `#0775`, `#0779`, `#0780`, `#0800`, `#0801`, `#0815`, `#0828`, `#0829`, `#0842`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ArchiveSecurityAndPerfUtils()` | Creates an `ArchiveSecurityAndPerfUtils`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean isPreCompressedMedia(String relativePath)` | Returns whether an asset format is already compressed so archivers use Store mode (`#0774`). | `relativePath`: archive path | `true` for PNG/OGG/JPEG/WEBP media | – |
+| `static byte[] readFileRangeStreaming(Path file, long offset, int length)` | Reads a specific byte range from disk via `FileChannel` without buffering the whole file (`#0775`, `#0829`). | `file`: source file path<br>`offset`: byte start offset (`>= 0`)<br>`length`: byte count to read (`>= 0`) | exact read bytes | `IOException`: if read fails |
+| `static PackagingAndDistributionServices.PackagingReport analyzeAndCompressParallel(Map<String, byte[]> filesByPath, Set<String> excludedPaths, int threadCount)` | Compresses entries in parallel over `threadCount` workers keeping deterministic sorted TOC order and zeroed timestamps, returning bit-identical output SHA-256 across runs (`#0779`, `#0800`, `#0807`, `#0811`, `#0816`). | `filesByPath`: sorted/arbitrary map of relative path -&gt; raw bytes<br>`excludedPaths`: optional unused paths omitted from release pack (`#0811`)<br>`threadCount`: worker threads (`>= 1`) | `PackagingReport` summary | `IOException`: if parallel compression fails |
+| `static Map<String, String> buildContentDeduplicationIndex(Map<String, byte[]> logicalFiles)` | Deduplicates identical asset byte payloads via SHA-256 content-addressable storage while preserving all logical archive path bindings (`#0789`). | `logicalFiles`: map of logical path -&gt; raw bytes | map of logical path -&gt; shared SHA-256 content hash | – |
+| `static Map<String, byte[]> applyDeltaPatch(Map<String, byte[]> currentEntries, String actualBaseSha, PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils.DeltaPatchBundle patch)` | Applies a `DeltaPatchBundle` strictly verifying base SHA-256 before mutating entries (`#0780`). | `currentEntries`: existing base archive map<br>`actualBaseSha`: computed SHA-256 hex digest of base archive<br>`patch`: patch delta bundle | patched sorted entry map | – |
+| `static KeyPair generateEd25519KeyPair()` | Generates a Java 21 native `Ed25519` signing keypair (`#0815`). | – | `KeyPair` using Ed25519 | – |
+| `static byte[] signEd25519(byte[] data, PrivateKey privateKey)` | Signs arbitrary archive bytes with Ed25519 (`#0815`). | `data`: archive bytes<br>`privateKey`: signing key | Ed25519 signature bytes | – |
+| `static void verifyEd25519OrThrow(byte[] data, byte[] signature, PublicKey publicKey)` | Verifies archive Ed25519 signature, throwing `SecurityException` on tampering (`#0815`). | `data`: archive bytes<br>`signature`: signature bytes<br>`publicKey`: verification public key | – | – |
+| `static List<Path> extractZipSafely(Path zipPath, Path targetDir, long maxUncompressedBytes, PackagingAndDistributionServices.ExtractionProgressListener listener)` | Extracts ZIP project/mod template enforcing Zip-Slip protection (`#0801`), ZIP bomb byte limit (`#0842`), and optional progress callback (`#0828`). | `zipPath`: input ZIP archive<br>`targetDir`: destination directory<br>`maxUncompressedBytes`: bomb limit across all entries before allocation<br>`listener`: optional extraction progress callback | list of extracted target files | `IOException`: if archive exceeds limits, escapes destination, or I/O fails |
+| `static String sha256Hex(byte[] bytes)` | Computes lowercase SHA-256 hex digest. | `bytes`: payload bytes | 64-char SHA-256 hex string | – |
 
 ## `PackagingAndDistributionServices.ArchiveSecurityAndPerfUtils.DeltaPatchBundle`
 
@@ -2844,229 +3002,3 @@ Studio-only instant scenario warper moving the player sprite directly to a targe
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static boolean warpPlayerToTarget(SceneController controller, String playerTag, String targetTag, boolean studioMode)` | Warps `playerTag` onto `targetTag`'s coordinates when running inside Studio mode (`#1006`). | `controller`: target stage controller<br>`playerTag`: player sprite tag<br>`targetTag`: goal/hazard sprite tag<br>`studioMode`: must be `true`; standalone runtime strictly blocks warping | `true` if both sprites exist in Studio mode and player was warped | – |
-
-## `QualityAssuranceAndReleaseServices.ChangelogReleaseValidator`
-
-```text
-static final class QualityAssuranceAndReleaseServices.ChangelogReleaseValidator
-```
-
-Validates that `docs/CHANGELOG_DEV.md` contains properly formatted versioned entries before cutting releases (`#1016`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ChangelogReleaseValidator()` | Creates a `ChangelogReleaseValidator`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean validate(Path changelogPath)` | Checks that `changelogPath` exists and defines at least one structured version heading (`#1016`). | `changelogPath`: path to `docs/CHANGELOG_DEV.md` | `true` if valid structured changelog entries are present | `IOException`: if file reading fails |
-
-## `QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel`
-
-```text
-static final class QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel
-```
-
-Real-time Studio sprite inspector snapshot table capturing every stage sprite's live position, resolved hitbox, and active WASD control status (`#1005`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LiveSpriteInspectorModel()` | Creates a `LiveSpriteInspectorModel`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel.SpriteRow> captureRows(SceneController controller)` | Captures immutable live sprite rows from `controller` (`#1005`). | `controller`: stage controller from Window B (must not be `null`) | immutable list of `SpriteRow` | – |
-
-## `QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel.SpriteRow`
-
-```text
-static final record QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel.SpriteRow
-```
-
-Immutable row describing one active stage sprite (`#1005`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `tag` | `String` | sprite semantic tag |
-| `x` | `float` | logical X position |
-| `y` | `float` | logical Y position |
-| `hitbox` | `Rect2f` | resolved stage hitbox rectangle |
-| `wasdActive` | `boolean` | `true` if WASD movement is currently attached |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpriteRow(String tag, float x, float y, Rect2f hitbox, boolean wasdActive)` | – | `tag`<br>`x`<br>`y`<br>`hitbox`<br>`wasdActive` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String tag()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `Rect2f hitbox()` | – | – | – | – |
-| `boolean wasdActive()` | – | – | – | – |
-
-## `QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator`
-
-```text
-static final class QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator
-```
-
-Runs unified automated verification across `FULL_DEMO`, `MINIMAL`, and the Snow White demo directory, summarizing results cleanly (`#1017`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PlaytestSuiteAggregator()` | Creates a `PlaytestSuiteAggregator`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult> runReferencePlaytests(Path tempDir, Path demoProjectDir)` | Verifies `FULL_DEMO`, `MINIMAL`, and optionally `demoProjectDir` in one consolidated playtest suite (`#1017`). | `tempDir`: temporary workspace root for generated templates<br>`demoProjectDir`: optional Snow White demo directory (nullable) | immutable list of `ProjectPlaytestResult` | `IOException`: if template generation fails |
-
-## `QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult`
-
-```text
-static final record QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult
-```
-
-Aggregated single-template playtest verification record (`#1017`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | project/template label |
-| `lintErrors` | `int` | fatal lint error count |
-| `lintWarns` | `int` | lint warning count |
-| `endedClean` | `boolean` | `true` when automated playthrough completed cleanly |
-| `steps` | `int` | executed steps count |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ProjectPlaytestResult(String name, int lintErrors, int lintWarns, boolean endedClean, int steps)` | – | `name`<br>`lintErrors`<br>`lintWarns`<br>`endedClean`<br>`steps` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean passed()` | Returns whether the reference project passed lint cleanly and ended cleanly. | – | `true` when 0 errors and clean completion | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `int lintErrors()` | – | – | – | – |
-| `int lintWarns()` | – | – | – | – |
-| `boolean endedClean()` | – | – | – | – |
-| `int steps()` | – | – | – | – |
-
-## `QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge`
-
-```text
-static final class QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge
-```
-
-Formats non-intrusive Studio Hub compatibility notices comparing a project's authored engine version with the running Studio version (`#0989`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ProjectVersionCompatibilityBadge()` | Creates a `ProjectVersionCompatibilityBadge`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String formatNotice(String projectVersion, String studioVersion)` | Formats compatibility comparison status label (`#0989`). | `projectVersion`: project authored engine version (nullable)<br>`studioVersion`: running Studio version (defaults to `EngineVersion#VERSION` if null) | readable compatibility string | – |
-
-## `QualityAssuranceAndReleaseServices.RepositoryLinkChecker`
-
-```text
-static final class QualityAssuranceAndReleaseServices.RepositoryLinkChecker
-```
-
-Validates local relative hyperlinks inside Markdown and HTML documentation files (`#0986`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RepositoryLinkChecker()` | Creates a `RepositoryLinkChecker`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink> checkRelativeLinks(Path repoRoot, List<Path> docFiles)` | Verifies all local relative links across `docFiles` exist on disk (`#0986`). | `repoRoot`: repository root path (must not be `null`)<br>`docFiles`: list of Markdown/HTML files to audit | immutable list of unresolved local relative links (empty when healthy) | `IOException`: if reading a doc file fails |
-
-## `QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink`
-
-```text
-static final record QualityAssuranceAndReleaseServices.RepositoryLinkChecker.BrokenLink
-```
-
-Broken link entry reported by `RepositoryLinkChecker` (`#0986`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `sourceFile` | `String` | document containing the link |
-| `target` | `String` | unresolved relative link target |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `BrokenLink(String sourceFile, String target)` | – | `sourceFile`<br>`target` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `String target()` | – | – | – | – |
-
-## `QualityAssuranceAndReleaseServices.RoadmapProgressReporter`
-
-```text
-static final class QualityAssuranceAndReleaseServices.RoadmapProgressReporter
-```
-
-Parses `ZIELE.md` checklist counts by priority and formats Markdown progress tables for `CHANGELOG_DEV.md` (`#0982`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RoadmapProgressReporter()` | Creates a `RoadmapProgressReporter`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static QualityAssuranceAndReleaseServices.RoadmapProgressReporter.RoadmapSummary summarizeZieleMarkdown(Path zielePath)` | Summarizes completed vs. open checklist goals in `zielePath` (`#0982`). | `zielePath`: path to `ZIELE.md` | immutable `RoadmapSummary` | `IOException`: if file reading fails |

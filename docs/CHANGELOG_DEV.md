@@ -59,6 +59,25 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 - Offen: keines aus diesem 6er-Block. Grenzen: Build/Testlauf erfolgt lokal beim Nutzer (kein Shell-Zugriff im
   Agentenlauf); `VkDebugMessenger` routet an `ProblemsSink` und `EngineLogger`, ist aber noch nicht im Studio-UI
   verdrahtet; `BindlessDescriptorHeapGpuTest` teilt 256 echte 2×2-`VkImage`s auf 100 000 Descriptor-Slots auf.
+## [Kapitel 20, Block 7] VFX-Orchestrierung, Skalierung & Editor-Animations-Werkzeuge
+
+- Implementiert & mit JUnit-Tests belegt (noch nicht lokal kompiliert/getestet, da in dieser Umgebung keine
+  Befehle ausgeführt wurden): `#4957` (`VfxSequenceEditor` / `VfxSequenceEditorTest`), `#4958`
+  (`VfxCameraImpulse` / `VfxCameraImpulseTest`), `#4959` (`RibbonOutputModule` / `RibbonOutputModuleTest`),
+  `#4960` (`PersistentVfxHandle` / `PersistentVfxHandleTest`), `#4961` (`VfxScalabilityProfile` /
+  `VfxScalabilityProfileTest`), `#4970` (`AnimLibraryIndex` / `AnimLibraryIndexTest`), `#4972`
+  (`ClipMirrorTool` / `ClipMirrorToolTest`), `#4973` (`ConstraintBaker` / `ConstraintBakerTest`), `#4976`
+  (`TweenMachine` / `TweenMachineTest`), `#4977` (`EditorAnimLayers` / `EditorAnimLayersTest`).
+- Grenzen: Reine Java-Bausteine ohne Einbindung in `StudioWindowController`, Post-FX-Renderer oder
+  GPU-Partikelpfade. `#4960` verwaltet CPU-/GPU-Handles über `VfxWorld` ohne eigenes Rendering. `#4972`
+  wiederverwendet `RigPoseLibrary.mirrorBoneName`.
+- Offen: `#4962`–`#4966` (externe Importer/Sample-Assets: Mixamo, VRM, Live2D, Spine, DragonBones),
+  `#4967`–`#4968` (Webcam/Video-ML), `#4969` (Hover-UI `< 200 ms`), `#4971` (5 Kreaturen-Templates),
+  `#4974` (Khronos-glTF-Validator), `#4975` (3D-Viewport-Onion-Skin), sowie weiterhin die offenen Ziele aus
+  Block 1–6.
+
+---
+
 ## [Kapitel 20, Block 6] Anim-Graph-Linting, VFX-Attribut-Layout, Schwarzkörper, Morph, Cache & Diff
 
 - Implementiert & mit JUnit-Tests belegt (noch nicht lokal kompiliert/getestet, da in dieser Umgebung keine

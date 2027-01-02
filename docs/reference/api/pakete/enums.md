@@ -8477,6 +8477,19 @@ Paket `de.swfdtf.tools`. Art einer festgestellten Änderung.
 | `MODULE_REMOVED` | Modul entfernt. |
 | `PARAM_CHANGED` | Parameterwert innerhalb eines Moduls geändert. |
 
+## `VfxSequenceEditor.TrackType`
+
+Paket `de.swfdtf.tools`. Komponententyp innerhalb einer Effektsequenz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `EMITTER` | Partikel-Emitter. |
+| `LIGHT` | Dynamisches Punkt- oder Flächenlicht. |
+| `CAMERA_SHAKE` | Kamera-Impuls bzw. Shake. |
+| `SOUND` | Sound-Effekt. |
+
 ## `VisemeMapper.Viseme`
 
 Paket `de.swfdtf.tools`. Mundstellungen.
@@ -9885,6 +9898,18 @@ Paket `de.swfdtf.vfx`. Auslösende Ereignisse.
 | `DEATH` | Lebenszeit endet (auch durch Kollision). |
 | `COLLISION` | Partikel unterschreitet die Kollisionsebene (und stirbt dabei). |
 
+## `VfxCameraImpulse.Falloff`
+
+Paket `de.swfdtf.vfx`. Distanzabfall-Gesetz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `INVERSE_DISTANCE` | Reziprok zur Distanz (`ref / d`): doppelte Distanz = halbe Stärke. |
+| `INVERSE_SQUARE` | Quadratisch reziprok (`(ref / d)²`): doppelte Distanz = Viertelstärke. |
+| `LINEAR` | Linear zwischen Referenzdistanz und Maximalradius. |
+
 ## `VfxModuleType`
 
 Paket `de.swfdtf.vfx`. Katalog der Partikel-Module mit Stufe und typisiertem Parameterschema (`#4825`). Das Schema legt Namen, Typ, Standardwert und Reihenfolge der Parameter fest; die Reihenfolge ist zugleich die kanonische Reihenfolge in `.kagvfx`.
@@ -9934,6 +9959,19 @@ Paket `de.swfdtf.vfx`. Typ eines Modulparameters (`#4825`); bestimmt die JSON-Ko
 | `VEC3` | Vektor `[x, y, z]`. |
 | `COLOR` | Farbe `[r, g, b, a]`. |
 | `STRING` | Zeichenkette (z. B. Textur-Pfad). |
+
+## `VfxScalabilityProfile.Tier`
+
+Paket `de.swfdtf.vfx`. Vordefinierte Qualitätsstufe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LOW` | Niedrig: 50 % Partikelbudget. |
+| `MEDIUM` | Mittel: 75 % Partikelbudget. |
+| `HIGH` | Hoch: 100 % Partikelbudget. |
+| `ULTRA` | Ultra: 100 % Partikelbudget ohne abgeschaltete Module. |
 
 ## `VfxSimTarget`
 

@@ -1,8 +1,232 @@
-# `de.swfdtf.vfx`: VfxStage bis WetSurfacePass
+# `de.swfdtf.vfx`: VfxParamType bis WetSurfacePass
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VfxParamType`
+
+```text
+final enum VfxParamType
+```
+
+Typ eines Modulparameters (`#4825`); bestimmt die JSON-Kodierung in `.kagvfx`.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FLOAT` | 32-Bit-Gleitkommazahl (JSON-Zahl). |
+| `INT` | 32-Bit-Ganzzahl (JSON-Zahl ohne Bruchteil). |
+| `BOOL` | Wahrheitswert. |
+| `VEC3` | Vektor `[x, y, z]`. |
+| `COLOR` | Farbe `[r, g, b, a]`. |
+| `STRING` | Zeichenkette (z. B. Textur-Pfad). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VfxParamType[] values()` | – | – | – | – |
+| `static VfxParamType valueOf(String name)` | – | `name` | – | – |
+
+## `VfxRandomStream`
+
+```text
+final class VfxRandomStream
+```
+
+Seedbarer, deterministischer Zufallsstrom nach PCG32 (XSH-RR, 64-Bit-Zustand) je Emitter-Instanz (`#4849`). Gleicher Seed und gleiche Strom-Nummer liefern auf jeder Plattform dieselbe Folge. `state()` und `restore(long)` erlauben das Zurückspulen (Replays, Rollback). Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VfxRandomStream(long seed, long stream)` | Erstellt einen Strom. | `seed`: Startwert<br>`stream`: Strom-Nummer (unterschiedliche Nummern liefern unabhängige Folgen) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void reseed(long seed, long stream)` | Setzt den Strom neu auf. | `seed`: Startwert<br>`stream`: Strom-Nummer | – | – |
+| `int nextInt()` | Liefert die nächsten 32 Zufallsbits. | – | Zufallszahl über den ganzen `int`-Bereich | – |
+| `float nextFloat()` | Liefert eine gleichverteilte Zahl in `[0, 1)`. | – | Zufallszahl mit 24 Bit Auflösung | – |
+| `long state()` | Liefert den internen Zustand. | – | Zustand für `restore(long)` | – |
+| `void restore(long saved)` | Stellt einen früheren Zustand desselben Stroms wieder her. | `saved`: Wert aus `state()` | – | – |
+
+## `VfxScalabilityProfile`
+
+```text
+final class VfxScalabilityProfile
+```
+
+Plattformspezifische Qualitätsskalierung für VFX-Emitter ohne Änderung der Quelldatei (`#4961`). Skaliert Spawn-Raten, Burst-Größen und `maxParticles` über einen konfigurierbaren Multiplikator und erlaubt das Abschalten optionaler Update-Module sowie das Überschreiben des Simulationsziels (CPU/GPU).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VfxScalabilityProfile(VfxScalabilityProfile.Tier tier)` | Erzeugt ein Profil mit Standardwerten für die gewählte Qualitätsstufe. | `tier`: Qualitätsstufe | – |
+| `VfxScalabilityProfile(VfxScalabilityProfile.Tier tier, float spawnMultiplier, Set<VfxModuleType> disabledModules, VfxSimTarget targetOverride)` | Erzeugt ein benutzerdefiniertes Skalierungsprofil. | `tier`: Qualitätsstufe<br>`spawnMultiplier`: Multiplikator für Spawn-Raten und Partikelobergrenzen (&gt; 0)<br>`disabledModules`: optionale Update-Module, die entfernt werden sollen<br>`targetOverride`: optionales Ersatz-Simulationsziel (oder `null`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `EmitterAsset applyTo(EmitterAsset asset)` | Erzeugt eine skalierte Laufzeitkopie des Emitters, ohne das Original-Asset zu verändern. | `asset`: unveränderliches Ausgangs-Asset | skaliertes Asset | – |
+| `VfxScalabilityProfile.Tier tier()` | Liefert die Qualitätsstufe. | – | Stufe | – |
+| `float spawnMultiplier()` | Liefert den Spawn-Multiplikator. | – | Multiplikator | – |
+
+## `VfxScalabilityProfile.Tier`
+
+```text
+static final enum VfxScalabilityProfile.Tier
+```
+
+Vordefinierte Qualitätsstufe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LOW` | Niedrig: 50 % Partikelbudget. |
+| `MEDIUM` | Mittel: 75 % Partikelbudget. |
+| `HIGH` | Hoch: 100 % Partikelbudget. |
+| `ULTRA` | Ultra: 100 % Partikelbudget ohne abgeschaltete Module. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VfxScalabilityProfile.Tier[] values()` | – | – | – | – |
+| `static VfxScalabilityProfile.Tier valueOf(String name)` | – | `name` | – | – |
+| `float defaultMultiplier()` | Liefert den Standard-Spawn-Multiplikator dieser Stufe. | – | Multiplikator in `(0, 1]` | – |
+
+## `VfxScriptApi`
+
+```text
+final class VfxScriptApi
+```
+
+Effekt-Steuerung aus `.vjava` (`#4848`): `vfx.play`, `vfx.stop`, `vfx.attach` und `vfx.set` mit Typprüfung und Vervollständigung. `execute` passt als Methodenreferenz auf den Host-Befehls-Empfänger der Skript-Laufzeit (`runtime.setHostCommandHandler("vfx", api::execute)`), das Paket bleibt dabei ohne interne Abhängigkeiten. vfx.play("spark", at = hero.hand\_r, id = "s1") // id optional, Standard ist der Effektname vfx.attach("s1", hero.hand\_l) vfx.set("s1", "rate", 20) // rate, sizeScale, tint = \[r, g, b, a\] vfx.stop("s1") `update(float)` setzt je Frame den Ursprung angehefteter Effekte absolut auf die Knochenposition (keine aufsummierten Differenzen, daher driftfrei) und schreitet danach die `VfxWorld` fort. Bereits erzeugte Partikel bleiben im Weltraum. Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VfxScriptApi(VfxWorld world)` | Erstellt die Schnittstelle. | `world`: Laufzeit, in der die Effekte laufen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void registerEffect(String name, EmitterAsset asset)` | Registriert einen Effekt unter einem Skriptnamen. | `name`: Name<br>`asset`: CPU-Emitter | – | – |
+| `void bindBones(String object, VfxScriptApi.BoneSource source)` | Macht die Knochen eines Objekts als `objekt.knochen` verfügbar. | `object`: Objektname im Skript<br>`source`: Knochenquelle | – | – |
+| `int handle(String id)` | Liefert das Handle eines laufenden Effekts. | `id`: Skript-ID | Handle oder `-1` | – |
+| `void check(String command, List<String> arguments)` | Prüft Befehl, Argumentzahl, Namen, Literaltypen, Effektnamen und Knochen, ohne etwas auszuführen. Werte, die erst zur Laufzeit feststehen (Variablen, Ausdrücke bei `set`), prüft `execute`. | `command`: Befehlsname ohne `vfx.`<br>`arguments`: Argumenttexte | – | `IllegalArgumentException`: mit Begründung |
+| `void execute(String command, List<String> arguments, Function<String, Object> evaluator)` | Führt einen Befehl aus. | `command`: Befehlsname ohne `vfx.`<br>`arguments`: Argumenttexte<br>`evaluator`: wertet Ausdrücke bei `set` aus | – | `IllegalArgumentException`: bei Typ- oder Namensfehlern |
+| `void update(float dt)` | Zieht angeheftete Effekte auf ihre Knochen und aktualisiert die Welt. | `dt`: Zeitschritt in Sekunden | – | – |
+| `List<String> complete(String linePrefix)` | Vervollständigt eine angefangene Skriptzeile. | `linePrefix`: Text vom Zeilenanfang bis zum Cursor | Kandidaten für das letzte angefangene Wort, sortiert | – |
+
+## `VfxScriptApi.BoneSource`
+
+```text
+static interface VfxScriptApi.BoneSource
+```
+
+Quelle der Knochenpositionen eines Objekts (z. B. ein animiertes Skelett).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<String> boneNames()` | Liefert die Knochennamen (für Prüfung und Vervollständigung). | – | Namen | – |
+| `boolean bonePosition(String bone, float[] out)` | Schreibt die aktuelle Weltposition eines Knochens. | `bone`: Knochenname<br>`out`: Ziel für `x y z` | `false`, wenn der Knochen unbekannt ist | – |
+
+## `VfxSimCache`
+
+```text
+final class VfxSimCache
+```
+
+Deterministisches Simulations-Caching für VFX-Sequenzen inklusive Random-Access-Scrubbing (`#4951`). Zeichnet exakte Frame-Snapshots einer CPU-Effekt-Instanz aus `VfxWorld` auf (Partikelanzahl, Render-Daten und normierte Lebenszeiten) und erlaubt bitidentische Wiedergabe sowie direktes Springen zu beliebigen Zeitpunkten in Zwischensequenzen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VfxSimCache(float stepDt)` | Erzeugt einen neuen Simulations-Cache mit fester Schrittweite. | `stepDt`: Schrittweite zwischen aufgezeichneten Frames in Sekunden (&gt; 0) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void record(VfxWorld world, int handle, int maxParticles, int frameCount)` | Zeichnet `frameCount` Simulationsschritte einer CPU-Effekt-Instanz auf. | `world`: VFX-Welt<br>`handle`: Handle der aktiven CPU-Instanz<br>`maxParticles`: Puffergröße der Instanz<br>`frameCount`: Anzahl aufzuzeichnender Frames (&ge; 1) | – | – |
+| `VfxSimCache.CachedFrame frame(int frameIndex)` | Liefert den gecachten Frame an einem exakten Frame-Index. | `frameIndex`: Index in `[0, frameCount())` | gecachter Frame | – |
+| `VfxSimCache.CachedFrame sampleAtTime(float timeSeconds)` | Scrubbing: liefert den nächstgelegenen gecachten Frame zur angegebenen Zeit. | `timeSeconds`: Zielzeit in Sekunden | nächstgelegener Frame | – |
+| `boolean matchesLiveBitwise(int frameIndex, VfxWorld world, int handle, int maxParticles)` | Vergleicht einen gecachten Frame bitgenau gegen den aktuellen Zustand einer Live-Instanz. | `frameIndex`: Index im Cache<br>`world`: Live-VFX-Welt<br>`handle`: Live-Instanz-Handle<br>`maxParticles`: Puffergröße | `true` bei bitidentischen Render- und Alterswerten | – |
+| `int frameCount()` | Liefert die Anzahl der gecachten Frames. | – | Frame-Anzahl | – |
+| `float stepDt()` | Liefert die feste Schrittweite in Sekunden. | – | Sekunden | – |
+
+## `VfxSimCache.CachedFrame`
+
+```text
+static final record VfxSimCache.CachedFrame
+```
+
+Einzelner aufgezeichneter Simulations-Frame.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `frameIndex` | `int` | Frame-Index |
+| `timeSeconds` | `float` | Simulationszeit in Sekunden |
+| `particleCount` | `int` | Anzahl lebender Partikel |
+| `renderData` | `float[]` | gepackte Render-Daten (`8 * particleCount` Floats) |
+| `ages` | `float[]` | normierte Partikelalter (`particleCount` Floats) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CachedFrame(int frameIndex, float timeSeconds, int particleCount, float[] renderData, float[] ages)` | – | `frameIndex`<br>`timeSeconds`<br>`particleCount`<br>`renderData`<br>`ages` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isBitIdenticalTo(VfxSimCache.CachedFrame other)` | Prüft bitgenaue Gleichheit sämtlicher Werte gegen einen zweiten Frame. | `other`: Vergleichs-Frame | `true` bei bitidentischen Daten | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int frameIndex()` | – | – | – | – |
+| `float timeSeconds()` | – | – | – | – |
+| `int particleCount()` | – | – | – | – |
+| `float[] renderData()` | – | – | – | – |
+| `float[] ages()` | – | – | – | – |
+
+## `VfxSimTarget`
+
+```text
+final enum VfxSimTarget
+```
+
+Simulationsziel eines Emitters (`#4825`, `#4826`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CPU` | Simulation auf der CPU in `VfxWorld`. |
+| `GPU` | Simulation über ein `GpuParticleBackend`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VfxSimTarget[] values()` | – | – | – | – |
+| `static VfxSimTarget valueOf(String name)` | – | `name` | – | – |
 
 ## `VfxStage`
 

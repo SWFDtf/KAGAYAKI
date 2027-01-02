@@ -1120,7 +1120,7 @@ vfx.stop("<id>")
 ### Laufzeit-, Event- und Savegame-Verhalten
 
 - **Ausführungszeitpunkt / Lebenszyklus:** Sofort, ohne Warten.
-- **Nebeneffekte / Ausgelöste Events:** Ruft den Empfänger auf, den Java mit `runtime.setHostCommandHandler("vfx", api::execute)` angemeldet hat. Der passende Baustein ist [`VfxScriptApi`](../api/pakete/de.swfdtf.vfx-1.md#vfxscriptapi). Dein Code ruft dann in jedem Bild `api.update(dt)` auf und zeichnet die Partikel.
+- **Nebeneffekte / Ausgelöste Events:** Ruft den Empfänger auf, den Java mit `runtime.setHostCommandHandler("vfx", api::execute)` angemeldet hat. Der passende Baustein ist [`VfxScriptApi`](../api/pakete/de.swfdtf.vfx-2.md#vfxscriptapi). Dein Code ruft dann in jedem Bild `api.update(dt)` auf und zeichnet die Partikel.
 - **Persistenz im Savegame:** Keine durch die Zeile selbst.
 
 ### Minimalbeispiel

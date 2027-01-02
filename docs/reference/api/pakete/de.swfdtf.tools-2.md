@@ -1,8 +1,71 @@
-# `de.swfdtf.tools`: ChurnHeatMap.Commit bis DialogScriptGitDiffService.ChangeKind
+# `de.swfdtf.tools`: CardDeckbuilderStarter.RunSession bis DiagnosticCatalog.Entry
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `CardDeckbuilderStarter.RunSession`
+
+```text
+static final class CardDeckbuilderStarter.RunSession
+```
+
+Schrittweise spielbare Run-Sitzung für `@->{ ... }<<`-Skriptblöcke mit Save/Load-sicherer Serialisierung im `StateStore` (`#3038`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RunSession(long runSeed)` | Erzeugt einen neuen Deckbuilder-Lauf mit den 18 Starter-Karten, prozeduraler Pfadkarte (`#3067`) und Starter-Relikten (`#3068`). | `runSeed`: deterministischer Seed dieses Laufs | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static CardDeckbuilderStarter.RunSession fromState(StateStore state)` | Stellt eine Run-Sitzung aus dem `StateStore` wieder her oder beginnt einen neuen Lauf. | `state`: Spielzustand | wiederhergestellte oder neue Sitzung | – |
+| `boolean buyShopCard(String cardId, int price)` | Kauft eine Karte aus dem Kartenshop und schließt die Pfad-Auswahl ab. | `cardId`: Karten-ID (`"heavy_strike"` oder `"guard"`)<br>`price`: Goldkosten | `true`, wenn gekauft | – |
+| `void leaveShop()` | Verlässt den Kartenshop ohne Kauf. | – | – | – |
+| `void restAtCamp(int heal)` | Rastet auf der Alternativroute, heilt bis `START_HP` und wertet eine `strike`-Karte im Deck über `RelicEventBus#upgradeCard(Card)` auf (`#3068`). | `heal`: Heilmenge (`>= 0`) | – | – |
+| `RelicEventBus.UpgradedCardView upgradeCardInDeck(String cardId)` | Wertet die erste passende Karte im Deck über `RelicEventBus#upgradeCard(Card)` auf (`#3068`). | `cardId`: Karten-ID (z. B. `"strike"`) | aufgewertete Kartenansicht samt aktualisiertem Tooltip oder `null`, wenn nicht im Deck | – |
+| `EnemyIntentPredictor.PredictedIntent previewNextEnemyIntent()` | Liefert die aktuelle Intent-Vorschau für den Gegner der nächsten Begegnung (`#3069`). | – | berechnete Gegner-Intent-Vorschau | – |
+| `CardCombatEngine.Outcome fightCurrentEncounter(String strategy)` | Führt die aktuelle Begegnung (Begegnung 1 bis 3 oder Bosskampf) über `CardCombatEngine`, `RelicEventBus` (`#3068`) und `EnemyIntentPredictor` (`#3069`) aus. | `strategy`: Spielstrategie (`"AGGRESSIVE"`, `"DEFENSIVE"` oder `"BALANCED"`) | Ausgang des Laufs nach diesem Kampf | – |
+| `void syncToStage(StateStore state, SceneController scene)` | Überträgt den Laufzustand in den `StateStore` und aktualisiert Bühnen-Sprites. | `state`: Spielzustand<br>`scene`: Bühnencontroller (optional `null`) | – | – |
+| `CardCombatEngine.Outcome outcome()` | Liefert den aktuellen Ausgang. | – | Ausgang | – |
+| `int combatsWon()` | Liefert die Anzahl gewonnener Kämpfe. | – | Siege | – |
+| `int totalTurns()` | Liefert die gespielten Züge. | – | Züge | – |
+| `int heroHp()` | Liefert die aktuellen Lebenspunkte. | – | Lebenspunkte | – |
+| `int gold()` | Liefert das aktuelle Gold. | – | Gold | – |
+| `int deckSize()` | Liefert die aktuelle Deckgröße. | – | Karten im Deck | – |
+| `String currentNode()` | Liefert den aktuellen Knoten. | – | Knotenname | – |
+| `boolean conservationVerified()` | Gibt an, ob der Kartenerhaltungssatz in jedem Zug gewahrt blieb. | – | `true` bei gewahrter Invariante | – |
+| `DeckMapGenerator.DeckMap runMap()` | Liefert die prozedurale Pfadkarte dieses Laufs (`#3067`). | – | Pfadkarte | – |
+| `RelicEventBus relicBus()` | Liefert den aktiven `RelicEventBus` dieses Laufs (`#3068`). | – | Relikt-Bus | – |
+| `EnemyIntentPredictor.PredictedIntent lastPredictedIntent()` | Liefert die zuletzt berechnete Gegner-Intent-Vorschau (`#3069`). | – | Intent-Vorschau | – |
+| `int relicTriggersCount()` | Liefert die Anzahl ausgelöster Relikt-Effekte in diesem Lauf. | – | Auslösezähler | – |
+| `int upgradedCardsCount()` | Liefert die Anzahl aufgewerteter Karten in diesem Lauf. | – | Upgrade-Zähler | – |
+| `List<CardCombatEngine.Card> deck()` | Liefert eine unveränderliche Kopie des aktuellen Decks. | – | Deck | – |
+| `CardDeckbuilderStarter.RunResult toRunResult()` | Wandelt die Sitzung in ein `RunResult` um. | – | Ergebnis | – |
+
+## `ChurnHeatMap`
+
+```text
+final class ChurnHeatMap
+```
+
+Färbt Dateien nach Git-Churn im gewählten Zeitfenster ein (`#1367`, Datenmodell). Eingabe ist die Ausgabe von `git log --name-only --format=@%ct`: je Commit eine Zeile `@<Unix-Sekunden>` gefolgt von den geänderten Pfaden und einer Leerzeile. Nur Dateien mit mindestens einem Commit im Fenster `[now - window, now]` erhalten eine Stufe von 1 bis `LEVELS`; alle anderen fehlen in der Karte und bleiben ungefärbt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `LEVELS` | `int` | `4` | Höchste Heat-Stufe. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<ChurnHeatMap.Commit> parseGitLog(String output)` | Liest die Ausgabe von `git log --name-only --format=@%ct`. | `output`: Ausgabe des Git-Befehls | Commits in Eingabereihenfolge | `IllegalArgumentException`: wenn ein Pfad vor dem ersten Commit steht oder der Zeitstempel fehlt |
+| `static Map<String, ChurnHeatMap.Heat> heat(List<ChurnHeatMap.Commit> commits, Instant now, Duration window)` | Berechnet die Heat-Stufen aller Dateien mit Commits im Fenster. | `commits`: Commits, beliebige Reihenfolge<br>`now`: Bezugszeitpunkt (Fensterende)<br>`window`: Fensterlänge, etwa `Duration.ofDays(7)` | Heat je Datei; ohne Treffer leer | – |
 
 ## `ChurnHeatMap.Commit`
 
@@ -131,6 +194,27 @@ Nicht-destruktive Clip-Bearbeitungsoperationen: Trim, Loop-Angleichung, Root-Nul
 | `static ClipAsset zeroRootHorizontal(ClipAsset clip, int rootBone)` | Nullt die horizontale Root-Translation (`X/Z`) auf die Startposition des ersten Frames. | `clip`: Quell-Clip<br>`rootBone`: Index des Root-Bones | neuer Clip mit genullter horizontaler Root-Translation | – |
 | `static ClipAsset makeLoopable(ClipAsset clip, int blendFrames)` | Gleicht die Endpose eines Clips über die letzten `blendFrames` Frames glatt an die Startpose an, sodass der Rotationssprung am Schleifenpunkt verschwindet. | `clip`: Quell-Clip<br>`blendFrames`: Anzahl der Übergangsframes am Ende (&ge; 2 und &lt; `frameCount`) | neuer loop-angepasster Clip | – |
 | `static float loopSeamMaxAngleDeg(ClipAsset clip)` | Berechnet den maximalen Rotationssprung (in Grad) zwischen dem letzten und ersten Frame eines Clips. | `clip`: Clip | größter Gelenkwinkel-Unterschied in Grad | – |
+
+## `ClipMirrorTool`
+
+```text
+final class ClipMirrorTool
+```
+
+Erzeugt links-rechts gespiegelte Kopien von `ClipAsset`s an der YZ-Spiegelebene (`#4972`). Ordnet Bones paarweise über `RigPoseLibrary#mirrorBoneName(String)` zu und negiert exakt `tx`, `qy` und `qz`. Da diese Spiegelung eine exakte Involution ist, liefert zweimaliges Spiegeln den Original-Clip bitidentisch zurück.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ClipMirrorTool()` | Erzeugt ein neues Spiegel-Werkzeug. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ClipAsset mirror(ClipAsset clip, SkeletonAsset skeleton, String outputName)` | Spiegelt einen `ClipAsset` an der YZ-Ebene. | `clip`: Quell-Clip<br>`skeleton`: zugehöriges Skelett<br>`outputName`: Name des gespiegelten Clips | gespiegelter Clip | `IllegalArgumentException`: bei abweichender Bone-Anzahl |
+| `static int[] buildMirrorMap(SkeletonAsset skeleton)` | Erzeugt die Bone-Paarungs-Abbildung für ein Skelett (unpaarige Bones bilden auf sich selbst ab). | `skeleton`: Skelett | Index-Abbildung der Länge `boneCount` | – |
 
 ## `ClipPreviewViewport`
 
@@ -631,6 +715,41 @@ Snapshot einer Kompressions-Auswertung.
 | `float maxBoneError()` | – | – | – | – |
 | `float[] perBoneError()` | – | – | – | – |
 | `int[] perBoneColorArgb()` | – | – | – | – |
+
+## `ConstraintBaker`
+
+```text
+final class ConstraintBaker
+```
+
+Backt prozedurale IK- und Constraint-Ergebnisse in einen statischen `ClipAsset` (`#4973`). Tastet eine Live-Auswertung (`PoseEvaluator`) gleichmäßig mit der gewünschten Bildrate ab und misst auf Wunsch den maximalen Rotationsfehler in Grad zwischen Live-Auswertung und gebacktem Clip.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ConstraintBaker()` | Erzeugt einen neuen Constraint-Baker. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ClipAsset bake(String name, SkeletonAsset skeleton, ConstraintBaker.PoseEvaluator evaluator, float durationSeconds, float frameRate)` | Backt eine prozedurale Animationsquelle in einen `ClipAsset`. | `name`: Name des Ziel-Clips<br>`skeleton`: Ziel-Skelett<br>`evaluator`: Live-Auswertung<br>`durationSeconds`: Dauer in Sekunden (&ge; 0)<br>`frameRate`: Abtastrate in Hz (&gt; 0) | gebackener Clip | – |
+| `static float maxRotationErrorDegrees(ConstraintBaker.PoseEvaluator evaluator, ClipAsset baked, SkeletonAsset skeleton)` | Misst die maximale Quaternion-Winkelabweichung in Grad zwischen Live-Auswertung und gebacktem Clip über alle Frames und Bones. | `evaluator`: Live-Auswertung<br>`baked`: gebackener Clip<br>`skeleton`: Skelett | maximaler Fehler in Grad | – |
+
+## `ConstraintBaker.PoseEvaluator`
+
+```text
+static interface ConstraintBaker.PoseEvaluator
+```
+
+Lieferant einer prozedural ausgewerteten Pose zum Zeitpunkt `timeSeconds`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void evaluate(float timeSeconds, PoseBuffer out, int poseIndex)` | Berechnet die vollständige lokale Pose zum angegebenen Zeitpunkt. | `timeSeconds`: Zeit in Sekunden<br>`out`: Ziel-Pose-Puffer<br>`poseIndex`: Ziel-Pose-Index | – | – |
 
 ## `ContextCardBuilder`
 
@@ -2823,146 +2942,3 @@ Ein Katalogeintrag.
 | `String explanation()` | – | – | – | – |
 | `String example()` | – | – | – | – |
 | `String solution()` | – | – | – | – |
-
-## `DiagnosticRenderer`
-
-```text
-final class DiagnosticRenderer
-```
-
-Rendert `VJavaDiagnostic`s als Terminal-Text im Stil von `rustc`: Kopfzeile, Code-Ausschnitt, Unterstreichung (`^`) bei einzeiligen Spannen, Randmarkierung (`/` und `|`) bei mehrzeiligen Spannen sowie `= note:`- und `= help:`-Zeilen. Farben sind optional über ANSI-Sequenzen; ohne Farbe ist die Ausgabe reiner Text.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String render(VJavaDiagnostic diagnostic, List<String> lines, boolean color)` | Rendert eine Diagnose. | `diagnostic`: Diagnose<br>`lines`: Zeilen der Quelldatei; Zeile 1 ist der erste Eintrag, fehlende Zeilen erscheinen leer<br>`color`: `true` für ANSI-Farben | mehrzeiliger Text mit abschließendem Zeilenumbruch | – |
-| `static String renderAll(List<VJavaDiagnostic> diagnostics, Function<String, List<String>> sourceLoader, boolean color)` | Rendert mehrere Diagnosen mit einer Zusammenfassung am Ende. | `diagnostics`: Diagnosen in Ausgabereihenfolge<br>`sourceLoader`: liefert die Zeilen einer Datei (projektrelativer Pfad)<br>`color`: `true` für ANSI-Farben | vollständiger Text inklusive Zusammenfassung | – |
-
-## `DialogDraftPanel`
-
-```text
-final class DialogDraftPanel extends UiNode
-```
-
-Studio-Panel des Dialog-Entwurfsassistenten (`#6036`): zeigt einen Vorschlag als Diff; die Datei ändert sich erst durch den Knopf „Übernehmen“.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DialogDraftPanel()` | Erzeugt ein leeres Panel. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void show(List<DialogDraftProposal> newProposals)` | Zeigt neue Vorschläge an. | `newProposals`: Vorschläge | – | – |
-| `List<String> diffRows()` | Angezeigte Diff-Zeilen. | – | Zeilen im Klartext | – |
-| `TextButton acceptButton()` | Knopf „Übernehmen“. | – | Knopf | – |
-| `TextButton rejectButton()` | Knopf „Verwerfen“ (zeigt den nächsten Vorschlag). | – | Knopf | – |
-| `String status()` | Rückmeldung nach dem letzten Knopfdruck. | – | Text, eventuell leer | – |
-
-## `DialogPacingLinter`
-
-```text
-final class DialogPacingLinter
-```
-
-Optional dialog mood and pacing linter analyzing uninterrupted monologue runs without player interaction (`menu`, `input`) or scene switches (`#0169`). Emits advisory `VJavaLinter.Severity#INFO` hints starting at `{@value #DEFAULT_MAX_MONOLOGUE_SENTENCES}` uninterrupted sentences.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_MAX_MONOLOGUE_SENTENCES` | `int` | `15` | Default sentence threshold before emitting an advisory pacing hint (`#0169`). |
-| `ISSUE_CODE_LONG_MONOLOGUE` | `String` | `"PACING_LONG_MONOLOGUE"` | Machine-readable diagnostic code emitted for overly long uninterrupted monologues. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<VJavaLinter.LintIssue> analyze(VJavaAst.ProjectAst project)` | Analyzes `project` using `DEFAULT_MAX_MONOLOGUE_SENTENCES` (`15`). | `project`: parsed project AST (must not be `null`) | immutable list of `VJavaLinter.Severity#INFO` pacing diagnostics | – |
-| `static List<VJavaLinter.LintIssue> analyze(VJavaAst.ProjectAst project, int maxMonologueSentences)` | Analyzes `project` using an explicit `maxMonologueSentences` threshold. | `project`: parsed project AST (must not be `null`)<br>`maxMonologueSentences`: sentence count at or above which an `INFO` hint appears (`>= 1`) | immutable list of `VJavaLinter.Severity#INFO` pacing diagnostics | – |
-| `static DialogPacingLinter.PacingMetrics analyzeMetrics(VJavaAst.ProjectAst project)` | Computes aggregate pacing telemetry across all labels in `project`. | `project`: parsed project AST (must not be `null`) | immutable `PacingMetrics` summary | – |
-| `static DialogPacingLinter.PacingMetrics analyzeMetrics(VJavaAst.ProjectAst project, int maxMonologueSentences)` | Computes aggregate pacing telemetry across all labels using an explicit threshold. | `project`: parsed project AST (must not be `null`)<br>`maxMonologueSentences`: threshold applied for flagging labels | immutable `PacingMetrics` summary | – |
-| `static int countSentences(String text)` | Counts sentence units inside a single dialogue line using terminal sentence punctuation (`.`, `!`, `?`), returning at least `1` when text is non-blank. | `text`: raw dialogue text | estimated sentence count (`>= 0`) | – |
-
-## `DialogPacingLinter.PacingMetrics`
-
-```text
-static final record DialogPacingLinter.PacingMetrics
-```
-
-Summary pacing metrics collected across a project.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `longestMonologueSentences` | `int` | maximum consecutive sentences without choice or scene change |
-| `totalSayStatements` | `int` | total dialogue lines scanned |
-| `totalInteractiveMenus` | `int` | total choice menus encountered |
-| `flaggedLabels` | `Set<String>` | label names exceeding the pacing threshold |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PacingMetrics(int longestMonologueSentences, int totalSayStatements, int totalInteractiveMenus, Set<String> flaggedLabels)` | Enforces defensive set copy. | `longestMonologueSentences`<br>`totalSayStatements`<br>`totalInteractiveMenus`<br>`flaggedLabels` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int longestMonologueSentences()` | – | – | – | – |
-| `int totalSayStatements()` | – | – | – | – |
-| `int totalInteractiveMenus()` | – | – | – | – |
-| `Set<String> flaggedLabels()` | – | – | – | – |
-
-## `DialogScriptGitDiffService`
-
-```text
-final class DialogScriptGitDiffService
-```
-
-Computes dialogue- and choice-focused diffs of `.vjava` story scripts against Git `HEAD` for paginated Story-Review views in Studio (`#0128`). Unchanged labels are strictly excluded from emitted diff reports.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DialogScriptGitDiffService()` | Creates a `DialogScriptGitDiffService`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `DialogScriptGitDiffService.ScriptDiffReport diffAgainstGitHead(Path projectRoot)` | Compares all working-tree `**``/*.vjava` files under `projectRoot` against Git `HEAD` and returns only labels whose dialogue lines or choices changed. | `projectRoot`: Git repository / KAGAYAKI project root (must not be `null`) | paginated `ScriptDiffReport` | `IOException`: if directory traversal fails |
-| `DialogScriptGitDiffService.ScriptDiffReport diffSources(String relativePath, String headSource, String workingSource)` | Compares an older `HEAD` script source string against a newer working script source string without requiring disk or Git I/O, omitting all unchanged labels. | `relativePath`: display source file path<br>`headSource`: baseline script text from Git `HEAD` (nullable/empty if new file)<br>`workingSource`: current working-tree script text (nullable/empty if deleted file) | `ScriptDiffReport` containing exclusively changed labels | – |
-
-## `DialogScriptGitDiffService.ChangeKind`
-
-```text
-static final enum DialogScriptGitDiffService.ChangeKind
-```
-
-Granular change classification for a label or dialogue/choice entry.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ADDED` | Label or entry exists in working tree but not in Git `HEAD`. |
-| `REMOVED` | Label or entry existed in Git `HEAD` but was removed. |
-| `MODIFIED` | Label or dialogue entry exists in both versions with modified content. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static DialogScriptGitDiffService.ChangeKind[] values()` | – | – | – | – |
-| `static DialogScriptGitDiffService.ChangeKind valueOf(String name)` | – | `name` | – | – |

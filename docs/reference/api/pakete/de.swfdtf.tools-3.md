@@ -1,8 +1,151 @@
-# `de.swfdtf.tools`: DialogScriptGitDiffService.LabelDiff bis GlFramebufferReader
+# `de.swfdtf.tools`: DiagnosticRenderer bis GameVfsAndModServices.ModManager.ModDescriptor
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `DiagnosticRenderer`
+
+```text
+final class DiagnosticRenderer
+```
+
+Rendert `VJavaDiagnostic`s als Terminal-Text im Stil von `rustc`: Kopfzeile, Code-Ausschnitt, Unterstreichung (`^`) bei einzeiligen Spannen, Randmarkierung (`/` und `|`) bei mehrzeiligen Spannen sowie `= note:`- und `= help:`-Zeilen. Farben sind optional über ANSI-Sequenzen; ohne Farbe ist die Ausgabe reiner Text.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String render(VJavaDiagnostic diagnostic, List<String> lines, boolean color)` | Rendert eine Diagnose. | `diagnostic`: Diagnose<br>`lines`: Zeilen der Quelldatei; Zeile 1 ist der erste Eintrag, fehlende Zeilen erscheinen leer<br>`color`: `true` für ANSI-Farben | mehrzeiliger Text mit abschließendem Zeilenumbruch | – |
+| `static String renderAll(List<VJavaDiagnostic> diagnostics, Function<String, List<String>> sourceLoader, boolean color)` | Rendert mehrere Diagnosen mit einer Zusammenfassung am Ende. | `diagnostics`: Diagnosen in Ausgabereihenfolge<br>`sourceLoader`: liefert die Zeilen einer Datei (projektrelativer Pfad)<br>`color`: `true` für ANSI-Farben | vollständiger Text inklusive Zusammenfassung | – |
+
+## `DialogDraftPanel`
+
+```text
+final class DialogDraftPanel extends UiNode
+```
+
+Studio-Panel des Dialog-Entwurfsassistenten (`#6036`): zeigt einen Vorschlag als Diff; die Datei ändert sich erst durch den Knopf „Übernehmen“.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DialogDraftPanel()` | Erzeugt ein leeres Panel. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void show(List<DialogDraftProposal> newProposals)` | Zeigt neue Vorschläge an. | `newProposals`: Vorschläge | – | – |
+| `List<String> diffRows()` | Angezeigte Diff-Zeilen. | – | Zeilen im Klartext | – |
+| `TextButton acceptButton()` | Knopf „Übernehmen“. | – | Knopf | – |
+| `TextButton rejectButton()` | Knopf „Verwerfen“ (zeigt den nächsten Vorschlag). | – | Knopf | – |
+| `String status()` | Rückmeldung nach dem letzten Knopfdruck. | – | Text, eventuell leer | – |
+
+## `DialogPacingLinter`
+
+```text
+final class DialogPacingLinter
+```
+
+Optional dialog mood and pacing linter analyzing uninterrupted monologue runs without player interaction (`menu`, `input`) or scene switches (`#0169`). Emits advisory `VJavaLinter.Severity#INFO` hints starting at `{@value #DEFAULT_MAX_MONOLOGUE_SENTENCES}` uninterrupted sentences.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_MAX_MONOLOGUE_SENTENCES` | `int` | `15` | Default sentence threshold before emitting an advisory pacing hint (`#0169`). |
+| `ISSUE_CODE_LONG_MONOLOGUE` | `String` | `"PACING_LONG_MONOLOGUE"` | Machine-readable diagnostic code emitted for overly long uninterrupted monologues. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VJavaLinter.LintIssue> analyze(VJavaAst.ProjectAst project)` | Analyzes `project` using `DEFAULT_MAX_MONOLOGUE_SENTENCES` (`15`). | `project`: parsed project AST (must not be `null`) | immutable list of `VJavaLinter.Severity#INFO` pacing diagnostics | – |
+| `static List<VJavaLinter.LintIssue> analyze(VJavaAst.ProjectAst project, int maxMonologueSentences)` | Analyzes `project` using an explicit `maxMonologueSentences` threshold. | `project`: parsed project AST (must not be `null`)<br>`maxMonologueSentences`: sentence count at or above which an `INFO` hint appears (`>= 1`) | immutable list of `VJavaLinter.Severity#INFO` pacing diagnostics | – |
+| `static DialogPacingLinter.PacingMetrics analyzeMetrics(VJavaAst.ProjectAst project)` | Computes aggregate pacing telemetry across all labels in `project`. | `project`: parsed project AST (must not be `null`) | immutable `PacingMetrics` summary | – |
+| `static DialogPacingLinter.PacingMetrics analyzeMetrics(VJavaAst.ProjectAst project, int maxMonologueSentences)` | Computes aggregate pacing telemetry across all labels using an explicit threshold. | `project`: parsed project AST (must not be `null`)<br>`maxMonologueSentences`: threshold applied for flagging labels | immutable `PacingMetrics` summary | – |
+| `static int countSentences(String text)` | Counts sentence units inside a single dialogue line using terminal sentence punctuation (`.`, `!`, `?`), returning at least `1` when text is non-blank. | `text`: raw dialogue text | estimated sentence count (`>= 0`) | – |
+
+## `DialogPacingLinter.PacingMetrics`
+
+```text
+static final record DialogPacingLinter.PacingMetrics
+```
+
+Summary pacing metrics collected across a project.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `longestMonologueSentences` | `int` | maximum consecutive sentences without choice or scene change |
+| `totalSayStatements` | `int` | total dialogue lines scanned |
+| `totalInteractiveMenus` | `int` | total choice menus encountered |
+| `flaggedLabels` | `Set<String>` | label names exceeding the pacing threshold |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PacingMetrics(int longestMonologueSentences, int totalSayStatements, int totalInteractiveMenus, Set<String> flaggedLabels)` | Enforces defensive set copy. | `longestMonologueSentences`<br>`totalSayStatements`<br>`totalInteractiveMenus`<br>`flaggedLabels` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int longestMonologueSentences()` | – | – | – | – |
+| `int totalSayStatements()` | – | – | – | – |
+| `int totalInteractiveMenus()` | – | – | – | – |
+| `Set<String> flaggedLabels()` | – | – | – | – |
+
+## `DialogScriptGitDiffService`
+
+```text
+final class DialogScriptGitDiffService
+```
+
+Computes dialogue- and choice-focused diffs of `.vjava` story scripts against Git `HEAD` for paginated Story-Review views in Studio (`#0128`). Unchanged labels are strictly excluded from emitted diff reports.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DialogScriptGitDiffService()` | Creates a `DialogScriptGitDiffService`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `DialogScriptGitDiffService.ScriptDiffReport diffAgainstGitHead(Path projectRoot)` | Compares all working-tree `**``/*.vjava` files under `projectRoot` against Git `HEAD` and returns only labels whose dialogue lines or choices changed. | `projectRoot`: Git repository / KAGAYAKI project root (must not be `null`) | paginated `ScriptDiffReport` | `IOException`: if directory traversal fails |
+| `DialogScriptGitDiffService.ScriptDiffReport diffSources(String relativePath, String headSource, String workingSource)` | Compares an older `HEAD` script source string against a newer working script source string without requiring disk or Git I/O, omitting all unchanged labels. | `relativePath`: display source file path<br>`headSource`: baseline script text from Git `HEAD` (nullable/empty if new file)<br>`workingSource`: current working-tree script text (nullable/empty if deleted file) | `ScriptDiffReport` containing exclusively changed labels | – |
+
+## `DialogScriptGitDiffService.ChangeKind`
+
+```text
+static final enum DialogScriptGitDiffService.ChangeKind
+```
+
+Granular change classification for a label or dialogue/choice entry.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ADDED` | Label or entry exists in working tree but not in Git `HEAD`. |
+| `REMOVED` | Label or entry existed in Git `HEAD` but was removed. |
+| `MODIFIED` | Label or dialogue entry exists in both versions with modified content. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DialogScriptGitDiffService.ChangeKind[] values()` | – | – | – | – |
+| `static DialogScriptGitDiffService.ChangeKind valueOf(String name)` | – | `name` | – | – |
 
 ## `DialogScriptGitDiffService.LabelDiff`
 
@@ -1067,6 +1210,54 @@ Ein gemeldetes Dubletten-Paar.
 | `Path first()` | – | – | – | – |
 | `Path second()` | – | – | – | – |
 | `double similarity()` | – | – | – | – |
+
+## `EditorAnimLayers`
+
+```text
+final class EditorAnimLayers
+```
+
+Nicht-destruktive Korrekturebenen über einem Basis-`ClipAsset` im Keyframe-Editor (`#4977`). Der Original-Clip bleibt jederzeit unverändert. Sichtbare Ebenen mit Gewicht `> 0` werden in Reihenfolge auf die Basispose überblendet; das Ausblenden aller Korrekturebenen stellt den Original-Clip bitidentisch wieder her.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EditorAnimLayers(ClipAsset baseClip)` | Erzeugt einen Ebenenstapel über dem unveränderlichen Basis-Clip. | `baseClip`: Original-Clip (z. B. Mocap) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `EditorAnimLayers.Layer addLayer(String name, ClipAsset clip, float weight, boolean visible)` | Fügt eine neue Korrekturebene oben auf den Stapel an. | `name`: Ebenenname<br>`clip`: Korrektur-Clip (gleiche Bone-Anzahl)<br>`weight`: Anfangsgewicht in `[0, 1]`<br>`visible`: Anfangssichtbarkeit | angelegte Ebene | – |
+| `void evaluate(float timeSeconds, PoseBuffer out, int poseIndex, PoseBuffer scratch)` | Wertet Basis-Clip und alle sichtbaren Korrekturebenen zum Zeitpunkt `timeSeconds` aus. | `timeSeconds`: Zeit in Sekunden<br>`out`: Ziel-Pose-Puffer<br>`poseIndex`: Ziel-Pose-Index<br>`scratch`: Hilfspuffer für aktive Ebenen (gleiche Bone-Anzahl) | – | – |
+| `ClipAsset baseClip()` | Liefert den unveränderten Basis-Clip. | – | Basis-Clip | – |
+| `List<EditorAnimLayers.Layer> layers()` | Liefert alle Korrekturebenen unveränderlich. | – | Ebenenliste | – |
+
+## `EditorAnimLayers.Layer`
+
+```text
+static final class EditorAnimLayers.Layer
+```
+
+Einzelne nicht-destruktive Korrekturebene.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Layer(String name, ClipAsset clip, float weight, boolean visible)` | Erzeugt eine sichtbare Korrekturebene. | `name`: Ebenenname<br>`clip`: Korrektur-Clip (gleiche Bone-Anzahl wie Basis-Clip)<br>`weight`: Gewicht in `[0, 1]`<br>`visible`: Sichtbarkeitsflag | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String name()` | Liefert den Ebenennamen. | – | Name | – |
+| `ClipAsset clip()` | Liefert den zugehörigen Korrektur-Clip. | – | Clip | – |
+| `float weight()` | Liefert das aktuelle Mischgewicht in `[0, 1]`. | – | Gewicht | – |
+| `void setWeight(float weight)` | Setzt das Mischgewicht (geklemmt auf `[0, 1]`). | `weight`: Gewicht | – | – |
+| `boolean isVisible()` | Prüft, ob die Ebene sichtbar (aktiv) ist. | – | `true`, wenn sichtbar | – |
+| `void setVisible(boolean visible)` | Blendet die Ebene ein oder aus. | `visible`: Sichtbarkeitsflag | – | – |
 
 ## `EditorConfigsBundle`
 
@@ -2983,200 +3174,3 @@ Declared mod metadata entry in `mods.json`.
 | `boolean enabled()` | – | – | – | – |
 | `List<String> dependencies()` | – | – | – | – |
 | `List<String> touchedFiles()` | – | – | – | – |
-
-## `GameVfsAndModServices.PluginHotReloader`
-
-```text
-static final class GameVfsAndModServices.PluginHotReloader implements AutoCloseable
-```
-
-Manages hot-reloadable plugin JARs over isolated `URLClassLoader` closing old loaders cleanly (`#0838`) plus multi-module \`.vjava\` dependency lookup (`#0847`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PluginHotReloader()` | Creates a `PluginHotReloader`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `URLClassLoader reload(List<Path> jarOrDirPaths)` | Replaces any existing isolated `URLClassLoader`, closing the previous loader cleanly, and opens a fresh loader for `jarOrDirPaths` (`#0838`). | `jarOrDirPaths`: plugin JAR/directory paths | newly opened `URLClassLoader` | `IOException`: if closing prior loader or building URLs fails |
-| `boolean hasActiveLoader()` | Returns whether an active plugin classloader is loaded. | – | `true` if active | – |
-| `int getReloadCount()` | Returns reload invocation count. | – | reload count | – |
-| `void close()` | – | – | – | `IOException` |
-| `static Optional<Path> resolveModuleScript(List<Path> moduleRoots, String moduleName)` | Resolves reusable `.vjava` module dependency paths by namespace (`#0847`). | `moduleRoots`: configured shared library directories<br>`moduleName`: requested library package name (e.g. `"inventory_pack"`) | resolved module script path if present | – |
-| `static boolean isValidModsJson(String modsJson)` | Parses valid JSON syntax check cleanly on mod manifests (\`mods.json\`) (`#0772`). | `modsJson`: raw `mods.json` text | true if syntactically valid JSON | – |
-
-## `GiBakeJob`
-
-```text
-final class GiBakeJob
-```
-
-Hintergrund-Job für GI-Lightmap-Bakes (`#4642`): backt eine Liste von Lightmap-Atlanten nacheinander mit dem `PathTracedLightmapBaker`, kann pausiert, abgebrochen und später fortgesetzt werden und schreibt jedes Ergebnis als KTX2 (`VK_FORMAT_R16G16B16A16_SFLOAT`) in ein Projektverzeichnis. Abbruch-Sicherheit: Jeder Atlas wird zuerst in `<name>.ktx2.part` geschrieben und erst nach vollständigem Schreiben atomar nach `<name>.ktx2` verschoben. Beim Abbruch (und beim Start nach einem Absturz) werden `.part`-Dateien gelöscht, sodass nie halbfertige Dateien liegen bleiben. Ein Manifest (`{@value #MANIFEST}`) hält je fertigem Atlas Fingerabdruck der Eingabe und SHA-256 der Datei; ein neuer Job mit derselben Eingabe überspringt geprüfte Atlanten und setzt am ersten unfertigen Atlas fort (der laufende Atlas wird komplett neu gebacken, die Samples sind deterministisch). Der Job läuft auf einem eigenen Daemon-Thread; Pause und Abbruch greifen zwischen zwei Sample-Blöcken.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MANIFEST` | `String` | `"gi-bake.manifest.json"` | Dateiname des Manifests im Ausgabeverzeichnis. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GiBakeJob(Path outputDir, List<GiBakeJob.AtlasSpec> atlases, int batchSamples, long seed)` | Erzeugt einen Job. | `outputDir`: Ausgabeverzeichnis (wird angelegt)<br>`atlases`: Atlanten in Backreihenfolge<br>`batchSamples`: Samples je Block zwischen zwei Pause-/Abbruch-Prüfungen<br>`seed`: Zufallsstartwert (Atlas `i` verwendet `seed + i`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void addListener(Consumer<GiBakeJob> listener)` | Registriert einen Beobachter, der nach jedem Sample-Block und jedem Zustandswechsel auf dem Job-Thread aufgerufen wird. | `listener`: Beobachter | – | – |
-| `void start()` | Startet den Job im Hintergrund. | – | – | `IllegalStateException`: wenn der Job bereits gestartet wurde |
-| `void pause()` | Hält den Job vor dem nächsten Sample-Block an. | – | – | – |
-| `void resume()` | Setzt einen pausierten Job fort. | – | – | – |
-| `void cancel()` | Bricht den Job ab; halbfertige Dateien werden gelöscht, fertige Atlanten bleiben. | – | – | – |
-| `GiBakeJob.State await(long timeoutMillis)` | Wartet auf das Ende des Jobs. | `timeoutMillis`: längste Wartezeit | Endzustand (oder aktueller Zustand bei Zeitüberschreitung) | `InterruptedException`: bei Unterbrechung |
-| `GiBakeJob.State state()` | Liefert den Zustand. | – | Zustand | – |
-| `Throwable failure()` | Liefert den Fehler eines gescheiterten Jobs. | – | Fehler oder `null` | – |
-| `List<GiBakeJob.AtlasSpec> atlases()` | Liefert die Atlanten. | – | Beschreibungen | – |
-| `GiBakeJob.AtlasState atlasState(int index)` | Liefert den Zustand eines Atlas. | `index`: Atlas | Zustand | – |
-| `double atlasProgress(int index)` | Liefert den Fortschritt eines Atlas. | `index`: Atlas | Anteil `0..1` | – |
-| `double overallProgress()` | Liefert den Gesamtfortschritt. | – | Mittel der Atlas-Fortschritte | – |
-| `int bakedAtlasCount()` | Zählt die in diesem Lauf tatsächlich gebackenen Atlanten (ohne übernommene). | – | gebackene Atlanten | – |
-| `Path outputFile(int index)` | Liefert den Pfad der fertigen KTX2-Datei eines Atlas. | `index`: Atlas | Pfad | – |
-
-## `GiBakeJob.AtlasSpec`
-
-```text
-static final record GiBakeJob.AtlasSpec
-```
-
-Beschreibung eines Atlas.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Dateiname ohne Endung (`[A-Za-z0-9_-]+`) |
-| `surfaces` | `List<PathTracedLightmapBaker.Surface>` | Szene des Atlas |
-| `texelsPerSide` | `int` | Texel je Seite und gebackener Fläche |
-| `samples` | `int` | Ziel-Samples je Texel |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `AtlasSpec(String name, List<PathTracedLightmapBaker.Surface> surfaces, int texelsPerSide, int samples)` | Prüft Name und Größen. | `name`<br>`surfaces`<br>`texelsPerSide`<br>`samples` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `List<PathTracedLightmapBaker.Surface> surfaces()` | – | – | – | – |
-| `int texelsPerSide()` | – | – | – | – |
-| `int samples()` | – | – | – | – |
-
-## `GiBakeJob.AtlasState`
-
-```text
-static final enum GiBakeJob.AtlasState
-```
-
-Zustand eines einzelnen Atlas.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `PENDING` | Wartet. |
-| `BAKING` | Wird gebacken. |
-| `DONE` | In diesem Lauf fertig gebacken. |
-| `RESUMED` | Aus einem früheren Lauf übernommen (Manifest und SHA-256 geprüft). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static GiBakeJob.AtlasState[] values()` | – | – | – | – |
-| `static GiBakeJob.AtlasState valueOf(String name)` | – | `name` | – | – |
-
-## `GiBakeJob.State`
-
-```text
-static final enum GiBakeJob.State
-```
-
-Zustand des Gesamtjobs.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `IDLE` | Noch nicht gestartet. |
-| `RUNNING` | Läuft. |
-| `PAUSED` | Pausiert zwischen zwei Sample-Blöcken. |
-| `CANCELLED` | Abgebrochen; keine halbfertigen Dateien. |
-| `COMPLETED` | Alle Atlanten fertig. |
-| `FAILED` | Mit Fehler beendet. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static GiBakeJob.State[] values()` | – | – | – | – |
-| `static GiBakeJob.State valueOf(String name)` | – | `name` | – | – |
-
-## `GiBakeJobPanel`
-
-```text
-final class GiBakeJobPanel extends UiNode
-```
-
-Studio-Panel „GI-Bake“ (`#4642`): Knöpfe Starten, Pausieren/Weiter und Abbrechen steuern einen `GiBakeJob` im Hintergrund, je Lightmap-Atlas zeigt ein Fortschrittsbalken (`Bar`) mit Statuszeile den Stand. „Starten“ erzeugt über die Fabrik einen neuen Job; nach einem Abbruch setzt er dank Manifest am ersten unfertigen Atlas fort. Das Panel liest den Job in `update(double)`; es ist noch nicht in das `StudioWindowController`- Layout eingehängt.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GiBakeJobPanel(Supplier<GiBakeJob> jobFactory)` | Erzeugt das Panel. | `jobFactory`: erzeugt bei „Starten“ einen frischen Job (jeweils mit Ausgabeverzeichnis des Projekts) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `GiBakeJob job()` | Liefert den laufenden oder zuletzt gestarteten Job. | – | Job oder `null` | – |
-| `TextButton startButton()` | Knopf „Starten“. | – | Knopf | – |
-| `TextButton pauseButton()` | Knopf „Pausieren“ bzw. „Weiter“. | – | Knopf | – |
-| `TextButton cancelButton()` | Knopf „Abbrechen“. | – | Knopf | – |
-| `List<Bar> atlasBars()` | Liefert die Fortschrittsbalken (einer je Atlas). | – | Balken | – |
-| `List<String> atlasLabels()` | Liefert die Statuszeilen (eine je Atlas). | – | Texte | – |
-| `String summaryText()` | Liefert die Zusammenfassung. | – | Text | – |
-| `void update(double dt)` | – | `dt` | – | – |
-| `void refresh()` | Liest Zustand und Fortschritt aus dem Job und aktualisiert Balken, Zeilen und Knöpfe. | – | – | – |
-
-## `GlFramebufferReader`
-
-```text
-final class GlFramebufferReader implements FrameCaptureRecorder.AttachmentReader
-```
-
-Liest Attachments eines OpenGL-Framebuffer-Objekts für den `FrameCaptureRecorder` zurück (`#4645`) per `glReadPixels` in ihrem eigenen Format (kein Umweg über RGBA8). Das Ergebnis hat Zeile 0 oben (OpenGL liefert unten zuerst; die Zeilen werden umgedreht). Der aufrufende Thread braucht den GL-Kontext.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlFramebufferReader(int framebuffer, Map<String, Integer> colorIndex, String depthName)` | Erzeugt einen Leser. | `framebuffer`: FBO-Name<br>`colorIndex`: Attachmentname → Index des Farb-Attachments (`GL_COLOR_ATTACHMENT0 + index`)<br>`depthName`: Name des Tiefen-Attachments oder `null` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `byte[] read(FrameCapture.AttachmentDesc desc)` | – | `desc` | – | – |

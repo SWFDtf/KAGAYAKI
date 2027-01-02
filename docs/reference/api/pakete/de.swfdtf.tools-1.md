@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: ActionPlatformerStarter bis ChurnHeatMap
+# `de.swfdtf.tools`: ActionPlatformerStarter bis CardDeckbuilderStarter.RunResult
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -807,6 +807,104 @@ Momentaufnahme der Anzeigewerte eines Charakters.
 | `int generation()` | – | – | – | – |
 | `Map<String, Float> clipWeights()` | – | – | – | – |
 | `List<AnimGraphDocument.MachineState> machines()` | – | – | – | – |
+
+## `AnimLibraryIndex`
+
+```text
+final class AnimLibraryIndex
+```
+
+Such- und Filter-Index für große Animationsbibliotheken (`#4970`). Indexiert Clips nach Tags, Dauer, Root-Motion-Distanz und Schleifenfähigkeit und unterstützt kombinierte Filterabfragen über Tausende von Einträgen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AnimLibraryIndex()` | Erzeugt einen leeren Bibliotheks-Index. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `AnimLibraryIndex add(AnimLibraryIndex.ClipEntry entry)` | Fügt einen Eintrag hinzu oder aktualisiert ihn anhand seiner ID. | `entry`: Clip-Eintrag | `this` | – |
+| `int size()` | Liefert die Anzahl der indexierten Clips. | – | Anzahl | – |
+| `List<AnimLibraryIndex.ClipEntry> search(AnimLibraryIndex.Query query)` | Führt eine Filterabfrage aus und liefert alle passenden Einträge sortiert nach ID. | `query`: Filterkriterien | sortierte Trefferliste | – |
+
+## `AnimLibraryIndex.ClipEntry`
+
+```text
+static final record AnimLibraryIndex.ClipEntry
+```
+
+Indexierter Metadateneintrag eines Animationsclips.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Clip-ID |
+| `tags` | `Set<String>` | zugeordnete Tags (unveränderlich) |
+| `durationSeconds` | `float` | Dauer in Sekunden (&ge; 0) |
+| `rootMotionDistance` | `float` | horizontale Root-Motion-Gesamtdistanz in Metern (&ge; 0) |
+| `looping` | `boolean` | `true`, wenn der Clip schleifenfähig ist |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ClipEntry(String id, Set<String> tags, float durationSeconds, float rootMotionDistance, boolean looping)` | Validiert Felder und kopiert Tags unveränderlich. | `id`: Clip-ID<br>`tags`: Tags<br>`durationSeconds`: Dauer<br>`rootMotionDistance`: Root-Motion-Distanz<br>`looping`: Schleifenfähigkeit | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `Set<String> tags()` | – | – | – | – |
+| `float durationSeconds()` | – | – | – | – |
+| `float rootMotionDistance()` | – | – | – | – |
+| `boolean looping()` | – | – | – | – |
+
+## `AnimLibraryIndex.Query`
+
+```text
+static final record AnimLibraryIndex.Query
+```
+
+Kombinierbare Filterabfrage (optionale Felder dürfen `null` sein).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `requiredTags` | `Set<String>` | Tags, die alle vorhanden sein müssen (leer = keine Einschränkung) |
+| `minDuration` | `Float` | minimale Dauer in Sekunden |
+| `maxDuration` | `Float` | maximale Dauer in Sekunden |
+| `minRootMotion` | `Float` | minimale Root-Motion-Distanz in Metern |
+| `maxRootMotion` | `Float` | maximale Root-Motion-Distanz in Metern |
+| `looping` | `Boolean` | gewünschte Schleifenfähigkeit (`null` = egal) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Query(Set<String> requiredTags, Float minDuration, Float maxDuration, Float minRootMotion, Float maxRootMotion, Boolean looping)` | Kopiert Tags unveränderlich. | `requiredTags`: benötigte Tags<br>`minDuration`: minimale Dauer<br>`maxDuration`: maximale Dauer<br>`minRootMotion`: minimale Root-Motion-Distanz<br>`maxRootMotion`: maximale Root-Motion-Distanz<br>`looping`: Schleifenflag | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Set<String> requiredTags()` | – | – | – | – |
+| `Float minDuration()` | – | – | – | – |
+| `Float maxDuration()` | – | – | – | – |
+| `Float minRootMotion()` | – | – | – | – |
+| `Float maxRootMotion()` | – | – | – | – |
+| `Boolean looping()` | – | – | – | – |
 
 ## `AnimNotifyBlender`
 
@@ -3117,66 +3215,3 @@ Ergebnis eines Laufs.
 | `int turns()` | – | – | – | – |
 | `int heroHp()` | – | – | – | – |
 | `int deckSize()` | – | – | – | – |
-
-## `CardDeckbuilderStarter.RunSession`
-
-```text
-static final class CardDeckbuilderStarter.RunSession
-```
-
-Schrittweise spielbare Run-Sitzung für `@->{ ... }<<`-Skriptblöcke mit Save/Load-sicherer Serialisierung im `StateStore` (`#3038`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RunSession(long runSeed)` | Erzeugt einen neuen Deckbuilder-Lauf mit den 18 Starter-Karten, prozeduraler Pfadkarte (`#3067`) und Starter-Relikten (`#3068`). | `runSeed`: deterministischer Seed dieses Laufs | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static CardDeckbuilderStarter.RunSession fromState(StateStore state)` | Stellt eine Run-Sitzung aus dem `StateStore` wieder her oder beginnt einen neuen Lauf. | `state`: Spielzustand | wiederhergestellte oder neue Sitzung | – |
-| `boolean buyShopCard(String cardId, int price)` | Kauft eine Karte aus dem Kartenshop und schließt die Pfad-Auswahl ab. | `cardId`: Karten-ID (`"heavy_strike"` oder `"guard"`)<br>`price`: Goldkosten | `true`, wenn gekauft | – |
-| `void leaveShop()` | Verlässt den Kartenshop ohne Kauf. | – | – | – |
-| `void restAtCamp(int heal)` | Rastet auf der Alternativroute, heilt bis `START_HP` und wertet eine `strike`-Karte im Deck über `RelicEventBus#upgradeCard(Card)` auf (`#3068`). | `heal`: Heilmenge (`>= 0`) | – | – |
-| `RelicEventBus.UpgradedCardView upgradeCardInDeck(String cardId)` | Wertet die erste passende Karte im Deck über `RelicEventBus#upgradeCard(Card)` auf (`#3068`). | `cardId`: Karten-ID (z. B. `"strike"`) | aufgewertete Kartenansicht samt aktualisiertem Tooltip oder `null`, wenn nicht im Deck | – |
-| `EnemyIntentPredictor.PredictedIntent previewNextEnemyIntent()` | Liefert die aktuelle Intent-Vorschau für den Gegner der nächsten Begegnung (`#3069`). | – | berechnete Gegner-Intent-Vorschau | – |
-| `CardCombatEngine.Outcome fightCurrentEncounter(String strategy)` | Führt die aktuelle Begegnung (Begegnung 1 bis 3 oder Bosskampf) über `CardCombatEngine`, `RelicEventBus` (`#3068`) und `EnemyIntentPredictor` (`#3069`) aus. | `strategy`: Spielstrategie (`"AGGRESSIVE"`, `"DEFENSIVE"` oder `"BALANCED"`) | Ausgang des Laufs nach diesem Kampf | – |
-| `void syncToStage(StateStore state, SceneController scene)` | Überträgt den Laufzustand in den `StateStore` und aktualisiert Bühnen-Sprites. | `state`: Spielzustand<br>`scene`: Bühnencontroller (optional `null`) | – | – |
-| `CardCombatEngine.Outcome outcome()` | Liefert den aktuellen Ausgang. | – | Ausgang | – |
-| `int combatsWon()` | Liefert die Anzahl gewonnener Kämpfe. | – | Siege | – |
-| `int totalTurns()` | Liefert die gespielten Züge. | – | Züge | – |
-| `int heroHp()` | Liefert die aktuellen Lebenspunkte. | – | Lebenspunkte | – |
-| `int gold()` | Liefert das aktuelle Gold. | – | Gold | – |
-| `int deckSize()` | Liefert die aktuelle Deckgröße. | – | Karten im Deck | – |
-| `String currentNode()` | Liefert den aktuellen Knoten. | – | Knotenname | – |
-| `boolean conservationVerified()` | Gibt an, ob der Kartenerhaltungssatz in jedem Zug gewahrt blieb. | – | `true` bei gewahrter Invariante | – |
-| `DeckMapGenerator.DeckMap runMap()` | Liefert die prozedurale Pfadkarte dieses Laufs (`#3067`). | – | Pfadkarte | – |
-| `RelicEventBus relicBus()` | Liefert den aktiven `RelicEventBus` dieses Laufs (`#3068`). | – | Relikt-Bus | – |
-| `EnemyIntentPredictor.PredictedIntent lastPredictedIntent()` | Liefert die zuletzt berechnete Gegner-Intent-Vorschau (`#3069`). | – | Intent-Vorschau | – |
-| `int relicTriggersCount()` | Liefert die Anzahl ausgelöster Relikt-Effekte in diesem Lauf. | – | Auslösezähler | – |
-| `int upgradedCardsCount()` | Liefert die Anzahl aufgewerteter Karten in diesem Lauf. | – | Upgrade-Zähler | – |
-| `List<CardCombatEngine.Card> deck()` | Liefert eine unveränderliche Kopie des aktuellen Decks. | – | Deck | – |
-| `CardDeckbuilderStarter.RunResult toRunResult()` | Wandelt die Sitzung in ein `RunResult` um. | – | Ergebnis | – |
-
-## `ChurnHeatMap`
-
-```text
-final class ChurnHeatMap
-```
-
-Färbt Dateien nach Git-Churn im gewählten Zeitfenster ein (`#1367`, Datenmodell). Eingabe ist die Ausgabe von `git log --name-only --format=@%ct`: je Commit eine Zeile `@<Unix-Sekunden>` gefolgt von den geänderten Pfaden und einer Leerzeile. Nur Dateien mit mindestens einem Commit im Fenster `[now - window, now]` erhalten eine Stufe von 1 bis `LEVELS`; alle anderen fehlen in der Karte und bleiben ungefärbt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `LEVELS` | `int` | `4` | Höchste Heat-Stufe. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<ChurnHeatMap.Commit> parseGitLog(String output)` | Liest die Ausgabe von `git log --name-only --format=@%ct`. | `output`: Ausgabe des Git-Befehls | Commits in Eingabereihenfolge | `IllegalArgumentException`: wenn ein Pfad vor dem ersten Commit steht oder der Zeitstempel fehlt |
-| `static Map<String, ChurnHeatMap.Heat> heat(List<ChurnHeatMap.Commit> commits, Instant now, Duration window)` | Berechnet die Heat-Stufen aller Dateien mit Commits im Fenster. | `commits`: Commits, beliebige Reihenfolge<br>`now`: Bezugszeitpunkt (Fensterende)<br>`window`: Fensterlänge, etwa `Duration.ofDays(7)` | Heat je Datei; ohne Treffer leer | – |

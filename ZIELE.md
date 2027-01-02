@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.725** offene Ziele (`[ ]`) (**1.479** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.715** offene Ziele (`[ ]`) (**1.489** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 159 | 17 | 176 |
 | `[P1]` | 656 | 96 | 752 |
 | `[P2]` | 1.266 | 1.147 | 2.413 |
-| `[P3]` | 262 | 1.062 | 1.324 |
-| `[P4]` | 122 | 918 | 1.040 |
+| `[P3]` | 267 | 1.057 | 1.324 |
+| `[P4]` | 127 | 913 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.500** | **3.725** | **6.225** |
+| **Summe** | **2.510** | **3.715** | **6.225** |
 
 ## Legende
 
@@ -5148,11 +5148,11 @@
 - [ ] **#4954** `[P3]` `de.swfdtf.vfx` — **Partikel-Okklusion in Innenräumen (`ParticleOcclusionMask`):** Verwirft Wetterpartikel anhand einer Top-Down-Tiefenkarte, die bei Kamerabewegung aktualisiert wird. *Akzeptanz:* Aktualisierung der Maske kostet unter 0,2 ms pro Frame.
 - [ ] **#4955** `[P3]` `de.swfdtf.tools` — **VFX-Debugger mit Partikel-Inspektion (`ParticleInspector`):** Klick auf einen Partikel zeigt alle Attribute und deren Verlauf über die Lebenszeit. *Akzeptanz:* Attributwerte stimmen mit GPU-Readback exakt überein.
 - [x] **#4956** `[P3]` `de.swfdtf.tools` — **VFX-Diff und Versionsvergleich (`VfxAssetDiff`):** Vergleicht zwei Versionen eines `.kagvfx` mit hervorgehobenen Modul- und Parameteränderungen. *Akzeptanz:* Diff zeigt geänderten Parameter mit altem und neuem Wert.
-- [ ] **#4957** `[P3]` `de.swfdtf.tools` — **VFX-Timeline für Mehrstufige Effekte (`VfxSequenceEditor`):** Zeitleiste zum Orchestrieren mehrerer Emitter, Lichter, Kamera-Shakes und Sounds zu einem Gesamteffekt. *Akzeptanz:* Explosionssequenz startet alle Komponenten frame-genau zu den gesetzten Zeiten.
-- [ ] **#4958** `[P3]` `de.swfdtf.vfx` — **Kamera-Shake- und Screen-Effekt-Kopplung (`VfxCameraImpulse`):** Effekte erzeugen Kamera-Impulse und Post-Effekte (Chromatik, Vignette) mit Distanzabfall. *Akzeptanz:* Impulsstärke halbiert sich bei doppelter Distanz gemäß konfiguriertem Abfall.
-- [ ] **#4959** `[P3]` `de.swfdtf.vfx` — **Partikel-Ribbon-Renderer mit Breitenkurven (`RibbonOutputModule`):** Verbindet Partikel eines Emitters zu Bändern mit Breiten- und UV-Kurven sowie Twist. *Akzeptanz:* Band zeigt bei 180°-Drehungen keine Selbstüberschneidung durch Twist-Korrektur.
-- [ ] **#4960** `[P3]` `de.swfdtf.vfx` — **GPU-Partikel-Persistenz über Szenenwechsel (`PersistentVfxHandle`):** Effekte können beim Szenenwechsel erhalten bleiben, z. B. Magie-Aura des Spielers. *Akzeptanz:* Aura läuft beim Szenenwechsel ohne Neustart oder sichtbaren Sprung weiter.
-- [ ] **#4961** `[P3]` `de.swfdtf.vfx` — **Effekt-Qualitätsskalierung nach Plattform (`VfxScalabilityProfile`):** Pro Plattform konfigurierbare Spawn-Multiplikatoren, Modul-Abschaltungen und Renderer-Ersatz. *Akzeptanz:* Low-Profil halbiert die Partikelzahl aller Effekte ohne Asset-Änderung.
+- [x] **#4957** `[P3]` `de.swfdtf.tools` — **VFX-Timeline für Mehrstufige Effekte (`VfxSequenceEditor`):** Zeitleiste zum Orchestrieren mehrerer Emitter, Lichter, Kamera-Shakes und Sounds zu einem Gesamteffekt. *Akzeptanz:* Explosionssequenz startet alle Komponenten frame-genau zu den gesetzten Zeiten.
+- [x] **#4958** `[P3]` `de.swfdtf.vfx` — **Kamera-Shake- und Screen-Effekt-Kopplung (`VfxCameraImpulse`):** Effekte erzeugen Kamera-Impulse und Post-Effekte (Chromatik, Vignette) mit Distanzabfall. *Akzeptanz:* Impulsstärke halbiert sich bei doppelter Distanz gemäß konfiguriertem Abfall.
+- [x] **#4959** `[P3]` `de.swfdtf.vfx` — **Partikel-Ribbon-Renderer mit Breitenkurven (`RibbonOutputModule`):** Verbindet Partikel eines Emitters zu Bändern mit Breiten- und UV-Kurven sowie Twist. *Akzeptanz:* Band zeigt bei 180°-Drehungen keine Selbstüberschneidung durch Twist-Korrektur.
+- [x] **#4960** `[P3]` `de.swfdtf.vfx` — **GPU-Partikel-Persistenz über Szenenwechsel (`PersistentVfxHandle`):** Effekte können beim Szenenwechsel erhalten bleiben, z. B. Magie-Aura des Spielers. *Akzeptanz:* Aura läuft beim Szenenwechsel ohne Neustart oder sichtbaren Sprung weiter.
+- [x] **#4961** `[P3]` `de.swfdtf.vfx` — **Effekt-Qualitätsskalierung nach Plattform (`VfxScalabilityProfile`):** Pro Plattform konfigurierbare Spawn-Multiplikatoren, Modul-Abschaltungen und Renderer-Ersatz. *Akzeptanz:* Low-Profil halbiert die Partikelzahl aller Effekte ohne Asset-Änderung.
 - [ ] **#4962** `[P4]` `de.swfdtf.tools` — **Mixamo- und Online-Clip-Import-Assistent (`ClipImportWizard`):** Führt durch Import, Humanoid-Mapping, Retargeting und Root-Motion-Einstellungen in einem Schritt. *Akzeptanz:* Import eines Mixamo-FBX resultiert ohne weitere Klicks in abspielbarem Clip auf dem Projekt-Rig.
 - [ ] **#4963** `[P4]` `de.swfdtf.tools` — **VRM-Avatar-Import (`VrmAvatarImporter`):** Liest VRM-0.x/1.0-Modelle mit Expressions, Spring-Bones und MToon-Material-Mapping. *Akzeptanz:* VRM-Beispielmodelle laden mit funktionierenden Ausdrücken und Federknochen.
 - [ ] **#4964** `[P4]` `de.swfdtf.tools` — **Live2D-Cubism-Brücke (`CubismModelBridge`):** Lädt Live2D-Modelle und steuert Parameter aus Anim-Graph und `.vjava` für Visual-Novel-Figuren. *Akzeptanz:* Cubism-Beispielmodell reagiert auf Parameteränderungen in Echtzeit.
@@ -5161,14 +5161,14 @@
 - [ ] **#4967** `[P4]` `de.swfdtf.tools` — **Webcam-Face-Capture für Gesichtsanimation (`WebcamFaceTracker`):** Erfasst Gesichtslandmarken per Webcam und steuert FACS-Kanäle live im Studio. *Akzeptanz:* Latenz zwischen Kopfbewegung und Avatar unter 100 ms bei 30 FPS.
 - [ ] **#4968** `[P4]` `de.swfdtf.tools` — **Mocap-Aufnahme aus Video (`VideoPoseExtractor`):** Extrahiert 3D-Posen aus Einzelkamera-Videos mit Pose-Estimation-Modell und glättet sie. *Akzeptanz:* Laufvideo ergibt abspielbaren Clip ohne Gelenkumklappungen.
 - [ ] **#4969** `[P4]` `de.swfdtf.tools` — **Animations-Clip-Thumbnails (`ClipThumbnailRenderer`):** Erzeugt animierte Mini-Vorschauen der Clips im Asset-Browser beim Hover. *Akzeptanz:* Hover-Vorschau startet in unter 200 ms.
-- [ ] **#4970** `[P4]` `de.swfdtf.tools` — **Clip-Tagging und Bibliothekssuche (`AnimLibraryIndex`):** Tags, Dauer, Root-Motion-Distanz und Schleifenfähigkeit als Filter in der Animationsbibliothek. *Akzeptanz:* Filter auf loopfähig und unter 2 s liefert korrekte Treffer aus 3000 Clips.
+- [x] **#4970** `[P4]` `de.swfdtf.tools` — **Clip-Tagging und Bibliothekssuche (`AnimLibraryIndex`):** Tags, Dauer, Root-Motion-Distanz und Schleifenfähigkeit als Filter in der Animationsbibliothek. *Akzeptanz:* Filter auf loopfähig und unter 2 s liefert korrekte Treffer aus 3000 Clips.
 - [ ] **#4971** `[P4]` `de.swfdtf.tools` — **Rig-Vorlagen für Tiere und Fantasy (`RigTemplateGallery`):** Fertige Rig-Vorlagen für Vierbeiner, Vögel, Fische, Drachen und Tentakelwesen mit Control-Rigs. *Akzeptanz:* Jede Vorlage enthält vollständige IK-Ketten und funktioniert mit dem Auto-Skin-Binder.
-- [ ] **#4972** `[P4]` `de.swfdtf.tools` — **Spiegel-Animation-Generator (`ClipMirrorTool`):** Erzeugt links-rechts gespiegelte Clips über Bone-Namenspaare und Spiegelachse. *Akzeptanz:* Gespiegelter Clip zweimal gespiegelt ergibt den Originalclip bitidentisch.
-- [ ] **#4973** `[P4]` `de.swfdtf.tools` — **Animation-Baking von Constraints und IK (`ConstraintBaker`):** Backt prozedurale IK- und Constraint-Ergebnisse in Keyframes für Export oder Performance. *Akzeptanz:* Gebackener Clip stimmt mit Live-Auswertung auf unter 0,1° überein.
+- [x] **#4972** `[P4]` `de.swfdtf.tools` — **Spiegel-Animation-Generator (`ClipMirrorTool`):** Erzeugt links-rechts gespiegelte Clips über Bone-Namenspaare und Spiegelachse. *Akzeptanz:* Gespiegelter Clip zweimal gespiegelt ergibt den Originalclip bitidentisch.
+- [x] **#4973** `[P4]` `de.swfdtf.tools` — **Animation-Baking von Constraints und IK (`ConstraintBaker`):** Backt prozedurale IK- und Constraint-Ergebnisse in Keyframes für Export oder Performance. *Akzeptanz:* Gebackener Clip stimmt mit Live-Auswertung auf unter 0,1° überein.
 - [ ] **#4974** `[P4]` `de.swfdtf.tools` — **glTF-Animation-Export (`GltfAnimExporter`):** Exportiert Clips, Skins und Morph-Targets als glTF 2.0 für externe Tools. *Akzeptanz:* Export validiert fehlerfrei mit dem Khronos-glTF-Validator.
 - [ ] **#4975** `[P4]` `de.swfdtf.tools` — **Onion-Skinning für 3D-Posen (`PoseOnionSkin`):** Halbtransparente Darstellung vorheriger und nachfolgender Posen im 3D-Animationseditor. *Akzeptanz:* Anzahl und Abstand der Geisterposen sind einstellbar und aktualisieren sich live.
-- [ ] **#4976** `[P4]` `de.swfdtf.tools` — **Timing-Werkzeuge Breakdown und Tween (`TweenMachine`):** Erzeugt Zwischenposen per Schieberegler zwischen Nachbarkeys mit Overshoot. *Akzeptanz:* Schieberegler auf 50 % ergibt exakt den gemittelten Pose-Wert.
-- [ ] **#4977** `[P4]` `de.swfdtf.tools` — **Animations-Layer im Editor (`EditorAnimLayers`):** Nicht-destruktive Korrekturebenen über Mocap-Clips mit Gewichtsreglern im Keyframe-Editor. *Akzeptanz:* Ausblenden der Korrekturebene stellt Originalclip exakt wieder her.
+- [x] **#4976** `[P4]` `de.swfdtf.tools` — **Timing-Werkzeuge Breakdown und Tween (`TweenMachine`):** Erzeugt Zwischenposen per Schieberegler zwischen Nachbarkeys mit Overshoot. *Akzeptanz:* Schieberegler auf 50 % ergibt exakt den gemittelten Pose-Wert.
+- [x] **#4977** `[P4]` `de.swfdtf.tools` — **Animations-Layer im Editor (`EditorAnimLayers`):** Nicht-destruktive Korrekturebenen über Mocap-Clips mit Gewichtsreglern im Keyframe-Editor. *Akzeptanz:* Ausblenden der Korrekturebene stellt Originalclip exakt wieder her.
 - [ ] **#4978** `[P4]` `de.swfdtf.vfx` — **VFX-Asset-Paket-Export (`VfxPackageExporter`):** Packt Effekt samt Texturen, Meshes und Untergraphen in ein teilbares `.kagvfxpack`. *Akzeptanz:* Import in leeres Projekt funktioniert ohne fehlende Referenzen.
 - [ ] **#4979** `[P4]` `de.swfdtf.vfx` — **Effekt-Varianten mit Parameter-Overrides (`VfxVariant`):** Variante eines Effekts übernimmt Basis-Setup und überschreibt nur Farben oder Größen. *Akzeptanz:* Änderung am Basis-Effekt wirkt auf alle Varianten außer überschriebene Parameter.
 - [ ] **#4980** `[P4]` `de.swfdtf.vfx` — **2D-Stil-VFX für Visual Novels (`VnScreenEffects`):** Bildschirmweite Partikel für Sakura-Blätter, Glitzern, Herzen und Speedlines mit Story-Befehlen. *Akzeptanz:* `.vjava`-Befehl `effect sakura intensity 0.5` startet den Effekt ohne weiteren Code.

@@ -1,8 +1,201 @@
-# `de.swfdtf.tools`: TranslationCoverageAuditor.CoverageReport bis VoiceSubtitleSyncService.SubtitleCue
+# `de.swfdtf.tools`: TmxMemoryStore.Unit bis VoiceCodingCommands
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `TmxMemoryStore.Unit`
+
+```text
+static final record TmxMemoryStore.Unit
+```
+
+Translation Unit (`tu`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `attributes` | `Map<String, String>` | Attribute (z. B. `tuid`, `creationdate`, `segtype`, `usagecount`) |
+| `metadata` | `List<TmxMemoryStore.Element>` | `prop`/`note`-Elemente, z. B. Kontext-Properties |
+| `variants` | `List<TmxMemoryStore.Variant>` | Sprachvarianten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Unit(Map<String, String> attributes, List<TmxMemoryStore.Element> metadata, List<TmxMemoryStore.Variant> variants)` | – | `attributes`<br>`metadata`<br>`variants` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TmxMemoryStore.Unit of(String tuid, Instant created, Map<String, String> properties, Map<String, String> texts)` | Erzeugt eine einfache Unit. | `tuid`: Kennung<br>`created`: Erstellungszeit<br>`properties`: Kontext-Properties (Typ → Wert)<br>`texts`: Segmenttexte je Sprachcode | Unit | – |
+| `Optional<Instant> created()` | Liefert die Erstellungszeit. | – | Zeitpunkt, leer ohne oder mit unlesbarem `creationdate` | – |
+| `Optional<String> property(String type)` | Liefert den Wert einer Kontext-Property. | `type`: Property-Typ | Wert | – |
+| `Optional<String> text(String language)` | Liefert den Text einer Sprache. | `language`: Sprachcode (Groß-/Kleinschreibung egal) | Segmenttext | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, String> attributes()` | – | – | – | – |
+| `List<TmxMemoryStore.Element> metadata()` | – | – | – | – |
+| `List<TmxMemoryStore.Variant> variants()` | – | – | – | – |
+
+## `TmxMemoryStore.Variant`
+
+```text
+static final record TmxMemoryStore.Variant
+```
+
+Sprachvariante (`tuv`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `attributes` | `Map<String, String>` | Attribute inklusive `xml:lang` |
+| `metadata` | `List<TmxMemoryStore.Element>` | `prop`/`note`-Elemente |
+| `segment` | `List<TmxMemoryStore.Part>` | Inhalt von `seg` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Variant(Map<String, String> attributes, List<TmxMemoryStore.Element> metadata, List<TmxMemoryStore.Part> segment)` | – | `attributes`<br>`metadata`<br>`segment` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String language()` | Liefert den Sprachcode. | – | Wert von `xml:lang` | – |
+| `String text()` | Liefert den Segmenttext ohne Markup. | – | Text | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, String> attributes()` | – | – | – | – |
+| `List<TmxMemoryStore.Element> metadata()` | – | – | – | – |
+| `List<TmxMemoryStore.Part> segment()` | – | – | – | – |
+
+## `TokenDiff`
+
+```text
+final class TokenDiff
+```
+
+Unterschied zweier Texte auf Wort- und Zeichenebene, farbig ausgezeichnet (`#2755`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<TokenDiff.Part> diff(String before, String after)` | Vergleicht über die längste gemeinsame Teilfolge. | `before`: alter Text<br>`after`: neuer Text | Stücke in Lesereihenfolge | – |
+| `static String markup(List<TokenDiff.Part> parts)` | Auszeichnung für die Anzeige: Hinzugefügtes grün, Gelöschtes rot und durchgestrichen. | `parts`: Stücke | Text mit `{color}`-Tags; Klammern des Originals sind maskiert | – |
+
+## `TokenDiff.Kind`
+
+```text
+static final enum TokenDiff.Kind
+```
+
+Art eines Stücks.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SAME` | In beiden Texten. |
+| `ADDED` | Nur im neuen. |
+| `REMOVED` | Nur im alten. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TokenDiff.Kind[] values()` | – | – | – | – |
+| `static TokenDiff.Kind valueOf(String name)` | – | `name` | – | – |
+
+## `TokenDiff.Part`
+
+```text
+static final record TokenDiff.Part
+```
+
+Ein Stück.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `TokenDiff.Kind` | Art |
+| `text` | `String` | Wort, Leerraum oder einzelnes Satzzeichen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Part(TokenDiff.Kind kind, String text)` | – | `kind`<br>`text` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `TokenDiff.Kind kind()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+
+## `TopDownRpgStarter`
+
+```text
+final class TopDownRpgStarter
+```
+
+Erzeugt die Vorlage `TOP_DOWN_RPG` (`#3028`, `#3052`, `#3053`): begehbares Dorf mit Mehr-Ebenen-Tilemap (`assets/maps/*.tmj` plus `@tilemap`-Deklaration), drei NPCs, Quest-Log, Inventar (Anzeige im HUD und Menü per Taste), Portalübergang in ein Dungeon-Gebiet sowie integriertem Rundenkampf (`RpgTurnBattleSystem`) und persistenter Welt-Interaktion (`WorldInteractableMap`). Hintergrundbilder und Kollisionsrechtecke werden aus denselben Kacheldaten erzeugt wie die Kartendateien, da die Laufzeit `@tilemap`-Deklarationen nicht selbst zeichnet.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAP_VILLAGE` | `String` | `"village"` | Kartenkennung des Dorfes. |
+| `MAP_DUNGEON` | `String` | `"dungeon"` | Kartenkennung des Gewölbes. |
+| `DUNGEON_CHEST_X` | `int` | `16` | Kachel-Spalte der Gewölbe-Schatztruhe. |
+| `DUNGEON_CHEST_Y` | `int` | `4` | Kachel-Zeile der Gewölbe-Schatztruhe. |
+| `DUNGEON_LEVER_X` | `int` | `6` | Kachel-Spalte des Gewölbe-Hebels. |
+| `DUNGEON_LEVER_Y` | `int` | `13` | Kachel-Zeile des Gewölbe-Hebels. |
+| `DUNGEON_MINIBOSS_X` | `int` | `16` | Kachel-Spalte des Gewölbe-Minibosses. |
+| `DUNGEON_MINIBOSS_Y` | `int` | `13` | Kachel-Zeile des Gewölbe-Minibosses. |
+| `DUNGEON_BOSS_ID` | `String` | `"frost_warden"` | Kennung des Gewölbe-Minibosses. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WorldInteractableMap createWorldMap(StateStore state)` | Erzeugt die persistente `WorldInteractableMap` der Vorlage mit Truhe, Hebel und Miniboss im Gewölbe. | `state`: Spielzustand | konfigurierte Interaktionskarte | – |
+| `static RpgTurnBattleSystem createDungeonBattle(StateStore state, long seed, boolean restore)` | Erzeugt oder rekonstruiert den Rundenkampf gegen den Gewölbe-Miniboss aus dem `StateStore`. | `state`: Spielzustand<br>`seed`: deterministischer Kampf-Seed<br>`restore`: `true`, um gespeicherte Kampf-HP/-MP zu übernehmen | konfiguriertes `RpgTurnBattleSystem` | – |
+| `static RpgBalancePreview.HeroBaseline defaultHeroBaseline(boolean hasSword)` | Liefert die Helden-Referenzwerte der `TOP_DOWN_RPG`-Vorlage für den Studio-Balancer (`RpgBalancePreview`, `#3054`). | `hasSword`: `true`, wenn das Kurzschwert aus dem Dorf ausgerüstet ist | Helden-Baseline | – |
+| `static List<RpgBalancePreview.DungeonFloorSpec> defaultBalanceFloors()` | Liefert die Standard-Dungeon-Ebenen mit `LootTable`s und Gegnerwerten der `TOP_DOWN_RPG`-Vorlage für den Studio-Balancer (`RpgBalancePreview`, `#3054`). | – | Dungeon-Ebenen-Definitionen | – |
+| `static List<RpgTurnBattleSystem.TurnResult> stepDungeonBattle(StateStore state, RpgTurnBattleSystem.ActionKind action, String actionParam)` | Führt einen Zug im Gewölbe-Rundenkampf aus und speichert alle Ergebnisse zurück in den `StateStore`. | `state`: Spielzustand<br>`action`: Aktionsart<br>`actionParam`: Zauber- oder Item-ID | ausgeführte Rundenergebnisse | – |
+
+## `TranslationCoverageAuditor`
+
+```text
+final class TranslationCoverageAuditor
+```
+
+Audits localization coverage by comparing dialogue `VJavaAst.SayStatement` texts across all labels against `VJavaAst.TranslateBlock` entries per target language.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TranslationCoverageAuditor()` | Creates a new `TranslationCoverageAuditor`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `TranslationCoverageAuditor.CoverageReport audit(VJavaAst.ProjectAst project)` | Audits translation coverage for every language declared in `project.translations()`. | `project`: unified project AST (must not be `null`) | immutable `CoverageReport` | – |
 
 ## `TranslationCoverageAuditor.CoverageReport`
 
@@ -718,6 +911,26 @@ Gesamtergebnis.
 | `String parseError()` | – | – | – | – |
 | `List<TutorialExerciseChecker.CheckResult> results()` | – | – | – | – |
 
+## `TweenMachine`
+
+```text
+final class TweenMachine
+```
+
+Breakdown- und Tween-Werkzeug zur Erzeugung von Zwischenposen mit optionalem Overshoot (`#4976`). Interpoliert (bzw. extrapoliert für Faktoren außerhalb `[0, 1]`) Translation, Skalierung und Rotation (kürzester Bogen) zwischen zwei Nachbar-Keyframes. Bei `factor = 0.5` entsteht exakt der gemittelte Pose-Wert.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TweenMachine()` | Erzeugt eine neue TweenMachine. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void evaluate(PoseBuffer prev, int prevIndex, PoseBuffer next, int nextIndex, float factor, PoseBuffer out, int outIndex)` | Erzeugt eine Zwischenpose zwischen `prev` und `next` entsprechend `factor`. `factor = 0.0` ergibt `prev`, `factor = 1.0` ergibt `next`, `factor = 0.5` ergibt den exakten Mittelwert. Werte außerhalb `[0, 1]` erzeugen kontrolliertes Overshoot (z. B. `1.15f` für 15 % Überschwingen). | `prev`: vorherige Keyframe-Pose<br>`prevIndex`: Pose-Index in `prev`<br>`next`: nächste Keyframe-Pose<br>`nextIndex`: Pose-Index in `next`<br>`factor`: Schieberegler-Faktor (darf außerhalb `[0, 1]` liegen)<br>`out`: Ziel-Pose-Puffer<br>`outIndex`: Ziel-Pose-Index | – | – |
+
 ## `TwineImporter`
 
 ```text
@@ -1399,6 +1612,94 @@ Momentaufnahme eines Vorschau-Frames für Vergleiche und Inspektion.
 | `float elapsedSeconds()` | – | – | – | – |
 | `int particleCount()` | – | – | – | – |
 | `float[] renderData()` | – | – | – | – |
+
+## `VfxSequenceEditor`
+
+```text
+final class VfxSequenceEditor
+```
+
+Deterministische Zeitleiste zur Orchestrierung mehrstufiger VFX-Sequenzen (`#4957`). Koordiniert Emitter, Lichter, Kamera-Shakes und Sounds auf einer gemeinsamen Frame-Zeitachse. Alle Komponenten werden bei `advanceToFrame(int)` exakt an ihrem gesetzten Start-Frame ausgelöst.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VfxSequenceEditor(int frameRate)` | Erzeugt eine neue Sequenz-Zeitleiste. | `frameRate`: Bildrate in Frames pro Sekunde (&gt; 0) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VfxSequenceEditor addCue(VfxSequenceEditor.Cue cue)` | Fügt einen Cue zur Sequenz hinzu und hält die Start-Frame-Ordnung stabil. | `cue`: hinzuzufügender Cue | `this` | – |
+| `void reset()` | Setzt die Wiedergabe vor Frame 0 zurück. | – | – | – |
+| `List<VfxSequenceEditor.Cue> advanceToFrame(int targetFrame)` | Schreitet exakt bis `targetFrame` fort und liefert alle neu ausgelösten Cues. | `targetFrame`: Ziel-Frame (&ge; `currentFrame()`) | neu gestartete Cues in Startreihenfolge | – |
+| `List<VfxSequenceEditor.Cue> activeAtFrame(int frame)` | Liefert alle Cues, die an `frame` aktiv sind (`start <= frame < end`). | `frame`: Frame-Index | aktive Cues | – |
+| `int currentFrame()` | Liefert den zuletzt erreichten Frame-Index (`-1` vor Start). | – | Frame-Index | – |
+| `int frameRate()` | Liefert die konfigurierte Frame-Rate. | – | Frames pro Sekunde | – |
+| `List<VfxSequenceEditor.Cue> cues()` | Liefert alle Cues unveränderlich. | – | Cue-Liste | – |
+
+## `VfxSequenceEditor.Cue`
+
+```text
+static final record VfxSequenceEditor.Cue
+```
+
+Einzelner Sequenz-Cue auf der Frame-Zeitleiste.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Cue-ID |
+| `type` | `VfxSequenceEditor.TrackType` | Komponententyp |
+| `startFrame` | `int` | Start-Frame (&ge; 0) |
+| `durationFrames` | `int` | Dauer in Frames (&ge; 1) |
+| `intensity` | `float` | Stärke bzw. Lautstärke (&ge; 0) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Cue(String id, VfxSequenceEditor.TrackType type, int startFrame, int durationFrames, float intensity)` | Validiert Felder und Zeitbereich. | `id`: Cue-ID<br>`type`: Komponententyp<br>`startFrame`: Start-Frame<br>`durationFrames`: Dauer in Frames<br>`intensity`: Stärke | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int endFrame()` | Liefert den exklusiven End-Frame. | – | `startFrame + durationFrames` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `VfxSequenceEditor.TrackType type()` | – | – | – | – |
+| `int startFrame()` | – | – | – | – |
+| `int durationFrames()` | – | – | – | – |
+| `float intensity()` | – | – | – | – |
+
+## `VfxSequenceEditor.TrackType`
+
+```text
+static final enum VfxSequenceEditor.TrackType
+```
+
+Komponententyp innerhalb einer Effektsequenz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `EMITTER` | Partikel-Emitter. |
+| `LIGHT` | Dynamisches Punkt- oder Flächenlicht. |
+| `CAMERA_SHAKE` | Kamera-Impuls bzw. Shake. |
+| `SOUND` | Sound-Effekt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VfxSequenceEditor.TrackType[] values()` | – | – | – | – |
+| `static VfxSequenceEditor.TrackType valueOf(String name)` | – | `name` | – | – |
 
 ## `VisemeMapper`
 
@@ -2854,332 +3155,3 @@ Sprachbefehle zum Navigieren im vJava-Quelltext (`#5420`). Die Klasse wertet ber
 | :--- | :--- | :--- | :--- | :--- |
 | `static Optional<String> parseGoToLabel(String utterance)` | Liest den Label-Namen aus einem erkannten Befehl `gehe zu Label <Name>`. | `utterance`: erkannter Text des Sprachbefehls | Label-Name in der geschriebenen Schreibweise oder leer, wenn der Befehl nicht passt | – |
 | `static VoiceCodingCommands.Result execute(String utterance, Path filePath, String source)` | Führt einen erkannten Sprachbefehl gegen einen Quelltext aus. | `utterance`: erkannter Text des Sprachbefehls<br>`filePath`: logischer Pfad der Datei, für Parsefehler und Zeilenangaben<br>`source`: Quelltext der Datei | Ergebnis mit Status, Zeile und Rückmeldung | – |
-
-## `VoiceCodingCommands.Result`
-
-```text
-static final record VoiceCodingCommands.Result
-```
-
-Ergebnis der Befehlsauswertung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `status` | `VoiceCodingCommands.Status` | Ausgang des Befehls |
-| `label` | `String` | Name des Labels, leer wenn kein Label erkannt wurde |
-| `line` | `int` | 1-basierte Zeile der Label-Definition, 0 wenn nicht gesprungen wurde |
-| `message` | `String` | menschenlesbare Rückmeldung für den Nutzer |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(VoiceCodingCommands.Status status, String label, int line, String message)` | – | `status`<br>`label`<br>`line`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `VoiceCodingCommands.Status status()` | – | – | – | – |
-| `String label()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `VoiceCodingCommands.Status`
-
-```text
-static final enum VoiceCodingCommands.Status
-```
-
-Ergebnis-Status eines Sprachbefehls.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `JUMPED` | Der Befehl ist erkannt und das Label wurde gefunden. |
-| `LABEL_NOT_FOUND` | Der Befehl ist erkannt, aber das Label existiert nicht in der Datei. |
-| `PARSE_FAILED` | Die Datei konnte nicht geparst werden, daher gibt es keine Sprungziele. |
-| `NOT_RECOGNIZED` | Der Text entspricht keinem unterstützten Befehl. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VoiceCodingCommands.Status[] values()` | – | – | – | – |
-| `static VoiceCodingCommands.Status valueOf(String name)` | – | `name` | – | – |
-
-## `VoiceCueSheet`
-
-```text
-final class VoiceCueSheet
-```
-
-Aufnahmebogen für Synchronstudios (`#1325`) als CSV und JSON, chronologisch oder nach Sprecher. Die Voice-Datei einer `say`-Zeile ist die der unmittelbar vorausgehenden `voice`-Anweisung desselben Blocks. Fehlt die Anweisung oder die Datei, trägt die Zeile den Status `MISSING`. Das Zielzeitfenster wird aus der Textlänge geschätzt (`{@value #CHARS_PER_SECOND}` Zeichen je Sekunde). Emotionstags sind die Rich-Text-Tags der Zeile. PDF wird nicht erzeugt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CHARS_PER_SECOND` | `int` | `14` | Geschätzte Sprechgeschwindigkeit. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<VoiceCueSheet.Cue> cues(VJavaAst.ProjectAst project, VoiceCueSheet.Order order)` | Erzeugt die Zeilen des Bogens. | `project`: Projekt-AST<br>`order`: Sortierung | Zeilen | – |
-| `static String toCsv(List<VoiceCueSheet.Cue> cues)` | Rendert CSV (RFC 4180; Formelanfänge werden entschärft). | `cues`: Zeilen | CSV-Text | – |
-| `static String toJson(List<VoiceCueSheet.Cue> cues)` | Rendert JSON. | `cues`: Zeilen | JSON-Array | – |
-| `static void export(VJavaAst.ProjectAst project, VoiceCueSheet.Order order, Path target)` | Schreibt `voice-cues.csv` und `voice-cues.json`. | `project`: Projekt-AST<br>`order`: Sortierung<br>`target`: Zielordner | – | `IOException`: bei Schreibfehlern |
-
-## `VoiceCueSheet.Cue`
-
-```text
-static final record VoiceCueSheet.Cue
-```
-
-Eine Zeile des Bogens.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | stabile Zeilen-ID wie in `VoiceScriptExporter` |
-| `speaker` | `String` | Sprecher |
-| `text` | `String` | Text ohne Tags |
-| `emotions` | `String` | Tags der Zeile, mit Leerzeichen getrennt |
-| `context` | `String` | vorhergehende Zeile oder leer |
-| `targetSeconds` | `double` | geschätztes Zeitfenster |
-| `voiceFile` | `String` | Pfad der Voice-Datei oder leer |
-| `status` | `String` | `OK` oder `MISSING` |
-| `location` | `String` | Quelldatei:Zeile |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Cue(String id, String speaker, String text, String emotions, String context, double targetSeconds, String voiceFile, String status, String location)` | – | `id`<br>`speaker`<br>`text`<br>`emotions`<br>`context`<br>`targetSeconds`<br>`voiceFile`<br>`status`<br>`location` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String speaker()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-| `String emotions()` | – | – | – | – |
-| `String context()` | – | – | – | – |
-| `double targetSeconds()` | – | – | – | – |
-| `String voiceFile()` | – | – | – | – |
-| `String status()` | – | – | – | – |
-| `String location()` | – | – | – | – |
-
-## `VoiceCueSheet.Order`
-
-```text
-static final enum VoiceCueSheet.Order
-```
-
-Sortierung.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CHRONOLOGICAL` | Reihenfolge im Skript. |
-| `BY_SPEAKER` | Nach Sprecher gruppiert, innerhalb chronologisch. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VoiceCueSheet.Order[] values()` | – | – | – | – |
-| `static VoiceCueSheet.Order valueOf(String name)` | – | `name` | – | – |
-
-## `VoiceImportCheck`
-
-```text
-final class VoiceImportCheck
-```
-
-Prüft angelieferte Sprachaufnahmen auf Stille am Anfang und Ende und auf die Lautheit nach ITU-R BS.1770 (`#2735`), damit das Untertitel-Timing nicht davonläuft. Aufruf: `VoiceImportCheck <ordner>`; Exit-Code 1 bei Befunden.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<QaFinding> check(Path file)` | Prüft eine Aufnahme. | `file`: `.ogg` oder `.wav` | Befunde `VO_LEADING_SILENCE_EXCESS`, `VO_TRAILING_SILENCE_EXCESS`, `VO_LOUDNESS_OFF` | `IOException`: wenn die Datei nicht lesbar ist |
-| `static void main(String[] args)` | Kommandozeile. | `args`: Ordner mit Aufnahmen | – | `IOException`: wenn eine Datei nicht lesbar ist |
-
-## `VoiceScriptExporter`
-
-```text
-final class VoiceScriptExporter
-```
-
-Drehbuch-Export für Sprecher (`#5371`): jede Dialogzeile genau einmal, je Charakter, mit Kontext. Die Zeilen-ID hängt nur von Label, Sprecher, Text und der Nummer gleicher Zeilen im Label ab. Das Einfügen oder Verschieben anderer Zeilen ändert sie nicht; eine Textänderung ergibt bewusst eine neue ID (die Aufnahme ist dann veraltet).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<VoiceScriptExporter.VoiceLine> collect(VJavaAst.ProjectAst project)` | Sammelt alle Dialogzeilen des Projekts in Label- und Quellreihenfolge. | `project`: Projekt-AST | Zeilen | – |
-| `static String toHtml(VJavaAst.ProjectAst project)` | Rendert das druckbare Drehbuch (HTML, je Charakter eine Seite). | `project`: Projekt-AST | HTML | – |
-| `static String toRecordingHtml(VJavaAst.ProjectAst project, int linesPerSession)` | Druckfertiges Aufnahmeskript für das Tonstudio (`#2744`): je Charakter und Aufnahmesitzung eine Seite mit Dateiname, Regieanweisung, Satz davor und danach und Ziel-Dauer. | `project`: Projekt-AST<br>`linesPerSession`: Zeilen je Sitzung | HTML | – |
-
-## `VoiceScriptExporter.VoiceLine`
-
-```text
-static final record VoiceScriptExporter.VoiceLine
-```
-
-Eine zu sprechende Zeile.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | stabile Zeilen-ID |
-| `speaker` | `String` | Anzeigename des Charakters |
-| `text` | `String` | Dialogtext ohne Tags |
-| `context` | `String` | vorhergehende Zeile im Label oder leer |
-| `label` | `String` | Labelname |
-| `location` | `String` | Quelldatei:Zeile |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VoiceLine(String id, String speaker, String text, String context, String label, String location)` | – | `id`<br>`speaker`<br>`text`<br>`context`<br>`label`<br>`location` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String speaker()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-| `String context()` | – | – | – | – |
-| `String label()` | – | – | – | – |
-| `String location()` | – | – | – | – |
-
-## `VoiceSubtitleCoverage`
-
-```text
-final class VoiceSubtitleCoverage
-```
-
-Sucht `.ogg`-Sprachaufnahmen, zu deren Zeile keine Übersetzung existiert (`#2734`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> orphans(VJavaAst.ProjectAst project, String voiceDir, String language)` | Sucht Aufnahmen ohne Übersetzung. | `project`: Projekt<br>`voiceDir`: Ordner der Aufnahmen relativ zum Projekt, z. B. `assets/audio/vo`<br>`language`: Name des `translate`-Blocks | verwaiste Dateien, relativ zum Projekt und sortiert | `IOException`: bei Lesefehlern |
-
-## `VoiceSubtitleSyncService`
-
-```text
-final class VoiceSubtitleSyncService
-```
-
-Voice-over-zu-Untertitel-Zeitcode-Synchronisation (`#2641`). Liest SRT- oder WebVTT-Untertitel je Szene, quantisiert jede Cue-Zeit auf ganze Frames (Frame-Dauer `1000 / fps` ms, daher muss `fps` die Zahl 1000 teilen), erzeugt je vertonter Szene eine WebVTT-Spur und meldet `SUBTITLE_DURATION_OVERRUN`, wenn die Sprachaudio einer Cue ihre Anzeigedauer um mehr als 15 % überschreitet (`audioMs > anzeigeMs * 1,15`). Die Sprachlängen liefert der Aufrufer, zum Beispiel über `AudioDecoder.probeDuration`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `OVERRUN_TOLERANCE_PERCENT` | `int` | `15` | Erlaubter Überhang der Sprachaudio gegenüber der Anzeigedauer in Prozent. |
-| `CODE_DURATION_OVERRUN` | `String` | `"SUBTITLE_DURATION_OVERRUN"` | Diagnosecode für einen Überhang über `OVERRUN_TOLERANCE_PERCENT`. |
-| `CODE_CUE_MISMATCH` | `String` | `"VOICE_CUE_MISMATCH"` | Diagnosecode, wenn Anzahl Cues und Sprachclips einer Szene nicht übereinstimmen. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VoiceSubtitleSyncService()` | Erstellt einen `VoiceSubtitleSyncService`; die Klasse besitzt nur statische Methoden. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<VoiceSubtitleSyncService.SubtitleCue> parseCues(String subtitleText)` | Parst SRT- oder WebVTT-Text in Cues. Zeilen ohne Zeitcode werden als Index- bzw. Kopfzeilen ignoriert. | `subtitleText`: Untertiteltext | Cues in Dateireihenfolge | `NullPointerException`: wenn `subtitleText` `null` ist |
-| `static long quantizeToFrame(long ms, int fps)` | Quantisiert eine Zeit in Millisekunden auf die nächste Frame-Grenze. | `ms`: Zeit in Millisekunden<br>`fps`: Bilder pro Sekunde (muss 1000 teilen) | Zeit in Millisekunden, die ein ganzzahliges Vielfaches von `1000 / fps` ist | `IllegalArgumentException`: wenn `fps` nicht 1000 teilt |
-| `static VoiceSubtitleSyncService.SyncResult sync(Map<String, String> subtitleTextBySceneId, Map<String, List<Double>> audioSecondsByScene, int fps)` | Erzeugt aus Untertiteln und Sprachlängen je Szene WebVTT-Spuren und Befunde. | `subtitleTextBySceneId`: SRT-/WebVTT-Text je Szene; nur vertonte Szenen erzeugen eine Spur<br>`audioSecondsByScene`: Sprachlängen in Sekunden je Szene, in Cue-Reihenfolge<br>`fps`: Bilder pro Sekunde (muss 1000 teilen, z. B. 25) | Spuren je vertonter Szene und Befunde | `NullPointerException`: wenn ein Argument `null` ist<br>`IllegalArgumentException`: wenn `fps` nicht 1000 teilt oder eine Sprachlänge negativ ist |
-
-## `VoiceSubtitleSyncService.Finding`
-
-```text
-static final record VoiceSubtitleSyncService.Finding
-```
-
-Ein Befund der Synchronisation.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `sceneId` | `String` | betroffene Szene |
-| `code` | `String` | Diagnosecode (`CODE_DURATION_OVERRUN` oder `CODE_CUE_MISMATCH`) |
-| `message` | `String` | menschenlesbare Beschreibung mit Cue-Index und Werten |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(String sceneId, String code, String message)` | Prüft, dass alle Felder gesetzt sind. | `sceneId`: betroffene Szene<br>`code`: Diagnosecode<br>`message`: Beschreibung | `NullPointerException`: wenn ein Feld `null` ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String sceneId()` | – | – | – | – |
-| `String code()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `VoiceSubtitleSyncService.SubtitleCue`
-
-```text
-static final record VoiceSubtitleSyncService.SubtitleCue
-```
-
-Eine geparste Untertitel-Cue mit Zeiten in Millisekunden.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `startMs` | `long` | Beginn in Millisekunden |
-| `endMs` | `long` | Ende in Millisekunden |
-| `text` | `String` | Anzeigetext (Zeilen mit Zeilenumbruch) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SubtitleCue(long startMs, long endMs, String text)` | Prüft die Zeitwerte der Cue. | `startMs`: Beginn in Millisekunden<br>`endMs`: Ende in Millisekunden<br>`text`: Anzeigetext | `IllegalArgumentException`: wenn das Ende nicht nach dem Beginn liegt oder ein Wert negativ ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long startMs()` | – | – | – | – |
-| `long endMs()` | – | – | – | – |
-| `String text()` | – | – | – | – |
