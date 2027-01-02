@@ -1,8 +1,22 @@
-# `de.swfdtf.core`: HotSwapPatchEngine.PatchReport bis KernelSubsystem
+# `de.swfdtf.core`: HotSwapPatchEngine.PatchApplier bis KernelSubsystem
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `HotSwapPatchEngine.PatchApplier`
+
+```text
+static interface HotSwapPatchEngine.PatchApplier<P>
+```
+
+Spielt einen Patch atomar in die laufende Instanz ein.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void apply(P payload, Set<String> changedUnits)` | Kompiliert und tauscht die geänderten Einheiten ein. | `payload`: Patch-Nutzlast<br>`changedUnits`: geänderte, neue und entfernte Einheiten | – | `Exception`: wenn der Patch nicht eingespielt werden kann (Stand bleibt unverändert) |
 
 ## `HotSwapPatchEngine.PatchReport`
 

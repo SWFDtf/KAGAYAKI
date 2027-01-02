@@ -1,8 +1,182 @@
-# `de.swfdtf.tools`: TabularLocalizationBridge bis VJavaAutocompleteEngine.Suggestion
+# `de.swfdtf.tools`: StudioWorkspaceState.Builder bis VisualNodeGraphEditor.ChoicePort
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `StudioWorkspaceState.Builder`
+
+```text
+static final class StudioWorkspaceState.Builder
+```
+
+Fluent builder for constructing `StudioWorkspaceState` instances.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `StudioWorkspaceState.Builder lastProjectPath(String lastProjectPath)` | Sets the last opened project path. | `lastProjectPath`: last opened project path (nullable) | `this` | – |
+| `StudioWorkspaceState.Builder recentProjectPaths(List<String> recentProjectPaths)` | Sets the recent project path list. | `recentProjectPaths`: recent project paths (must not be `null`) | `this` | – |
+| `StudioWorkspaceState.Builder autoLintOnReload(boolean autoLintOnReload)` | Sets whether auto-lint on reload is enabled. | `autoLintOnReload`: auto-lint toggle | `this` | – |
+| `StudioWorkspaceState.Builder selectedPanel(String selectedPanel)` | Sets the selected Studio panel identifier. | `selectedPanel`: panel identifier | `this` | – |
+| `StudioWorkspaceState.Builder layoutPreset(String layoutPreset)` | Sets the Studio layout preset name. | `layoutPreset`: preset identifier | `this` | – |
+| `StudioWorkspaceState.Builder panelVisibility(Map<String, Boolean> panelVisibility)` | Sets the panel visibility map. | `panelVisibility`: visibility map | `this` | – |
+| `StudioWorkspaceState.Builder themeVariant(String themeVariant)` | Sets the Studio theme variant name. | `themeVariant`: theme variant identifier | `this` | – |
+| `StudioWorkspaceState.Builder uiScale(float uiScale)` | Sets the Studio UI scale factor. | `uiScale`: scale multiplier clamped to `[0.80, 1.50]` | `this` | – |
+| `StudioWorkspaceState.Builder onboardingTourCompleted(boolean onboardingTourCompleted)` | Sets whether the Studio onboarding tour has been completed. | `onboardingTourCompleted`: tour completion flag | `this` | – |
+| `StudioWorkspaceState.Builder userTemplatePaths(List<String> userTemplatePaths)` | Sets custom user template directory paths. | `userTemplatePaths`: user template paths | `this` | – |
+| `StudioWorkspaceState.Builder windowWidth(int windowWidth)` | Sets the preferred Studio window width in pixels. | `windowWidth`: positive window width (`> 0`) | `this` | – |
+| `StudioWorkspaceState.Builder windowHeight(int windowHeight)` | Sets the preferred Studio window height in pixels. | `windowHeight`: positive window height (`> 0`) | `this` | – |
+| `StudioWorkspaceState.Builder selectedTemplateType(String selectedTemplateType)` | Sets the preferred New-Project template preset name. | `selectedTemplateType`: template preset name | `this` | – |
+| `StudioWorkspaceState build()` | Builds a normalized `StudioWorkspaceState`. | – | configured `StudioWorkspaceState` | – |
+
+## `SymbolicStoryExecutor`
+
+```text
+final class SymbolicStoryExecutor
+```
+
+Ermittelt für jedes erreichbare Ende eine Entscheidungsfolge samt Flag-Belegung (`#5409`). Die Suche läuft als Breitensuche über den Zustandsraum der echten `ScriptRuntime` (Position, Aufrufstapel, Variablen) und liefert damit je Ende eine kürzeste Folge. Es wird kein SMT-Solver eingesetzt. Texteingaben werden mit den Zeichenkettenliteralen der Skriptbedingungen, dem Vorgabewert und einem Fremdwert belegt. Nicht erfasst sind Bedingungen auf `persistent`-Daten aus früheren Spielständen; bei Zufallsanweisungen gilt die Folge nur für den Zufallsstartwert `{@value #SEED}`. `Exploration#complete()` ist nur dann wahr, wenn das Zustandslimit nicht erreicht wurde und kein Zufall im Spiel ist.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SEED` | `long` | `5409` | Zufallsstartwert aller Durchläufe. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SymbolicStoryExecutor(VJavaAst.ProjectAst project, String entryLabel)` | Erzeugt den Ausführer mit höchstens 20 000 Zuständen. | `project`: geladenes Projekt<br>`entryLabel`: Startlabel | – |
+| `SymbolicStoryExecutor(VJavaAst.ProjectAst project, String entryLabel, int maxStates)` | Erzeugt den Ausführer. | `project`: geladenes Projekt<br>`entryLabel`: Startlabel<br>`maxStates`: maximale Zahl untersuchter Zustände | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SymbolicStoryExecutor.Exploration explore()` | Untersucht den Zustandsraum. | – | Nachweise je erreichbarem Ende | – |
+| `String endingOf(List<StoryDecision> decisions)` | Spielt eine Entscheidungsfolge ab. | `decisions`: Folge | End-Label oder `null`, wenn die Story danach noch nicht beendet ist | – |
+
+## `SymbolicStoryExecutor.Exploration`
+
+```text
+static final record SymbolicStoryExecutor.Exploration
+```
+
+Ergebnis der Suche.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `endings` | `Map<String, SymbolicStoryExecutor.Witness>` | End-Label auf Nachweis |
+| `states` | `int` | Zahl untersuchter Zustände |
+| `complete` | `boolean` | ob der Zustandsraum vollständig untersucht wurde |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Exploration(Map<String, SymbolicStoryExecutor.Witness> endings, int states, boolean complete)` | – | `endings`<br>`states`<br>`complete` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, SymbolicStoryExecutor.Witness> endings()` | – | – | – | – |
+| `int states()` | – | – | – | – |
+| `boolean complete()` | – | – | – | – |
+
+## `SymbolicStoryExecutor.Witness`
+
+```text
+static final record SymbolicStoryExecutor.Witness
+```
+
+Nachweis für ein Ende.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `ending` | `String` | Label, in dem die Story endet |
+| `decisions` | `List<StoryDecision>` | Entscheidungsfolge ab dem Startlabel |
+| `flags` | `Map<String, Object>` | Variablenbelegung am Ende |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Witness(String ending, List<StoryDecision> decisions, Map<String, Object> flags)` | – | `ending`<br>`decisions`<br>`flags` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String ending()` | – | – | – | – |
+| `List<StoryDecision> decisions()` | – | – | – | – |
+| `Map<String, Object> flags()` | – | – | – | – |
+
+## `SyntheticSpeechPlaceholderGenerator`
+
+```text
+final class SyntheticSpeechPlaceholderGenerator
+```
+
+Erzeugt lokal und ohne Netzverbindung Platzhalter-Sprachclips für das Prototyping (`#1420`). Jedes Zeichen belegt einen festen Zeitabschnitt von 80 ms bei Sprechtempo 1,0; Vokale werden als gedämpfte Sinustöne in der gewählten Tonhöhe gesprochen, Konsonanten als kurzes leises Rauschen und Leerzeichen als Pause. Die Länge der WAV-Datei ist damit exakt proportional zur Textlänge. Ausgabe ist 16-Bit-Mono-PCM mit 16 kHz, ohne `java.awt`. Lip-Sync-Spuren erzeugt diese Klasse nicht.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SAMPLE_RATE` | `int` | `16000` | Abtastrate der Platzhalter-Clips in Hertz. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int frameCount(String text, SyntheticSpeechPlaceholderGenerator.Voice voice)` | Anzahl der Sample-Frames für einen Text. | `text`: Text, dessen Zeichen je einen Zeitabschnitt belegen<br>`voice`: Sprechparameter | Anzahl der Frames (Länge in Samples bei Mono) | – |
+| `static byte[] generateWav(String text, SyntheticSpeechPlaceholderGenerator.Voice voice)` | Erzeugt einen Platzhalter-Clip als WAV-Datei. | `text`: Text des Clips<br>`voice`: Sprechparameter | vollständige RIFF/WAVE-Datei | – |
+| `static List<Path> writeBatch(List<String> lines, SyntheticSpeechPlaceholderGenerator.Voice voice, Path outDir)` | Schreibt je Zeile einen Platzhalter-Clip als `line-NNN.wav` in ein Verzeichnis. | `lines`: Textzeilen, eine Datei je Zeile<br>`voice`: Sprechparameter für alle Zeilen<br>`outDir`: Zielverzeichnis, wird angelegt falls nötig | Pfade der geschriebenen Dateien in Zeilenreihenfolge | `IOException`: wenn eine Datei nicht geschrieben werden kann |
+
+## `SyntheticSpeechPlaceholderGenerator.Voice`
+
+```text
+static final record SyntheticSpeechPlaceholderGenerator.Voice
+```
+
+Sprechparameter eines Platzhalter-Clips.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rate` | `double` | Sprechtempo, 0,5 bis 2,0 (größer ist schneller) |
+| `pitchHz` | `double` | Grundfrequenz der Vokale in Hertz, 60 bis 400 |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Voice(double rate, double pitchHz)` | Prüft die Sprechparameter. | `rate`<br>`pitchHz` | `IllegalArgumentException`: wenn ein Wert außerhalb des zulässigen Bereichs liegt |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double rate()` | – | – | – | – |
+| `double pitchHz()` | – | – | – | – |
 
 ## `TabularLocalizationBridge`
 
@@ -3046,222 +3220,3 @@ Outgoing menu choice port on a story node.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `String choiceText()` | – | – | – | – |
 | `String targetLabel()` | – | – | – | – |
-
-## `VisualNodeGraphEditor.DialogueEntry`
-
-```text
-static final record VisualNodeGraphEditor.DialogueEntry
-```
-
-Editable visual dialogue entry inside a story node.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `speakerId` | `String` | optional speaker ID (nullable/blank for narrator) |
-| `text` | `String` | dialogue line text |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DialogueEntry(String speakerId, String text)` | Normalizes optional strings. | `speakerId`<br>`text` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String speakerId()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-
-## `VisualNodeGraphEditor.PreservedJavaBlock`
-
-```text
-static final record VisualNodeGraphEditor.PreservedJavaBlock
-```
-
-Verbatim manual source slice (especially `@->{ ... }<<` Java blocks) preserved untouched across visual graph import and re-export round-trips (`#1019`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `orderIndex` | `int` | zero-based statement order index inside the label |
-| `rawCode` | `String` | exact verbatim block text |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PreservedJavaBlock(int orderIndex, String rawCode)` | Enforces non-null verbatim block text. | `orderIndex`<br>`rawCode` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int orderIndex()` | – | – | – | – |
-| `String rawCode()` | – | – | – | – |
-
-## `VisualNodeGraphEditor.StoryEdge`
-
-```text
-static final record VisualNodeGraphEditor.StoryEdge
-```
-
-Visual directed edge connecting two nodes on the StoryGraph canvas.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `fromLabel` | `String` | source node label |
-| `toLabel` | `String` | target node label |
-| `portLabel` | `String` | port description (`"jump"` or choice text) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StoryEdge(String fromLabel, String toLabel, String portLabel)` | – | `fromLabel`<br>`toLabel`<br>`portLabel` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String fromLabel()` | – | – | – | – |
-| `String toLabel()` | – | – | – | – |
-| `String portLabel()` | – | – | – | – |
-
-## `VisualNodeGraphEditor.StoryGraph`
-
-```text
-static final class VisualNodeGraphEditor.StoryGraph
-```
-
-Mutable No-Code StoryGraph canvas holding prelude declarations (including top-level Java blocks) and placed `StoryNode`s.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StoryGraph(String preludeText)` | Creates an empty `StoryGraph`. | `preludeText`: top-level declarations/blocks prior to labels (preserved verbatim) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String getPreludeText()` | Returns the preserved top-level script prelude before the first `label`. | – | verbatim prelude string | – |
-| `VisualNodeGraphEditor.StoryGraph putNode(VisualNodeGraphEditor.StoryNode node)` | Registers or replaces a node in the graph. | `node`: story node | `this` for fluent chaining | – |
-| `VisualNodeGraphEditor.StoryNode addNode(String labelName, float canvasX, float canvasY)` | Creates and places a new No-Code story node on the canvas. | `labelName`: new unique label identifier<br>`canvasX`: X coordinate on editor canvas<br>`canvasY`: Y coordinate on editor canvas | created `StoryNode` | – |
-| `VisualNodeGraphEditor.StoryNode moveNode(String labelName, float newX, float newY)` | Updates the 2D canvas coordinates of an existing node (Drag &amp; Drop move). | `labelName`: target node label<br>`newX`: new canvas X coordinate<br>`newY`: new canvas Y coordinate | updated `StoryNode` | – |
-| `VisualNodeGraphEditor.StoryNode addDialogueLine(String labelName, String speakerId, String text)` | Appends a dialogue line to an existing node. | `labelName`: target node label<br>`speakerId`: optional speaker ID<br>`text`: dialogue text | updated `StoryNode` | – |
-| `VisualNodeGraphEditor.StoryNode connectJump(String fromLabel, String toLabel)` | Connects a direct `jump` edge from `fromLabel` to `toLabel`. | `fromLabel`: source node label<br>`toLabel`: destination node label | updated source `StoryNode` | – |
-| `VisualNodeGraphEditor.StoryNode addChoiceEdge(String fromLabel, String choiceText, String toLabel)` | Adds a branching menu choice edge from `fromLabel` to `toLabel`. | `fromLabel`: source node label<br>`choiceText`: menu button label shown to players<br>`toLabel`: destination node label | updated source `StoryNode` | – |
-| `Map<String, VisualNodeGraphEditor.StoryNode> getNodes()` | Returns an immutable view of all nodes keyed by label name. | – | unmodifiable node map | – |
-| `List<VisualNodeGraphEditor.StoryEdge> getEdges()` | Computes all outgoing directed visual edges across choices and jumps. | – | immutable list of `StoryEdge` | – |
-
-## `VisualNodeGraphEditor.StoryNode`
-
-```text
-static final record VisualNodeGraphEditor.StoryNode
-```
-
-Single story label node placed on the 2D Studio node-graph canvas.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `labelName` | `String` | unique `label` name |
-| `canvasX` | `float` | 2D editor X coordinate |
-| `canvasY` | `float` | 2D editor Y coordinate |
-| `sceneTag` | `String` | optional `scene <bgTag>` statement at label start |
-| `dialogueLines` | `List<VisualNodeGraphEditor.DialogueEntry>` | dialogue entries in execution order |
-| `choicePorts` | `List<VisualNodeGraphEditor.ChoicePort>` | outgoing menu choice ports |
-| `jumpTarget` | `String` | optional trailing direct `jump <label>` target |
-| `preservedJavaBlocks` | `List<VisualNodeGraphEditor.PreservedJavaBlock>` | manual `@->{ ... }<<` blocks kept verbatim on export |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StoryNode(String labelName, float canvasX, float canvasY, String sceneTag, List<VisualNodeGraphEditor.DialogueEntry> dialogueLines, List<VisualNodeGraphEditor.ChoicePort> choicePorts, String jumpTarget, List<VisualNodeGraphEditor.PreservedJavaBlock> preservedJavaBlocks)` | Enforces non-null fields and immutable collections. | `labelName`<br>`canvasX`<br>`canvasY`<br>`sceneTag`<br>`dialogueLines`<br>`choicePorts`<br>`jumpTarget`<br>`preservedJavaBlocks` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String labelName()` | – | – | – | – |
-| `float canvasX()` | – | – | – | – |
-| `float canvasY()` | – | – | – | – |
-| `String sceneTag()` | – | – | – | – |
-| `List<VisualNodeGraphEditor.DialogueEntry> dialogueLines()` | – | – | – | – |
-| `List<VisualNodeGraphEditor.ChoicePort> choicePorts()` | – | – | – | – |
-| `String jumpTarget()` | – | – | – | – |
-| `List<VisualNodeGraphEditor.PreservedJavaBlock> preservedJavaBlocks()` | – | – | – | – |
-
-## `VJavaAutocompleteEngine`
-
-```text
-final class VJavaAutocompleteEngine
-```
-
-Context-aware code completion engine for `.vjava` scripts proposing DSL keywords, declared character/image tags, labels, transforms, and real project asset paths (`#0112`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VJavaAutocompleteEngine()` | Creates a new `VJavaAutocompleteEngine`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<VJavaAutocompleteEngine.Suggestion> suggest(VJavaAst.ProjectAst project, String linePrefix)` | Computes ranked completion suggestions for the current line prefix before cursor. | `project`: parsed project AST (nullable for keyword-only suggestions)<br>`linePrefix`: raw text on the current line up to cursor | immutable ranked list of matching `Suggestion` entries | – |
-
-## `VJavaAutocompleteEngine.Suggestion`
-
-```text
-static final record VJavaAutocompleteEngine.Suggestion
-```
-
-Single completion suggestion returned by `suggest`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `text` | `String` | insertion candidate text |
-| `category` | `String` | semantic category (`keyword`, `tag`, `asset`, `label`, etc.) |
-| `detail` | `String` | short contextual detail string |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Suggestion(String text, String category, String detail)` | – | `text`<br>`category`<br>`detail` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String text()` | – | – | – | – |
-| `String category()` | – | – | – | – |
-| `String detail()` | – | – | – | – |

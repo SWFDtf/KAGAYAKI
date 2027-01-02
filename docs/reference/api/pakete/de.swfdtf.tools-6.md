@@ -1,8 +1,163 @@
-# `de.swfdtf.tools`: QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge bis StartupScreen
+# `de.swfdtf.tools`: QualityAssuranceAndReleaseServices.ArenaScenarioCollisionWarper bis StandaloneBuilder.AssetBudgetWarning
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `QualityAssuranceAndReleaseServices.ArenaScenarioCollisionWarper`
+
+```text
+static final class QualityAssuranceAndReleaseServices.ArenaScenarioCollisionWarper
+```
+
+Studio-only instant scenario warper moving the player sprite directly to a target object to test `on_collide` outcomes rapidly (`#1006`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ArenaScenarioCollisionWarper()` | Creates an `ArenaScenarioCollisionWarper`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean warpPlayerToTarget(SceneController controller, String playerTag, String targetTag, boolean studioMode)` | Warps `playerTag` onto `targetTag`'s coordinates when running inside Studio mode (`#1006`). | `controller`: target stage controller<br>`playerTag`: player sprite tag<br>`targetTag`: goal/hazard sprite tag<br>`studioMode`: must be `true`; standalone runtime strictly blocks warping | `true` if both sprites exist in Studio mode and player was warped | – |
+
+## `QualityAssuranceAndReleaseServices.ChangelogReleaseValidator`
+
+```text
+static final class QualityAssuranceAndReleaseServices.ChangelogReleaseValidator
+```
+
+Validates that `docs/CHANGELOG_DEV.md` contains properly formatted versioned entries before cutting releases (`#1016`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ChangelogReleaseValidator()` | Creates a `ChangelogReleaseValidator`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static boolean validate(Path changelogPath)` | Checks that `changelogPath` exists and defines at least one structured version heading (`#1016`). | `changelogPath`: path to `docs/CHANGELOG_DEV.md` | `true` if valid structured changelog entries are present | `IOException`: if file reading fails |
+
+## `QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel`
+
+```text
+static final class QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel
+```
+
+Real-time Studio sprite inspector snapshot table capturing every stage sprite's live position, resolved hitbox, and active WASD control status (`#1005`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LiveSpriteInspectorModel()` | Creates a `LiveSpriteInspectorModel`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel.SpriteRow> captureRows(SceneController controller)` | Captures immutable live sprite rows from `controller` (`#1005`). | `controller`: stage controller from Window B (must not be `null`) | immutable list of `SpriteRow` | – |
+
+## `QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel.SpriteRow`
+
+```text
+static final record QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel.SpriteRow
+```
+
+Immutable row describing one active stage sprite (`#1005`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `tag` | `String` | sprite semantic tag |
+| `x` | `float` | logical X position |
+| `y` | `float` | logical Y position |
+| `hitbox` | `Rect2f` | resolved stage hitbox rectangle |
+| `wasdActive` | `boolean` | `true` if WASD movement is currently attached |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpriteRow(String tag, float x, float y, Rect2f hitbox, boolean wasdActive)` | – | `tag`<br>`x`<br>`y`<br>`hitbox`<br>`wasdActive` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String tag()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `Rect2f hitbox()` | – | – | – | – |
+| `boolean wasdActive()` | – | – | – | – |
+
+## `QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator`
+
+```text
+static final class QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator
+```
+
+Runs unified automated verification across `FULL_DEMO`, `MINIMAL`, and the Snow White demo directory, summarizing results cleanly (`#1017`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlaytestSuiteAggregator()` | Creates a `PlaytestSuiteAggregator`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult> runReferencePlaytests(Path tempDir, Path demoProjectDir)` | Verifies `FULL_DEMO`, `MINIMAL`, and optionally `demoProjectDir` in one consolidated playtest suite (`#1017`). | `tempDir`: temporary workspace root for generated templates<br>`demoProjectDir`: optional Snow White demo directory (nullable) | immutable list of `ProjectPlaytestResult` | `IOException`: if template generation fails |
+
+## `QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult`
+
+```text
+static final record QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult
+```
+
+Aggregated single-template playtest verification record (`#1017`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | project/template label |
+| `lintErrors` | `int` | fatal lint error count |
+| `lintWarns` | `int` | lint warning count |
+| `endedClean` | `boolean` | `true` when automated playthrough completed cleanly |
+| `steps` | `int` | executed steps count |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProjectPlaytestResult(String name, int lintErrors, int lintWarns, boolean endedClean, int steps)` | – | `name`<br>`lintErrors`<br>`lintWarns`<br>`endedClean`<br>`steps` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean passed()` | Returns whether the reference project passed lint cleanly and ended cleanly. | – | `true` when 0 errors and clean completion | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int lintErrors()` | – | – | – | – |
+| `int lintWarns()` | – | – | – | – |
+| `boolean endedClean()` | – | – | – | – |
+| `int steps()` | – | – | – | – |
 
 ## `QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge`
 
@@ -1807,6 +1962,106 @@ Eine Stufe eines Programms mit Herkunft.
 | `int lineOffset()` | – | – | – | – |
 | `String glsl()` | – | – | – | – |
 
+## `ShaderSpirvValidator`
+
+```text
+final class ShaderSpirvValidator
+```
+
+Validiert alle Engine-Shader über statische Uniform-Binding-Prüfungen sowie optional über die externen Werkzeuge `glslangValidator` und `spirv-val` (`#3244`). Ablauf pro Shader-Programm: • Übersetzung nach `ShaderTranspiler.Target#OPENGL_CORE` und `ShaderTranspiler.Target#VULKAN` samt `ShaderTranspiler#validate(List)`. • Strenge Prüfung aller Uniform-/Buffer-Bindings und `set`/`binding`-Eindeutigkeit über alle Render-Backends (keine undefinierten oder kollidierenden Bindings). • Falls `glslangValidator` und `spirv-val` im `PATH` liegen: GLSL-Lint für OpenGL Core (`glslangValidator -S <stufe>`), SPIR-V-Kompilierung für Vulkan 1.2 (`glslangValidator -V --target-env vulkan1.2`) und abschließende Prüfung mit `spirv-val --target-env vulkan1.2`. Auf Rechnern ohne `glslang-tools`/`spirv-tools` laufen die internen Prüfungen ohne Fehler weiter, sofern nicht `--require-tools` gesetzt ist.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `EXIT_OK` | `int` | `0` | Exit-Code bei bestandener Validierung. |
+| `EXIT_INVALID` | `int` | `1` | Exit-Code bei Shader-Kompilier- oder Binding-Fehlern. |
+| `EXIT_USAGE_OR_TOOLS_MISSING` | `int` | `2` | Exit-Code bei ungültigen Argumenten oder fehlenden Pflicht-Werkzeugen (`--require-tools`). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> checkUniformBindings(List<ShaderTranspiler.CompiledStage> stages)` | Prüft ausschließlich Uniform- und Buffer-Bindings einer Liste übersetzter Stufen eines Programms. | `stages`: übersetzte Stufen desselben Ziels | Fehlermeldungen (leer = alle Bindings eindeutig und vollständig) | – |
+| `static ShaderSpirvValidator.Report validatePrograms(List<ShaderTranspiler.ProgramSource> programs, boolean useExternal)` | Validiert alle übergebenen Programme über OpenGL Core und Vulkan sowie optional extern mit `glslangValidator` und `spirv-val`. | `programs`: zu prüfende Shader-Programme<br>`useExternal`: `true`, um verfügbare externe Werkzeuge aufzurufen | vollständiger Prüfbericht | – |
+| `static ShaderSpirvValidator.Report validatePrograms(List<ShaderTranspiler.ProgramSource> programs, ShaderSpirvValidator.ToolSet tools)` | Validiert alle übergebenen Programme mit einem explizit vorgegebenen `ToolSet` (oder `null` für rein statische Prüfung). | `programs`: zu prüfende Shader-Programme<br>`tools`: optionale externe Werkzeuge (kann `null` sein) | vollständiger Prüfbericht | – |
+| `static List<String> runExternalTools(ShaderSpirvValidator.ToolSet tools, ShaderTranspiler.CompiledStage stage)` | Validiert eine einzelne übersetzte Stufe mit `glslangValidator` und (für Vulkan) `spirv-val`. | `tools`: externe Werkzeuge<br>`stage`: übersetzte Shader-Stufe | Fehlermeldungen (leer = bestanden) | – |
+| `static void main(String[] args)` | CLI-Einstieg; beendet die JVM mit dem Rückgabe-Code von `run(String[], PrintStream, PrintStream)`. | `args`: Argumente (`[--require-tools]`) | – | – |
+| `static int run(String[] args, PrintStream out, PrintStream err)` | Führt die Validierung aller Engine-Core-Shader programmatisch aus. | `args`: `[--require-tools]`<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | Exit-Code | – |
+
+## `ShaderSpirvValidator.Report`
+
+```text
+static final record ShaderSpirvValidator.Report
+```
+
+Zusammenfassung eines Validierungslaufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `programs` | `int` | Anzahl geprüfter Programme |
+| `stagesValidated` | `int` | Anzahl geprüfter Backend-Stufen |
+| `externalValidated` | `int` | Anzahl extern durch `glslangValidator`/`spirv-val` geprüfter Stufen |
+| `toolsAvailable` | `boolean` | `true`, wenn beide externen Werkzeuge gefunden wurden |
+| `errors` | `List<String>` | gefundene Fehler (leer = bestanden) |
+| `warnings` | `List<String>` | Hinweise (z. B. fehlende optionale Werkzeuge) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(int programs, int stagesValidated, int externalValidated, boolean toolsAvailable, List<String> errors, List<String> warnings)` | Kopiert die Listen unveränderlich. | `programs`: Anzahl Programme<br>`stagesValidated`: Anzahl Backend-Stufen<br>`externalValidated`: Anzahl extern geprüfter Stufen<br>`toolsAvailable`: Werkzeuge verfügbar<br>`errors`: Fehlerliste<br>`warnings`: Hinweisliste | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean ok()` | Prüft, ob keine Fehler auftraten. | – | `true` bei 0 Fehlern | – |
+| `String summary()` | Erzeugt eine einzeilige Abschlussmeldung. | – | Zusammenfassung | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int programs()` | – | – | – | – |
+| `int stagesValidated()` | – | – | – | – |
+| `int externalValidated()` | – | – | – | – |
+| `boolean toolsAvailable()` | – | – | – | – |
+| `List<String> errors()` | – | – | – | – |
+| `List<String> warnings()` | – | – | – | – |
+
+## `ShaderSpirvValidator.ToolSet`
+
+```text
+static final record ShaderSpirvValidator.ToolSet
+```
+
+Erkannte externe Shader-Werkzeuge.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `glslangValidator` | `Path` | Pfad zu `glslangValidator` |
+| `spirvVal` | `Path` | Pfad zu `spirv-val` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ToolSet(Path glslangValidator, Path spirvVal)` | Prüft Nicht-Null-Verträge. | `glslangValidator`: Pfad zu `glslangValidator`<br>`spirvVal`: Pfad zu `spirv-val` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Optional<ShaderSpirvValidator.ToolSet> detect()` | Sucht `glslangValidator` und `spirv-val` im `PATH`. | – | `ToolSet`, sofern beide ausführbar gefunden wurden | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path glslangValidator()` | – | – | – | – |
+| `Path spirvVal()` | – | – | – | – |
+
 ## `ShaderTuningEditor`
 
 ```text
@@ -2808,171 +3063,3 @@ Warning entry emitted when an uncompressed asset exceeds the configured export b
 | `String assetPath()` | – | – | – | – |
 | `long sizeBytes()` | – | – | – | – |
 | `long budgetBytes()` | – | – | – | – |
-
-## `StandaloneBuilder.BuildResult`
-
-```text
-static final record StandaloneBuilder.BuildResult
-```
-
-Summary of a completed standalone export build.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `outputDir` | `Path` | normalized export output directory |
-| `vpakFile` | `Path` | path to generated `game.vpak` (or `game.jar` for a JAR export) |
-| `standaloneJar` | `Path` | path to bundled standalone JAR inside `outputDir`, or `null` if omitted |
-| `launcherScript` | `Path` | path to generated POSIX launcher `run_game.sh` |
-| `packagingDescriptor` | `Path` | path to generated `standalone-packaging.json` |
-| `packagedEntries` | `int` | number of entries packed into `game.vpak` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `BuildResult(Path outputDir, Path vpakFile, Path standaloneJar, Path launcherScript, Path packagingDescriptor, int packagedEntries)` | – | `outputDir`<br>`vpakFile`<br>`standaloneJar`<br>`launcherScript`<br>`packagingDescriptor`<br>`packagedEntries` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path outputDir()` | – | – | – | – |
-| `Path vpakFile()` | – | – | – | – |
-| `Path standaloneJar()` | – | – | – | – |
-| `Path launcherScript()` | – | – | – | – |
-| `Path packagingDescriptor()` | – | – | – | – |
-| `int packagedEntries()` | – | – | – | – |
-
-## `StandaloneBuilder.ExportProfile`
-
-```text
-static final enum StandaloneBuilder.ExportProfile
-```
-
-Target export profile for Standalone packaging (`#0126`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `WINDOWS` | Windows desktop distribution profile. |
-| `MACOS` | macOS desktop distribution profile requiring `-XstartOnFirstThread`. |
-| `LINUX` | Linux desktop distribution profile. |
-| `DEBUG` | Diagnostic debug profile enabling assertions and verbose logging. |
-| `RELEASE` | Optimized release profile. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StandaloneBuilder.ExportProfile[] values()` | – | – | – | – |
-| `static StandaloneBuilder.ExportProfile valueOf(String name)` | – | `name` | – | – |
-| `String id()` | Returns the export profile identifier. | – | profile identifier | – |
-| `List<String> jvmOptions()` | Returns the configured JVM flags for this profile. | – | immutable JVM flags configured for this profile | – |
-| `String primaryLauncher()` | Returns the primary launcher filename for this profile. | – | primary launcher filename | – |
-
-## `StandaloneBuilder.JarOptions`
-
-```text
-static final record StandaloneBuilder.JarOptions
-```
-
-Options of the JAR export (`-Pexport=jar`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `obfuscate` | `boolean` | rename classes and strip debug information |
-| `encryptStrings` | `boolean` | store script texts encrypted |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `JarOptions(boolean obfuscate, boolean encryptStrings)` | – | `obfuscate`<br>`encryptStrings` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `boolean obfuscate()` | – | – | – | – |
-| `boolean encryptStrings()` | – | – | – | – |
-
-## `StartupConfigLoader`
-
-```text
-final class StartupConfigLoader
-```
-
-Liest den `startup:`-Block der `main.vjava` (`#5621d`) und installiert den `StartupScreen` an der `EngineApplication`. Es wird nur die `main.vjava` geparst (nicht das ganze Projekt), damit der Startbildschirm im ersten Frame stehen kann, bevor das Projekt geladen ist. Fehler im Block werden protokolliert; dann gelten die Standardwerte.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAIN_SCRIPT` | `String` | `"main.vjava"` | Name der Hauptskriptdatei im Projektstamm. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StartupConfig defaultsFor(boolean studio, String projectTitle)` | Liefert die Standardkonfiguration: im Studio `KAGAYAKI / Studio`, sonst der Projekttitel. | `studio`: `true` im Studio-Modus<br>`projectTitle`: Projekttitel (darf `null` sein) | Standardwerte | – |
-| `static StartupConfig fromScript(StartupConfig base, Path scriptPath, String scriptSource)` | Parst `scriptSource` und überlagert `base` mit dem enthaltenen `startup:`-Block. | `base`: Ausgangswerte<br>`scriptPath`: Pfad für Fehlermeldungen<br>`scriptSource`: Quelltext der `main.vjava` | Konfiguration inklusive `startup:`-Block | `IllegalArgumentException`: bei ungültigen `startup`-Werten<br>`VJavaParseException`: bei Syntaxfehlern |
-| `static StartupConfig load(StartupConfig base, Path projectDir, ResourceProvider provider)` | Lädt die Konfiguration eines Projekts aus `main.vjava` (Verzeichnis oder `.vpak`). | `base`: Ausgangswerte<br>`projectDir`: Projektverzeichnis (darf `null` sein)<br>`provider`: Ressourcenanbieter eines `.vpak` (darf `null` sein) | Konfiguration; `base`, wenn keine `main.vjava` existiert | `IOException`: bei Lesefehlern |
-| `static Optional<StartupScreen> install(EngineApplication app, EngineConfig config)` | Erzeugt aus der Konfiguration der Anwendung den Startbildschirm und setzt ihn in `app` (außer im Headless-Betrieb oder bei `startup.enabled = false`). | `app`: noch nicht initialisierte Anwendung<br>`config`: Engine-Konfiguration | installierter Startbildschirm oder leer | – |
-
-## `StartupScreen`
-
-```text
-final class StartupScreen implements StartupOverlay
-```
-
-Startbildschirm im Apple-Stil für Studio und Standalone (`#5621d`, Leitlinie `docs/APPLE_STIL_LEITLINIE.md`). Bewegung: Die Einblendung ist eine unterbrechbare Feder (`ResponseSpring`, Dämpfung 1,0, Reaktionszeit `{@value #APPEAR_RESPONSE_SECONDS}` s) statt einer festen Dauer. Sie startet bei `INITIAL_PRESENCE`, damit bereits der erste gerenderte Frame Hintergrund und Titel zeigt. Das Ausblenden (`skip()` oder Ende der Mindestdauer) startet immer vom aktuellen Wert und übernimmt die aktuelle Geschwindigkeit. Es gibt keine Eingabesperre. Im Reduced-Motion-Modus gibt es nur ein lineares Cross-Fade von `{@value #REDUCED_FADE_SECONDS}` s ohne Skalierung, Versatz, Unschärfe oder Überschwingen. Zeit: Die Mindestdauer gilt ab Fenstererzeugung und umfasst die Ausblendung. Die Ausblendung dauert höchstens `{@value #DISMISS_SECONDS}` s (und nie länger als die Mindestdauer) und beginnt, sobald das Laden fertig und die Mindestdauer abzüglich der Ausblendung erreicht ist. Der Startbildschirm endet damit spätestens bei `max(Ladeende + Ausblendung, Mindestdauer)`, verlängert den Start also um höchstens die Mindestdauer. Material und Typografie: Eine transluzente Karte (halbtransparente Füllung, helle Oberkante) trägt den Inhalt; die Laufweite der Schrift hängt von der Größe ab (`trackingEm(float)`), die Zeilenhöhe verhält sich umgekehrt zur Größe (`lineHeight(float)`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `INITIAL_PRESENCE` | `double` | `0.3` | Anfangswert der Einblendung, damit der erste Frame sichtbaren Inhalt hat. |
-| `APPEAR_RESPONSE_SECONDS` | `double` | `0.45` | Reaktionszeit der Einblendungsfeder in Sekunden. |
-| `COVER_RESPONSE_SECONDS` | `double` | `0.3` | Reaktionszeit der Hintergrundfeder in Sekunden. |
-| `DISMISS_SECONDS` | `double` | `0.35` | Obergrenze der Ausblendedauer in Sekunden. |
-| `REDUCED_FADE_SECONDS` | `double` | `0.2` | Dauer des Reduced-Motion-Cross-Fades in Sekunden (volle Skala 0 bis 1). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StartupScreen(StartupConfig config)` | Erzeugt einen Startbildschirm; Reduced Motion folgt der Systemeinstellung (`systemPrefersReducedMotion()`). | `config`: Konfiguration | – |
-| `StartupScreen(StartupConfig config, BooleanSupplier systemReducedMotion, boolean reduceTransparency)` | Erzeugt einen Startbildschirm mit eingespeister Systemeinstellung. | `config`: Konfiguration<br>`systemReducedMotion`: Quelle der Systemeinstellung (nur bei `StartupConfig.ReducedMotion#AUTO`)<br>`reduceTransparency`: `true` für deckende statt transluzente Flächen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean systemPrefersReducedMotion()` | Liest die Systemeinstellung „Bewegung reduzieren“ aus der Property `kagayaki.reducedMotion` bzw. der Umgebungsvariable `KAGAYAKI_REDUCED_MOTION` (`true`/`1`). | – | `true`, wenn Bewegung reduziert werden soll | – |
-| `static float trackingEm(float sizePx)` | Laufweite in `em` abhängig von der Schriftgröße: kleine Schrift leicht weiter (+0,06 em bei 11 px), Fließtext nahe 0 (17 px), große Schrift enger (-0,022 em ab 40 px), dazwischen linear. | `sizePx`: Schriftgröße in logischen Pixeln | Laufweite in em | – |
-| `static float lineHeight(float sizePx)` | Zeilenhöhe als Vielfaches der Schriftgröße, umgekehrt zur Größe: eng bei Überschriften (1,1 ab 48 px), locker im Fließtext (1,45 bis 15 px), dazwischen linear. | `sizePx`: Schriftgröße in logischen Pixeln | Zeilenhöhen-Faktor | – |
-| `StartupConfig config()` | Liefert die verwendete Konfiguration. | – | Konfiguration | – |
-| `boolean isReducedMotion()` | Liefert, ob der Reduced-Motion-Modus (nur Cross-Fade) aktiv ist. | – | `true` im Cross-Fade-Modus | – |
-| `double appearValue()` | Liefert den aktuell angezeigten Wert der Einblendung in `[0, 1]`. | – | Einblendungswert | – |
-| `double appearVelocity()` | Liefert die aktuelle Geschwindigkeit der Einblendung (Einheiten pro Sekunde, 0 bei Reduced Motion). | – | Geschwindigkeit | – |
-| `double elapsedSeconds()` | Liefert die seit der Fenstererzeugung verstrichene Zeit des Startbildschirms. | – | Sekunden | – |
-| `boolean isDismissing()` | Liefert, ob die Ausblendung begonnen hat. | – | `true` während und nach der Ausblendung | – |
-| `double dismissSeconds()` | Liefert die Dauer der Ausblendung: `min(0,35 s bzw. 0,2 s bei Reduced Motion, Mindestdauer)`. | – | Sekunden | – |
-| `boolean isActive()` | – | – | – | – |
-| `void reportProgress(float fraction)` | – | `fraction` | – | – |
-| `void markLoadingComplete()` | – | – | – | – |
-| `void skip()` | Überspringt den Rest der Mindestdauer: Die Ausblendung beginnt sofort (sobald das Laden fertig ist), mitten in der Einblendung vom aktuellen Wert und mit der aktuellen Geschwindigkeit. | – | – | – |
-| `void update(double dtSeconds, InputManager input)` | – | `dtSeconds`<br>`input` | – | – |
-| `StartupScreen.StartupFrame frame(float logicalHeight)` | Berechnet den aktuellen Frame-Zustand ohne GL-Zugriff. | `logicalHeight`: logische Höhe der Zeichenfläche in Pixeln (Typografie skaliert damit) | Frame-Zustand | – |
-| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textures)` | – | `pipeline`<br>`fontManager`<br>`textures` | – | – |

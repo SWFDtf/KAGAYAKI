@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: NarrativeScriptImporter.Result bis QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult
+# `de.swfdtf.tools`: NarrativeScriptImporter.Result bis QualityAssuranceAndReleaseServices
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -931,6 +931,106 @@ Gesamturteil.
 | `List<PerformanceBudgetGate.Finding> findings()` | – | – | – | – |
 | `boolean skipped()` | – | – | – | – |
 | `String note()` | – | – | – | – |
+
+## `PitestBudgetGate`
+
+```text
+final class PitestBudgetGate
+```
+
+Paketweites Qualitäts-Gate für PITest-Mutationsberichte (`mutations.xml`, `#3227`). Liest die Ergebnisse des PITest-Gradle-Plugins (`info.solidsoft.pitest`), aggregiert getötete (`KILLED` und `TIMED_OUT`) gegen alle bewerteten Mutanten je Java-Paket und bricht mit Exit-Code `1` ab, sobald ein konfiguriertes Paket fehlt oder sein Budget unterschreitet. Zudem bildet `selectChangedTargets(List, List)` geänderte Quell- oder Testdateien für inkrementelle PITest-Läufe auf Klassenfilter ab.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_BUDGETS` | `Map<String, Double>` | – | Standardbudgets für den CI-Gate-Lauf: mindestens 85 % getötete Mutanten in `core` und `state`. |
+| `EXIT_OK` | `int` | `0` | Exit-Code bei erfüllten Budgets. |
+| `EXIT_BUDGET_FAILED` | `int` | `1` | Exit-Code bei verfehltem Budget oder fehlendem Zielpaket. |
+| `EXIT_USAGE` | `int` | `2` | Exit-Code bei ungültigen Argumenten oder nicht lesbarem XML-Bericht. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Map<String, PitestBudgetGate.PackageStats> parseReport(Path xmlFile)` | Parst einen PITest-`mutations.xml`-Bericht und aggregiert die Ergebnisse je Paket. | `xmlFile`: Pfad zur `mutations.xml` | Statistiken je Paket | `IOException`: bei Lese- oder XML-Syntaxfehlern |
+| `static Map<String, PitestBudgetGate.PackageStats> parseReport(InputStream input)` | Parst einen PITest-`mutations.xml`-Stream (XXE-gesichert) und aggregiert je Paket. | `input`: XML-Eingabestrom | Statistiken je Paket | `IOException`: bei Lese- oder XML-Syntaxfehlern |
+| `static PitestBudgetGate.GateResult evaluate(Map<String, PitestBudgetGate.PackageStats> stats, Map<String, Double> budgets)` | Prüft die aggregierten Paketstatistiken gegen die geforderten Mindest-Kill-Ratios. | `stats`: Statistiken je Paket<br>`budgets`: Mindest-Kill-Ratios im Bereich `[0.0, 1.0]` | Prüfergebnis mit Exit-Code und fehlgeschlagenen Paketen | – |
+| `static List<String> selectChangedTargets(List<String> changedPaths, List<String> configuredTargets)` | Wählt für einen inkrementellen PITest-Lauf jene Klassen aus `configuredTargets` aus, deren Quelldatei oder zugehöriger `*Test`-Name in `changedPaths` vorkommt. | `changedPaths`: geänderte Repository-Pfade (z. B. aus `git diff --name-only`)<br>`configuredTargets`: konfigurierte vollqualifizierte Zielklassennamen | gefilterte, duplikatfreie Klassenliste in Konfigurationsreihenfolge | – |
+| `static void main(String[] args)` | CI-Einstieg; beendet die JVM mit dem Ergebnis-Exit-Code. | `args`: `[--xml <pfad>] [--budget <paket>=<ratio>]...` | – | – |
+| `static int run(String[] args, PrintStream out, PrintStream err)` | Führt die Budgetprüfung programmatisch aus. | `args`: Argumente (`--xml <pfad>`, `--budget <paket>=<ratio>`)<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | Exit-Code (`EXIT_OK`, `EXIT_BUDGET_FAILED` oder `EXIT_USAGE`) | – |
+
+## `PitestBudgetGate.GateResult`
+
+```text
+static final record PitestBudgetGate.GateResult
+```
+
+Gesamtergebnis einer Budgetprüfung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `stats` | `Map<String, PitestBudgetGate.PackageStats>` | Statistiken je gefundenem Paket |
+| `budgets` | `Map<String, Double>` | geforderte Mindest-Kill-Ratios je Paket |
+| `failingPackages` | `List<String>` | Pakete, die fehlen oder ihr Budget unterschreiten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GateResult(Map<String, PitestBudgetGate.PackageStats> stats, Map<String, Double> budgets, List<String> failingPackages)` | Erstellt unveränderliche Kopien. | `stats`: Statistiken je Paket<br>`budgets`: geforderte Budgets<br>`failingPackages`: verfehlte Pakete | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int exitCode()` | Liefert den Prozess-Exit-Code (`0` bei Erfolg, `1` bei Verstoß). | – | Exit-Code | – |
+| `String describe()` | Formatiert einen kompakten, menschenlesbaren Bericht. | – | mehrzeilige Zusammenfassung | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, PitestBudgetGate.PackageStats> stats()` | – | – | – | – |
+| `Map<String, Double> budgets()` | – | – | – | – |
+| `List<String> failingPackages()` | – | – | – | – |
+
+## `PitestBudgetGate.PackageStats`
+
+```text
+static final record PitestBudgetGate.PackageStats
+```
+
+Aggregierte Mutationsstatistik eines Pakets.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `packageName` | `String` | Java-Paketname |
+| `killed` | `int` | getötete Mutanten (`KILLED` oder `TIMED_OUT`) |
+| `survived` | `int` | überlebende Mutanten (`SURVIVED`) |
+| `noCoverage` | `int` | unabgedeckte Mutanten (`NO_COVERAGE`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PackageStats(String packageName, int killed, int survived, int noCoverage)` | Prüft Invarianten. | `packageName`: Java-Paketname<br>`killed`: getötete Mutanten<br>`survived`: überlebende Mutanten<br>`noCoverage`: unabgedeckte Mutanten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int total()` | Gesamtzahl der bewerteten Mutanten. | – | `killed + survived + noCoverage` | – |
+| `double killRatio()` | Anteil getöteter Mutanten im Intervall `[0.0, 1.0]`. | – | Kill-Ratio (`0.0` bei `total() == 0`) | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String packageName()` | – | – | – | – |
+| `int killed()` | – | – | – | – |
+| `int survived()` | – | – | – | – |
+| `int noCoverage()` | – | – | – | – |
 
 ## `PlatformCodecHints`
 
@@ -2858,158 +2958,3 @@ final class QualityAssuranceAndReleaseServices
 ```
 
 Chapter 12 quality assurance, roadmap statistics, repository link validation, compatibility notice formatting, live sprite inspection, studio collision warper, screenshot export formatters, changelog validation, and consolidated multi-template playtest runner (`#0982`, `#0986`, `#0989`, `#1005`, `#1006`, `#1010`, `#1011`, `#1016`, `#1017`).
-
-## `QualityAssuranceAndReleaseServices.ArenaScenarioCollisionWarper`
-
-```text
-static final class QualityAssuranceAndReleaseServices.ArenaScenarioCollisionWarper
-```
-
-Studio-only instant scenario warper moving the player sprite directly to a target object to test `on_collide` outcomes rapidly (`#1006`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ArenaScenarioCollisionWarper()` | Creates an `ArenaScenarioCollisionWarper`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean warpPlayerToTarget(SceneController controller, String playerTag, String targetTag, boolean studioMode)` | Warps `playerTag` onto `targetTag`'s coordinates when running inside Studio mode (`#1006`). | `controller`: target stage controller<br>`playerTag`: player sprite tag<br>`targetTag`: goal/hazard sprite tag<br>`studioMode`: must be `true`; standalone runtime strictly blocks warping | `true` if both sprites exist in Studio mode and player was warped | – |
-
-## `QualityAssuranceAndReleaseServices.ChangelogReleaseValidator`
-
-```text
-static final class QualityAssuranceAndReleaseServices.ChangelogReleaseValidator
-```
-
-Validates that `docs/CHANGELOG_DEV.md` contains properly formatted versioned entries before cutting releases (`#1016`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ChangelogReleaseValidator()` | Creates a `ChangelogReleaseValidator`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean validate(Path changelogPath)` | Checks that `changelogPath` exists and defines at least one structured version heading (`#1016`). | `changelogPath`: path to `docs/CHANGELOG_DEV.md` | `true` if valid structured changelog entries are present | `IOException`: if file reading fails |
-
-## `QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel`
-
-```text
-static final class QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel
-```
-
-Real-time Studio sprite inspector snapshot table capturing every stage sprite's live position, resolved hitbox, and active WASD control status (`#1005`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LiveSpriteInspectorModel()` | Creates a `LiveSpriteInspectorModel`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel.SpriteRow> captureRows(SceneController controller)` | Captures immutable live sprite rows from `controller` (`#1005`). | `controller`: stage controller from Window B (must not be `null`) | immutable list of `SpriteRow` | – |
-
-## `QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel.SpriteRow`
-
-```text
-static final record QualityAssuranceAndReleaseServices.LiveSpriteInspectorModel.SpriteRow
-```
-
-Immutable row describing one active stage sprite (`#1005`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `tag` | `String` | sprite semantic tag |
-| `x` | `float` | logical X position |
-| `y` | `float` | logical Y position |
-| `hitbox` | `Rect2f` | resolved stage hitbox rectangle |
-| `wasdActive` | `boolean` | `true` if WASD movement is currently attached |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpriteRow(String tag, float x, float y, Rect2f hitbox, boolean wasdActive)` | – | `tag`<br>`x`<br>`y`<br>`hitbox`<br>`wasdActive` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String tag()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `Rect2f hitbox()` | – | – | – | – |
-| `boolean wasdActive()` | – | – | – | – |
-
-## `QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator`
-
-```text
-static final class QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator
-```
-
-Runs unified automated verification across `FULL_DEMO`, `MINIMAL`, and the Snow White demo directory, summarizing results cleanly (`#1017`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PlaytestSuiteAggregator()` | Creates a `PlaytestSuiteAggregator`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult> runReferencePlaytests(Path tempDir, Path demoProjectDir)` | Verifies `FULL_DEMO`, `MINIMAL`, and optionally `demoProjectDir` in one consolidated playtest suite (`#1017`). | `tempDir`: temporary workspace root for generated templates<br>`demoProjectDir`: optional Snow White demo directory (nullable) | immutable list of `ProjectPlaytestResult` | `IOException`: if template generation fails |
-
-## `QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult`
-
-```text
-static final record QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult
-```
-
-Aggregated single-template playtest verification record (`#1017`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | project/template label |
-| `lintErrors` | `int` | fatal lint error count |
-| `lintWarns` | `int` | lint warning count |
-| `endedClean` | `boolean` | `true` when automated playthrough completed cleanly |
-| `steps` | `int` | executed steps count |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ProjectPlaytestResult(String name, int lintErrors, int lintWarns, boolean endedClean, int steps)` | – | `name`<br>`lintErrors`<br>`lintWarns`<br>`endedClean`<br>`steps` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean passed()` | Returns whether the reference project passed lint cleanly and ended cleanly. | – | `true` when 0 errors and clean completion | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `int lintErrors()` | – | – | – | – |
-| `int lintWarns()` | – | – | – | – |
-| `boolean endedClean()` | – | – | – | – |
-| `int steps()` | – | – | – | – |
