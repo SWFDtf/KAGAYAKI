@@ -1,6 +1,5 @@
 package de.swfdtf.tools;
 
-import com.adobe.epubcheck.api.EpubCheck;
 import de.swfdtf.parser.ProjectScanner;
 import de.swfdtf.parser.VJavaAst;
 import org.junit.jupiter.api.Test;
@@ -41,16 +40,25 @@ class Chapter9EpubTest {
         }
     }
 
+    /** {@code epubcheck} läuft als eigenes Programm mit eigenem Klassenpfad. */
+    private static void assertValid(Path book) throws IOException, InterruptedException {
+        Process process = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp", System.getProperty("kagayaki.epubcheck.classpath"), "com.adobe.epubcheck.tool.Checker",
+                book.toString()).redirectErrorStream(true).start();
+        String out = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        assertEquals(0, process.waitFor(), out);
+    }
+
     private VJavaAst.ProjectAst project() throws IOException {
         Files.writeString(dir.resolve("script.vjava"), SCRIPT);
         return ProjectScanner.scan(dir);
     }
 
     @Test
-    void bookPassesEpubcheck() throws IOException {
+    void bookPassesEpubcheck() throws Exception {
         Path book = dir.resolve("de.epub");
         EpubScriptExporter.export(project(), null, "de", "Regen", book);
-        assertEquals(0, new EpubCheck(book.toFile()).doValidate());
+        assertValid(book);
         String first = read(book, "OEBPS/chapter1.xhtml");
         assertTrue(first.contains("Eileen &amp; Co"), first);
         assertTrue(first.contains("<ruby>漢字<rt>かんじ</rt></ruby>"), first);
@@ -58,10 +66,10 @@ class Chapter9EpubTest {
     }
 
     @Test
-    void japaneseBookIsVerticalTranslatedAndValid() throws IOException {
+    void japaneseBookIsVerticalTranslatedAndValid() throws Exception {
         Path book = dir.resolve("ja.epub");
         EpubScriptExporter.export(project(), "japanese", "ja", "雨", book);
-        assertEquals(0, new EpubCheck(book.toFile()).doValidate());
+        assertValid(book);
         assertTrue(read(book, "OEBPS/chapter2.xhtml").contains("おはよう。"));
         assertTrue(read(book, "OEBPS/style.css").contains("vertical-rl"));
         assertTrue(read(book, "OEBPS/content.opf").contains("page-progression-direction=\"rtl\""));

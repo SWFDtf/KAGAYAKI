@@ -43,6 +43,20 @@ repositories {
     mavenCentral()
 }
 
+// Nur zum Prüfen des EPUB-Exports (#2771), BSD-3-Clause. Eigener Klassenpfad: sein XML-Parser (Xerces) würde
+// sonst den des JDK in allen Tests ersetzen.
+configurations {
+    epubcheck
+}
+
+tasks.withType(Test).configureEach {
+    def checker = configurations.epubcheck
+    inputs.files(checker)
+    doFirst {
+        systemProperty 'kagayaki.epubcheck.classpath', checker.asPath
+    }
+}
+
 dependencies {
     implementation platform("org.lwjgl:lwjgl-bom:${lwjglVersion}")
 
@@ -75,8 +89,7 @@ dependencies {
     testImplementation 'net.jqwik:jqwik:1.9.2'
     // Nur Tests: Referenz für die ICU-Nachrichten (#2623).
     testImplementation 'com.ibm.icu:icu4j:76.1'
-    // Nur zum Prüfen des EPUB-Exports (#2771), BSD-3-Clause.
-    testImplementation 'org.w3c:epubcheck:5.4.0'
+    epubcheck 'org.w3c:epubcheck:5.4.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // #2249: eigener Annotation-Prozessor (SchemaRegistryCompiler) erzeugt BinaryCodecs für @SaveRecord-Testtypen.
     testAnnotationProcessor files(sourceSets.main.output.classesDirs)
