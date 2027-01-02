@@ -1,8 +1,28 @@
-# `de.swfdtf.tools`: QualityAssuranceAndReleaseServices.RepositoryLinkChecker bis StartupScreen.StartupFrame
+# `de.swfdtf.tools`: QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge bis StartupScreen
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge`
+
+```text
+static final class QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge
+```
+
+Formats non-intrusive Studio Hub compatibility notices comparing a project's authored engine version with the running Studio version (`#0989`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProjectVersionCompatibilityBadge()` | Creates a `ProjectVersionCompatibilityBadge`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String formatNotice(String projectVersion, String studioVersion)` | Formats compatibility comparison status label (`#0989`). | `projectVersion`: project authored engine version (nullable)<br>`studioVersion`: running Studio version (defaults to `EngineVersion#VERSION` if null) | readable compatibility string | – |
 
 ## `QualityAssuranceAndReleaseServices.RepositoryLinkChecker`
 
@@ -2956,70 +2976,3 @@ Startbildschirm im Apple-Stil für Studio und Standalone (`#5621d`, Leitlinie `d
 | `void update(double dtSeconds, InputManager input)` | – | `dtSeconds`<br>`input` | – | – |
 | `StartupScreen.StartupFrame frame(float logicalHeight)` | Berechnet den aktuellen Frame-Zustand ohne GL-Zugriff. | `logicalHeight`: logische Höhe der Zeichenfläche in Pixeln (Typografie skaliert damit) | Frame-Zustand | – |
 | `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textures)` | – | `pipeline`<br>`fontManager`<br>`textures` | – | – |
-
-## `StartupScreen.StartupFrame`
-
-```text
-static final record StartupScreen.StartupFrame
-```
-
-Zustand eines Frames ohne Zeichenaufrufe, getrennt von der GL-Ausgabe prüfbar.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `backgroundColorHex` | `String` | Hintergrundfarbe (bei Bildhintergrund die Ersatzfarbe) |
-| `backgroundImage` | `String` | Bildpfad oder leer |
-| `coverAlpha` | `float` | Deckkraft des Hintergrunds in `[0, 1]` |
-| `contentAlpha` | `float` | Deckkraft von Karte, Logo und Texten in `[0, 1]` |
-| `contentScale` | `float` | Skalierung des Inhalts (`1` im Ruhezustand und bei Reduced Motion) |
-| `contentOffsetY` | `float` | vertikaler Versatz des Inhalts in logischen Pixeln (0 bei Reduced Motion) |
-| `blurRadius` | `float` | Unschärferadius des Inhalts in logischen Pixeln (0 bei Reduced Motion) |
-| `reducedMotion` | `boolean` | `true` im Cross-Fade-Modus |
-| `reduceTransparency` | `boolean` | `true`: deckende Karte statt Transluzenz |
-| `logo` | `String` | Logo-Pfad oder leer |
-| `title` | `String` | Titel |
-| `subtitle` | `String` | Untertitel |
-| `titleSize` | `float` | Titelschriftgröße in logischen Pixeln |
-| `titleTrackingPx` | `float` | Titel-Laufweite in logischen Pixeln je Zeichen |
-| `titleLineHeight` | `float` | Titel-Zeilenhöhe als Vielfaches der Schriftgröße |
-| `subtitleSize` | `float` | Untertitelschriftgröße in logischen Pixeln |
-| `subtitleTrackingPx` | `float` | Untertitel-Laufweite in logischen Pixeln je Zeichen |
-| `subtitleLineHeight` | `float` | Untertitel-Zeilenhöhe als Vielfaches der Schriftgröße |
-| `showProgress` | `boolean` | Ladebalken sichtbar |
-| `progress` | `float` | angezeigter Fortschritt in `[0, 1]` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StartupFrame(String backgroundColorHex, String backgroundImage, float coverAlpha, float contentAlpha, float contentScale, float contentOffsetY, float blurRadius, boolean reducedMotion, boolean reduceTransparency, String logo, String title, String subtitle, float titleSize, float titleTrackingPx, float titleLineHeight, float subtitleSize, float subtitleTrackingPx, float subtitleLineHeight, boolean showProgress, float progress)` | – | `backgroundColorHex`<br>`backgroundImage`<br>`coverAlpha`<br>`contentAlpha`<br>`contentScale`<br>`contentOffsetY`<br>`blurRadius`<br>`reducedMotion`<br>`reduceTransparency`<br>`logo`<br>`title`<br>`subtitle`<br>`titleSize`<br>`titleTrackingPx`<br>`titleLineHeight`<br>`subtitleSize`<br>`subtitleTrackingPx`<br>`subtitleLineHeight`<br>`showProgress`<br>`progress` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String backgroundColorHex()` | – | – | – | – |
-| `String backgroundImage()` | – | – | – | – |
-| `float coverAlpha()` | – | – | – | – |
-| `float contentAlpha()` | – | – | – | – |
-| `float contentScale()` | – | – | – | – |
-| `float contentOffsetY()` | – | – | – | – |
-| `float blurRadius()` | – | – | – | – |
-| `boolean reducedMotion()` | – | – | – | – |
-| `boolean reduceTransparency()` | – | – | – | – |
-| `String logo()` | – | – | – | – |
-| `String title()` | – | – | – | – |
-| `String subtitle()` | – | – | – | – |
-| `float titleSize()` | – | – | – | – |
-| `float titleTrackingPx()` | – | – | – | – |
-| `float titleLineHeight()` | – | – | – | – |
-| `float subtitleSize()` | – | – | – | – |
-| `float subtitleTrackingPx()` | – | – | – | – |
-| `float subtitleLineHeight()` | – | – | – | – |
-| `boolean showProgress()` | – | – | – | – |
-| `float progress()` | – | – | – | – |

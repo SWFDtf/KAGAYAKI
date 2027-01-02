@@ -1,8 +1,40 @@
-# `de.swfdtf.tools`: NativeImageMetadataGenerator bis QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge
+# `de.swfdtf.tools`: NarrativeScriptImporter.Result bis QualityAssuranceAndReleaseServices.PlaytestSuiteAggregator.ProjectPlaytestResult
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `NarrativeScriptImporter.Result`
+
+```text
+static final record NarrativeScriptImporter.Result
+```
+
+Importergebnis.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `vjava` | `String` | erzeugtes Skript |
+| `warnings` | `List<String>` | nicht abbildbare Konstrukte (leer bei verlustfreiem Import) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(String vjava, List<String> warnings)` | Kopiert die Warnungen. | `vjava`<br>`warnings` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void writeTo(Path target, String title)` | Schreibt ein lauffähiges Projekt. | `target`: Projektverzeichnis<br>`title`: Titel | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String vjava()` | – | – | – | – |
+| `List<String> warnings()` | – | – | – | – |
 
 ## `NativeImageMetadataGenerator`
 
@@ -2981,23 +3013,3 @@ Aggregated single-template playtest verification record (`#1017`).
 | `int lintWarns()` | – | – | – | – |
 | `boolean endedClean()` | – | – | – | – |
 | `int steps()` | – | – | – | – |
-
-## `QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge`
-
-```text
-static final class QualityAssuranceAndReleaseServices.ProjectVersionCompatibilityBadge
-```
-
-Formats non-intrusive Studio Hub compatibility notices comparing a project's authored engine version with the running Studio version (`#0989`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ProjectVersionCompatibilityBadge()` | Creates a `ProjectVersionCompatibilityBadge`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String formatNotice(String projectVersion, String studioVersion)` | Formats compatibility comparison status label (`#0989`). | `projectVersion`: project authored engine version (nullable)<br>`studioVersion`: running Studio version (defaults to `EngineVersion#VERSION` if null) | readable compatibility string | – |

@@ -1,8 +1,79 @@
-# `de.swfdtf.tools`: EffectAnalyzer.Violation bis IrToWasmEmitter
+# `de.swfdtf.tools`: EffectAnalyzer bis IrSuperoptimizer.Result
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `EffectAnalyzer`
+
+```text
+final class EffectAnalyzer
+```
+
+Escape- und Effektanalyse (`#5339`): klassifiziert Funktionen nach Seiteneffekten und meldet `@pure`-Funktionen, die nicht rein sind. State sind die veränderlichen Modulvariablen (`var`) und jede Modulvariable, deren Felder irgendwo beschrieben werden. KIR selbst kennt keine Modulvariablen; die State-Analyse läuft deshalb auf dem Kernsprachen-AST (`analyzeSource`), `analyze(KagayakiIr.Module)` erkennt in KIR nur I/O über Host-Builtins. Effekte pflanzen sich über Aufrufe und als Wert weitergereichte Funktionen fort. Ein Feldschreiben ist nur dann effektfrei, wenn das Ziel nachweislich nicht entkommen ist, also eine in der Funktion per Konstruktor erzeugte lokale Variable. Nicht auflösbare Aufrufe (Importe, Funktionsparameter) sind `Effect#UNKNOWN`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Map<String, Set<EffectAnalyzer.Effect>> analyze(KagayakiIr.Module module)` | Klassifiziert KIR-Funktionen; Host-Builtins außer den rein rechnenden gelten als I/O. | `module`: KIR-Modul | Effekte je Funktion | – |
+| `static EffectAnalyzer.Report analyzeSource(String sourceFile, String source)` | Prüft Typen und analysiert eine Kernsprachen-Quelle. | `sourceFile`: Dateiname für Positionen<br>`source`: vJava-Quelltext | Effekte und Meldungen | `IllegalArgumentException`: bei Typfehlern |
+| `static EffectAnalyzer.Report analyze(VJavaCoreAst.ModuleUnit unit)` | Analysiert ein geparstes Modul. | `unit`: Modul | Effekte und Meldungen | – |
+
+## `EffectAnalyzer.Effect`
+
+```text
+static final enum EffectAnalyzer.Effect
+```
+
+Seiteneffekt; eine Funktion ohne Effekte ist rein.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `READS_STATE` | Liest State. |
+| `WRITES_STATE` | Schreibt State oder verändert ein von außen sichtbares Objekt. |
+| `IO` | Ein-/Ausgabe, Kanäle, Tasks, Zeit. |
+| `UNKNOWN` | Aufruf, dessen Ziel nicht bekannt ist. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static EffectAnalyzer.Effect[] values()` | – | – | – | – |
+| `static EffectAnalyzer.Effect valueOf(String name)` | – | `name` | – | – |
+
+## `EffectAnalyzer.Report`
+
+```text
+static final record EffectAnalyzer.Report
+```
+
+Ergebnis der Analyse.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `effects` | `Map<String, Set<EffectAnalyzer.Effect>>` | Effekte je Funktion (leer = rein) |
+| `violations` | `List<EffectAnalyzer.Violation>` | Meldungen zu `@pure`-Funktionen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(Map<String, Set<EffectAnalyzer.Effect>> effects, List<EffectAnalyzer.Violation> violations)` | – | `effects`<br>`violations` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, Set<EffectAnalyzer.Effect>> effects()` | – | – | – | – |
+| `List<EffectAnalyzer.Violation> violations()` | – | – | – | – |
 
 ## `EffectAnalyzer.Violation`
 
@@ -3061,31 +3132,3 @@ Ergebnis für eine Funktion.
 | `KagayakiIr.Function function()` | – | – | – | – |
 | `int before()` | – | – | – | – |
 | `int after()` | – | – | – | – |
-
-## `IrToJsEmitter`
-
-```text
-final class IrToJsEmitter
-```
-
-KIR-Backend für JavaScript (`#5340`). Erzeugt eine Fabrik `function createModule(host)`, die ein Objekt mit allen Modulfunktionen und dem Array `trace` liefert. Semantik wie `IrInterpreter`: `int` ist ein `BigInt` mit 64-Bit-Überlauf, `float` eine `number`, `bool` ein `boolean`; Ganzzahldivision durch null wirft. Unbekannte Builtins rufen `host.name(..)` auf. Die Coroutinen-Builtins `frame` und `sleep` werden nicht unterstützt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String emit(KagayakiIr.Module module)` | Übersetzt ein Modul. | `module`: verifiziertes KIR-Modul | JavaScript-Quelltext mit der Fabrik `createModule` | `UnsupportedOperationException`: bei `frame`/`sleep` |
-
-## `IrToWasmEmitter`
-
-```text
-final class IrToWasmEmitter
-```
-
-KIR-Backend für WebAssembly (`#5341`); schreibt das Binärformat direkt, ohne externe Werkzeuge. Abbildung: `int` → `i64`, `float` → `f64`, `bool` → `i32`. Der beliebige KIR-Sprunggraph wird zu einer Schleife mit `br_table`. Das Protokoll von `trace` liegt in einem wachsenden WasmGC-Array; KIR selbst kennt nur Skalare, weitere GC-Typen entstehen deshalb nicht. Semantik wie `IrInterpreter`; Ganzzahldivision durch null ist ein Trap. Exporte: jede Modulfunktion unter ihrem Namen sowie `__traceLength()` und `__traceGet(i)`. Importe: `env.frem` (Gleitkommarest, in JavaScript `(a, b) => a % b`), falls benötigt, und je Host-Builtin `host.<name>$<Signatur>` (Signatur aus `I`, `F`, `B`, `V`). `frame` und `sleep` werden nicht unterstützt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] emit(KagayakiIr.Module module)` | Übersetzt ein Modul. | `module`: verifiziertes KIR-Modul | WebAssembly-Binärmodul | `UnsupportedOperationException`: bei `frame`/`sleep` |

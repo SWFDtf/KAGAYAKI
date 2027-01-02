@@ -1,8 +1,36 @@
-# `de.swfdtf.tools`: IrVerifier bis NarrativeScriptImporter.Result
+# `de.swfdtf.tools`: IrToJsEmitter bis NarrativeScriptImporter
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `IrToJsEmitter`
+
+```text
+final class IrToJsEmitter
+```
+
+KIR-Backend für JavaScript (`#5340`). Erzeugt eine Fabrik `function createModule(host)`, die ein Objekt mit allen Modulfunktionen und dem Array `trace` liefert. Semantik wie `IrInterpreter`: `int` ist ein `BigInt` mit 64-Bit-Überlauf, `float` eine `number`, `bool` ein `boolean`; Ganzzahldivision durch null wirft. Unbekannte Builtins rufen `host.name(..)` auf. Die Coroutinen-Builtins `frame` und `sleep` werden nicht unterstützt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String emit(KagayakiIr.Module module)` | Übersetzt ein Modul. | `module`: verifiziertes KIR-Modul | JavaScript-Quelltext mit der Fabrik `createModule` | `UnsupportedOperationException`: bei `frame`/`sleep` |
+
+## `IrToWasmEmitter`
+
+```text
+final class IrToWasmEmitter
+```
+
+KIR-Backend für WebAssembly (`#5341`); schreibt das Binärformat direkt, ohne externe Werkzeuge. Abbildung: `int` → `i64`, `float` → `f64`, `bool` → `i32`. Der beliebige KIR-Sprunggraph wird zu einer Schleife mit `br_table`. Das Protokoll von `trace` liegt in einem wachsenden WasmGC-Array; KIR selbst kennt nur Skalare, weitere GC-Typen entstehen deshalb nicht. Semantik wie `IrInterpreter`; Ganzzahldivision durch null ist ein Trap. Exporte: jede Modulfunktion unter ihrem Namen sowie `__traceLength()` und `__traceGet(i)`. Importe: `env.frem` (Gleitkommarest, in JavaScript `(a, b) => a % b`), falls benötigt, und je Host-Builtin `host.<name>$<Signatur>` (Signatur aus `I`, `F`, `B`, `V`). `frame` und `sleep` werden nicht unterstützt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] emit(KagayakiIr.Module module)` | Übersetzt ein Modul. | `module`: verifiziertes KIR-Modul | WebAssembly-Binärmodul | `UnsupportedOperationException`: bei `frame`/`sleep` |
 
 ## `IrVerifier`
 
@@ -3279,35 +3307,3 @@ Gemeinsamer Import von Ink- und Yarn-Spinner-Skripten (`#5373`). Wählt nach Dat
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static NarrativeScriptImporter.Result importScript(String fileName, String source)` | Konvertiert eine Geschichte. | `fileName`: Dateiname mit Endung `.ink`, `.ink.json` oder `.yarn`<br>`source`: Dateiinhalt | Ergebnis | `IllegalArgumentException`: bei unbekannter Endung oder Strukturfehlern |
-
-## `NarrativeScriptImporter.Result`
-
-```text
-static final record NarrativeScriptImporter.Result
-```
-
-Importergebnis.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `vjava` | `String` | erzeugtes Skript |
-| `warnings` | `List<String>` | nicht abbildbare Konstrukte (leer bei verlustfreiem Import) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(String vjava, List<String> warnings)` | Kopiert die Warnungen. | `vjava`<br>`warnings` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void writeTo(Path target, String title)` | Schreibt ein lauffähiges Projekt. | `target`: Projektverzeichnis<br>`title`: Titel | – | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String vjava()` | – | – | – | – |
-| `List<String> warnings()` | – | – | – | – |

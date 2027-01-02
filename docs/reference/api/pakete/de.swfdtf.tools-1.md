@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: ActionPlatformerStarter bis CompilerPluginHost.Target
+# `de.swfdtf.tools`: ActionPlatformerStarter bis CompilerPluginHost.CodegenHook
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -10,7 +10,7 @@
 final class ActionPlatformerStarter
 ```
 
-Level-Kern und Vorlagen-Generator für das Starter-Template `ACTION_PLATFORMER_2D` (`#3034`): ein Side-Scrolling-Level mit drei Gegnertypen, Checkpoints, Sammelobjekten, beweglichen Plattformen, einem Endgegner-Raum sowie deterministischem Headless-Physik-Replay über `PlatformerBody2D`. Der Lauf ist vollständig deterministisch. `recordBotRun()` erzeugt einen Bot-Lauf und liefert seine Sprungeingaben; `replay(List)` spielt genau diese Eingaben erneut ab. Damit lässt sich jede Passage reproduzierbar prüfen.
+Level-Kern und Vorlagen-Generator für das Starter-Template `ACTION_PLATFORMER_2D` (`#3034`, `#3061`, `#3062`, `#3063`): ein Side-Scrolling-Level mit drei Gegnertypen, Checkpoints, Sammelobjekten, beweglichen Plattformen, einem Endgegner-Raum, erweiterten Bewegungsfähigkeiten (`PlatformerAbilities`), Einweg-Plattformen und zerbrechlichen Blöcken (`OneWayTileCollider`), Treffer-Feedback (`CombatJuiceController`) sowie deterministischem Headless-Physik-Replay über `PlatformerBody2D`. Der Lauf ist vollständig deterministisch. `recordBotRun()` erzeugt einen Bot-Lauf und liefert seine Sprungeingaben; `replay(List)` spielt genau diese Eingaben erneut ab. Damit lässt sich jede Passage reproduzierbar prüfen.
 
 **Felder und Konstanten**
 
@@ -33,6 +33,8 @@ Level-Kern und Vorlagen-Generator für das Starter-Template `ACTION_PLATFORMER_2
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `ActionPlatformerStarter.LevelSimulation createLevelSimulation()` | Erzeugt eine vollständige `LevelSimulation` für das `ACTION_PLATFORMER_2D`-Level mit Wall-Slide/Wall-Jump/Air-Dash, Einweg-Plattformen, zerbrechlichem Block und Combat-Juice. | – | neue Level-Simulation | – |
+| `static boolean applyHazardContact(StateStore state, double hazardX, double playerX)` | Wendet einen Gefahrenkontakt im `.vjava`-Skript über `CombatJuiceController` auf den `StateStore` an. Aktive I-Frames ignorieren weitere Kontaktschäden zuverlässig. | `state`: Spielzustand<br>`hazardX`: X-Koordinate der Gefahr<br>`playerX`: X-Koordinate der Spielfigur | `true`, wenn Schaden wirksam wurde und ein Leben abgezogen wurde | – |
 | `List<Rect2f> solids()` | Liefert die festen Rechtecke des Levels (Bodensegmente). | – | Bodensegmente | – |
 | `int passageCount()` | Liefert die Anzahl der Lücken, die vollständig überquert werden müssen. | – | Lückenzahl | – |
 | `ActionPlatformerStarter.Run recordBotRun()` | Spielt einen Bot-Lauf, der vor jeder Lücke springt, und liefert seine Eingaben. | – | Ergebnis mit aufgezeichneten Sprungeingaben | – |
@@ -60,6 +62,24 @@ Die drei Gegnertypen des Side-Scrolling-Levels.
 | :--- | :--- | :--- | :--- | :--- |
 | `static ActionPlatformerStarter.EnemyType[] values()` | – | – | – | – |
 | `static ActionPlatformerStarter.EnemyType valueOf(String name)` | – | `name` | – | – |
+
+## `ActionPlatformerStarter.LevelSimulation`
+
+```text
+static final class ActionPlatformerStarter.LevelSimulation
+```
+
+Verknüpfte Level-Simulation der `ACTION_PLATFORMER_2D`-Vorlage mit `PlatformerAbilities` (`#3061`), `OneWayTileCollider` (`#3062`) und `CombatJuiceController` (`#3063`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PlatformerAbilities.StepEvent step(PlatformerAbilities.Input input)` | Simuliert einen 60-Hz-Frame. | `input`: Frame-Eingabe | Ereignisse des Frames | – |
+| `CombatJuiceController.HitResult onHazardContact(int damage, double hazardX)` | Meldet einen Gegnerkontakt an den `CombatJuiceController` (50 ms Hitstop, Rückstoß, 1,0 s I-Frames). | `damage`: Schadenspunkte<br>`hazardX`: X-Position der Gefahrenquelle | Trefferergebnis | – |
+| `PlatformerAbilities abilities()` | Liefert den erweiterten Bewegungskörper. | – | Fähigkeiten-Körper | – |
+| `OneWayTileCollider oneWayCollider()` | Liefert den Collider für Einweg-Plattformen und zerbrechliche Blöcke. | – | Einweg-/Block-Collider | – |
+| `CombatJuiceController combatJuice()` | Liefert den Hitstop-/Knockback-/I-Frame-Controller. | – | Combat-Juice-Controller | – |
 
 ## `ActionPlatformerStarter.Run`
 
@@ -3150,89 +3170,3 @@ Greift in die Codeerzeugung ein.
 | :--- | :--- | :--- | :--- | :--- |
 | `KagayakiIr.Module beforeCodegen(KagayakiIr.Module module, CompilerPluginHost.Target target)` | Ändert das Modul unmittelbar vor der Codeerzeugung. | `module`: optimiertes Modul<br>`target`: Ziel | Modul, das übersetzt wird | – |
 | `String afterJavaScript(String source)` | Ändert den erzeugten JavaScript-Text. | `source`: Quelltext | neuer Quelltext | – |
-
-## `CompilerPluginHost.Diagnostic`
-
-```text
-static final record CompilerPluginHost.Diagnostic
-```
-
-Meldung eines Plugins.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `plugin` | `String` | Kennung des Plugins (vom Host gesetzt) |
-| `anchor` | `KagayakiIr.Anchor` | Position oder `null` |
-| `message` | `String` | Text |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Diagnostic(String plugin, KagayakiIr.Anchor anchor, String message)` | – | `plugin`<br>`anchor`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String plugin()` | – | – | – | – |
-| `KagayakiIr.Anchor anchor()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `CompilerPluginHost.Plugin`
-
-```text
-static interface CompilerPluginHost.Plugin
-```
-
-Ein Compiler-Plugin.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String id()` | Liefert die eindeutige Kennung. | – | Kennung | – |
-| `void register(CompilerPluginHost.Registry registry)` | Meldet die Erweiterungen an. | `registry`: Anmeldestelle | – | – |
-
-## `CompilerPluginHost.Registry`
-
-```text
-static interface CompilerPluginHost.Registry
-```
-
-Anmeldestelle für Erweiterungen eines Plugins.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void pass(IrPass pass)` | Fügt einen Pass an die Pipeline an. | `pass`: Pass mit eindeutigem Namen | – | – |
-| `void diagnostic(CompilerPluginHost.Check check)` | Meldet eine Diagnose an. | `check`: Prüfung | – | – |
-| `void codegen(CompilerPluginHost.CodegenHook hook)` | Meldet einen Codegen-Hook an. | `hook`: Hook | – | – |
-
-## `CompilerPluginHost.Target`
-
-```text
-static final enum CompilerPluginHost.Target
-```
-
-Codegen-Zielsprache.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `JAVASCRIPT` | `IrToJsEmitter`. |
-| `WASM` | `IrToWasmEmitter`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static CompilerPluginHost.Target[] values()` | – | – | – | – |
-| `static CompilerPluginHost.Target valueOf(String name)` | – | `name` | – | – |

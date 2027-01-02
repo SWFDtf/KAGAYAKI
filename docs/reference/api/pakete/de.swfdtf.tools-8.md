@@ -1,8 +1,126 @@
-# `de.swfdtf.tools`: TabularLocalizationBridge.LocRow bis VJavaDiagnostic
+# `de.swfdtf.tools`: TabularLocalizationBridge bis VJavaAutocompleteEngine.Suggestion
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `TabularLocalizationBridge`
+
+```text
+final class TabularLocalizationBridge
+```
+
+CSV/TSV- und XLSX-Lokalisierungsbrücke mit Spaltenschutz (`#2646`). Tabellenaufbau: `id`, `context`, `original`, `comment`, danach eine Spalte je Sprache. `id`, `context` und `original` sind schreibgeschützt. Beim Import gelten die Werte aus der Referenz (dem Projektstand), nicht die Datei. Geänderte Kontext- oder Originalspalten werden ignoriert und mit `CODE_READONLY_CHANGED` gemeldet. Zellen mit Formel (Text beginnt mit `=` oder XLSX-Formelzelle) werden ignoriert (`CODE_FORMULA_IGNORED`). Eine ungültige oder unbekannte ID verwirft die Zeile und meldet `CODE_CORRUPT_ROW_ID` mit der Zeilennummer (bei CSV/TSV die physische Zeile des Datensatzes, bei XLSX die Excel-Zeile). CSV und TSV werden als UTF-8 mit BOM geschrieben; das BOM zählt nicht als Zeile. Kommentare sind eine eigene Spalte (`comment`) und keine Excel-Notizen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CODE_CORRUPT_ROW_ID` | `String` | `"CORRUPT_ROW_ID"` | Diagnosecode für ungültige oder unbekannte Zeilen-IDs. |
+| `CODE_READONLY_CHANGED` | `String` | `"READONLY_COLUMN_CHANGED"` | Diagnosecode für geänderte, ignorierte schreibgeschützte Spalten. |
+| `CODE_FORMULA_IGNORED` | `String` | `"FORMULA_CELL_IGNORED"` | Diagnosecode für ignorierte Formelzellen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TabularLocalizationBridge()` | Erstellt eine `TabularLocalizationBridge`; die Klasse besitzt nur statische Methoden. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] export(List<TabularLocalizationBridge.LocRow> rows, List<String> languages, TabularLocalizationBridge.Format format)` | Exportiert Zeilen als Tabelle im gewünschten Format. | `rows`: Übersetzungszeilen<br>`languages`: Sprachkürzel in Spaltenreihenfolge<br>`format`: Zielformat | Dateiinhalt als Bytes | `IOException`: bei Fehlern beim XLSX-Schreiben<br>`NullPointerException`: wenn ein Argument `null` ist |
+| `static TabularLocalizationBridge.ImportResult importTable(byte[] data, TabularLocalizationBridge.Format format, List<TabularLocalizationBridge.LocRow> reference)` | Importiert eine exportierte Tabelle gegen den Projektstand. | `data`: Dateiinhalt<br>`format`: Format der Datei<br>`reference`: Referenzzeilen (Projektstand) je ID; bestimmen Kontext und Original | übernommene Zeilen und Befunde | `IOException`: bei ungültiger Kopfzeile, ungültigem XLSX oder unlesbarer Datei<br>`NullPointerException`: wenn ein Argument `null` ist |
+
+## `TabularLocalizationBridge.Format`
+
+```text
+static final enum TabularLocalizationBridge.Format
+```
+
+Unterstützte Dateiformate.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CSV` | Komma-getrennt, UTF-8 mit BOM. |
+| `TSV` | Tab-getrennt, UTF-8 mit BOM. |
+| `XLSX` | Office Open XML, erstes Arbeitsblatt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TabularLocalizationBridge.Format[] values()` | – | – | – | – |
+| `static TabularLocalizationBridge.Format valueOf(String name)` | – | `name` | – | – |
+
+## `TabularLocalizationBridge.ImportResult`
+
+```text
+static final record TabularLocalizationBridge.ImportResult
+```
+
+Ergebnis eines Imports.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rows` | `List<TabularLocalizationBridge.LocRow>` | übernommene Zeilen mit Referenzwerten für geschützte Spalten |
+| `issues` | `List<TabularLocalizationBridge.Issue>` | Befunde in Dateireihenfolge |
+| `languages` | `List<String>` | Sprachkürzel aus der Kopfzeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ImportResult(List<TabularLocalizationBridge.LocRow> rows, List<TabularLocalizationBridge.Issue> issues, List<String> languages)` | Erzeugt ein unveränderliches Ergebnis. | `rows`: übernommene Zeilen<br>`issues`: Befunde<br>`languages`: Sprachkürzel | `NullPointerException`: wenn ein Argument `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<TabularLocalizationBridge.LocRow> rows()` | – | – | – | – |
+| `List<TabularLocalizationBridge.Issue> issues()` | – | – | – | – |
+| `List<String> languages()` | – | – | – | – |
+
+## `TabularLocalizationBridge.Issue`
+
+```text
+static final record TabularLocalizationBridge.Issue
+```
+
+Ein Befund beim Import.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rowNumber` | `int` | Zeilennummer (CSV/TSV: physische Zeile, XLSX: Excel-Zeile) |
+| `code` | `String` | Diagnosecode |
+| `message` | `String` | Beschreibung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Issue(int rowNumber, String code, String message)` | Prüft die Felder. | `rowNumber`: Zeilennummer<br>`code`: Diagnosecode<br>`message`: Beschreibung | `NullPointerException`: wenn `code` oder `message` `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int rowNumber()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+| `String message()` | – | – | – | – |
 
 ## `TabularLocalizationBridge.LocRow`
 
@@ -1780,6 +1898,36 @@ Sprachvariante (`tuv`).
 | `List<TmxMemoryStore.Element> metadata()` | – | – | – | – |
 | `List<TmxMemoryStore.Part> segment()` | – | – | – | – |
 
+## `TopDownRpgStarter`
+
+```text
+final class TopDownRpgStarter
+```
+
+Erzeugt die Vorlage `TOP_DOWN_RPG` (`#3028`, `#3052`, `#3053`): begehbares Dorf mit Mehr-Ebenen-Tilemap (`assets/maps/*.tmj` plus `@tilemap`-Deklaration), drei NPCs, Quest-Log, Inventar (Anzeige im HUD und Menü per Taste), Portalübergang in ein Dungeon-Gebiet sowie integriertem Rundenkampf (`RpgTurnBattleSystem`) und persistenter Welt-Interaktion (`WorldInteractableMap`). Hintergrundbilder und Kollisionsrechtecke werden aus denselben Kacheldaten erzeugt wie die Kartendateien, da die Laufzeit `@tilemap`-Deklarationen nicht selbst zeichnet.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAP_VILLAGE` | `String` | `"village"` | Kartenkennung des Dorfes. |
+| `MAP_DUNGEON` | `String` | `"dungeon"` | Kartenkennung des Gewölbes. |
+| `DUNGEON_CHEST_X` | `int` | `16` | Kachel-Spalte der Gewölbe-Schatztruhe. |
+| `DUNGEON_CHEST_Y` | `int` | `4` | Kachel-Zeile der Gewölbe-Schatztruhe. |
+| `DUNGEON_LEVER_X` | `int` | `6` | Kachel-Spalte des Gewölbe-Hebels. |
+| `DUNGEON_LEVER_Y` | `int` | `13` | Kachel-Zeile des Gewölbe-Hebels. |
+| `DUNGEON_MINIBOSS_X` | `int` | `16` | Kachel-Spalte des Gewölbe-Minibosses. |
+| `DUNGEON_MINIBOSS_Y` | `int` | `13` | Kachel-Zeile des Gewölbe-Minibosses. |
+| `DUNGEON_BOSS_ID` | `String` | `"frost_warden"` | Kennung des Gewölbe-Minibosses. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static WorldInteractableMap createWorldMap(StateStore state)` | Erzeugt die persistente `WorldInteractableMap` der Vorlage mit Truhe, Hebel und Miniboss im Gewölbe. | `state`: Spielzustand | konfigurierte Interaktionskarte | – |
+| `static RpgTurnBattleSystem createDungeonBattle(StateStore state, long seed, boolean restore)` | Erzeugt oder rekonstruiert den Rundenkampf gegen den Gewölbe-Miniboss aus dem `StateStore`. | `state`: Spielzustand<br>`seed`: deterministischer Kampf-Seed<br>`restore`: `true`, um gespeicherte Kampf-HP/-MP zu übernehmen | konfiguriertes `RpgTurnBattleSystem` | – |
+| `static List<RpgTurnBattleSystem.TurnResult> stepDungeonBattle(StateStore state, RpgTurnBattleSystem.ActionKind action, String actionParam)` | Führt einen Zug im Gewölbe-Rundenkampf aus und speichert alle Ergebnisse zurück in den `StateStore`. | `state`: Spielzustand<br>`action`: Aktionsart<br>`actionParam`: Zauber- oder Item-ID | ausgeführte Rundenergebnisse | – |
+
 ## `TranslationCoverageAuditor`
 
 ```text
@@ -2121,6 +2269,7 @@ Spielkern und Vorlagen-Generator für das Starter-Template `TURN_TACTICS` (`#303
 | :--- | :--- | :--- | :--- | :--- |
 | `static int height(int x)` | Liefert die Höhenstufe eines Feldes. Drei Bänder aus je vier Spalten, Stufen 0 bis 2. | `x`: Spalte (`0..SIZE-1`) | Höhenstufe | – |
 | `static TacticalGridSolver createGridSolver()` | Erzeugt einen `TacticalGridSolver` für das 12×12-Schlachtfeld mit Geländekosten nach Höhenstufe. | – | konfigurierter Solver | – |
+| `static TacticalLineOfSight createLineOfSight()` | Erzeugt die Deckungs- und Sichtlinienkarte (`TacticalLineOfSight`) des 12×12-Schlachtfelds mit symmetrischen Deckungsfeldern in der Spielfeldmitte (`#3056`). | – | konfigurierte Deckungskarte | – |
 | `TurnTacticsStarter.Battle playTutorial()` | Spielt das Tutorial-Gefecht mit dem Bot-Taktikmodell bis zum Sieg, zur Verklemmung oder zur Rundenobergrenze. | – | Ergebnis des Gefechts | – |
 
 ## `TurnTacticsStarter.Battle`
@@ -2193,7 +2342,7 @@ Heldenklasse mit Basiswerten.
 static final class TurnTacticsStarter.Session
 ```
 
-Schrittweise spielbare Sitzung des 12×12-Taktikgefechts für `@->{ ... }<<`-Skriptblöcke und interaktive Züge (`#3030`).
+Schrittweise spielbare Sitzung des 12×12-Taktikgefechts für `@->{ ... }<<`-Skriptblöcke und interaktive Züge (`#3030`, `#3055`, `#3056`, `#3057`).
 
 **Konstruktoren**
 
@@ -2206,7 +2355,14 @@ Schrittweise spielbare Sitzung des 12×12-Taktikgefechts für `@->{ ... }<<`-Skr
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static TurnTacticsStarter.Session fromState(StateStore state)` | Stellt eine Sitzung aus dem im `StateStore` gespeicherten Zustand wieder her oder startet eine neue Tutorial-Schlacht, falls noch kein Zustand vorhanden ist. | `state`: Spielzustand | wiederhergestellte oder neue Sitzung | – |
-| `TurnTacticsStarter.Battle playRound(String focus)` | Führt eine vollständige Runde (Heldenzug nach Zugreihenfolge, anschließend Gegner-KI) aus. | `focus`: Reihenfolge-Fokus (`"BALANCED"`, `"KNIGHT_FOCUS"` oder `"RANGED_FOCUS"`) | aktueller Gefechtsstand | – |
+| `TurnTacticsStarter.Battle playRound(String focus)` | Führt eine vollständige Runde (Heldenzug nach Zugreihenfolge, anschließend Gegner-KI per `TacticalUtilityAi` und `TacticalLineOfSight`) aus. | `focus`: Reihenfolge-Fokus (`"BALANCED"`, `"KNIGHT_FOCUS"` oder `"RANGED_FOCUS"`) | aktueller Gefechtsstand | – |
+| `boolean moveHero(String heroId, int targetX, int targetY)` | Bewegt einen Helden um einen reinen Bewegungsschritt und zeichnet ihn im `TacticalMoveHistory` zum möglichen Zurücknehmen vor einer Angriffsaktion auf (`#3055`). | `heroId`: Helden-ID (z. B. `"KNIGHT"`)<br>`targetX`: Zielspalte (`0..SIZE-1`)<br>`targetY`: Zielzeile (`0..SIZE-1`) | `true`, wenn die Bewegung ausgeführt wurde | – |
+| `boolean undoLastHeroMove()` | Nimmt den letzten reinen Bewegungszug über `TacticalMoveHistory` zurück und stellt Position, AP und Kontrollzonen im `TacticalGridSolver` bitgenau wieder her (`#3055`). | – | `true`, wenn ein Zug zurückgenommen wurde | – |
+| `int attackWithHero(String heroId, String targetId)` | Führt einen Heldenangriff mit Deckungs- und Flankenbewertung (`TacticalLineOfSight`) aus und sperrt anschließend das Bewegungs-Undo für den laufenden Zug (`#3055`, `#3056`). | `heroId`: angreifender Held<br>`targetId`: angegriffener Gegner | verursachter Schaden oder `0`, wenn der Angriff nicht möglich war | – |
+| `int activeHeroAp()` | Liefert die verbleibenden Aktionspunkte des laufenden Heldenzugs. | – | Aktionspunkte | – |
+| `TacticalMoveHistory moveHistory()` | Liefert die Bewegungshistorie der Sitzung. | – | Undo-Historie | – |
+| `TacticalLineOfSight lineOfSight()` | Liefert die Deckungs- und Sichtlinienkarte des 12×12-Schlachtfelds. | – | Sichtlinienkarte | – |
+| `TacticalUtilityAi utilityAi()` | Liefert den Utility-AI-Zugplaner der Sitzung. | – | Utility-AI | – |
 | `void syncToStage(StateStore state, SceneController scene)` | Überträgt den aktuellen Gefechtsstand in den `StateStore` und positioniert die Bühnen-Sprites. | `state`: Spielzustand<br>`scene`: Bühnencontroller (optional `null`) | – | – |
 | `boolean isFinished()` | Prüft, ob das Gefecht entschieden, verklemmt oder an der Rundenobergrenze angekommen ist. | – | `true`, wenn kein weiterer Zug möglich ist | – |
 | `TurnTacticsStarter.Battle battle()` | Liefert den aktuellen Gefechtsstand. | – | Gefechtsstand | – |
@@ -3109,202 +3265,3 @@ Single completion suggestion returned by `suggest`.
 | `String text()` | – | – | – | – |
 | `String category()` | – | – | – | – |
 | `String detail()` | – | – | – | – |
-
-## `VJavaCodemod`
-
-```text
-final class VJavaCodemod
-```
-
-Deklarative Umbau-Regeln (Codemods) für `.vjava`-Quelltext (`#5337`). Eine `CallRule` benennt Aufrufstellen `alt(…)` in `neu(…)` um. Der Scanner läuft zeichenweise über den Quelltext und erkennt Zeilenkommentare (`//` und `#`), Blockkommentare, Zeichenketten in `"` oder `'` mit Escapes sowie vollständige Bezeichner. Alles außerhalb der Treffer wird byte-genau übernommen, daher bleiben Kommentare, Leerzeilen, Einrückung und Zeilenenden erhalten. Ein Bezeichner trifft nur, wenn danach (nach Leerraum in derselben Zeile) eine öffnende Klammer folgt. Auch Deklarationen wie `void alt(` und Methodenaufrufe wie `obj.alt(` werden umbenannt. Alle Regeln werden in einem Durchlauf gegen den Originaltext angewendet, sie verketten sich also nicht.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaCodemod.Result apply(String source, List<VJavaCodemod.CallRule> rules)` | Wendet die Regeln auf `source` an. | `source`: Quelltext (nicht `null`)<br>`rules`: Regeln (nicht `null`); doppelte `from`-Bezeichner sind unzulässig | Ergebnis mit umgeschriebenem Text und Trefferanzahl | `IllegalArgumentException`: bei doppelten `from`-Bezeichnern |
-
-## `VJavaCodemod.CallRule`
-
-```text
-static final record VJavaCodemod.CallRule
-```
-
-Regel: benennt Aufrufstellen von `from` in `to` um.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `from` | `String` | bisheriger Bezeichner |
-| `to` | `String` | neuer Bezeichner |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CallRule(String from, String to)` | Prüft beide Bezeichner. | `from`<br>`to` | `IllegalArgumentException`: bei einem ungültigen Bezeichner |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String from()` | – | – | – | – |
-| `String to()` | – | – | – | – |
-
-## `VJavaCodemod.Result`
-
-```text
-static final record VJavaCodemod.Result
-```
-
-Ergebnis eines Durchlaufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `text` | `String` | umgeschriebener Quelltext |
-| `replacements` | `int` | Anzahl ersetzter Aufrufstellen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(String text, int replacements)` | – | `text`<br>`replacements` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String text()` | – | – | – | – |
-| `int replacements()` | – | – | – | – |
-
-## `VJavaColorThemes`
-
-```text
-final class VJavaColorThemes
-```
-
-Abgestimmte Farbschemata für die Token-Typen des `VJavaSyntaxHighlighter` (`#5377`) mit WCAG-2.2-AA-Prüfung: jeder Token-Typ erreicht gegen den Hintergrund mindestens 4,5:1. Die VSCode-Ausgabe nutzt TextMate-Scopes der vJava-Grammatik (`source.vjava`). Die Anbindung an IntelliJ fehlt noch.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `WCAG_AA_NORMAL_TEXT` | `double` | `4.5` | Mindestkontrast für normalen Text nach WCAG 2.2 Stufe AA. |
-| `DARK_SLATE` | `VJavaColorThemes.Theme` | – | Dunkles Schema auf dem Dark-Slate-Hintergrund der Studio-Oberfläche. |
-| `LIGHT` | `VJavaColorThemes.Theme` | – | Helles Schema für helle Editoren. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double contrastRatio(String foregroundHex, String backgroundHex)` | Berechnet das WCAG-Kontrastverhältnis zweier Farben. | `foregroundHex`: Vordergrund als `#rrggbb`<br>`backgroundHex`: Hintergrund als `#rrggbb` | Verhältnis zwischen 1 und 21 | – |
-| `static List<VJavaSyntaxHighlighter.TokenType> wcagFailures(VJavaColorThemes.Theme theme)` | Liefert alle Token-Typen, die den AA-Mindestkontrast verfehlen. | `theme`: Schema | leere Liste, wenn das Schema konform ist | – |
-| `static String toVsCodeTokenColors(VJavaColorThemes.Theme theme)` | Erzeugt das Array `tokenColors` eines VSCode-Farbschemas mit TextMate-Scopes. | `theme`: Schema | JSON-Text mit einem Eintrag je Token-Typ | – |
-
-## `VJavaColorThemes.Theme`
-
-```text
-static final record VJavaColorThemes.Theme
-```
-
-Ein Farbschema.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Anzeigename |
-| `background` | `String` | Hintergrund als `#rrggbb` |
-| `tokenColors` | `Map<VJavaSyntaxHighlighter.TokenType, String>` | Vordergrundfarbe je Token-Typ, alle Typen müssen belegt sein |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Theme(String name, String background, Map<VJavaSyntaxHighlighter.TokenType, String> tokenColors)` | Kopiert die Farbtabelle unveränderlich und prüft Vollständigkeit. | `name`: Anzeigename<br>`background`: Hintergrund<br>`tokenColors`: Farben je Token-Typ | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `String background()` | – | – | – | – |
-| `Map<VJavaSyntaxHighlighter.TokenType, String> tokenColors()` | – | – | – | – |
-
-## `VJavaCompilerApi`
-
-```text
-final class VJavaCompilerApi
-```
-
-Stabile Java-Oberfläche für Drittwerkzeuge: Formatieren, Parsen und Syntaxprüfung von `.vjava`-Quelltext (`#5345`). Die Klasse bündelt die bestehenden Bausteine `VJavaFormatter` und `VJavaParser` unter einem kleinen, fest benannten Vertrag. Die Version folgt Semantic Versioning (`API_VERSION`): Methoden dürfen in Minor-Versionen nur hinzukommen; das Entfernen oder Ändern einer Signatur ist ein Breaking-Change und erfordert eine Major-Version. Die Einhaltung prüft `VJavaCompilerApiTest` gegen eine eingecheckte Signatur-Basislinie.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `API_VERSION` | `SemVer.Version` | – | Version der öffentlichen API nach Semantic Versioning. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String format(String source)` | Formatiert `.vjava`-Quelltext mit der Standardkonfiguration `FormatterConfig#DEFAULTS`. | `source`: Quelltext | formatierter Quelltext (idempotent) | `NullPointerException`: wenn `source` `null` ist |
-| `static String format(String source, FormatterConfig config)` | Formatiert `.vjava`-Quelltext mit einer expliziten Konfiguration. | `source`: Quelltext<br>`config`: Formatierungsoptionen | formatierter Quelltext (idempotent) | `NullPointerException`: wenn ein Argument `null` ist |
-| `static VJavaAst.ScriptFileAst parse(Path file, String source)` | Parst `.vjava`-Quelltext zu einem Syntaxbaum. | `file`: Pfad der Datei (nur für Diagnosen)<br>`source`: Quelltext | geparster Skript-Baum | `VJavaParseException`: bei Lex- oder Syntaxfehlern<br>`NullPointerException`: wenn ein Argument `null` ist |
-| `static List<String> syntaxErrors(Path file, String source)` | Liefert die Syntaxfehler eines Quelltexts, ohne eine Ausnahme zu werfen. | `file`: Pfad der Datei (nur für Diagnosen)<br>`source`: Quelltext | Liste der Fehlermeldungen; leer, wenn der Quelltext syntaktisch gültig ist | `NullPointerException`: wenn ein Argument `null` ist |
-
-## `VJavaDiagnostic`
-
-```text
-final record VJavaDiagnostic
-```
-
-Positionsgenaue Diagnose des VJava-Werkzeugs (Lint, Compiler, Export). Gemeinsamer Datentyp für `DiagnosticRenderer`, `SarifExporter` und `VJavaLintEngine`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `code` | `String` | Diagnosecode, etwa `VJ0001` aus dem `DiagnosticCatalog` |
-| `ruleId` | `String` | Regelkennung für Konfiguration und Unterdrückung, etwa `unused` |
-| `severity` | `VJavaLinter.Severity` | Schweregrad |
-| `message` | `String` | menschenlesbare Meldung |
-| `file` | `String` | Dateipfad, projektrelativ mit `/` als Trenner |
-| `span` | `VJavaDiagnostic.Span` | betroffener Bereich in der Datei |
-| `notes` | `List<String>` | zusätzliche Hinweise (als `note:`-Zeilen ausgegeben) |
-| `helps` | `List<String>` | Lösungsvorschläge (als `help:`-Zeilen ausgegeben) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VJavaDiagnostic(String code, String ruleId, VJavaLinter.Severity severity, String message, String file, VJavaDiagnostic.Span span, List<String> notes, List<String> helps)` | Prüft Pflichtfelder und kopiert die Hinweislisten. | `code`: Diagnosecode<br>`ruleId`: Regelkennung<br>`severity`: Schweregrad<br>`message`: Meldung<br>`file`: Dateipfad<br>`span`: Bereich<br>`notes`: Hinweise<br>`helps`: Lösungsvorschläge | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String code()` | – | – | – | – |
-| `String ruleId()` | – | – | – | – |
-| `VJavaLinter.Severity severity()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-| `String file()` | – | – | – | – |
-| `VJavaDiagnostic.Span span()` | – | – | – | – |
-| `List<String> notes()` | – | – | – | – |
-| `List<String> helps()` | – | – | – | – |

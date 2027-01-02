@@ -1,8 +1,94 @@
-# `de.swfdtf.tools`: CompilerShootout bis EffectAnalyzer.Report
+# `de.swfdtf.tools`: CompilerPluginHost.Diagnostic bis EditorSupportMatrix.Entry
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `CompilerPluginHost.Diagnostic`
+
+```text
+static final record CompilerPluginHost.Diagnostic
+```
+
+Meldung eines Plugins.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `plugin` | `String` | Kennung des Plugins (vom Host gesetzt) |
+| `anchor` | `KagayakiIr.Anchor` | Position oder `null` |
+| `message` | `String` | Text |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Diagnostic(String plugin, KagayakiIr.Anchor anchor, String message)` | – | `plugin`<br>`anchor`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String plugin()` | – | – | – | – |
+| `KagayakiIr.Anchor anchor()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `CompilerPluginHost.Plugin`
+
+```text
+static interface CompilerPluginHost.Plugin
+```
+
+Ein Compiler-Plugin.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String id()` | Liefert die eindeutige Kennung. | – | Kennung | – |
+| `void register(CompilerPluginHost.Registry registry)` | Meldet die Erweiterungen an. | `registry`: Anmeldestelle | – | – |
+
+## `CompilerPluginHost.Registry`
+
+```text
+static interface CompilerPluginHost.Registry
+```
+
+Anmeldestelle für Erweiterungen eines Plugins.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void pass(IrPass pass)` | Fügt einen Pass an die Pipeline an. | `pass`: Pass mit eindeutigem Namen | – | – |
+| `void diagnostic(CompilerPluginHost.Check check)` | Meldet eine Diagnose an. | `check`: Prüfung | – | – |
+| `void codegen(CompilerPluginHost.CodegenHook hook)` | Meldet einen Codegen-Hook an. | `hook`: Hook | – | – |
+
+## `CompilerPluginHost.Target`
+
+```text
+static final enum CompilerPluginHost.Target
+```
+
+Codegen-Zielsprache.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `JAVASCRIPT` | `IrToJsEmitter`. |
+| `WASM` | `IrToWasmEmitter`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static CompilerPluginHost.Target[] values()` | – | – | – | – |
+| `static CompilerPluginHost.Target valueOf(String name)` | – | `name` | – | – |
 
 ## `CompilerShootout`
 
@@ -3079,74 +3165,3 @@ Ein Ergebnis einer Zelle aus einem Testfall.
 | `String version()` | – | – | – | – |
 | `String feature()` | – | – | – | – |
 | `boolean passed()` | – | – | – | – |
-
-## `EffectAnalyzer`
-
-```text
-final class EffectAnalyzer
-```
-
-Escape- und Effektanalyse (`#5339`): klassifiziert Funktionen nach Seiteneffekten und meldet `@pure`-Funktionen, die nicht rein sind. State sind die veränderlichen Modulvariablen (`var`) und jede Modulvariable, deren Felder irgendwo beschrieben werden. KIR selbst kennt keine Modulvariablen; die State-Analyse läuft deshalb auf dem Kernsprachen-AST (`analyzeSource`), `analyze(KagayakiIr.Module)` erkennt in KIR nur I/O über Host-Builtins. Effekte pflanzen sich über Aufrufe und als Wert weitergereichte Funktionen fort. Ein Feldschreiben ist nur dann effektfrei, wenn das Ziel nachweislich nicht entkommen ist, also eine in der Funktion per Konstruktor erzeugte lokale Variable. Nicht auflösbare Aufrufe (Importe, Funktionsparameter) sind `Effect#UNKNOWN`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Map<String, Set<EffectAnalyzer.Effect>> analyze(KagayakiIr.Module module)` | Klassifiziert KIR-Funktionen; Host-Builtins außer den rein rechnenden gelten als I/O. | `module`: KIR-Modul | Effekte je Funktion | – |
-| `static EffectAnalyzer.Report analyzeSource(String sourceFile, String source)` | Prüft Typen und analysiert eine Kernsprachen-Quelle. | `sourceFile`: Dateiname für Positionen<br>`source`: vJava-Quelltext | Effekte und Meldungen | `IllegalArgumentException`: bei Typfehlern |
-| `static EffectAnalyzer.Report analyze(VJavaCoreAst.ModuleUnit unit)` | Analysiert ein geparstes Modul. | `unit`: Modul | Effekte und Meldungen | – |
-
-## `EffectAnalyzer.Effect`
-
-```text
-static final enum EffectAnalyzer.Effect
-```
-
-Seiteneffekt; eine Funktion ohne Effekte ist rein.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `READS_STATE` | Liest State. |
-| `WRITES_STATE` | Schreibt State oder verändert ein von außen sichtbares Objekt. |
-| `IO` | Ein-/Ausgabe, Kanäle, Tasks, Zeit. |
-| `UNKNOWN` | Aufruf, dessen Ziel nicht bekannt ist. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static EffectAnalyzer.Effect[] values()` | – | – | – | – |
-| `static EffectAnalyzer.Effect valueOf(String name)` | – | `name` | – | – |
-
-## `EffectAnalyzer.Report`
-
-```text
-static final record EffectAnalyzer.Report
-```
-
-Ergebnis der Analyse.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `effects` | `Map<String, Set<EffectAnalyzer.Effect>>` | Effekte je Funktion (leer = rein) |
-| `violations` | `List<EffectAnalyzer.Violation>` | Meldungen zu `@pure`-Funktionen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(Map<String, Set<EffectAnalyzer.Effect>> effects, List<EffectAnalyzer.Violation> violations)` | – | `effects`<br>`violations` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, Set<EffectAnalyzer.Effect>> effects()` | – | – | – | – |
-| `List<EffectAnalyzer.Violation> violations()` | – | – | – | – |

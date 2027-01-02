@@ -2611,6 +2611,32 @@ Paket `de.swfdtf.gameplay`. Status einer Quest.
 | `COMPLETED` | Erfolgreich abgeschlossen. |
 | `FAILED` | Gescheitert. |
 
+## `RpgTurnBattleSystem.ActionKind`
+
+Paket `de.swfdtf.gameplay`. Aktionsart einer Kampfrunde.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ATTACK` | Physischer oder waffenbasierter Angriff. |
+| `MAGIC` | Elementarer Zauber gegen MP-Kosten. |
+| `ITEM` | Einsatz eines Verbrauchsgegenstands. |
+| `FLEE` | Fluchtversuch aus dem Kampf. |
+
+## `RpgTurnBattleSystem.BattleOutcome`
+
+Paket `de.swfdtf.gameplay`. Ausgangszustand des Kampfes.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ONGOING` | Kampf läuft noch. |
+| `VICTORY` | Alle Gegner wurden besiegt. |
+| `DEFEAT` | Held wurde besiegt. |
+| `FLED` | Held ist erfolgreich geflohen. |
+
 ## `StackPolicy`
 
 Paket `de.swfdtf.gameplay`. Regel, wie sich eine erneute Anwendung desselben Buffs verhält (`#4033`).
@@ -2636,6 +2662,44 @@ Paket `de.swfdtf.gameplay`. Konkrete Kampfzustände (`#4037`).
 | `STUN` | Betäubung: überspringt die nächste Aktion. |
 | `SLEEP` | Schlaf: überspringt Aktionen, bricht bei Schaden sofort ab. |
 | `SILENCE` | Schweigen: verhindert Skills, Grundangriffe bleiben erlaubt. |
+
+## `TacticalLineOfSight.CoverType`
+
+Paket `de.swfdtf.gameplay`. Deckungstyp einer Rasterkachel.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Keine Deckung, freie Sicht. |
+| `HALF` | Halbe Deckung (niedriges Hindernis, blockiert keine Sichtlinie). |
+| `FULL` | Volle Deckung (hohes Hindernis, blockiert Sichtlinien). |
+
+## `TacticalLineOfSight.Facing`
+
+Paket `de.swfdtf.gameplay`. Blickrichtung einer Einheit zur Flankenbestimmung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NORTH` | Blick nach Norden (abnehmendes y). |
+| `EAST` | Blick nach Osten (zunehmendes x). |
+| `SOUTH` | Blick nach Süden (zunehmendes y). |
+| `WEST` | Blick nach Westen (abnehmendes x). |
+
+## `TacticalUtilityAi.PlanAction`
+
+Paket `de.swfdtf.gameplay`. Gewählte Folgeaktion am Zielort.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ATTACK` | Ziel angreifen. |
+| `HEAL` | Sich selbst oder einen Verbündeten heilen. |
+| `MOVE_ONLY` | Nur bewegen (z. B. Annäherung oder Deckung). |
+| `WAIT` | Auf dem aktuellen Feld warten. |
 
 ## `TalentTree.Requirement`
 
@@ -2675,6 +2739,19 @@ Paket `de.swfdtf.gameplay`. Geometrische Form der Auswahl.
 | `CIRCLE` | Alle Einheiten innerhalb des Radius um den Ursprung. |
 | `CONE` | Alle Einheiten innerhalb von Radius und Öffnungswinkel. |
 | `LINE_PIERCE` | Alle Einheiten entlang einer Linie der Länge `radius` und Breite `width`. |
+
+## `WorldInteractableMap.InteractableKind`
+
+Paket `de.swfdtf.gameplay`. Art eines interaktiven Welt-Objekts.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CHEST` | Schatztruhe (einmalig öffnend, bleibt dauerhaft geleert). |
+| `LEVER` | Hebel (schaltbar zwischen aktiv und inaktiv, Zustand bleibt erhalten). |
+| `MINIBOSS` | Miniboss (einmalig besiegbar, erscheint nach Sieg nicht erneut). |
+| `TILE_TRIGGER` | Kachel-Auslöser (einmalig oder wiederholbar). |
 
 ## `GitDiffViewer.ItemKind`
 

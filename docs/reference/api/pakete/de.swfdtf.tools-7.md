@@ -1,8 +1,75 @@
-# `de.swfdtf.tools`: StateSnapshotDiffService bis TabularLocalizationBridge.Issue
+# `de.swfdtf.tools`: StartupScreen.StartupFrame bis SyntheticSpeechPlaceholderGenerator.Voice
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `StartupScreen.StartupFrame`
+
+```text
+static final record StartupScreen.StartupFrame
+```
+
+Zustand eines Frames ohne Zeichenaufrufe, getrennt von der GL-Ausgabe prüfbar.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `backgroundColorHex` | `String` | Hintergrundfarbe (bei Bildhintergrund die Ersatzfarbe) |
+| `backgroundImage` | `String` | Bildpfad oder leer |
+| `coverAlpha` | `float` | Deckkraft des Hintergrunds in `[0, 1]` |
+| `contentAlpha` | `float` | Deckkraft von Karte, Logo und Texten in `[0, 1]` |
+| `contentScale` | `float` | Skalierung des Inhalts (`1` im Ruhezustand und bei Reduced Motion) |
+| `contentOffsetY` | `float` | vertikaler Versatz des Inhalts in logischen Pixeln (0 bei Reduced Motion) |
+| `blurRadius` | `float` | Unschärferadius des Inhalts in logischen Pixeln (0 bei Reduced Motion) |
+| `reducedMotion` | `boolean` | `true` im Cross-Fade-Modus |
+| `reduceTransparency` | `boolean` | `true`: deckende Karte statt Transluzenz |
+| `logo` | `String` | Logo-Pfad oder leer |
+| `title` | `String` | Titel |
+| `subtitle` | `String` | Untertitel |
+| `titleSize` | `float` | Titelschriftgröße in logischen Pixeln |
+| `titleTrackingPx` | `float` | Titel-Laufweite in logischen Pixeln je Zeichen |
+| `titleLineHeight` | `float` | Titel-Zeilenhöhe als Vielfaches der Schriftgröße |
+| `subtitleSize` | `float` | Untertitelschriftgröße in logischen Pixeln |
+| `subtitleTrackingPx` | `float` | Untertitel-Laufweite in logischen Pixeln je Zeichen |
+| `subtitleLineHeight` | `float` | Untertitel-Zeilenhöhe als Vielfaches der Schriftgröße |
+| `showProgress` | `boolean` | Ladebalken sichtbar |
+| `progress` | `float` | angezeigter Fortschritt in `[0, 1]` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StartupFrame(String backgroundColorHex, String backgroundImage, float coverAlpha, float contentAlpha, float contentScale, float contentOffsetY, float blurRadius, boolean reducedMotion, boolean reduceTransparency, String logo, String title, String subtitle, float titleSize, float titleTrackingPx, float titleLineHeight, float subtitleSize, float subtitleTrackingPx, float subtitleLineHeight, boolean showProgress, float progress)` | – | `backgroundColorHex`<br>`backgroundImage`<br>`coverAlpha`<br>`contentAlpha`<br>`contentScale`<br>`contentOffsetY`<br>`blurRadius`<br>`reducedMotion`<br>`reduceTransparency`<br>`logo`<br>`title`<br>`subtitle`<br>`titleSize`<br>`titleTrackingPx`<br>`titleLineHeight`<br>`subtitleSize`<br>`subtitleTrackingPx`<br>`subtitleLineHeight`<br>`showProgress`<br>`progress` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String backgroundColorHex()` | – | – | – | – |
+| `String backgroundImage()` | – | – | – | – |
+| `float coverAlpha()` | – | – | – | – |
+| `float contentAlpha()` | – | – | – | – |
+| `float contentScale()` | – | – | – | – |
+| `float contentOffsetY()` | – | – | – | – |
+| `float blurRadius()` | – | – | – | – |
+| `boolean reducedMotion()` | – | – | – | – |
+| `boolean reduceTransparency()` | – | – | – | – |
+| `String logo()` | – | – | – | – |
+| `String title()` | – | – | – | – |
+| `String subtitle()` | – | – | – | – |
+| `float titleSize()` | – | – | – | – |
+| `float titleTrackingPx()` | – | – | – | – |
+| `float titleLineHeight()` | – | – | – | – |
+| `float subtitleSize()` | – | – | – | – |
+| `float subtitleTrackingPx()` | – | – | – | – |
+| `float subtitleLineHeight()` | – | – | – | – |
+| `boolean showProgress()` | – | – | – | – |
+| `float progress()` | – | – | – | – |
 
 ## `StateSnapshotDiffService`
 
@@ -2445,121 +2512,3 @@ Sprechparameter eines Platzhalter-Clips.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `double rate()` | – | – | – | – |
 | `double pitchHz()` | – | – | – | – |
-
-## `TabularLocalizationBridge`
-
-```text
-final class TabularLocalizationBridge
-```
-
-CSV/TSV- und XLSX-Lokalisierungsbrücke mit Spaltenschutz (`#2646`). Tabellenaufbau: `id`, `context`, `original`, `comment`, danach eine Spalte je Sprache. `id`, `context` und `original` sind schreibgeschützt. Beim Import gelten die Werte aus der Referenz (dem Projektstand), nicht die Datei. Geänderte Kontext- oder Originalspalten werden ignoriert und mit `CODE_READONLY_CHANGED` gemeldet. Zellen mit Formel (Text beginnt mit `=` oder XLSX-Formelzelle) werden ignoriert (`CODE_FORMULA_IGNORED`). Eine ungültige oder unbekannte ID verwirft die Zeile und meldet `CODE_CORRUPT_ROW_ID` mit der Zeilennummer (bei CSV/TSV die physische Zeile des Datensatzes, bei XLSX die Excel-Zeile). CSV und TSV werden als UTF-8 mit BOM geschrieben; das BOM zählt nicht als Zeile. Kommentare sind eine eigene Spalte (`comment`) und keine Excel-Notizen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CODE_CORRUPT_ROW_ID` | `String` | `"CORRUPT_ROW_ID"` | Diagnosecode für ungültige oder unbekannte Zeilen-IDs. |
-| `CODE_READONLY_CHANGED` | `String` | `"READONLY_COLUMN_CHANGED"` | Diagnosecode für geänderte, ignorierte schreibgeschützte Spalten. |
-| `CODE_FORMULA_IGNORED` | `String` | `"FORMULA_CELL_IGNORED"` | Diagnosecode für ignorierte Formelzellen. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TabularLocalizationBridge()` | Erstellt eine `TabularLocalizationBridge`; die Klasse besitzt nur statische Methoden. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] export(List<TabularLocalizationBridge.LocRow> rows, List<String> languages, TabularLocalizationBridge.Format format)` | Exportiert Zeilen als Tabelle im gewünschten Format. | `rows`: Übersetzungszeilen<br>`languages`: Sprachkürzel in Spaltenreihenfolge<br>`format`: Zielformat | Dateiinhalt als Bytes | `IOException`: bei Fehlern beim XLSX-Schreiben<br>`NullPointerException`: wenn ein Argument `null` ist |
-| `static TabularLocalizationBridge.ImportResult importTable(byte[] data, TabularLocalizationBridge.Format format, List<TabularLocalizationBridge.LocRow> reference)` | Importiert eine exportierte Tabelle gegen den Projektstand. | `data`: Dateiinhalt<br>`format`: Format der Datei<br>`reference`: Referenzzeilen (Projektstand) je ID; bestimmen Kontext und Original | übernommene Zeilen und Befunde | `IOException`: bei ungültiger Kopfzeile, ungültigem XLSX oder unlesbarer Datei<br>`NullPointerException`: wenn ein Argument `null` ist |
-
-## `TabularLocalizationBridge.Format`
-
-```text
-static final enum TabularLocalizationBridge.Format
-```
-
-Unterstützte Dateiformate.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CSV` | Komma-getrennt, UTF-8 mit BOM. |
-| `TSV` | Tab-getrennt, UTF-8 mit BOM. |
-| `XLSX` | Office Open XML, erstes Arbeitsblatt. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TabularLocalizationBridge.Format[] values()` | – | – | – | – |
-| `static TabularLocalizationBridge.Format valueOf(String name)` | – | `name` | – | – |
-
-## `TabularLocalizationBridge.ImportResult`
-
-```text
-static final record TabularLocalizationBridge.ImportResult
-```
-
-Ergebnis eines Imports.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `rows` | `List<TabularLocalizationBridge.LocRow>` | übernommene Zeilen mit Referenzwerten für geschützte Spalten |
-| `issues` | `List<TabularLocalizationBridge.Issue>` | Befunde in Dateireihenfolge |
-| `languages` | `List<String>` | Sprachkürzel aus der Kopfzeile |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ImportResult(List<TabularLocalizationBridge.LocRow> rows, List<TabularLocalizationBridge.Issue> issues, List<String> languages)` | Erzeugt ein unveränderliches Ergebnis. | `rows`: übernommene Zeilen<br>`issues`: Befunde<br>`languages`: Sprachkürzel | `NullPointerException`: wenn ein Argument `null` ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<TabularLocalizationBridge.LocRow> rows()` | – | – | – | – |
-| `List<TabularLocalizationBridge.Issue> issues()` | – | – | – | – |
-| `List<String> languages()` | – | – | – | – |
-
-## `TabularLocalizationBridge.Issue`
-
-```text
-static final record TabularLocalizationBridge.Issue
-```
-
-Ein Befund beim Import.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `rowNumber` | `int` | Zeilennummer (CSV/TSV: physische Zeile, XLSX: Excel-Zeile) |
-| `code` | `String` | Diagnosecode |
-| `message` | `String` | Beschreibung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Issue(int rowNumber, String code, String message)` | Prüft die Felder. | `rowNumber`: Zeilennummer<br>`code`: Diagnosecode<br>`message`: Beschreibung | `NullPointerException`: wenn `code` oder `message` `null` ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int rowNumber()` | – | – | – | – |
-| `String code()` | – | – | – | – |
-| `String message()` | – | – | – | – |
