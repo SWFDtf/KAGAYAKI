@@ -1784,6 +1784,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         ttsService.setEnabled(prefs.isSelfVoicing());
         InputTimingAccessibilityPanel.apply(prefs);
         api.getInput().setGamepadDeadzone(prefs.getGamepadDeadzone());
+        api.getInput().setStickOuterThreshold(prefs.getStickOuterThreshold());
         screenManager.getGamepadRouter().setDeadzone(prefs.getGamepadDeadzone());
         colorBlindnessFilter.setMode(prefs.isHighContrastDyslexiaFont()
                 ? ColorBlindnessFilter.AccessibilityMode.HIGH_CONTRAST

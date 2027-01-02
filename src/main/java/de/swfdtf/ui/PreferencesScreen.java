@@ -274,6 +274,11 @@ public class PreferencesScreen extends Screen {
                     }
                 });
 
+        gamepadDeadzoneSlider.setPreferredSize(160.0f, 34.0f);
+        TextButton calibrate = UiMediaSupport.createActionButton("Kalibrieren", 340.0f, 38.0f,
+                this::openCalibration);
+        gamepadDeadzoneSlider.getParent().addChild(calibrate);
+
         columns.addChild(leftCol);
         columns.addChild(rightCol);
         this.extraColumn = rightCol;
@@ -348,6 +353,28 @@ public class PreferencesScreen extends Screen {
             button[0].setText(value.get());
         });
         return button[0];
+    }
+
+    // Der Assistent wird beim ersten Öffnen angelegt (#2458).
+    private void openCalibration() {
+        if (screenManager == null) {
+            return;
+        }
+        if (screenManager.getScreen(CalibrationWizardScreen.SCREEN_NAME) == null) {
+            screenManager.registerScreen(new CalibrationWizardScreen(session.getEngineApi().getInput(),
+                    session.getPreferencesState(), this::applyCalibration,
+                    () -> screenManager.hideScreen(CalibrationWizardScreen.SCREEN_NAME)));
+        }
+        screenManager.showScreen(CalibrationWizardScreen.SCREEN_NAME);
+    }
+
+    private void applyCalibration() {
+        PreferencesState prefs = session.getPreferencesState();
+        gamepadDeadzoneSlider.setValue(prefs.getGamepadDeadzone());
+        session.getEngineApi().getInput().setGamepadDeadzone(prefs.getGamepadDeadzone());
+        session.getEngineApi().getInput().setStickOuterThreshold(prefs.getStickOuterThreshold());
+        screenManager.getGamepadRouter().setDeadzone(prefs.getGamepadDeadzone());
+        savePreferences();
     }
 
     private TextButton addSelectorRow(VBox container, String labelText, String initialValue, Runnable action) {

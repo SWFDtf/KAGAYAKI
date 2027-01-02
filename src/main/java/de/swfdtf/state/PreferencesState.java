@@ -52,6 +52,7 @@ public final class PreferencesState {
     private String colorVision = "none";
     private float uiTextScale = 1.0f;
     private float gamepadDeadzone = 0.15f;
+    private float stickOuterThreshold = 1.0f;
     private float textboxOpacity = 0.88f;
     private boolean reduceMotion = false;
     private int safezoneMarginPx = 0;
@@ -214,6 +215,7 @@ public final class PreferencesState {
         } else if (gamepadDeadzone > 0.95f) {
             gamepadDeadzone = 0.95f;
         }
+        stickOuterThreshold = stickOuterThreshold > 0.0f ? Math.clamp(stickOuterThreshold, 0.7f, 1.0f) : 1.0f;
         textboxOpacity = clampVolume(textboxOpacity, 0.88f);
         uiScale = Float.isFinite(uiScale) && uiScale > 0.0f ? Math.clamp(uiScale, 0.75f, 1.75f) : 1.0f;
         dwellClickSeconds = dwellClickSeconds > 0.0 ? Math.clamp(dwellClickSeconds, 0.3, 2.0) : 0.0;
@@ -301,6 +303,7 @@ public final class PreferencesState {
         colorVision = source.colorVision;
         uiTextScale = source.uiTextScale;
         gamepadDeadzone = source.gamepadDeadzone;
+        stickOuterThreshold = source.stickOuterThreshold;
         textboxOpacity = source.textboxOpacity;
         reduceMotion = source.reduceMotion;
         safezoneMarginPx = source.safezoneMarginPx;
@@ -729,6 +732,42 @@ public final class PreferencesState {
         } else {
             this.gamepadDeadzone = Math.min(0.95f, gamepadDeadzone);
         }
+    }
+
+    /**
+     * Innere Totzone je Stick-Achse ({@code #2458}); derselbe Wert wie {@link #getGamepadDeadzone()}.
+     *
+     * @return Schwelle
+     */
+    public synchronized float getAxialDeadzone() {
+        return gamepadDeadzone;
+    }
+
+    /**
+     * Setzt die innere Totzone je Stick-Achse.
+     *
+     * @param value Schwelle in {@code [0.0, 0.95]}
+     */
+    public synchronized void setAxialDeadzone(float value) {
+        setGamepadDeadzone(value);
+    }
+
+    /**
+     * Ausschlag, ab dem ein Stick als voll ausgelenkt gilt ({@code #2458}).
+     *
+     * @return {@code [0.7, 1.0]}
+     */
+    public synchronized float getStickOuterThreshold() {
+        return stickOuterThreshold;
+    }
+
+    /**
+     * Setzt den äußeren Anschlag der Sticks.
+     *
+     * @param value Ausschlag, wird auf {@code [0.7, 1.0]} begrenzt
+     */
+    public synchronized void setStickOuterThreshold(float value) {
+        this.stickOuterThreshold = Float.isFinite(value) ? Math.clamp(value, 0.7f, 1.0f) : 1.0f;
     }
 
     /**
@@ -1464,6 +1503,7 @@ public final class PreferencesState {
                 && getColorVision().equals(other.getColorVision())
                 && Float.compare(uiTextScale, other.uiTextScale) == 0
                 && Float.compare(gamepadDeadzone, other.gamepadDeadzone) == 0
+                && Float.compare(stickOuterThreshold, other.stickOuterThreshold) == 0
                 && Float.compare(textboxOpacity, other.textboxOpacity) == 0
                 && reduceMotion == other.reduceMotion
                 && flashProtection == other.flashProtection
@@ -1518,6 +1558,7 @@ public final class PreferencesState {
                 textSpeedCps, autoForwardDelaySeconds, skipUnread, skipAfterChoices,
                 fullscreen, renderMode, language, dialogueMode,
                 selfVoicing, highContrastDyslexiaFont, getColorVision(), uiTextScale, gamepadDeadzone,
+                stickOuterThreshold,
                 textboxOpacity, reduceMotion, flashProtection, uiScale, dwellClickSeconds, wireframeSkin, deviceProfile,
                 safezoneMarginPx,
                 accessibilityCursorStyle, textBackdropMode,
