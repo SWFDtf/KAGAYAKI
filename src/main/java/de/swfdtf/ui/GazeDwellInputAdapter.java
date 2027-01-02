@@ -95,6 +95,11 @@ public final class GazeDwellInputAdapter {
             y += (gazeY - y) * alpha;
         }
         return dwell.update(x, y, dt).map(click -> {
+            // Wer mit dem Blick klickt, kann nicht halten.
+            if (screens.interactiveAt(click.x(), click.y()) instanceof HoldDeleteButton hold) {
+                hold.click();
+                return true;
+            }
             screens.dispatchMouseDown(click.x(), click.y(), click.button());
             screens.dispatchMouseUp(click.x(), click.y(), click.button());
             return true;

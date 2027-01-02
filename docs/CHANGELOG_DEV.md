@@ -20,8 +20,8 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 - Abgehakt: #2269, #2318, #2328, #2333, #2340, #2345, #2347, #2354, #2358, #2364, #2394, #2399. Beleg:
   `FuzzAndTelemetryBlocksTest`.
-- Behoben: `KStateV2Codec` konnte bei beschädigten Längenfeldern riesige Puffer anlegen; Längen werden jetzt vor
-  dem Anlegen geprüft.
+- Behoben: `KStateV2Codec` konnte bei einer beschädigten Eintragszahl eine riesige Map anlegen. Die
+  Längenfelder prüft schon die Härtung aus Kapitel 12.
 - Grenzen: Eigenständige Klassen, noch nicht ins Spiel oder Studio eingebaut. #2328 misst mit einer simulierten
   2-ms-Platte. #2358 hält die 80 KiB bei zusammenhängend erkundeten Gebieten, nicht bei verstreuten Einzelkacheln.
   #2394 meldet Schäden als `CorruptSaveHeaderException`.
@@ -90,6 +90,27 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
   `SaveBuildingBlocksTest`. #2260 deckt der vorhandene `StateDiffInspector` ab.
 - Grenzen: Eigenständige Klassen in `de.swfdtf.state`; das Save-Format und der Cloud-Sync verwenden sie noch nicht.
 - Offen: #2249 (P1) ist gebaut, der Nachweis braucht einen GraalVM-Native-Image-Lauf.
+
+## [Kapitel 11] Kampf- und Bewegungsmodule für drei Vorlagen
+
+- Abgehakt: #3052, #3053, #3056, #3057, #3061, #3062, #3063. Belege: die gleichnamigen Tests in `de.swfdtf.gameplay`.
+- Neu: Rundenkämpfe und dauerhafte Truhen im RPG, Deckung und Gegner-KI in der Taktik, Wandsprung, Dash,
+  Einweg-Plattformen und Trefferreaktion im Plattformer.
+- Gebaut, nicht abgehakt: #3055 (Zug-Rücknahme ist noch nicht im Menü der Vorlage).
+
+## [Kapitel 12] Ausführbare Doku, Spielstand-Fuzzing und Prüfungen
+
+- Abgehakt: #3239, #3262, #3263, #3264, #3265. Belege: `DocSandboxRunnerTest`, `LocalizationAuditTest`,
+  `SavegameFuzzCorpusTest`, `AssetBudgetLinterTest`, `CliContractTest`.
+- Neu: `auditLocalization` läuft mit `check`. Das `KST2`-Format weist jetzt veränderte Füllbytes ab.
+- Grenzen: Die Szenenvorschau der Doku zeichnet vereinfacht, ohne Grafikkarte.
+
+## [Kapitel 8] Einbindung ins Spiel
+
+- Abgehakt: #2442, #2509, #2592. Beleg: `Ch08WiringTest`.
+- Geändert: Ein Spielstand wird erst gelöscht, wenn „Löschen“ gehalten wird (Standard 0,8 s, einstellbar unter
+  „Long-Press-Dauer“, jetzt bis 3 s). Verweil-Klick und Switch-Scan lösen weiter sofort aus.
+- #2442 und #2509 waren schon angebunden; neu ist nur der Beleg.
 
 ## [Kapitel 9] Schriften und Kontrast prüfen
 
