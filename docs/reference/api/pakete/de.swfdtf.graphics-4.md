@@ -1,4 +1,4 @@
-# `de.swfdtf.graphics`: DiffShaderOptimizer bis FrameGraph3D.Pass
+# `de.swfdtf.graphics`: DiffShaderOptimizer bis FrameGraph3D.Compiled
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1474,6 +1474,11 @@ Dynamic RGBA8 premultiplied glyph texture atlas backed by LWJGL `STBTruetype` fo
 | `static FontAtlas fromTrueTypeFile(Path fontPath, float baseSize, boolean uploadGl)` | Loads and bakes a `FontAtlas` from a `.ttf` or `.otf` file on disk. | `fontPath`: path to font file<br>`baseSize`: target pixel height (`> 0`)<br>`uploadGl`: whether to upload immediately to OpenGL | initialized `FontAtlas` | `IOException`: if the file cannot be read |
 | `void uploadToOpenGl()` | Uploads or refreshes the CPU-side premultiplied RGBA8 atlas into an OpenGL 2D texture. Must only be called when a current OpenGL context exists on the calling thread. | – | – | – |
 | `FontAtlas.GlyphMetrics getGlyph(int codepoint)` | Returns metrics for `codepoint`, dynamically baking it into the atlas if it has not yet been rasterized. | `codepoint`: Unicode codepoint | non-null `GlyphMetrics` | – |
+| `long getCacheHits()` | Anzahl bisheriger Glyphen-Cache-Treffer seit Erstellung oder letztem `resetCacheStats()`. | – | Cache-Treffer | – |
+| `long getCacheMisses()` | Anzahl bisheriger Glyphen-Cache-Fehltreffer seit Erstellung oder letztem `resetCacheStats()`. | – | Cache-Fehltreffer | – |
+| `double getCacheHitRate()` | Cache-Trefferrate in `[0.0, 1.0]`; ohne Zugriffe wird `1.0` geliefert. | – | Trefferrate | – |
+| `int getAtlasGrowCount()` | Wie oft der Texturatlas vergrößert wurde seit Erstellung oder letztem `resetCacheStats()`. | – | Anzahl Atlas-Vergrößerungen | – |
+| `void resetCacheStats()` | Setzt Cache-Treffer-, Fehltreffer- und Atlas-Wachstumszähler auf `0` zurück. | – | – | – |
 | `void ensureCodepoints(String text)` | Ensures every codepoint in `text` is baked into the atlas and refreshes the OpenGL texture if it was already uploaded and modified. | `text`: text string to prepare (may be `null`) | – | – |
 | `float getKerning(int cp1, int cp2, float fontSize)` | Computes horizontal pixel kerning adjustment between `cp1` and `cp2` scaled to `fontSize`. | `cp1`: left Unicode codepoint<br>`cp2`: right Unicode codepoint<br>`fontSize`: target pixel size | horizontal kerning offset in pixels | – |
 | `float measureTextWidth(String text, float fontSize, float extraKerning)` | Measures the rendered horizontal advance width of `text` at `fontSize` with optional `extraKerning` added between adjacent codepoints. | `text`: text string to measure<br>`fontSize`: target pixel font size<br>`extraKerning`: additional inter-glyph horizontal spacing in pixels | measured width in pixels (`>= 0`) | – |
@@ -2789,21 +2794,3 @@ Kompilierter 3D-Ausführungsplan.
 | `long vramBytesWithAliasing()` | Liefert den VRAM-Bedarf der physischen Texturen nach Aliasing. | – | Bytes | – |
 | `double vramSavings()` | Liefert die relative VRAM-Einsparung durch Aliasing. | – | Anteil `0..1` | – |
 | `void execute()` | Führt alle Pässe in Reihenfolge aus. | – | – | – |
-
-## `FrameGraph3D.Pass`
-
-```text
-final class FrameGraph3D.Pass
-```
-
-Deklarierter 3D-Pass; Zugriffe werden fluent ergänzt und an `FrameGraph2D.Pass` weitergereicht.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String name()` | Liefert den Pass-Namen. | – | Name | – |
-| `FrameGraph3D.PassKind kind()` | Liefert die Kategorie. | – | Pass-Kategorie | – |
-| `FrameGraph3D.Pass reads(FrameGraph2D.ResourceHandle handle, GpuTextureFormat... accepted)` | Deklariert einen Lesezugriff (Textur-Sampling oder Depth-Test gegen ein fremdes Depth-Target). | `handle`: gelesenes Target<br>`accepted`: akzeptierte Formate (leer = beliebig) | dieser Pass | – |
-| `FrameGraph3D.Pass writes(FrameGraph2D.ResourceHandle handle)` | Deklariert einen Schreibzugriff; Depth-Targets werden zum Depth-Attachment, alle anderen zu Color-Attachments (mehrere = MRT). | `handle`: geschriebenes Target | dieser Pass | `IllegalStateException`: wenn der Pass bereits ein Depth-Target schreibt |
-| `FrameGraph3D.Pass sideEffect()` | Markiert den Pass als Seiteneffekt (wird nie entfernt). | – | dieser Pass | – |

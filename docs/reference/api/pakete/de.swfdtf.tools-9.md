@@ -1,8 +1,267 @@
-# `de.swfdtf.tools`: TerrainSculptor.Brush bis VoiceCueSheet
+# `de.swfdtf.tools`: TemplateProjectMigrator bis VJavaPackageClient.Locked
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `TemplateProjectMigrator`
+
+```text
+final class TemplateProjectMigrator
+```
+
+Automatischer Template-Upgrader (`#3051`, Gradle-Task `migrateTemplateProject`): hebt ein älteres v1-Vorlageprojekt anhand von Migrationsregeln auf Manifest v2 und die aktuelle vJava-Syntax an und legt vorher ein vollständiges Backup an. v1-Format. `template.vjava.json` mit `schema = kagayaki.template/v1` und den Feldern `id`, `name`, `engine` (statt `engineMinVersion`), `genre`, `dsl` (statt `modules`), `inputs` (statt `inputMaps`) und `budget` (`maxBytes`, `maxFiles` sowie optional `textureBytes`/`audioBytes`, statt `assetBudgets`). Fehlen Teilbudgets, gelten sie als gleich dem Gesamtbudget (keine Verschärfung). Das Manifest darf eigene `migrationRules` mitführen: `[{"id","files","pattern","replacement"}]` mit Regex-Ersetzung auf `.vjava`-Dateien. Eingebaute Skriptregeln v1 → v2/v3. `goto <label>` → `jump <label>` und `choice:` → `menu:`. Danach folgen die Regeln des Manifests. Sicherheit. Regeln stammen aus einer nicht vertrauenswürdigen Datei: Muster sind auf `MAX_PATTERN_LENGTH` Zeichen begrenzt, `files` muss auf `.vjava` enden, jede Ersetzung hat ein Zeitbudget (`RULE_TIMEOUT_MILLIS`; gegen katastrophales Backtracking), Dateien über `MAX_FILE_BYTES` und Symlinks werden nicht verändert. Alles wird im Speicher berechnet und das Manifest validiert, bevor Backup und Schreibzugriffe stattfinden; ein Fehler lässt das Projekt unberührt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `V1_SCHEMA` | `String` | `"kagayaki.template/v1"` | Schema-Kennung von Manifest v1. |
+| `MAX_PATTERN_LENGTH` | `int` | `200` | Höchste Länge eines Regex-Musters aus dem Manifest. |
+| `MAX_FILE_BYTES` | `long` | `5242880` | Größte Skriptdatei, die migriert wird. |
+| `RULE_TIMEOUT_MILLIS` | `long` | `2000` | Zeitbudget je Regel und Datei in Millisekunden. |
+| `BUILTIN_RULES` | `List<TemplateProjectMigrator.Rule>` | – | Eingebaute Skriptregeln des Übergangs von v1 auf die aktuelle Syntax. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TemplateProjectMigrator.Report migrate(Path projectDir)` | Migriert ein v1-Vorlageprojekt. | `projectDir`: Projektwurzel mit `template.vjava.json` | Bericht; bei bereits aktuellem Manifest `migrated == false` ohne Änderung | `IOException`: bei Dateifehlern<br>`IllegalArgumentException`: bei unbekanntem Schema, ungültigem v1-Manifest oder unsicheren Regeln |
+| `static int runCli(String[] args, PrintStream out)` | Kommandozeile für Gradle (`migrateTemplateProject -PtemplateProject=<dir>`). | `args`: `<projektverzeichnis>`<br>`out`: Ausgabe | Exit-Code (`0`, `1` bei Aufruf-/Dateifehlern, `2` bei ungültigem v1-Projekt) | – |
+| `static void main(String[] args)` | Einstiegspunkt. | `args`: siehe `runCli(String[], PrintStream)` | – | – |
+
+## `TemplateProjectMigrator.Report`
+
+```text
+static final record TemplateProjectMigrator.Report
+```
+
+Ergebnis einer Migration.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `migrated` | `boolean` | `false`, wenn das Projekt bereits aktuell war |
+| `backupDir` | `Path` | Backup-Verzeichnis (leer bei `migrated == false`) |
+| `changedFiles` | `List<String>` | geänderte Dateien (relativ, sortiert) |
+| `appliedRules` | `Map<String, Integer>` | Treffer je Regel-ID |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(boolean migrated, Path backupDir, List<String> changedFiles, Map<String, Integer> appliedRules)` | Kopiert Listen und Maps unveränderlich. | `migrated`<br>`backupDir`<br>`changedFiles`<br>`appliedRules` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean migrated()` | – | – | – | – |
+| `Path backupDir()` | – | – | – | – |
+| `List<String> changedFiles()` | – | – | – | – |
+| `Map<String, Integer> appliedRules()` | – | – | – | – |
+
+## `TemplateProjectMigrator.Rule`
+
+```text
+static final record TemplateProjectMigrator.Rule
+```
+
+Eine Skript-Migrationsregel.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Regelname |
+| `fileGlob` | `String` | Glob auf den relativen Pfad (muss auf `.vjava` enden) |
+| `pattern` | `String` | Regex (Mehrzeilenmodus) |
+| `replacement` | `String` | Ersetzung (mit `$1`-Gruppen) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Rule(String id, String fileGlob, String pattern, String replacement)` | Prüft Pflichtfelder und Sicherheitsgrenzen. | `id`<br>`fileGlob`<br>`pattern`<br>`replacement` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String fileGlob()` | – | – | – | – |
+| `String pattern()` | – | – | – | – |
+| `String replacement()` | – | – | – | – |
+
+## `TemplateValidationGate`
+
+```text
+final class TemplateValidationGate
+```
+
+Strikte, mehrstufige Vorlagen-Validierung (`#3027`). Jede Vorlage durchläuft in fester Reihenfolge `Stage#MANIFEST` (Manifest v2), `Stage#LINT` (`VJavaLinter`, 0 Fehler und 0 Warnungen), `Stage#ASSET_BUDGET`, `Stage#PLAYTHROUGH` (zwei `TemplateBotRunner`-Läufe mit identischer Prüfsumme, ohne Laufzeitfehler), `Stage#VPAK_ROUNDTRIP` (Projektdeskriptor und alle `.vjava`-Skripte bytegleich) und `Stage#SAVE_LOAD`. Die erste fehlschlagende Stufe beendet die Prüfung der Vorlage und wird exakt gemeldet. CLI (`./gradlew validateAllTemplates`): `[--official] [vorlagen-verzeichnis ...]`; Exit-Code `0` = alle bestanden, `2` = mindestens eine Vorlage fehlerhaft, `1` = Bedienfehler.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `EXIT_TEMPLATE_DEFECT` | `int` | `2` | Exit-Code bei fehlerhafter Vorlage. |
+| `EXIT_USAGE` | `int` | `1` | Exit-Code bei Bedien- oder I/O-Fehler. |
+| `GATE_TICKS` | `int` | `1200` | Bot-Ticks im Gate (überschreibt größere Profile, damit der CI-Lauf kurz bleibt). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TemplateValidationGate()` | Erzeugt ein Gate. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `TemplateValidationGate.GateResult validate(Path templateDir)` | Prüft eine Vorlage über alle Stufen. | `templateDir`: Vorlagen-Wurzel (mit `template.vjava.json`) | Ergebnis | – |
+| `static List<Path> materializeOfficialTemplates(Path workDir)` | Erzeugt alle offiziellen Vorlagen samt Manifest in `workDir`. | `workDir`: Arbeitsverzeichnis | erzeugte Vorlagen-Wurzeln | `IOException`: bei Schreibfehlern |
+| `static int runCli(String[] args, PrintStream out)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `[--official] [--work <dir>] [vorlagen-verzeichnis ...]`<br>`out`: Ausgabestrom | Exit-Code (`0`, `EXIT_USAGE` oder `EXIT_TEMPLATE_DEFECT`) | – |
+| `static void main(String[] args)` | CLI-Einstieg für den Gradle-Task `validateAllTemplates`. | `args`: siehe `runCli(String[], PrintStream)` | – | – |
+
+## `TemplateValidationGate.GateResult`
+
+```text
+static final record TemplateValidationGate.GateResult
+```
+
+Gesamtergebnis einer Vorlage.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `template` | `Path` | Vorlagen-Verzeichnis |
+| `outcomes` | `List<TemplateValidationGate.StageOutcome>` | ausgeführte Stufen (bis einschließlich der ersten fehlgeschlagenen) |
+| `failedStage` | `Optional<TemplateValidationGate.Stage>` | erste fehlgeschlagene Stufe oder leer |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GateResult(Path template, List<TemplateValidationGate.StageOutcome> outcomes, Optional<TemplateValidationGate.Stage> failedStage)` | Kopiert die Stufenliste. | `template`<br>`outcomes`<br>`failedStage` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean passed()` | Gibt an, ob alle Stufen bestanden wurden. | – | `true` ohne Fehlschlag | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path template()` | – | – | – | – |
+| `List<TemplateValidationGate.StageOutcome> outcomes()` | – | – | – | – |
+| `Optional<TemplateValidationGate.Stage> failedStage()` | – | – | – | – |
+
+## `TemplateValidationGate.Stage`
+
+```text
+static final enum TemplateValidationGate.Stage
+```
+
+Prüfstufen in Ausführungsreihenfolge.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MANIFEST` | Manifest-v2-Schema. |
+| `LINT` | Statische Skriptprüfung. |
+| `ASSET_BUDGET` | Asset-Budgets laut Manifest. |
+| `PLAYTHROUGH` | Deterministischer Headless-Playthrough. |
+| `VPAK_ROUNDTRIP` | `.vpak`-Pack/Entpack-Roundtrip. |
+| `SAVE_LOAD` | Save/Load-Invariante des Playthrough-Endzustands. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TemplateValidationGate.Stage[] values()` | – | – | – | – |
+| `static TemplateValidationGate.Stage valueOf(String name)` | – | `name` | – | – |
+
+## `TemplateValidationGate.StageOutcome`
+
+```text
+static final record TemplateValidationGate.StageOutcome
+```
+
+Ergebnis einer Stufe.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `stage` | `TemplateValidationGate.Stage` | Stufe |
+| `passed` | `boolean` | bestanden |
+| `message` | `String` | Detailmeldung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StageOutcome(TemplateValidationGate.Stage stage, boolean passed, String message)` | – | `stage`<br>`passed`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `TemplateValidationGate.Stage stage()` | – | – | – | – |
+| `boolean passed()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `TerrainSculptor`
+
+```text
+final class TerrainSculptor
+```
+
+Pinsel-Engine des Level-Editors für 16-Bit-Heightmaps (`#3845`): Raise, Lower, Smooth, Flatten, Ramp und Noise mit einstellbarem Radius, einstellbarer Stärke und Falloff-Kurve. Die Höhen liegen als vorzeichenlose 16-Bit-Werte (`0..65535`) vor und entsprechen `0 .. heightRange` Metern. Ein Strich (`stroke`) verändert nur das Pinselrechteck und aktualisiert im selben Aufruf (1) die Heightmap, (2) die Normalmap (`(nx, nz)` je Texel, dieselbe Sobel-Formel wie `de.swfdtf.graphics.HeightmapNormals`, nur im Pinselrechteck plus 1 Texel Rand) und (3) die Physik-Collider eines angeschlossenen `TerrainColliderGenerator`, dessen Chunks synchron neu gebaut und integriert werden. Zeilen werden parallel bearbeitet. Nicht thread-sicher: ein Editor-Thread ruft `stroke` auf.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_STEP` | `float` | `4096.0` | Größte Höhenänderung je Strich bei Stärke 1 für Raise, Lower und Noise (16-Bit-Einheiten). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TerrainSculptor(int width, int height, double spacing, double heightRange)` | Erzeugt eine flache Höhenkarte auf Höhe `0` samt passender Normalmap. | `width`: Texel in X (mindestens 2)<br>`height`: Texel in Z (mindestens 2)<br>`spacing`: Texelabstand in Metern<br>`heightRange`: Höhe in Metern, die dem Wert 65535 entspricht | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int width()` | Breite in Texeln. | – | Texel in X | – |
+| `int height()` | Höhe in Texeln. | – | Texel in Z | – |
+| `int height16(int x, int z)` | Höhe eines Texels als 16-Bit-Wert. | `x`: Spalte<br>`z`: Zeile | Wert `0..65535` | – |
+| `double heightMeters(int x, int z)` | Höhe eines Texels in Metern. | `x`: Spalte<br>`z`: Zeile | `height16 · heightRange / 65535` | – |
+| `double heightRange()` | Höhe in Metern, die dem Wert 65535 entspricht. | – | Höhenumfang | – |
+| `double spacing()` | Texelabstand. | – | Abstand in Metern | – |
+| `void setHeight16(int x, int z, int value)` | Setzt einen Texel (nur für den Aufbau; die Normalmap wird danach über `rebuildNormals` erneuert). | `x`: Spalte<br>`z`: Zeile<br>`value`: Wert `0..65535` | – | – |
+| `void rebuildNormals()` | Berechnet die komplette Normalmap neu. | – | – | – |
+| `float[] normals()` | Normalmap: `(nx, nz)` je Texel, zeilenweise (Länge `2 · width · height`), Live-Ansicht. | – | Normalen | – |
+| `TerrainColliderGenerator.HeightSource heightSource()` | Die Höhen als Float-Quelle in Metern für den `TerrainColliderGenerator`. | – | Höhenquelle (Live-Ansicht dieser Heightmap) | – |
+| `void attachCollider(TerrainColliderGenerator generator)` | Schließt einen Collider-Generator an; jeder Strich baut danach die betroffenen Chunks neu. | `generator`: Generator über `heightSource()` oder `null` zum Lösen | – | – |
+| `TerrainSculptor.StrokeResult stroke(TerrainSculptor.Brush brush, double cx, double cz)` | Führt einen Pinselstrich aus. | `brush`: Pinsel<br>`cx`: Mitte in Texelkoordinaten (X)<br>`cz`: Mitte in Texelkoordinaten (Z) | betroffenes Rechteck und Zeiten | `IllegalStateException`: wenn der Collider nicht innerhalb von 5 s fertig wird |
+| `TerrainSculptor.StrokeResult editedRect(int x0, int z0, int w, int h)` | Meldet eine von außen geschriebene Heightmap-Änderung (z. B. Straßen-Carving über `setHeight16`): aktualisiert Normalmap und Collider im Rechteck wie nach einem Pinselstrich. | `x0`: erste geänderte Spalte<br>`z0`: erste geänderte Zeile<br>`w`: Breite in Texeln<br>`h`: Höhe in Texeln | Zeiten (die Heightmap-Zeit ist 0) | `IllegalStateException`: wenn der Collider nicht innerhalb von 5 s fertig wird |
+| `void fill(int value)` | Setzt alle Texel auf einen Wert (für Tests und Neuanlage); die Normalmap wird mit aktualisiert. | `value`: Wert `0..65535` | – | – |
 
 ## `TerrainSculptor.Brush`
 
@@ -1438,6 +1697,164 @@ Auflösung eines Durchlaufs.
 | `int width()` | – | – | – | – |
 | `int height()` | – | – | – | – |
 
+## `UiLayoutAuditGate`
+
+```text
+final class UiLayoutAuditGate
+```
+
+UI-Layout-Overlap- und Text-Truncation-Detektor über Auflösungen und Sprachen (`#3261`). Durchläuft registrierte oder eingebaute UI-Screens in 720p (`1280×720`), 1080p (`1920×1080`), 4K (`3840×2160`) sowie Ultrawide (`2560×1080`) und allen fünf eingebauten Sprachen (`deutsch`, `english`, `french`, `spanish`, `japanese`). Prüft Bounding-Boxes auf Geschwister-Überlappungen (`FindingKind#WIDGET_OVERLAP`) und abgeschnittene Button-/Label-Texte (`FindingKind#LABEL_TRUNCATION`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `STANDARD_RESOLUTIONS` | `List<UiLayoutAuditGate.Resolution>` | – | Standardauflösungen: 720p, 1080p, 4K und 21:9-Ultrawide. |
+| `STANDARD_LANGUAGES` | `List<String>` | – | Alle fünf eingebauten Sprachen aus `UiTranslations`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<Screen> buildStandardScreens(ScriptSession session, ScreenManager manager)` | Erzeugt die 15 eingebauten Standard-Screens für eine `ScriptSession`. | `session`: aktive Skript-Sitzung<br>`manager`: UI-Screen-Manager | unveränderliche Liste der Screens | – |
+| `static UiLayoutAuditGate.Report auditProject(Path projectDir)` | Prüft alle eingebauten UI-Screens eines Projektverzeichnisses über alle `STANDARD_RESOLUTIONS` und `STANDARD_LANGUAGES`. | `projectDir`: Projektverzeichnis | `Report` | `IOException`: wenn Projektdateien nicht gelesen werden können |
+| `static UiLayoutAuditGate.Report audit(List<Screen> screens, List<UiLayoutAuditGate.Resolution> resolutions, List<String> languages, ScriptSession session)` | Prüft eine gegebene Liste von Screens über Auflösungen und Sprachen. | `screens`: zu prüfende Screens<br>`resolutions`: Zielauflösungen<br>`languages`: Sprachkennungen<br>`session`: optionale `ScriptSession` zum Live-Sprachwechsel (darf `null` sein) | `Report` | – |
+| `static int runCli(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `[<projectDir>]` (Standard: `demo/project`, sonst temporäre `FULL_DEMO`)<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | `0` bei 0 Überlappungen, `1` bei Überlappungen, `2` bei Fehlern | – |
+| `static void main(String[] args)` | Startpunkt für den Gradle-Task `uiLayoutAudit`. | `args`: CLI-Argumente | – | – |
+
+## `UiLayoutAuditGate.Finding`
+
+```text
+static final record UiLayoutAuditGate.Finding
+```
+
+Einzelner Layout-Befund.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `UiLayoutAuditGate.FindingKind` | Befundart |
+| `screenName` | `String` | betroffener Screen-Name |
+| `resolution` | `String` | geprüfte Auflösung |
+| `language` | `String` | geprüfte Sprache |
+| `widgetPath` | `String` | Widget-Pfad im Baum |
+| `message` | `String` | Beschreibung mit Koordinaten/Maßen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(UiLayoutAuditGate.FindingKind kind, String screenName, String resolution, String language, String widgetPath, String message)` | Validiert Pflichtfelder. | `kind`<br>`screenName`<br>`resolution`<br>`language`<br>`widgetPath`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `UiLayoutAuditGate.FindingKind kind()` | – | – | – | – |
+| `String screenName()` | – | – | – | – |
+| `String resolution()` | – | – | – | – |
+| `String language()` | – | – | – | – |
+| `String widgetPath()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `UiLayoutAuditGate.FindingKind`
+
+```text
+static final enum UiLayoutAuditGate.FindingKind
+```
+
+Art eines Layout-Befunds.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `WIDGET_OVERLAP` | Zwei sichtbare Geschwister-Widgets überlappen sich. |
+| `LABEL_TRUNCATION` | Ein Label-Text überschreitet die Innenfläche seines Widgets. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiLayoutAuditGate.FindingKind[] values()` | – | – | – | – |
+| `static UiLayoutAuditGate.FindingKind valueOf(String name)` | – | `name` | – | – |
+
+## `UiLayoutAuditGate.Report`
+
+```text
+static final record UiLayoutAuditGate.Report
+```
+
+Aggregierter Prüfbericht.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `screensChecked` | `int` | Anzahl geprüfter Screens |
+| `resolutionsChecked` | `int` | Anzahl geprüfter Auflösungen |
+| `languagesChecked` | `int` | Anzahl geprüfter Sprachen |
+| `findings` | `List<UiLayoutAuditGate.Finding>` | alle Befunde |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(int screensChecked, int resolutionsChecked, int languagesChecked, List<UiLayoutAuditGate.Finding> findings)` | Defensiv kopierter Listenkonstruktor. | `screensChecked`<br>`resolutionsChecked`<br>`languagesChecked`<br>`findings` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int overlapCount()` | Anzahl festgestellter Widget-Überlappungen. | – | Überlappungsanzahl | – |
+| `int truncationCount()` | Anzahl abgeschnittener Labels. | – | Trunkierungsanzahl | – |
+| `boolean hasZeroOverlaps()` | Liefert `true`, wenn null unbeabsichtigte Widget-Überlappungen gefunden wurden. | – | `true` bei 0 Überlappungen | – |
+| `String formatSummary()` | Formatiert eine kompakte Ergebniszeile. | – | lesbare Kennzahlenzeile | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int screensChecked()` | – | – | – | – |
+| `int resolutionsChecked()` | – | – | – | – |
+| `int languagesChecked()` | – | – | – | – |
+| `List<UiLayoutAuditGate.Finding> findings()` | – | – | – | – |
+
+## `UiLayoutAuditGate.Resolution`
+
+```text
+static final record UiLayoutAuditGate.Resolution
+```
+
+Zu prüfende Zielauflösung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Bezeichnung |
+| `width` | `int` | Breite in Pixeln |
+| `height` | `int` | Höhe in Pixeln |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Resolution(String name, int width, int height)` | – | `name`<br>`width`<br>`height` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+
 ## `UniversalMacBundler`
 
 ```text
@@ -2798,423 +3215,3 @@ Gesperrte Version im Lockfile.
 | `String publicKey()` | – | – | – | – |
 | `String license()` | – | – | – | – |
 | `Map<String, String> dependencies()` | – | – | – | – |
-
-## `VJavaPackageClient.Manifest`
-
-```text
-static final record VJavaPackageClient.Manifest
-```
-
-Paketmanifest.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Paketname |
-| `version` | `String` | SemVer-Version |
-| `description` | `String` | Kurzbeschreibung |
-| `license` | `String` | SPDX-Lizenzkennung |
-| `dependencies` | `Map<String, String>` | Abhängigkeiten: Name auf SemVer-Bereich |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Manifest(String name, String version, String description, String license, Map<String, String> dependencies)` | Normalisiert optionale Felder und prüft Name und Version. | `name`<br>`version`<br>`description`<br>`license`<br>`dependencies` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `String version()` | – | – | – | – |
-| `String description()` | – | – | – | – |
-| `String license()` | – | – | – | – |
-| `Map<String, String> dependencies()` | – | – | – | – |
-
-## `VJavaPackageClient.Registry`
-
-```text
-static interface VJavaPackageClient.Registry
-```
-
-Transport zur Registry.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `byte[] read(String path)` | Liest eine Datei. | `path`: relativer Pfad | Inhalt oder `null`, wenn die Datei fehlt | `IOException`: bei Transportfehlern |
-| `void write(String path, byte[] data)` | Schreibt eine Datei. | `path`: relativer Pfad<br>`data`: Inhalt | – | `IOException`: bei Transportfehlern |
-| `static VJavaPackageClient.Registry directory(Path root)` | Registry in einem Verzeichnis. | `root`: Wurzel | Registry | – |
-| `static VJavaPackageClient.Registry http(URI base)` | Registry hinter einer HTTP-Basisadresse. | `base`: Basisadresse (mit abschließendem Schrägstrich) | Registry | – |
-
-## `VJavaPackageClient.Release`
-
-```text
-static final record VJavaPackageClient.Release
-```
-
-Registry-Eintrag einer Version.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `manifest` | `VJavaPackageClient.Manifest` | Manifest |
-| `sha256` | `String` | Prüfsumme des Archivs (hex) |
-| `publicKey` | `String` | Ed25519-Schlüssel des Herausgebers (Base64, roh) |
-| `signature` | `String` | Signatur über Manifest und Prüfsumme (Base64) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Release(VJavaPackageClient.Manifest manifest, String sha256, String publicKey, String signature)` | – | `manifest`<br>`sha256`<br>`publicKey`<br>`signature` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `VJavaPackageClient.Manifest manifest()` | – | – | – | – |
-| `String sha256()` | – | – | – | – |
-| `String publicKey()` | – | – | – | – |
-| `String signature()` | – | – | – | – |
-
-## `VJavaPreCommitHooks`
-
-```text
-final class VJavaPreCommitHooks
-```
-
-Git-`pre-commit`-Hook für `.vjava`-Dateien (`#5348`). Der Hook prüft nur die gestagten Dateien (Status Added, Copied, Modified, Renamed). Eine Datei, die syntaktisch ungültig ist, blockiert den Commit und wird nicht verändert. Eine unformatierte Datei wird im Arbeitsbaum durch `VJavaCompilerApi#format` korrigiert; der Commit wird trotzdem blockiert, damit die korrigierte Fassung bewusst erneut gestaged wird. Exit-Codes: `0` alles in Ordnung, `1` Commit blockiert, `2` Ausführungsfehler.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `EXIT_OK` | `int` | `0` | Exit-Code: keine Beanstandung, der Commit darf fortgesetzt werden. |
-| `EXIT_BLOCKED` | `int` | `1` | Exit-Code: Commit blockiert (Syntaxfehler oder automatisch korrigierte Dateien). |
-| `EXIT_ERROR` | `int` | `2` | Exit-Code: Ausführungsfehler, etwa kein Git-Repository. |
-| `HOOK_MARKER` | `String` | `"# vjava-pre-commit"` | Kennzeichnung im Hook-Skript; nur Hooks mit dieser Zeile dürfen überschrieben werden. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void main(String[] args)` | Einstiegspunkt des Hooks. Erhält das Wurzelverzeichnis des Repositorys als erstes Argument. | `args`: `args[0]` ist das Repository-Wurzelverzeichnis | – | – |
-| `static int run(Path repoRoot, PrintStream out, PrintStream err)` | Prüft alle gestagten `.vjava`-Dateien des Repositorys. | `repoRoot`: Wurzelverzeichnis des Repositorys<br>`out`: Standardausgabe für Hinweise<br>`err`: Fehlerausgabe für Blockaden | Exit-Code (`EXIT_OK`, `EXIT_BLOCKED` oder `EXIT_ERROR`) | – |
-| `static int check(Path repoRoot, List<String> relPaths, PrintStream out, PrintStream err)` | Prüft eine explizite Dateiliste (relativ zum Wurzelverzeichnis). Unabhängig von Git testbar. | `repoRoot`: Wurzelverzeichnis<br>`relPaths`: relative Pfade der zu prüfenden Dateien<br>`out`: Standardausgabe für Hinweise<br>`err`: Fehlerausgabe für Blockaden | Exit-Code | `IOException`: bei Lese- oder Schreibfehlern |
-| `static Path install(Path repoRoot, String javaExe, String classpath)` | Installiert den Hook in `.git/hooks/pre-commit`. Ein fremder, nicht gekennzeichneter Hook wird nicht überschrieben. | `repoRoot`: Wurzelverzeichnis mit `.git`-Verzeichnis<br>`javaExe`: absoluter Pfad zur `java`-Executable<br>`classpath`: Klassenpfad, der `de.swfdtf.tools.VJavaPreCommitHooks` enthält | Pfad des geschriebenen Hooks | `IOException`: wenn das Hook-Verzeichnis fehlt oder ein fremder Hook existiert |
-| `static String hookScript(String javaExe, String classpath)` | Erzeugt den Inhalt des Hook-Skripts. | `javaExe`: absoluter Pfad zur `java`-Executable<br>`classpath`: Klassenpfad mit dieser Klasse | POSIX-Shell-Skript | – |
-| `static List<String> stagedVjavaFiles(Path repoRoot)` | Liefert die gestagten `.vjava`-Dateien (Status A, C, M, R) relativ zum Wurzelverzeichnis. | `repoRoot`: Wurzelverzeichnis | sortierte Liste relativer Pfade | `IOException`: wenn `git` nicht startet oder fehlschlägt<br>`InterruptedException`: wenn das Warten auf `git` unterbrochen wird |
-
-## `VJavaScriptFormatter`
-
-```text
-final class VJavaScriptFormatter
-```
-
-Deterministic source formatter for KAGAYAKI `.vjava` hybrid scripts. Normalizes line endings to `\n`, converts leading tabs on Visual Novel lines to 4 spaces, canonicalizes horizontal whitespace inside motion/physics DSL commands, collapses more than two consecutive blank lines to at most two, ensures a single trailing `\n` for non-empty scripts, and preserves embedded `@->{ ... }<<` Java block interiors verbatim.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VJavaScriptFormatter()` | Creates a new `VJavaScriptFormatter`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String format(String source)` | Formats raw `.vjava` script source text according to KAGAYAKI style rules while preserving `@->{ ... }<<` Java block interiors verbatim. | `source`: raw `.vjava` source text (must not be `null`) | formatted `.vjava` source text | – |
-| `boolean formatFile(Path vjavaFile)` | Reads `vjavaFile`, formats its contents, and atomically rewrites the file via a temporary file and `StandardCopyOption#ATOMIC_MOVE` only if the formatted output differs from the existing file content. | `vjavaFile`: path to the `.vjava` script file (must not be `null`) | `true` if the file was modified on disk, `false` if already formatted | `IOException`: if the file does not exist, is not a regular file, or I/O fails |
-
-## `VJavaSyntaxHighlighter`
-
-```text
-final class VJavaSyntaxHighlighter
-```
-
-Fast single-pass lexical syntax highlighter for `.vjava` source scripts mapped to the Dark-Slate `ThemePalette`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VJavaSyntaxHighlighter()` | Creates a new `VJavaSyntaxHighlighter`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<VJavaSyntaxHighlighter.TokenRun> tokenize(String source)` | Tokenizes `source` into Dark-Slate colored `TokenRun` spans in a single O(n) pass. | `source`: raw `.vjava` script text (nullable) | immutable list of contiguous `TokenRun` spans | – |
-
-## `VJavaSyntaxHighlighter.TokenRun`
-
-```text
-static final record VJavaSyntaxHighlighter.TokenRun
-```
-
-Immutable highlighted span in source character offsets `[startOffset, endOffset)`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `startOffset` | `int` | inclusive zero-based start offset |
-| `endOffset` | `int` | exclusive end offset |
-| `type` | `VJavaSyntaxHighlighter.TokenType` | classified `TokenType` |
-| `colorHex` | `String` | Dark-Slate hex color code |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TokenRun(int startOffset, int endOffset, VJavaSyntaxHighlighter.TokenType type, String colorHex)` | – | `startOffset`<br>`endOffset`<br>`type`<br>`colorHex` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int startOffset()` | – | – | – | – |
-| `int endOffset()` | – | – | – | – |
-| `VJavaSyntaxHighlighter.TokenType type()` | – | – | – | – |
-| `String colorHex()` | – | – | – | – |
-
-## `VJavaSyntaxHighlighter.TokenType`
-
-```text
-static final enum VJavaSyntaxHighlighter.TokenType
-```
-
-Highlight token categories for `.vjava` syntax elements.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `KEYWORD` | Structural DSL keywords (`label`, `show`, `jump`, etc.). |
-| `STRING` | Double- or single-quoted string literals. |
-| `COMMENT` | Line comments (`//` or `#`). |
-| `VARIABLE` | `$`-prefixed variable declarations or inline references. |
-| `JAVA_BLOCK` | Embedded `@->{ ... }<<` native Java blocks. |
-| `NUMBER` | Numeric literals. |
-| `DEFAULT` | Unhighlighted source spans (identifiers, whitespace, punctuation). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaSyntaxHighlighter.TokenType[] values()` | – | – | – | – |
-| `static VJavaSyntaxHighlighter.TokenType valueOf(String name)` | – | `name` | – | – |
-
-## `VJavaToJava`
-
-```text
-final class VJavaToJava
-```
-
-Übersetzt jede `.vjava`-Datei in eine Java-Klasse, die ihr AST aufbaut. Die Records werden per Reflexion ausgeschrieben, große Werte auf Methoden und Klassen verteilt (64-KB-Grenze je Methode, begrenzter Konstantenpool je Klasse).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `PACKAGE` | `String` | `"de.swfdtf.vjava.aot"` | Paket der erzeugten Klassen. |
-| `ENTRY_CLASS` | `String` | `"de.swfdtf.vjava.aot.Game"` | Einstiegsklasse, implementiert `de.swfdtf.parser.CompiledScripts`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void main(String[] args)` | Kommandozeile der Aufgabe `transformJava`. | `args`: Projektordner und Ausgabeordner | – | `IOException`: bei Lese- oder Schreibfehlern |
-| `static Map<String, String> generate(Path projectDir, boolean encryptStrings, boolean stripJava)` | Erzeugt die Quelltexte eines Projekts. | `projectDir`: Projektordner<br>`encryptStrings`: Texte verschlüsselt ablegen<br>`stripJava`: Quelltext der Java-Blöcke weglassen (Export: die Blöcke liegen kompiliert bei) | Klassenname zu Quelltext | – |
-| `static int write(Map<String, String> sources, Path output)` | Schreibt nur geänderte Dateien und entfernt Klassen gelöschter Skripte aus dem erzeugten Paket. | `sources`: Klassenname zu Quelltext<br>`output`: Wurzel der Quelltexte | Anzahl geschriebener Dateien | `IOException`: bei Schreibfehlern |
-
-## `VJavaTour`
-
-```text
-final class VJavaTour
-```
-
-Interaktive Spracheinführung mit 20 aufeinander aufbauenden Lektionen (`#5393`). Jede Lektion erklärt genau die neuen Sprachmittel an einem Beispiel, stellt eine Aufgabe und prüft die Lösung mit `TutorialExerciseChecker` am Syntaxbaum des echten Parsers. Vorausgesetzt wird nur, was eine frühere Lektion gezeigt hat. Die Weboberfläche liefert `FormatterPlayground` unter `/tour`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<VJavaTour.Lesson> lessons()` | Liefert alle Lektionen. | – | Lektionen in Reihenfolge | – |
-| `static TutorialExerciseChecker.Report check(int id, String source)` | Prüft eine Lösung. | `id`: Lektionsnummer ab 1<br>`source`: Quelltext | Prüfbericht | `IllegalArgumentException`: bei unbekannter Nummer |
-
-## `VJavaTour.Lesson`
-
-```text
-static final record VJavaTour.Lesson
-```
-
-Eine Lektion.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `int` | Nummer ab 1 |
-| `title` | `String` | Titel |
-| `explanation` | `String` | Erklärung in einfachen Worten |
-| `example` | `String` | lauffähiges Beispiel |
-| `task` | `String` | Aufgabe |
-| `starter` | `String` | Ausgangstext im Editor |
-| `solution` | `String` | Musterlösung |
-| `exercise` | `TutorialExerciseChecker.Exercise` | automatische Prüfung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Lesson(int id, String title, String explanation, String example, String task, String starter, String solution, TutorialExerciseChecker.Exercise exercise)` | – | `id`<br>`title`<br>`explanation`<br>`example`<br>`task`<br>`starter`<br>`solution`<br>`exercise` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int id()` | – | – | – | – |
-| `String title()` | – | – | – | – |
-| `String explanation()` | – | – | – | – |
-| `String example()` | – | – | – | – |
-| `String task()` | – | – | – | – |
-| `String starter()` | – | – | – | – |
-| `String solution()` | – | – | – | – |
-| `TutorialExerciseChecker.Exercise exercise()` | – | – | – | – |
-
-## `VjbcScriptImage`
-
-```text
-final class VjbcScriptImage
-```
-
-Plattformneutrales Skript-Bytecodeformat `.vjbc` (`#5549`). Ein `.vjbc` ist ein `PortableBinaryWriter`-Datensatz mit Schema-Tag `{@value #SCHEMA_TAG}` und Schemaversion `{@value #SCHEMA_VERSION}`. Die Nutzlast enthält den Modulnamen, die Version der KIR-Textform und das KIR-Modul in dieser Textform. Ganzzahlen sind Little-Endian mit fester Breite, der Datensatz trägt eine CRC-32- Prüfsumme. Zum Laden genügen Parser und Interpreter; es wird kein Compiler und keine Klassendefinition benötigt. Die Klasse liegt im Paket `tools`, weil KIR und der Interpreter dort liegen. Nicht geprüft ist der Lauf auf Android und im Web-Build; dafür fehlen Ziel-SDK, Emulator und Browser auf dieser Maschine.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCHEMA_TAG` | `String` | `"vjbc"` | Schema-Tag des Datensatzes. |
-| `SCHEMA_VERSION` | `int` | `1` | Version des Nutzlast-Schemas. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] compile(String sourceFile, String source)` | Übersetzt einen vJava-Quelltext in ein `.vjbc`-Abbild. | `sourceFile`: Dateiname für Diagnosen, z. B. `"main.vjava"`<br>`source`: vJava-Quelltext mit einem Modul | Bytes des Abbilds | `IrVerifier.IrVerificationException`: wenn die erzeugte KIR die Verifikation nicht besteht |
-| `static KagayakiIr.Module load(byte[] image)` | Lädt ein `.vjbc`-Abbild und liefert das geprüfte KIR-Modul. | `image`: Bytes eines Abbilds | KIR-Modul | `IllegalArgumentException`: wenn Schema, Schemaversion oder KIR-Version nicht passen<br>`SaveCorruptionException`: bei Prüfsummenfehler oder beschädigtem Datensatz<br>`IrVerifier.IrVerificationException`: wenn das geladene Modul die Verifikation nicht besteht |
-
-## `VoiceCodingCommands`
-
-```text
-final class VoiceCodingCommands
-```
-
-Sprachbefehle zum Navigieren im vJava-Quelltext (`#5420`). Die Klasse wertet bereits erkannten Text eines Sprachbefehls aus; die Spracherkennung selbst ist nicht enthalten. Unterstützt wird der Befehl `gehe zu Label <Name>`, der die Zeile der Label-Definition liefert. Die Definition wird über den echten vJava-Parser ermittelt, nicht über Textsuche. Das Schreiben von Code per Sprache ist noch nicht umgesetzt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Optional<String> parseGoToLabel(String utterance)` | Liest den Label-Namen aus einem erkannten Befehl `gehe zu Label <Name>`. | `utterance`: erkannter Text des Sprachbefehls | Label-Name in der geschriebenen Schreibweise oder leer, wenn der Befehl nicht passt | – |
-| `static VoiceCodingCommands.Result execute(String utterance, Path filePath, String source)` | Führt einen erkannten Sprachbefehl gegen einen Quelltext aus. | `utterance`: erkannter Text des Sprachbefehls<br>`filePath`: logischer Pfad der Datei, für Parsefehler und Zeilenangaben<br>`source`: Quelltext der Datei | Ergebnis mit Status, Zeile und Rückmeldung | – |
-
-## `VoiceCodingCommands.Result`
-
-```text
-static final record VoiceCodingCommands.Result
-```
-
-Ergebnis der Befehlsauswertung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `status` | `VoiceCodingCommands.Status` | Ausgang des Befehls |
-| `label` | `String` | Name des Labels, leer wenn kein Label erkannt wurde |
-| `line` | `int` | 1-basierte Zeile der Label-Definition, 0 wenn nicht gesprungen wurde |
-| `message` | `String` | menschenlesbare Rückmeldung für den Nutzer |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(VoiceCodingCommands.Status status, String label, int line, String message)` | – | `status`<br>`label`<br>`line`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `VoiceCodingCommands.Status status()` | – | – | – | – |
-| `String label()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `VoiceCodingCommands.Status`
-
-```text
-static final enum VoiceCodingCommands.Status
-```
-
-Ergebnis-Status eines Sprachbefehls.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `JUMPED` | Der Befehl ist erkannt und das Label wurde gefunden. |
-| `LABEL_NOT_FOUND` | Der Befehl ist erkannt, aber das Label existiert nicht in der Datei. |
-| `PARSE_FAILED` | Die Datei konnte nicht geparst werden, daher gibt es keine Sprungziele. |
-| `NOT_RECOGNIZED` | Der Text entspricht keinem unterstützten Befehl. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VoiceCodingCommands.Status[] values()` | – | – | – | – |
-| `static VoiceCodingCommands.Status valueOf(String name)` | – | `name` | – | – |
-
-## `VoiceCueSheet`
-
-```text
-final class VoiceCueSheet
-```
-
-Aufnahmebogen für Synchronstudios (`#1325`) als CSV und JSON, chronologisch oder nach Sprecher. Die Voice-Datei einer `say`-Zeile ist die der unmittelbar vorausgehenden `voice`-Anweisung desselben Blocks. Fehlt die Anweisung oder die Datei, trägt die Zeile den Status `MISSING`. Das Zielzeitfenster wird aus der Textlänge geschätzt (`{@value #CHARS_PER_SECOND}` Zeichen je Sekunde). Emotionstags sind die Rich-Text-Tags der Zeile. PDF wird nicht erzeugt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CHARS_PER_SECOND` | `int` | `14` | Geschätzte Sprechgeschwindigkeit. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<VoiceCueSheet.Cue> cues(VJavaAst.ProjectAst project, VoiceCueSheet.Order order)` | Erzeugt die Zeilen des Bogens. | `project`: Projekt-AST<br>`order`: Sortierung | Zeilen | – |
-| `static String toCsv(List<VoiceCueSheet.Cue> cues)` | Rendert CSV (RFC 4180; Formelanfänge werden entschärft). | `cues`: Zeilen | CSV-Text | – |
-| `static String toJson(List<VoiceCueSheet.Cue> cues)` | Rendert JSON. | `cues`: Zeilen | JSON-Array | – |
-| `static void export(VJavaAst.ProjectAst project, VoiceCueSheet.Order order, Path target)` | Schreibt `voice-cues.csv` und `voice-cues.json`. | `project`: Projekt-AST<br>`order`: Sortierung<br>`target`: Zielordner | – | `IOException`: bei Schreibfehlern |

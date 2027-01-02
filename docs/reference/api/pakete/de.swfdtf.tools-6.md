@@ -1,8 +1,389 @@
-# `de.swfdtf.tools`: PortingEffortEstimator bis ShaderGraphDocument.PortType
+# `de.swfdtf.tools`: PoProjectExchange bis SecretScanner
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PoProjectExchange`
+
+```text
+final class PoProjectExchange
+```
+
+Wandelt ein `.vjava`-Projekt in PO-Einträge und zurück (`#2645`). `msgctxt` ist Label plus laufende Nummer, ein Text mit genau einem `plural`-Ausdruck wird zu `msgid_plural`/`msgstr[n]`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<PoPotBridge.PoEntry> export(VJavaAst.ProjectAst project, String language, String code)` | Alle Dialog- und Auswahltexte als PO-Einträge, vorhandene Übersetzungen ausgefüllt. | `project`: Projekt<br>`language`: Name des `translate`-Blocks<br>`code`: Sprachkürzel für die Pluralformen (`de`, `en`, `pl`, `ru`, `ar`) | Einträge in Skriptreihenfolge | – |
+| `static String toVJava(List<PoPotBridge.PoEntry> entries, String language, String code)` | Baut aus ausgefüllten Einträgen eine `translate <language> strings:`-Datei. | `entries`: Einträge, leere Übersetzungen werden übersprungen<br>`language`: Name des `translate`-Blocks<br>`code`: Sprachkürzel | `.vjava`-Text | – |
+
+## `PortabilityDashboard`
+
+```text
+final class PortabilityDashboard
+```
+
+Datenmodell des Portabilitäts-Dashboards (`#5545`). Je Zielplattform hält es den Status des letzten Builds, die Testergebnisse und die offenen Befunde des `PortabilityLinter`. Jeder Build scannt den Quellbaum neu, so dass die Befunde dem aktuellen Stand entsprechen. Jeder Befund verweist über eine `SourceLink` auf seine Quellzeile. Die Anzeige im Studio ist nicht Teil dieser Klasse; `render(Snapshot)` liefert die Textdarstellung.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PortabilityDashboard()` | Erzeugt ein leeres Dashboard ohne Builds. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PortabilityDashboard.Snapshot onBuild(Path sourceRoot, PortabilityLinter.Target target, PortabilityDashboard.BuildStatus build, int testsPassed, int testsFailed)` | Verarbeitet einen Build: scannt den Quellbaum für das Ziel neu und ersetzt die Zeile dieses Ziels. | `sourceRoot`: Projekt- oder Plugin-Wurzel<br>`target`: Zielplattform<br>`build`: Status des Builds<br>`testsPassed`: bestandene Tests<br>`testsFailed`: fehlgeschlagene Tests | Zustand nach dem Build | `IOException`: wenn der Quellbaum nicht gelesen werden kann |
+| `PortabilityDashboard.Snapshot snapshot()` | Liefert den aktuellen Zustand; Ziele ohne Build erscheinen mit Status `BuildStatus#NOT_BUILT`. | – | Zustand | – |
+| `static List<String> render(PortabilityDashboard.Snapshot snapshot)` | Textdarstellung: je Ziel eine Kopfzeile, darunter je Befund eine Zeile mit `datei:zeile`. | `snapshot`: Zustand | Zeilen des Berichts | – |
+
+## `PortabilityDashboard.BuildStatus`
+
+```text
+static final enum PortabilityDashboard.BuildStatus
+```
+
+Ergebnis des letzten Builds einer Zielplattform.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NOT_BUILT` | Noch kein Build für dieses Ziel. |
+| `PASSED` | Build erfolgreich. |
+| `FAILED` | Build fehlgeschlagen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PortabilityDashboard.BuildStatus[] values()` | – | – | – | – |
+| `static PortabilityDashboard.BuildStatus valueOf(String name)` | – | `name` | – | – |
+
+## `PortabilityDashboard.Issue`
+
+```text
+static final record PortabilityDashboard.Issue
+```
+
+Befund eines Ziels.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `source` | `PortabilityDashboard.SourceLink` | Verweis auf die Quellzeile |
+| `api` | `String` | verbotene oder nicht portable API |
+| `reason` | `String` | Begründung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Issue(PortabilityDashboard.SourceLink source, String api, String reason)` | – | `source`<br>`api`<br>`reason` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `PortabilityDashboard.SourceLink source()` | – | – | – | – |
+| `String api()` | – | – | – | – |
+| `String reason()` | – | – | – | – |
+
+## `PortabilityDashboard.Row`
+
+```text
+static final record PortabilityDashboard.Row
+```
+
+Zustand einer Zielplattform.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `target` | `PortabilityLinter.Target` | Zielplattform |
+| `build` | `PortabilityDashboard.BuildStatus` | Status des letzten Builds |
+| `testsPassed` | `int` | bestandene Tests des letzten Laufs |
+| `testsFailed` | `int` | fehlgeschlagene Tests des letzten Laufs |
+| `issues` | `List<PortabilityDashboard.Issue>` | offene Kompatibilitätsbefunde, nach Datei und Zeile sortiert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Row(PortabilityLinter.Target target, PortabilityDashboard.BuildStatus build, int testsPassed, int testsFailed, List<PortabilityDashboard.Issue> issues)` | Erzeugt die Zeile und kopiert die Befundliste. | `target`: Zielplattform<br>`build`: Status des letzten Builds<br>`testsPassed`: bestandene Tests<br>`testsFailed`: fehlgeschlagene Tests<br>`issues`: Befunde | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `PortabilityLinter.Target target()` | – | – | – | – |
+| `PortabilityDashboard.BuildStatus build()` | – | – | – | – |
+| `int testsPassed()` | – | – | – | – |
+| `int testsFailed()` | – | – | – | – |
+| `List<PortabilityDashboard.Issue> issues()` | – | – | – | – |
+
+## `PortabilityDashboard.Snapshot`
+
+```text
+static final record PortabilityDashboard.Snapshot
+```
+
+Gesamtzustand nach einem Build.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `buildCount` | `long` | Anzahl der verarbeiteten Builds |
+| `rows` | `List<PortabilityDashboard.Row>` | eine Zeile je Zielplattform in Aufzählungsreihenfolge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Snapshot(long buildCount, List<PortabilityDashboard.Row> rows)` | Erzeugt den Zustand und kopiert die Zeilen. | `buildCount`: Anzahl der verarbeiteten Builds<br>`rows`: Zeilen je Zielplattform | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long buildCount()` | – | – | – | – |
+| `List<PortabilityDashboard.Row> rows()` | – | – | – | – |
+
+## `PortabilityDashboard.SourceLink`
+
+```text
+static final record PortabilityDashboard.SourceLink
+```
+
+Verweis auf eine Quellzeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `String` | absoluter Pfad der Datei |
+| `line` | `int` | Zeile, 1-basiert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SourceLink(String file, int line)` | – | `file`<br>`line` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String toString()` | Darstellung im Format `datei:zeile`. | – | Verweis als Text | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+
+## `PortabilityLinter`
+
+```text
+final class PortabilityLinter
+```
+
+Portabilitäts-Linter (`#5508`) und verbotene-API-Gate (`#5509`). Scannt Java-Quelltext (Projektcode und Plugins) auf APIs, die auf einem Zielsystem nicht verfügbar sind: `java.awt`, `javax.imageio`, `java.io.File`, dynamisches Klassenladen und hartcodierte Windows-Pfadtrenner in String-Literalen. Kommentare und Literale werden vor dem Regelabgleich ausgeblendet, damit Treffer in Kommentaren nicht gemeldet werden; Pfadtrenner werden nur in Literalen geprüft. Der Scanner arbeitet rein textuell und ist daher eine Heuristik: vollständige Typprüfung findet der Compiler des jeweiligen Ziels.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<PortabilityLinter.Finding> scanSource(String fileName, String source, PortabilityLinter.Target target)` | Scannt einen einzelnen Quelltext für ein Ziel. | `fileName`: Anzeigename der Datei (für die Findings)<br>`source`: vollständiger Quelltext<br>`target`: Zielplattform | Verstöße in Zeilenreihenfolge, leer wenn portabel | – |
+| `static List<PortabilityLinter.Finding> scanTree(Path root, PortabilityLinter.Target target)` | Scannt alle `.java`-Dateien unterhalb einer Wurzel für ein Ziel. Versteckte Verzeichnisse und `build`-Ordner werden übersprungen. | `root`: Projekt- oder Plugin-Wurzel<br>`target`: Zielplattform | alle Verstöße, sortiert nach Datei und Zeile | `IOException`: wenn die Wurzel nicht gelesen werden kann |
+| `static void requireCompatible(Path root, PortabilityLinter.Target target)` | Bricht ab, sobald der Baum für das Ziel nicht portabel ist (`#5509`). | `root`: Projekt- oder Plugin-Wurzel<br>`target`: Zielplattform | – | `IOException`: wenn die Wurzel nicht gelesen werden kann<br>`IllegalStateException`: mit allen Fundstellen als Zeilen `datei:zeile api — Grund` |
+
+## `PortabilityLinter.Finding`
+
+```text
+static final record PortabilityLinter.Finding
+```
+
+Ein einzelner Verstoß.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `String` | Pfad relativ zur Wurzel, mit `/` als Trenner |
+| `line` | `int` | 1-basierte Zeilennummer |
+| `api` | `String` | Name der verbotenen API oder des Musters |
+| `reason` | `String` | Begründung für Ziel-Inkompatibilität |
+| `target` | `PortabilityLinter.Target` | betroffenes Ziel |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(String file, int line, String api, String reason, PortabilityLinter.Target target)` | – | `file`<br>`line`<br>`api`<br>`reason`<br>`target` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String api()` | – | – | – | – |
+| `String reason()` | – | – | – | – |
+| `PortabilityLinter.Target target()` | – | – | – | – |
+
+## `PortabilityLinter.Target`
+
+```text
+static final enum PortabilityLinter.Target
+```
+
+Zielplattform, für die ein Finding gilt.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `WEB` | Browser (WebAssembly / WebGL2). |
+| `IOS` | iOS (AOT, kein Dynamic Class Loading). |
+| `ANDROID` | Android. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PortabilityLinter.Target[] values()` | – | – | – | – |
+| `static PortabilityLinter.Target valueOf(String name)` | – | `name` | – | – |
+
+## `PortableLqaPack`
+
+```text
+final class PortableLqaPack
+```
+
+Lektoratspaket als einzelne HTML-Datei (`#2763`): Zeilen, Aufnahmen und Kontextbilder sind eingebettet; die Hinweise lädt der Lektor als JSON herunter, das Studio liest sie wieder ein.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void export(LocalizationWorkspace workspace, Path project, Path target)` | Schreibt das Paket. | `workspace`: Arbeitsstand<br>`project`: Projektordner; Aufnahmen `assets/audio/vo/<id>.ogg` und Bilder `assets/lqa/<id>.png` werden eingebettet, wenn es sie gibt<br>`target`: HTML-Datei | – | `IOException`: bei Lese- oder Schreibfehlern |
+
+## `PortCli`
+
+```text
+final class PortCli
+```
+
+Portierungs-Befehl `port` (`#5571`) ohne Studio-Oberfläche: Zielwahl, Linter und, mit `--run`, Installation und Start per ADB. Aufruf: `StudioCliRunner port <projectDir> --target android [--run] [--adb <pfad>]`. Der APK-Build ist nicht Teil dieses Befehls; das APK muss unter `[android] apk` in `kagayaki.toml` liegen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TARGETS` | `List<String>` | – | Ziele, die dieser Befehl bereitstellen kann. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int run(Path projectDir, String[] args, PrintStream out, PrintStream err)` | Führt den Befehl aus. | `projectDir`: Projektverzeichnis<br>`args`: Optionen nach dem Projektverzeichnis<br>`out`: Ausgabe<br>`err`: Fehlerausgabe | `0` bei Erfolg, `1` bei Lint- oder Geräte-Fehlern, `2` bei falscher Verwendung | `IOException`: wenn `kagayaki.toml` keine gültige `[android]`-Konfiguration hat |
+
+## `PortingAssistant`
+
+```text
+final class PortingAssistant
+```
+
+Schrittmodell des Portierungsassistenten für eine neue Plattform (`#5569`). Die Schritte laufen in fester Reihenfolge: Zielwahl, Profil, Linterbefunde, Testbuild. Ein Schritt lässt sich nur abschließen, wenn er der nächste offene ist. Der Lint-Schritt gelingt nur ohne Fehler, der Testbuild nur bei erfolgreichem Lauf. Dieses Modell enthält keine Oberfläche und startet keinen Build; Studio-Dialog und Web-Build-Anbindung sind nicht umgesetzt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PortingAssistant()` | Erzeugt einen Assistenten ohne abgeschlossene Schritte. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Optional<PortingAssistant.Step> nextStep()` | Liefert den nächsten offenen Schritt. | – | nächster Schritt; leer, wenn alle Schritte abgeschlossen sind | – |
+| `void complete(PortingAssistant.Step step, String detail)` | Schließt den nächsten offenen Schritt ab. | `step`: Schritt, der erwartet wird<br>`detail`: Notiz | – | `IllegalStateException`: wenn `step` nicht der nächste offene Schritt ist |
+| `void reviewLint(int errorCount)` | Prüft die Linterbefunde und schließt den Lint-Schritt nur bei null Fehlern ab. | `errorCount`: Anzahl der Linterfehler | – | `IllegalStateException`: bei offenen Fehlern oder falschem Schritt |
+| `void reportTestBuild(boolean success)` | Meldet das Ergebnis des Testbuilds und schließt den Schritt nur bei Erfolg ab. | `success`: `true`, wenn der Testbuild gelungen ist | – | `IllegalStateException`: bei fehlgeschlagenem Build oder falschem Schritt |
+| `List<PortingAssistant.Completed> completedSteps()` | Liefert die abgeschlossenen Schritte in Reihenfolge. | – | unveränderliche Kopie der Liste | – |
+
+## `PortingAssistant.Completed`
+
+```text
+static final record PortingAssistant.Completed
+```
+
+Ein abgeschlossener Schritt mit Notiz.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `step` | `PortingAssistant.Step` | abgeschlossener Schritt |
+| `detail` | `String` | kurze Notiz, z. B. gewähltes Ziel |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Completed(PortingAssistant.Step step, String detail)` | Validiert den Eintrag. | `step`: Schritt<br>`detail`: Notiz | `NullPointerException`: bei `null`-Werten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `PortingAssistant.Step step()` | – | – | – | – |
+| `String detail()` | – | – | – | – |
+
+## `PortingAssistant.Step`
+
+```text
+static final enum PortingAssistant.Step
+```
+
+Schritte des Assistenten in ihrer festen Reihenfolge.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `TARGET` | Auswahl der Zielplattform. |
+| `PROFILE` | Auswahl des Build-Profils. |
+| `LINT_REVIEW` | Durchsicht der Linterbefunde. |
+| `TEST_BUILD` | Testbuild der Zielplattform. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PortingAssistant.Step[] values()` | – | – | – | – |
+| `static PortingAssistant.Step valueOf(String name)` | – | `name` | – | – |
 
 ## `PortingEffortEstimator`
 
@@ -2812,291 +3193,3 @@ Durchsucht Text (Repository-Diffs, Ressourcen-Dateien) nach privaten Schlüsseln
 | `static List<SecretScanner.Finding> scan(String source, String text)` | Sucht alle Funde in einem Text. | `source`: Quelle für die Ausgabe<br>`text`: zu durchsuchender Text | Funde in Zeilenreihenfolge, nie `null` | – |
 | `static int run(String[] args, InputStream stdin, PrintStream out)` | Führt den Scan für Dateien oder stdin aus und schreibt Funde nach `out`. | `args`: Kommandozeilenargumente: `--stdin` und/oder Dateipfade<br>`stdin`: Eingabestrom für `--stdin`<br>`out`: Ausgabe für Funde | `EXIT_FINDINGS` bei Funden, sonst `EXIT_CLEAN` | `IOException`: wenn eine Datei nicht gelesen werden kann |
 | `static void main(String[] args)` | Einstiegspunkt für Hook und CLI. | `args`: Argumente, siehe `run(String[], InputStream, PrintStream)` | – | `IOException`: bei Lesefehlern |
-
-## `SecretScanner.Finding`
-
-```text
-static final record SecretScanner.Finding
-```
-
-Ein einzelner Fund.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `source` | `String` | Quelle (Dateiname oder `stdin`) |
-| `line` | `int` | Zeilennummer, beginnend bei 1 |
-| `rule` | `String` | menschenlesbare Regel, die angeschlagen hat |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(String source, int line, String rule)` | – | `source`<br>`line`<br>`rule` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String source()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `String rule()` | – | – | – | – |
-
-## `SemVer`
-
-```text
-final class SemVer
-```
-
-SemVer-2.0.0-Versionen und -Bereiche für den Mod-/Plugin-Resolver (`#2825`). Bereichssyntax (npm-kompatible Teilmenge): `*`/`x`, exakte Versionen (`1.2.3`, `=1.2.3`), Vergleiche (`>`, `>=`, `<`, `<=`), `^1.2.3`, `~1.2.3`, Teilversionen (`1`, `1.2`, `1.x`), Bindestrich-Bereiche (`1.0.0 - 2.0.0`), Leerzeichen = UND, `||` = ODER. Vorabversionen (`1.0.0-beta`) erfüllen einen Bereich nur, wenn ein Vergleich desselben UND-Blocks eine Vorabversion mit gleichem `major.minor.patch` nennt (npm-Regel).
-
-## `SemVer.Range`
-
-```text
-static final class SemVer.Range
-```
-
-Ein SemVer-Bereich (ODER über UND-Blöcke von Vergleichen); unveränderlich, Gleichheit über den Quelltext.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SemVer.Range parse(String text)` | Parst einen Bereich. | `text`: Bereichstext, z. B. `^1.2.0 \|\| >=2.1.0 <3.0.0` | Bereich | `IllegalArgumentException`: bei ungültiger Syntax |
-| `boolean contains(SemVer.Version version)` | Prüft, ob eine Version im Bereich liegt. | `version`: Version | `true`, wenn mindestens ein UND-Block erfüllt ist | – |
-| `String source()` | Liefert den Originaltext. | – | Bereichstext | – |
-| `String toString()` | – | – | – | – |
-| `boolean equals(Object other)` | – | `other` | – | – |
-| `int hashCode()` | – | – | – | – |
-
-## `SemVer.Version`
-
-```text
-static final record SemVer.Version implements Comparable<SemVer.Version>
-```
-
-Eine SemVer-2.0.0-Version. Die Ordnung folgt der SemVer-Präzedenz (§11); Build-Metadaten haben dort keine Präzedenz und dienen hier nur als letzter, deterministischer Gleichstandsbrecher.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `major` | `int` | Hauptversion |
-| `minor` | `int` | Nebenversion |
-| `patch` | `int` | Patch-Version |
-| `prerelease` | `List<String>` | Vorabkennungen (leer = Release) |
-| `build` | `String` | Build-Metadaten (leer = keine) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Version(int major, int minor, int patch, List<String> prerelease, String build)` | Validiert und kopiert die Felder. | `major`: Hauptversion<br>`minor`: Nebenversion<br>`patch`: Patch-Version<br>`prerelease`: Vorabkennungen<br>`build`: Build-Metadaten | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SemVer.Version parse(String text)` | Parst eine vollständige SemVer-Version (optional mit führendem `v`). | `text`: Versionstext, z. B. `1.4.0-rc.1+build.7` | Version | `IllegalArgumentException`: wenn der Text keine gültige SemVer-Version ist |
-| `boolean isPrerelease()` | Liefert, ob es sich um eine Vorabversion handelt. | – | `true` bei Vorabkennungen | – |
-| `int compareTo(SemVer.Version o)` | – | `o` | – | – |
-| `int comparePrecedence(SemVer.Version o)` | Vergleicht nach SemVer-Präzedenz ohne Build-Metadaten. | `o`: andere Version | Vergleichsergebnis | – |
-| `String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int major()` | – | – | – | – |
-| `int minor()` | – | – | – | – |
-| `int patch()` | – | – | – | – |
-| `List<String> prerelease()` | – | – | – | – |
-| `String build()` | – | – | – | – |
-
-## `ServerRuntimeBundler`
-
-```text
-final class ServerRuntimeBundler
-```
-
-Erzeugt per `jlink` eine minimale Java-Laufzeit für den Language-Server (`#5296`). Für fremde Plattformen wird das `jmods`-Verzeichnis eines JDK der Zielplattform (gleiche Java-Version) übergeben; ohne Angabe wird die Laufzeit für die Host-Plattform gebaut. Die Engine-Jars liegen nicht in der Laufzeit, sondern werden beim Start per Klassenpfad angegeben.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SERVER_MODULES` | `List<String>` | – | Module des Language-Servers: `java.base`, der Java-Compiler für eingebettete Java-Blöcke und das Zip-Dateisystem, das der Compiler zum Lesen von Jars braucht. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ServerRuntimeBundler.ServerRuntime bundle(Path output)` | Baut die Laufzeit mit `SERVER_MODULES` für die Host-Plattform. | `output`: noch nicht vorhandenes Zielverzeichnis | Laufzeit | `IOException`: wenn `jlink` fehlt oder fehlschlägt |
-| `static ServerRuntimeBundler.ServerRuntime bundle(Path output, Path targetJmods)` | Baut die Laufzeit mit `SERVER_MODULES`. | `output`: noch nicht vorhandenes Zielverzeichnis<br>`targetJmods`: `jmods` der Zielplattform oder `null` für den Host | Laufzeit | `IOException`: wenn `jlink` fehlt oder fehlschlägt |
-
-## `ServerRuntimeBundler.ServerRuntime`
-
-```text
-static final record ServerRuntimeBundler.ServerRuntime
-```
-
-Fertige Laufzeit.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `home` | `Path` | Wurzel der Laufzeit |
-| `java` | `Path` | Startprogramm |
-| `sizeBytes` | `long` | Größe aller Dateien |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ServerRuntime(Path home, Path java, long sizeBytes)` | – | `home`<br>`java`<br>`sizeBytes` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path home()` | – | – | – | – |
-| `Path java()` | – | – | – | – |
-| `long sizeBytes()` | – | – | – | – |
-
-## `ShaderGraphDocument`
-
-```text
-final class ShaderGraphDocument
-```
-
-Datenmodell des Shader-Graph-Editors (`#4636`): Knoten mit typisierten Ports, Verbindungen, Zyklen- und Typprüfung sowie kanonische JSON-Serialisierung als `.kagshader`. Ports sind typisiert (`PortType`): `float1`–`float4`, `Texture2D` und `Sampler`. Eine Verbindung `(from, to, input)` führt den Ausgang von `from` an den Eingang `input` von `to`. Typ-Unverträglichkeiten, doppelte Eingänge, unbekannte Knoten und Zyklen werden beim Verbinden und beim Laden abgewiesen. Die Serialisierung ist kanonisch: feste Schlüsselreihenfolge, Knoten nach ID, Verbindungen nach `(to, input)`, Floats über `Float#toString(float)`, LF-Zeilenenden und abschließender Zeilenumbruch. Dadurch ist `toBytes(fromBytes(x)) == x` für jede kanonische Datei. Das Laden akzeptiert nur Dateien bis `MAX_BYTES` mit höchstens `MAX_NODES` Knoten und `MAX_LINKS` Verbindungen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `FORMAT` | `String` | `"kagshader"` | Formatkennung im Dateikopf. |
-| `VERSION` | `int` | `1` | Formatversion. |
-| `MAX_BYTES` | `int` | `1048576` | Größenlimit beim Laden in Byte. |
-| `MAX_NODES` | `int` | `4096` | Höchstzahl der Knoten je Graph. |
-| `MAX_LINKS` | `int` | `16384` | Höchstzahl der Verbindungen je Graph. |
-| `MAX_VALUES` | `int` | `16` | Höchstzahl der Werte je Knoten. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ShaderGraphDocument()` | Leerer Graph. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int addNode(String kind, ShaderGraphDocument.PortType output, List<ShaderGraphDocument.PortType> inputs, List<Float> values)` | Fügt einen Knoten hinzu und vergibt die nächste freie ID. | `kind`: Knotentyp<br>`output`: Ausgangstyp<br>`inputs`: Eingangstypen<br>`values`: Konstantenwerte | die vergebene ID | `IllegalStateException`: wenn `MAX_NODES` erreicht ist |
-| `void setValues(int id, List<Float> values)` | Ersetzt die Konstantenwerte eines Knotens; Struktur, Typen und Verbindungen bleiben unverändert. | `id`: Knoten-ID<br>`values`: neue Werte (endlich, höchstens `MAX_VALUES`) | – | `IllegalArgumentException`: bei unbekanntem Knoten oder ungültigen Werten |
-| `void connect(int from, int to, int input)` | Verbindet einen Ausgang mit einem freien Eingang. | `from`: erzeugender Knoten<br>`to`: verbrauchender Knoten<br>`input`: Eingangsindex | – | `IllegalArgumentException`: bei unbekannten Knoten, ungültigem Index, Typkonflikt, belegtem Eingang oder Zyklus<br>`IllegalStateException`: wenn `MAX_LINKS` erreicht ist |
-| `List<ShaderGraphDocument.Node> nodes()` | Liefert die Knoten nach ID. | – | unveränderliche Liste | – |
-| `List<ShaderGraphDocument.Link> links()` | Liefert die Verbindungen nach `(to, input)`. | – | unveränderliche Liste | – |
-| `byte[] toBytes()` | Serialisiert den Graphen kanonisch als `.kagshader`. | – | UTF-8-Bytes | – |
-| `static ShaderGraphDocument fromBytes(byte[] data)` | Lädt einen Graphen aus `.kagshader`-Bytes und prüft Format, Limits, Typen, Zyklen und Verbindungen. | `data`: UTF-8-Bytes der Datei | geladener Graph | `IllegalArgumentException`: bei Formatfehlern, Limitverletzungen oder ungültigen Verbindungen |
-
-## `ShaderGraphDocument.Link`
-
-```text
-static final record ShaderGraphDocument.Link
-```
-
-Eine Verbindung vom Ausgang eines Knotens an einen Eingang eines anderen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `from` | `int` | ID des erzeugenden Knotens |
-| `to` | `int` | ID des verbrauchenden Knotens |
-| `input` | `int` | Eingangsindex am verbrauchenden Knoten |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Link(int from, int to, int input)` | – | `from`<br>`to`<br>`input` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int from()` | – | – | – | – |
-| `int to()` | – | – | – | – |
-| `int input()` | – | – | – | – |
-
-## `ShaderGraphDocument.Node`
-
-```text
-static final record ShaderGraphDocument.Node
-```
-
-Ein Knoten.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `int` | eindeutige ID, vergeben in Einfügereihenfolge und nie wiederverwendet |
-| `kind` | `String` | Art des Knotens, z. B. `constant`, `mix` |
-| `output` | `ShaderGraphDocument.PortType` | Ausgangstyp |
-| `inputs` | `List<ShaderGraphDocument.PortType>` | Eingangstypen in Portreihenfolge |
-| `values` | `List<Float>` | Konstantenwerte (endlich, höchstens `MAX_VALUES`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Node(int id, String kind, ShaderGraphDocument.PortType output, List<ShaderGraphDocument.PortType> inputs, List<Float> values)` | Prüft die Komponenten und kopiert Listen defensiv. | `id`<br>`kind`<br>`output`<br>`inputs`<br>`values` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int id()` | – | – | – | – |
-| `String kind()` | – | – | – | – |
-| `ShaderGraphDocument.PortType output()` | – | – | – | – |
-| `List<ShaderGraphDocument.PortType> inputs()` | – | – | – | – |
-| `List<Float> values()` | – | – | – | – |
-
-## `ShaderGraphDocument.PortType`
-
-```text
-static final enum ShaderGraphDocument.PortType
-```
-
-Typ eines Ports.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `FLOAT1` | Skalar. |
-| `FLOAT2` | Zweikomponentiger Vektor. |
-| `FLOAT3` | Dreikomponentiger Vektor. |
-| `FLOAT4` | Vierkomponentiger Vektor. |
-| `TEXTURE2D` | 2D-Textur. |
-| `SAMPLER` | Texturabtaster. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ShaderGraphDocument.PortType[] values()` | – | – | – | – |
-| `static ShaderGraphDocument.PortType valueOf(String name)` | – | `name` | – | – |

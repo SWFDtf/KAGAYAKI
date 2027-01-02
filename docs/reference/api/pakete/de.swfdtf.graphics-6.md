@@ -1,8 +1,37 @@
-# `de.swfdtf.graphics`: GraphicsRuntimeServices.AdaptiveContrastAdvisor bis LayeredImage.LayerRenderInfo
+# `de.swfdtf.graphics`: GraphicsQualityAndFramingServices.ViewportSanitizer bis LayeredImage.LayerRenderInfo
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `GraphicsQualityAndFramingServices.ViewportSanitizer`
+
+```text
+static final class GraphicsQualityAndFramingServices.ViewportSanitizer
+```
+
+Guards scissor/viewport rectangles against negative dimensions and non-finite coordinates to prevent OpenGL `GL_INVALID_VALUE` errors (`#0985`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ViewportSanitizer()` | Creates a `ViewportSanitizer`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Rect2f safeRect(float x, float y, float width, float height)` | Clamps negative dimensions to `0.0f` and normalizes non-finite values (`#0985`). | `x`: viewport X<br>`y`: viewport Y<br>`width`: candidate width<br>`height`: candidate height | safe non-negative `Rect2f` | – |
+| `static Rect2f requireNonNegativeRect(float x, float y, float width, float height)` | Strictly rejects negative dimensions or non-finite bounds with `IllegalArgumentException`. | `x`: viewport X<br>`y`: viewport Y<br>`width`: required non-negative width<br>`height`: required non-negative height | validated `Rect2f` | – |
+
+## `GraphicsRuntimeServices`
+
+```text
+final class GraphicsRuntimeServices
+```
+
+Cohesive suite of headless-capable 2D graphics utilities and post-processing/UI runtime helpers for KAGAYAKI: • `FramePacer` — configurable FPS cap (`30/60/120/unlimited`) and `15 FPS` idle throttle • `SoftwareRasterizer` — CPU RGBA8 rasterizer for headless screenshot &amp; UI overlap tests • `AnimatedImageDecoder` — multi-frame GIF decoder via `stbi_load_gif_from_memory` • `VectorDebugRenderer` &amp; `SpeechBubblePointer` — anti-aliased line/Bezier/bubble strips • `ColorMatrixKeyframeTimeline` — keyframed color grading transitions returning to identity • `ColorLut`, `HdrToneMapper`, `SplitViewConfig`, `SafeAreaGuides`, `AdaptiveContrastAdvisor`, `FocusVignetteController`, `ReflectionZone`, `MotionTrailTracker`, `GradientSpec`, `SoftwareCursorRenderer`, and `MaskConfig`
 
 ## `GraphicsRuntimeServices.AdaptiveContrastAdvisor`
 

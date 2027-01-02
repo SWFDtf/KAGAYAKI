@@ -1,8 +1,219 @@
-# `de.swfdtf.core`: KeybindingRemapper bis PipelineStateCache
+# `de.swfdtf.core`: JobHandle bis PackageSignatureVerifier
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `JobHandle`
+
+```text
+final class JobHandle
+```
+
+Wait-free Completion-Handle mit atomarem Abhängigkeitszähler und lock-freier Continuation-Liste (`#3440`). Ein `JobHandle` zählt offene Vorbedingungen über einen atomaren `AtomicInteger` und verwaltet registrierte Continuations in einem lock-freien Treiber-Stack mit Abschluss-Sentinel. Beim Übergang des Zählers von `1 -> 0` werden alle wartenden Continuations genau einmal ohne verlorene Wakeups aktiviert. `await()` nutzt `LockSupport#park(Object)` und entkoppelt damit auf Java-21- Virtual-Threads die Continuation vom Träger-OS-Thread, ohne einen OS-Thread zu blockieren.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static JobHandle withCount(int dependencyCount)` | Erzeugt ein Handle mit `dependencyCount` offenen Abhängigkeiten. Bei `0` ist das Handle sofort abgeschlossen. | `dependencyCount`: Anzahl benötigter `signal()`-Aufrufe (&gt;= 0) | neues Handle | – |
+| `static JobHandle single()` | Erzeugt ein Handle mit genau einer offenen Abhängigkeit (Zähler `1`). | – | neues Handle | – |
+| `static JobHandle completed()` | Erzeugt ein bereits abgeschlossenes Handle. | – | fertiges Handle | – |
+| `static JobHandle submit(Executor executor, Runnable body, JobHandle... dependencies)` | Reicht einen Job beim `executor` ein, der erst nach Abschluss aller `dependencies` per Continuation-Wakeup (ohne Thread-Blockade) gestartet wird. | `executor`: Ziel-Executor (z. B. `JobSystem` oder Virtual-Thread-Executor)<br>`body`: auszuführender Job-Rumpf<br>`dependencies`: optionale Vorbedingungen | Completion-Handle des neuen Jobs | – |
+| `static void awaitAll(JobHandle... handles)` | Wartet auf den Abschluss aller angegebenen Handles. | `handles`: zu erwartende Handles | – | `CompletionException`: wenn eines der Handles fehlgeschlagen ist |
+| `static void awaitAll(Collection<JobHandle> handles)` | Wartet auf den Abschluss aller Handles einer Collection. | `handles`: zu erwartende Handles | – | `CompletionException`: wenn eines der Handles fehlgeschlagen ist |
+| `void addDependency()` | Erhöht den offenen Abhängigkeitszähler um 1, solange das Handle noch nicht abgeschlossen ist. | – | – | `IllegalStateException`: wenn das Handle bereits abgeschlossen ist |
+| `boolean signal()` | Verringert den Abhängigkeitszähler atomar um 1 und weckt bei Erreichen von `0` alle registrierten Continuations und Wartenden auf. | – | `true`, wenn dieser Aufruf den Abschluss ausgelöst hat | `IllegalStateException`: wenn der Zähler bereits `0` war |
+| `boolean fail(Throwable error)` | Registriert einen Fehler (nur der erste Fehler wird behalten) und verringert den Zähler wie `signal()`. | `error`: aufgetretener Fehler | `true`, wenn dieser Aufruf den Abschluss ausgelöst hat | – |
+| `void onComplete(Runnable callback)` | Registriert eine Continuation, die beim Abschluss des Handles auf dem signalisierenden Thread (oder sofort bei bereits abgeschlossenem Handle) ausgeführt wird. | `callback`: Continuation | – | – |
+| `void onComplete(Executor executor, Runnable callback)` | Registriert eine Continuation, die beim Abschluss des Handles über den angegebenen `Executor` gestartet wird (oder sofort, falls `executor == null` bzw. bereits abgeschlossen). | `executor`: Ziel-Executor (oder `null` für direkte Ausführung)<br>`callback`: Continuation | – | – |
+| `void await()` | Wartet ohne OS-Thread-Blockade (Continuation-Parken auf Virtual-Threads) auf den Abschluss des Handles. | – | – | `CompletionException`: wenn das Handle mit einem Fehler abgeschlossen wurde |
+| `boolean await(long timeout, TimeUnit unit)` | Wartet höchstens bis zum angegebenen Timeout auf den Abschluss des Handles. | `timeout`: Wartezeit<br>`unit`: Zeiteinheit | `true`, wenn das Handle innerhalb des Timeouts abgeschlossen wurde | `InterruptedException`: wenn der aufrufende Thread unterbrochen wurde<br>`CompletionException`: wenn das Handle mit einem Fehler abgeschlossen wurde |
+| `boolean isDone()` | Prüft wait-free, ob alle Abhängigkeiten erfüllt sind und alle Wakeups ausgelöst wurden. | – | `true`, wenn abgeschlossen | – |
+| `int remainingDependencies()` | Liefert die aktuelle Restanzahl offener Abhängigkeiten. | – | Restzähler (&gt;= 0) | – |
+| `Throwable failure()` | Liefert den ersten registrierten Fehler oder `null`. | – | Fehler oder `null` | – |
+
+## `JobSystem`
+
+```text
+final class JobSystem implements Executor, AutoCloseable
+```
+
+Work-Stealing-Job-System für feingranulare Frame-Jobs (`#3425`). Jeder Worker besitzt eine `ChaseLevDeque`; Jobs, die innerhalb eines Workers erzeugt werden, landen in dessen eigener Deque (LIFO, cache-warm), externe Einreichungen in einer lock-freien Injektions-Queue. Leerlaufende Worker stehlen zufällig von anderen Workern. Verschachtelte Jobs werden über `submitChild(JobHandle, Runnable)` an einen Eltern-Job gebunden, der erst als fertig gilt, wenn sein Rumpf und alle Kinder abgeschlossen sind. `waitFor(JobHandle)` hilft auf Worker-Threads aktiv mit (Helping-Wait) und kann dadurch nicht verklemmen. Fiber-Jobs (`startFiber(Runnable)`) laufen auf Java-21-Virtual-Threads, deren Continuations vom JDK-eigenen `ForkJoinPool`-Scheduler getragen werden; `fiberYield()` gibt den Träger-Thread kooperativ frei.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `JobSystem(int workerCount)` | Erzeugt ein Job-System mit der angegebenen Anzahl Worker-Threads. | `workerCount`: Anzahl der Worker (mindestens 1) | `IllegalArgumentException`: wenn `workerCount < 1` |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int defaultWorkerCount()` | Empfohlene Worker-Anzahl: verfügbare Prozessoren minus Haupt-Thread, mindestens 1. | – | empfohlene Worker-Anzahl | – |
+| `JobSystem.JobHandle submit(Runnable job)` | Reicht einen unabhängigen Job ein. | `job`: auszuführender Rumpf | Handle des Jobs | – |
+| `JobSystem.JobHandle submitChild(JobSystem.JobHandle parent, Runnable job)` | Reicht einen verschachtelten Kind-Job ein; der Eltern-Job wird erst fertig, wenn das Kind fertig ist. Muss aufgerufen werden, solange der Eltern-Job noch nicht abgeschlossen ist (typisch: aus seinem Rumpf). | `parent`: Eltern-Handle<br>`job`: auszuführender Rumpf | Handle des Kind-Jobs | `IllegalStateException`: wenn der Eltern-Job bereits abgeschlossen ist |
+| `JobSystem.JobHandle spawnChild(Runnable job)` | Reicht einen Kind-Job des gerade auf diesem Thread laufenden Jobs ein (siehe `currentJob()`). | `job`: auszuführender Rumpf | Handle des Kind-Jobs | `IllegalStateException`: wenn der aufrufende Thread gerade keinen Job dieses Systems ausführt |
+| `JobSystem.JobHandle currentJob()` | Liefert den Job, den der aufrufende Thread gerade ausführt. | – | laufender Job oder `null` außerhalb eines Jobs | – |
+| `void execute(Runnable command)` | `Executor`-Anbindung: entspricht `submit(Runnable)`. | `command`: auszuführender Rumpf | – | – |
+| `void waitFor(JobSystem.JobHandle handle)` | Wartet auf einen Job. Auf Worker-Threads werden währenddessen andere Jobs ausgeführt (Helping-Wait). | `handle`: zu erwartender Job | – | `CompletionException`: wenn der Job oder ein Kind-Job mit einem Fehler endete |
+| `JobSystem.JobHandle startFiber(Runnable body)` | Startet einen Fiber-Job auf einem Virtual-Thread (Continuation des JDK-`ForkJoinPool`-Schedulers). | `body`: Rumpf des Fibers; darf `fiberYield()` und blockierende Aufrufe nutzen | Handle, das nach Ende des Fibers fertig ist | – |
+| `static void fiberYield()` | Gibt den Träger-Thread eines Fibers kooperativ frei (Fiber-Yield); auf Plattform-Threads ein Hinweis an den OS-Scheduler. | – | – | – |
+| `int workerCount()` | Liefert die Anzahl der Worker-Threads. | – | Worker-Anzahl | – |
+| `JobSystem.Stats stats()` | Liefert eine Auslastungs-Momentaufnahme über alle Worker. | – | Statistik | – |
+| `void close()` | Beendet alle Worker; noch nicht gestartete Jobs werden verworfen. | – | – | – |
+
+## `JobSystem.JobHandle`
+
+```text
+static final class JobSystem.JobHandle
+```
+
+Handle eines eingereichten Jobs inklusive Kind-Zählung für verschachtelte Jobs.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isDone()` | Prüft, ob Rumpf und alle Kind-Jobs abgeschlossen sind. | – | `true`, wenn der Job fertig ist | – |
+| `Throwable failure()` | Liefert den ersten aufgetretenen Fehler dieses Jobs oder eines Kind-Jobs. | – | Fehler oder `null` | – |
+
+## `JobSystem.Stats`
+
+```text
+static final record JobSystem.Stats
+```
+
+Unveränderliche Auslastungs-Momentaufnahme des Job-Systems.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `workerCount` | `int` | Anzahl der Worker-Threads |
+| `executedJobs` | `long` | Anzahl der von Workern ausgeführten Jobs |
+| `stolenJobs` | `long` | Anzahl der per Work-Stealing übernommenen Jobs |
+| `busyNanos` | `long` | Summe der Nanosekunden, die Worker in Job-Ausführung verbrachten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Stats(int workerCount, long executedJobs, long stolenJobs, long busyNanos)` | – | `workerCount`<br>`executedJobs`<br>`stolenJobs`<br>`busyNanos` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int workerCount()` | – | – | – | – |
+| `long executedJobs()` | – | – | – | – |
+| `long stolenJobs()` | – | – | – | – |
+| `long busyNanos()` | – | – | – | – |
+
+## `JumpAssistTimer`
+
+```text
+final class JumpAssistTimer
+```
+
+Deterministischer Sprung-Assistent mit Input-Buffer und Coyote-Time (`#2451`); beide Fenster kommen bei jedem Update aus dem `AccessibilityTimingProfile`, sodass ein global geändertes Profil sofort wirkt. Ein Sprung löst aus, sobald ein gepufferter Druck jünger als das Action-Buffer-Fenster ist und der Körper steht oder den Boden vor höchstens der Coyote-Time verlassen hat. Zeiten sind Simulations-Nanosekunden (z. B. Tick-Zeitstempel und Eingabe-Zeitstempel), daher bitgleich reproduzierbar.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `JumpAssistTimer()` | Erzeugt einen Timer, der das globale Profil (`AccessibilityTimingProfile#global()`) nutzt. | – | – |
+| `JumpAssistTimer(Supplier<AccessibilityTimingProfile> profile)` | Erzeugt einen Timer mit eigener Profilquelle. | `profile`: Profilquelle (wird bei jedem Update gelesen) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void pressJump(long nanos)` | Registriert einen Sprung-Tastendruck. | `nanos`: Zeitstempel des Drucks | – | – |
+| `boolean update(long nanos, boolean grounded)` | Wertet einen Simulationsschritt aus. | `nanos`: Zeitstempel des Schritts<br>`grounded`: ob der Körper in diesem Schritt Bodenkontakt hat | `true`, wenn in diesem Schritt ein Sprung ausgelöst wird | – |
+| `void reset()` | Verwirft gepufferte Drücke und Bodenkontakt. | – | – | – |
+
+## `JumpSafeClock`
+
+```text
+final class JumpSafeClock
+```
+
+Monotone Uhr mit Sprungschutz (`#5500`): Ein Rückwärtssprung der Quelluhr (z. B. Systemzeit-Korrektur) wird absorbiert. Die Uhr liefert nie einen kleineren Wert als zuvor, daher bleiben Animationen und Timer frei von negativen Deltas. Die Quelle ist eine `LongSupplier` in Nanosekunden, typischerweise `System::nanoTime`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `JumpSafeClock(LongSupplier source)` | Erzeugt eine Uhr über einer Nanosekunden-Quelle. | `source`: monotone oder monoton-annähernde Nanosekunden-Quelle | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long nanoTime()` | Liefert den aktuellen Zeitpunkt; nie kleiner als der vorherige Rückgabewert. | – | Nanosekunden, nicht fallend | – |
+
+## `KagayakiException`
+
+```text
+class KagayakiException extends RuntimeException
+```
+
+Common unchecked base exception hierarchy for KAGAYAKI engine subsystems (`#0974`). Allows UI crash boundaries and tooling diagnostics to distinguish structured engine failures (script syntax, Java block compilation, save corruption, and driver initialization) from unexpected internal bugs.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `KagayakiException(String message)` | Creates a `KagayakiException` with default error code `"ENGINE_ERROR"`. | `message`: human-readable error message | – |
+| `KagayakiException(String message, Throwable cause)` | Creates a `KagayakiException` wrapping an underlying cause. | `message`: human-readable error message<br>`cause`: root cause throwable (nullable) | – |
+| `KagayakiException(String errorCode, String message)` | Creates a `KagayakiException` with an explicit machine-readable error code. | `errorCode`: stable error code identifier<br>`message`: human-readable error message | – |
+| `KagayakiException(String errorCode, String message, Throwable cause)` | Creates a `KagayakiException` with an explicit error code and underlying cause. | `errorCode`: stable error code identifier<br>`message`: human-readable error message<br>`cause`: root cause throwable (nullable) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String getErrorCode()` | Returns the stable machine-readable error category code. | – | non-blank error code string | – |
+
+## `KernelCycleException`
+
+```text
+final class KernelCycleException extends IllegalStateException
+```
+
+Zyklische Abhängigkeit zwischen Subsystemen, erkannt beim Start des `EngineKernel` (`#6026`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `KernelCycleException(List<Class<?>> cycle)` | Erzeugt die Ausnahme. | `cycle`: Zyklus als Klassen, erstes Element am Ende wiederholt | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<String> cycle()` | Zyklus als voll qualifizierte Typnamen (erstes Element am Ende wiederholt). | – | Zykluspfad | – |
+
+## `KernelSubsystem`
+
+```text
+interface KernelSubsystem
+```
+
+Lebenszyklus-Vertrag eines Subsystems im `EngineKernel` (`#6026`). Abhängigkeiten werden ausschließlich über den Konstruktor injiziert; `start()` wird erst aufgerufen, wenn alle Abhängigkeiten gestartet sind, `stop()` bevor eine Abhängigkeit gestoppt wird.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void start()` | Startet das Subsystem. | – | – | `Exception`: wenn der Start fehlschlägt (der Kern stoppt dann bereits gestartete Subsysteme) |
+| `void stop()` | Stoppt das Subsystem. | – | – | `Exception`: wenn das Stoppen fehlschlägt (der Kern stoppt die übrigen trotzdem) |
 
 ## `KeybindingRemapper`
 
@@ -2343,281 +2554,3 @@ Prüfung abgetrennter Ed25519-Signaturen für `.vpak`-Archive und Plugin-Module 
 | `static Path signatureFileFor(Path file)` | Pfad der abgetrennten Signatur einer Datei. | `file`: Datei | `<datei>.sig` | – |
 | `PackageSignatureVerifier.VerifiedPackage verifyFile(Path file)` | Prüft eine Datei gegen ihre abgetrennte Signatur `<datei>.sig`. | `file`: Datei | Prüfergebnis | `SecurityException`: wenn Signatur fehlt, ungültig ist oder die Datei manipuliert wurde |
 | `PackageSignatureVerifier.VerifiedPackage verify(InputStream data, byte[] detachedSignature)` | Prüft einen Datenstrom gegen eine abgetrennte Signatur. Bei manipuliertem Kopfbereich wird nach dem Lesen der ersten `headerLength` Bytes abgebrochen. | `data`: Daten<br>`detachedSignature`: Inhalt der Signaturdatei | Prüfergebnis | `IOException`: bei Lesefehlern<br>`SecurityException`: bei ungültiger Signatur, unbekanntem Aussteller, abgelaufenem Zertifikat oder abweichenden Bytes |
-
-## `PackageSignatureVerifier.PublisherCertificate`
-
-```text
-static final record PackageSignatureVerifier.PublisherCertificate
-```
-
-Herausgeber-Zertifikat: bindet einen Ed25519-Schlüssel an einen Namen, signiert von einem Wurzelschlüssel.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `subject` | `String` | Herausgebername |
-| `publicKey` | `byte[]` | X.509-kodierter öffentlicher Ed25519-Schlüssel des Herausgebers |
-| `notAfter` | `long` | Ablaufzeitpunkt (Epoch-Sekunden) |
-| `issuerKeyId` | `String` | Schlüssel-ID des ausstellenden Wurzelschlüssels |
-| `signature` | `byte[]` | Ed25519-Signatur des Ausstellers über die übrigen Felder |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PublisherCertificate(String subject, byte[] publicKey, long notAfter, String issuerKeyId, byte[] signature)` | Kopiert die Byte-Felder. | `subject`: Herausgebername<br>`publicKey`: öffentlicher Schlüssel<br>`notAfter`: Ablaufzeitpunkt<br>`issuerKeyId`: Aussteller-ID<br>`signature`: Signatur | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static PackageSignatureVerifier.PublisherCertificate issue(String subject, PublicKey publisherKey, Instant notAfter, PublicKey rootPublic, PrivateKey rootPrivate)` | Stellt ein Zertifikat mit einem Wurzelschlüssel aus. | `subject`: Herausgebername<br>`publisherKey`: öffentlicher Schlüssel des Herausgebers<br>`notAfter`: Ablaufzeitpunkt<br>`rootPublic`: öffentlicher Wurzelschlüssel<br>`rootPrivate`: privater Wurzelschlüssel | Zertifikat | `GeneralSecurityException`: bei Kryptofehlern |
-| `byte[] publicKey()` | Öffentlicher Schlüssel als Kopie. | – | X.509-kodierter Schlüssel | – |
-| `byte[] signature()` | Signatur als Kopie. | – | Signatur | – |
-| `boolean equals(Object other)` | – | `other` | – | – |
-| `int hashCode()` | – | – | – | – |
-| `String toString()` | – | – | – | – |
-| `String subject()` | – | – | – | – |
-| `long notAfter()` | – | – | – | – |
-| `String issuerKeyId()` | – | – | – | – |
-
-## `PackageSignatureVerifier.TrustStore`
-
-```text
-static final class PackageSignatureVerifier.TrustStore
-```
-
-Vertrauenswürdige Ed25519-Wurzelschlüssel nach Schlüssel-ID.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TrustStore()` | Erzeugt einen leeren Trust-Store. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `PackageSignatureVerifier.TrustStore addRoot(PublicKey rootKey)` | Nimmt einen Wurzelschlüssel auf. | `rootKey`: öffentlicher Ed25519-Schlüssel | dieser Trust-Store | – |
-| `PublicKey root(String keyId)` | Sucht einen Wurzelschlüssel. | `keyId`: Schlüssel-ID (`keyId(PublicKey)`) | Schlüssel oder `null` | – |
-
-## `PackageSignatureVerifier.VerifiedPackage`
-
-```text
-static final record PackageSignatureVerifier.VerifiedPackage
-```
-
-Ergebnis einer erfolgreichen Prüfung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `publisher` | `String` | Herausgebername aus dem Zertifikat |
-| `fileSha256` | `String` | SHA-256 der Datei (hex) |
-| `bytesRead` | `long` | gelesene Bytes |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VerifiedPackage(String publisher, String fileSha256, long bytesRead)` | – | `publisher`<br>`fileSha256`<br>`bytesRead` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String publisher()` | – | – | – | – |
-| `String fileSha256()` | – | – | – | – |
-| `long bytesRead()` | – | – | – | – |
-
-## `PasteSanitizer`
-
-```text
-final class PasteSanitizer
-```
-
-Bereinigt eingefügten Text (`#2571`): Richtungs- und Steuerzeichen entfallen, Zeilenenden werden `\n`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String clean(String text)` | Bereinigt den Text. | `text`: Inhalt der Zwischenablage | sicherer Text | – |
-
-## `PathCanon`
-
-```text
-final class PathCanon
-```
-
-Kanonische Pfadnormalisierung (`#5433`). `canonical(String)` vereinheitlicht Trennzeichen (`\` → `/`), entfernt doppelte Trenner, `.`-Segmente und führende `/`, löst `..` auf (ohne die Wurzel zu verlassen) und normalisiert nach Unicode-NFC (macOS liefert Dateinamen als NFD). `findCaseCollisions(Collection)` meldet Pfade, die sich nur in Groß-/Kleinschreibung oder Unicode-Form unterscheiden – auf case-insensitiven Dateisystemen (macOS/Windows) überschreiben sie sich gegenseitig unbemerkt, auf Linux und in `.vpak`-Archiven sind es zwei verschiedene Dateien. Das Studio meldet solche Funde als Lint-Warnung `{@value #CASE_COLLISION}`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CASE_COLLISION` | `String` | `"CASE_COLLISION"` | Stabiler Diagnose-Code für Groß-/Kleinschreibungskollisionen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String canonical(String path)` | Kanonisiert einen relativen Pfad. | `path`: Rohpfad | kanonischer Pfad (`/`-getrennt, NFC, ohne `.`/`..`, ohne führenden `/`) | `IllegalArgumentException`: wenn `..` die Wurzel verlassen würde |
-| `static String caseKey(String path)` | Liefert den Vergleichsschlüssel für case-insensitive Dateisysteme (kanonisch, NFC, Unicode-Kleinschreibung). | `path`: Rohpfad | Schlüssel | – |
-| `static List<PathCanon.CaseCollision> findCaseCollisions(Collection<String> paths)` | Sucht Kollisionen in einer Pfadmenge. | `paths`: Pfade (beliebige Trenner/Unicode-Form) | Kollisionsgruppen, sortiert nach Schlüssel | – |
-| `static List<PathCanon.CaseCollision> scan(VfsSource source)` | Sucht Kollisionen in allen Dateien einer `VfsSource` (z. B. `.vpak`-Archiv). | `source`: Quelle | Kollisionsgruppen | `IOException`: bei Lesefehlern |
-| `static List<PathCanon.CaseCollision> scan(Path root)` | Sucht Kollisionen in allen regulären Dateien unterhalb eines Verzeichnisses. | `root`: Wurzel | Kollisionsgruppen (Pfade relativ zur Wurzel) | `IOException`: bei Lesefehlern |
-
-## `PathCanon.CaseCollision`
-
-```text
-static final record PathCanon.CaseCollision
-```
-
-Eine Gruppe kollidierender Pfade.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `directory` | `String` | kanonischer Elternordner (`""` = Wurzel) |
-| `paths` | `List<String>` | die kollidierenden Pfade (Struktur vereinheitlicht, Unicode-Form erhalten, sortiert) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CaseCollision(String directory, List<String> paths)` | Kopiert die Pfadliste unveränderlich. | `directory`<br>`paths` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String message()` | Menschenlesbare Meldung. | – | Meldung | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String directory()` | – | – | – | – |
-| `List<String> paths()` | – | – | – | – |
-
-## `PieceTable`
-
-```text
-final class PieceTable
-```
-
-Unveränderlicher Piece-Table-Textpuffer (`#1224`) für den Studio-Editor. Der Text wird als Folge von Stücken (`piece`) über zwei Puffer beschrieben: den unveränderlichen Originalpuffer und einen nur angehängten Add-Puffer. Die Stücke liegen in einem persistenten Treap mit Teilbaum-Aggregaten (Länge, Zeilenumbrüche); jede Änderung (`insert`, `delete`) liefert eine neue Instanz in erwartet `O(log n)` und teilt alle unveränderten Knoten mit der Vorgängerversion. Damit sind alte Versionen (Undo-Schnappschüsse) kostenlos und bytegenau erhalten. Der Zeilenstart-Index entsteht aus den Aggregaten und den sortierten `'\n'`-Positionen je Puffer: `lineStart(int)` und `lineOfOffset(int)` laufen in `O(log n)`. Die Puffer werden zwischen allen Versionen einer Dokumentfamilie geteilt; Instanzen sind daher nicht thread-sicher.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static PieceTable of(String text)` | Erzeugt einen Puffer mit `text` als Originalinhalt. | `text`: Anfangstext | neuer Puffer | – |
-| `int length()` | Liefert die Textlänge in `char`s. | – | Länge | – |
-| `int lineCount()` | Liefert die Zeilenanzahl (`'\n'`-Anzahl + 1). | – | Zeilenanzahl | – |
-| `int pieceCount()` | Liefert die Anzahl der Stücke (Diagnose). | – | Stückzahl | – |
-| `PieceTable insert(int offset, String text)` | Fügt `text` an `offset` ein. | `offset`: Einfügeposition `0..length()`<br>`text`: einzufügender Text | neue Version | `IndexOutOfBoundsException`: bei ungültigem Offset |
-| `PieceTable delete(int offset, int length)` | Löscht `length` Zeichen ab `offset`. | `offset`: Startposition<br>`length`: Anzahl Zeichen | neue Version | `IndexOutOfBoundsException`: bei ungültigem Bereich |
-| `char charAt(int offset)` | Liefert das Zeichen an `offset`. | `offset`: Position | Zeichen | – |
-| `String substring(int start, int end)` | Liefert den Text im Bereich `[start, end)`. | `start`: Startposition<br>`end`: exklusives Ende | Teiltext | – |
-| `String text()` | Liefert den gesamten Text. | – | Text | – |
-| `int lineStart(int line)` | Liefert den Offset des Zeilenanfangs (0-basierte Zeile). | `line`: Zeile `0..lineCount()-1` | Offset des ersten Zeichens der Zeile | – |
-| `int lineOfOffset(int offset)` | Liefert die 0-basierte Zeile, in der `offset` liegt. | `offset`: Position `0..length()` | Zeile | – |
-| `String line(int line)` | Liefert den Inhalt einer Zeile ohne Zeilenumbruch. | `line`: 0-basierte Zeile | Zeileninhalt | – |
-
-## `PieceTableEditor`
-
-```text
-final class PieceTableEditor
-```
-
-Editor-Dokument auf Basis von `PieceTable` mit gruppierten Edit-Transaktionen und Undo-Reduktion (`#1224`). Jede Transaktion merkt sich nur die unveränderlichen Versionen vor und nach der Änderung (strukturell geteilt), Undo/Redo sind daher `O(1)` und bytegenau. Explizite Transaktionen (`beginTransaction(String)`/`commitTransaction()`) bündeln beliebig viele Änderungen zu einem Undo-Schritt. Einzeländerungen außerhalb einer Transaktion werden reduziert: zusammenhängendes Tippen bzw. zusammenhängendes Rückwärtslöschen (Backspace) verschmilzt mit dem vorherigen Undo-Schritt, bis ein Zeilenumbruch eingefügt wird, die Richtung wechselt oder `MAX_COALESCED_EDITS` erreicht ist.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_COALESCED_EDITS` | `int` | `256` | Maximale Zahl von Einzeländerungen, die zu einem Undo-Schritt verschmolzen werden. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PieceTableEditor(PieceTable initial)` | Erzeugt einen Editor mit unbegrenzter Undo-Tiefe. | `initial`: Anfangsversion | – |
-| `PieceTableEditor(PieceTable initial, int maxUndo)` | Erzeugt einen Editor. | `initial`: Anfangsversion<br>`maxUndo`: maximale Zahl aufbewahrter Undo-Schritte (`>= 1`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `PieceTable current()` | Liefert die aktuelle Version. | – | Version | – |
-| `void insert(int offset, String text)` | Fügt Text ein. | `offset`: Position<br>`text`: Text | – | – |
-| `void delete(int offset, int length)` | Löscht Text. | `offset`: Startposition<br>`length`: Anzahl Zeichen | – | – |
-| `void replace(int offset, int length, String text)` | Ersetzt einen Bereich als ein Undo-Schritt. | `offset`: Startposition<br>`length`: zu ersetzende Länge<br>`text`: neuer Text | – | – |
-| `void beginTransaction(String label)` | Öffnet eine explizite Transaktion; alle folgenden Änderungen bilden einen Undo-Schritt. | `label`: Beschriftung | – | `IllegalStateException`: falls bereits eine Transaktion offen ist |
-| `void commitTransaction()` | Schließt die offene Transaktion ab (leere Transaktionen werden verworfen). | – | – | `IllegalStateException`: ohne offene Transaktion |
-| `void rollbackTransaction()` | Verwirft die offene Transaktion und stellt die Version vor ihrem Beginn wieder her. | – | – | `IllegalStateException`: ohne offene Transaktion |
-| `void seal()` | Beendet die laufende Undo-Reduktion; die nächste Änderung beginnt einen neuen Undo-Schritt. | – | – | – |
-| `boolean undo()` | Macht den letzten Undo-Schritt rückgängig. | – | `true`, falls etwas rückgängig gemacht wurde | – |
-| `boolean redo()` | Wiederholt den zuletzt rückgängig gemachten Schritt. | – | `true`, falls etwas wiederholt wurde | – |
-| `int undoDepth()` | Liefert die Zahl verfügbarer Undo-Schritte. | – | Undo-Tiefe | – |
-| `int redoDepth()` | Liefert die Zahl verfügbarer Redo-Schritte. | – | Redo-Tiefe | – |
-
-## `PieceTableEditor.Transaction`
-
-```text
-static final record PieceTableEditor.Transaction
-```
-
-Ein abgeschlossener Undo-Schritt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `label` | `String` | Beschriftung |
-| `before` | `PieceTable` | Version vor der Transaktion |
-| `after` | `PieceTable` | Version nach der Transaktion |
-| `edits` | `int` | Anzahl enthaltener Einzeländerungen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Transaction(String label, PieceTable before, PieceTable after, int edits)` | – | `label`<br>`before`<br>`after`<br>`edits` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String label()` | – | – | – | – |
-| `PieceTable before()` | – | – | – | – |
-| `PieceTable after()` | – | – | – | – |
-| `int edits()` | – | – | – | – |
-
-## `PipelineStateCache`
-
-```text
-final class PipelineStateCache
-```
-
-Persistenter Pipeline-Zustands-Cache je Gerät (`#5516`, API-neutraler Anteil): merkt sich die verwendeten Pipeline-Beschreibungen, damit ein späterer Start sie beim Laden vorwärmt statt beim ersten Effektaufruf. Die Datei liegt je Geräteschlüssel (SHA-256 der Gerätekennung) im Cache-Verzeichnis; beschädigte oder fremde Dateien werden verworfen. Den binären `VkPipelineCache` speichert `de.swfdtf.graphics.PipelineCacheStore`. Nicht thread-sicher.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static PipelineStateCache open(Path directory, String deviceId)` | Öffnet den Cache eines Geräts. | `directory`: Cache-Verzeichnis<br>`deviceId`: Gerätekennung samt Treiberversion | Cache, leer bei fehlender oder beschädigter Datei | – |
-| `void record(PipelineStateCache.Description description)` | Merkt eine Beschreibung (gleiche ID ersetzt). | `description`: Beschreibung | – | – |
-| `List<PipelineStateCache.Description> descriptions()` | Alle Beschreibungen in Aufzeichnungsreihenfolge. | – | unveränderliche Liste | – |
-| `int prewarm(Consumer<PipelineStateCache.Description> factory)` | Übergibt jede Beschreibung dem Erzeuger; aufzurufen während des Ladens. | `factory`: erzeugt und wärmt die Pipeline; wirft er, wird der Eintrag verworfen | Anzahl erfolgreich vorgewärmter Pipelines | – |
-| `void save()` | Schreibt den Cache atomar. | – | – | `UncheckedIOException`: bei Schreibfehlern |

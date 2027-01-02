@@ -1,8 +1,286 @@
-# `de.swfdtf.core`: PipelineStateCache.Description bis ResourceProvider
+# `de.swfdtf.core`: PackageSignatureVerifier.PublisherCertificate bis RenderSnapshot.Writer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PackageSignatureVerifier.PublisherCertificate`
+
+```text
+static final record PackageSignatureVerifier.PublisherCertificate
+```
+
+Herausgeber-Zertifikat: bindet einen Ed25519-Schlüssel an einen Namen, signiert von einem Wurzelschlüssel.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `subject` | `String` | Herausgebername |
+| `publicKey` | `byte[]` | X.509-kodierter öffentlicher Ed25519-Schlüssel des Herausgebers |
+| `notAfter` | `long` | Ablaufzeitpunkt (Epoch-Sekunden) |
+| `issuerKeyId` | `String` | Schlüssel-ID des ausstellenden Wurzelschlüssels |
+| `signature` | `byte[]` | Ed25519-Signatur des Ausstellers über die übrigen Felder |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PublisherCertificate(String subject, byte[] publicKey, long notAfter, String issuerKeyId, byte[] signature)` | Kopiert die Byte-Felder. | `subject`: Herausgebername<br>`publicKey`: öffentlicher Schlüssel<br>`notAfter`: Ablaufzeitpunkt<br>`issuerKeyId`: Aussteller-ID<br>`signature`: Signatur | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PackageSignatureVerifier.PublisherCertificate issue(String subject, PublicKey publisherKey, Instant notAfter, PublicKey rootPublic, PrivateKey rootPrivate)` | Stellt ein Zertifikat mit einem Wurzelschlüssel aus. | `subject`: Herausgebername<br>`publisherKey`: öffentlicher Schlüssel des Herausgebers<br>`notAfter`: Ablaufzeitpunkt<br>`rootPublic`: öffentlicher Wurzelschlüssel<br>`rootPrivate`: privater Wurzelschlüssel | Zertifikat | `GeneralSecurityException`: bei Kryptofehlern |
+| `byte[] publicKey()` | Öffentlicher Schlüssel als Kopie. | – | X.509-kodierter Schlüssel | – |
+| `byte[] signature()` | Signatur als Kopie. | – | Signatur | – |
+| `boolean equals(Object other)` | – | `other` | – | – |
+| `int hashCode()` | – | – | – | – |
+| `String toString()` | – | – | – | – |
+| `String subject()` | – | – | – | – |
+| `long notAfter()` | – | – | – | – |
+| `String issuerKeyId()` | – | – | – | – |
+
+## `PackageSignatureVerifier.TrustStore`
+
+```text
+static final class PackageSignatureVerifier.TrustStore
+```
+
+Vertrauenswürdige Ed25519-Wurzelschlüssel nach Schlüssel-ID.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TrustStore()` | Erzeugt einen leeren Trust-Store. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PackageSignatureVerifier.TrustStore addRoot(PublicKey rootKey)` | Nimmt einen Wurzelschlüssel auf. | `rootKey`: öffentlicher Ed25519-Schlüssel | dieser Trust-Store | – |
+| `PublicKey root(String keyId)` | Sucht einen Wurzelschlüssel. | `keyId`: Schlüssel-ID (`keyId(PublicKey)`) | Schlüssel oder `null` | – |
+
+## `PackageSignatureVerifier.VerifiedPackage`
+
+```text
+static final record PackageSignatureVerifier.VerifiedPackage
+```
+
+Ergebnis einer erfolgreichen Prüfung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `publisher` | `String` | Herausgebername aus dem Zertifikat |
+| `fileSha256` | `String` | SHA-256 der Datei (hex) |
+| `bytesRead` | `long` | gelesene Bytes |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VerifiedPackage(String publisher, String fileSha256, long bytesRead)` | – | `publisher`<br>`fileSha256`<br>`bytesRead` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String publisher()` | – | – | – | – |
+| `String fileSha256()` | – | – | – | – |
+| `long bytesRead()` | – | – | – | – |
+
+## `PasteSanitizer`
+
+```text
+final class PasteSanitizer
+```
+
+Bereinigt eingefügten Text (`#2571`): Richtungs- und Steuerzeichen entfallen, Zeilenenden werden `\n`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String clean(String text)` | Bereinigt den Text. | `text`: Inhalt der Zwischenablage | sicherer Text | – |
+
+## `PathCanon`
+
+```text
+final class PathCanon
+```
+
+Kanonische Pfadnormalisierung (`#5433`). `canonical(String)` vereinheitlicht Trennzeichen (`\` → `/`), entfernt doppelte Trenner, `.`-Segmente und führende `/`, löst `..` auf (ohne die Wurzel zu verlassen) und normalisiert nach Unicode-NFC (macOS liefert Dateinamen als NFD). `findCaseCollisions(Collection)` meldet Pfade, die sich nur in Groß-/Kleinschreibung oder Unicode-Form unterscheiden – auf case-insensitiven Dateisystemen (macOS/Windows) überschreiben sie sich gegenseitig unbemerkt, auf Linux und in `.vpak`-Archiven sind es zwei verschiedene Dateien. Das Studio meldet solche Funde als Lint-Warnung `{@value #CASE_COLLISION}`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CASE_COLLISION` | `String` | `"CASE_COLLISION"` | Stabiler Diagnose-Code für Groß-/Kleinschreibungskollisionen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String canonical(String path)` | Kanonisiert einen relativen Pfad. | `path`: Rohpfad | kanonischer Pfad (`/`-getrennt, NFC, ohne `.`/`..`, ohne führenden `/`) | `IllegalArgumentException`: wenn `..` die Wurzel verlassen würde |
+| `static String caseKey(String path)` | Liefert den Vergleichsschlüssel für case-insensitive Dateisysteme (kanonisch, NFC, Unicode-Kleinschreibung). | `path`: Rohpfad | Schlüssel | – |
+| `static List<PathCanon.CaseCollision> findCaseCollisions(Collection<String> paths)` | Sucht Kollisionen in einer Pfadmenge. | `paths`: Pfade (beliebige Trenner/Unicode-Form) | Kollisionsgruppen, sortiert nach Schlüssel | – |
+| `static List<PathCanon.CaseCollision> scan(VfsSource source)` | Sucht Kollisionen in allen Dateien einer `VfsSource` (z. B. `.vpak`-Archiv). | `source`: Quelle | Kollisionsgruppen | `IOException`: bei Lesefehlern |
+| `static List<PathCanon.CaseCollision> scan(Path root)` | Sucht Kollisionen in allen regulären Dateien unterhalb eines Verzeichnisses. | `root`: Wurzel | Kollisionsgruppen (Pfade relativ zur Wurzel) | `IOException`: bei Lesefehlern |
+
+## `PathCanon.CaseCollision`
+
+```text
+static final record PathCanon.CaseCollision
+```
+
+Eine Gruppe kollidierender Pfade.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `directory` | `String` | kanonischer Elternordner (`""` = Wurzel) |
+| `paths` | `List<String>` | die kollidierenden Pfade (Struktur vereinheitlicht, Unicode-Form erhalten, sortiert) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CaseCollision(String directory, List<String> paths)` | Kopiert die Pfadliste unveränderlich. | `directory`<br>`paths` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String message()` | Menschenlesbare Meldung. | – | Meldung | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String directory()` | – | – | – | – |
+| `List<String> paths()` | – | – | – | – |
+
+## `PieceTable`
+
+```text
+final class PieceTable
+```
+
+Unveränderlicher Piece-Table-Textpuffer (`#1224`) für den Studio-Editor. Der Text wird als Folge von Stücken (`piece`) über zwei Puffer beschrieben: den unveränderlichen Originalpuffer und einen nur angehängten Add-Puffer. Die Stücke liegen in einem persistenten Treap mit Teilbaum-Aggregaten (Länge, Zeilenumbrüche); jede Änderung (`insert`, `delete`) liefert eine neue Instanz in erwartet `O(log n)` und teilt alle unveränderten Knoten mit der Vorgängerversion. Damit sind alte Versionen (Undo-Schnappschüsse) kostenlos und bytegenau erhalten. Der Zeilenstart-Index entsteht aus den Aggregaten und den sortierten `'\n'`-Positionen je Puffer: `lineStart(int)` und `lineOfOffset(int)` laufen in `O(log n)`. Die Puffer werden zwischen allen Versionen einer Dokumentfamilie geteilt; Instanzen sind daher nicht thread-sicher.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PieceTable of(String text)` | Erzeugt einen Puffer mit `text` als Originalinhalt. | `text`: Anfangstext | neuer Puffer | – |
+| `int length()` | Liefert die Textlänge in `char`s. | – | Länge | – |
+| `int lineCount()` | Liefert die Zeilenanzahl (`'\n'`-Anzahl + 1). | – | Zeilenanzahl | – |
+| `int pieceCount()` | Liefert die Anzahl der Stücke (Diagnose). | – | Stückzahl | – |
+| `PieceTable insert(int offset, String text)` | Fügt `text` an `offset` ein. | `offset`: Einfügeposition `0..length()`<br>`text`: einzufügender Text | neue Version | `IndexOutOfBoundsException`: bei ungültigem Offset |
+| `PieceTable delete(int offset, int length)` | Löscht `length` Zeichen ab `offset`. | `offset`: Startposition<br>`length`: Anzahl Zeichen | neue Version | `IndexOutOfBoundsException`: bei ungültigem Bereich |
+| `char charAt(int offset)` | Liefert das Zeichen an `offset`. | `offset`: Position | Zeichen | – |
+| `String substring(int start, int end)` | Liefert den Text im Bereich `[start, end)`. | `start`: Startposition<br>`end`: exklusives Ende | Teiltext | – |
+| `String text()` | Liefert den gesamten Text. | – | Text | – |
+| `int lineStart(int line)` | Liefert den Offset des Zeilenanfangs (0-basierte Zeile). | `line`: Zeile `0..lineCount()-1` | Offset des ersten Zeichens der Zeile | – |
+| `int lineOfOffset(int offset)` | Liefert die 0-basierte Zeile, in der `offset` liegt. | `offset`: Position `0..length()` | Zeile | – |
+| `String line(int line)` | Liefert den Inhalt einer Zeile ohne Zeilenumbruch. | `line`: 0-basierte Zeile | Zeileninhalt | – |
+
+## `PieceTableEditor`
+
+```text
+final class PieceTableEditor
+```
+
+Editor-Dokument auf Basis von `PieceTable` mit gruppierten Edit-Transaktionen und Undo-Reduktion (`#1224`). Jede Transaktion merkt sich nur die unveränderlichen Versionen vor und nach der Änderung (strukturell geteilt), Undo/Redo sind daher `O(1)` und bytegenau. Explizite Transaktionen (`beginTransaction(String)`/`commitTransaction()`) bündeln beliebig viele Änderungen zu einem Undo-Schritt. Einzeländerungen außerhalb einer Transaktion werden reduziert: zusammenhängendes Tippen bzw. zusammenhängendes Rückwärtslöschen (Backspace) verschmilzt mit dem vorherigen Undo-Schritt, bis ein Zeilenumbruch eingefügt wird, die Richtung wechselt oder `MAX_COALESCED_EDITS` erreicht ist.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_COALESCED_EDITS` | `int` | `256` | Maximale Zahl von Einzeländerungen, die zu einem Undo-Schritt verschmolzen werden. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PieceTableEditor(PieceTable initial)` | Erzeugt einen Editor mit unbegrenzter Undo-Tiefe. | `initial`: Anfangsversion | – |
+| `PieceTableEditor(PieceTable initial, int maxUndo)` | Erzeugt einen Editor. | `initial`: Anfangsversion<br>`maxUndo`: maximale Zahl aufbewahrter Undo-Schritte (`>= 1`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PieceTable current()` | Liefert die aktuelle Version. | – | Version | – |
+| `void insert(int offset, String text)` | Fügt Text ein. | `offset`: Position<br>`text`: Text | – | – |
+| `void delete(int offset, int length)` | Löscht Text. | `offset`: Startposition<br>`length`: Anzahl Zeichen | – | – |
+| `void replace(int offset, int length, String text)` | Ersetzt einen Bereich als ein Undo-Schritt. | `offset`: Startposition<br>`length`: zu ersetzende Länge<br>`text`: neuer Text | – | – |
+| `void beginTransaction(String label)` | Öffnet eine explizite Transaktion; alle folgenden Änderungen bilden einen Undo-Schritt. | `label`: Beschriftung | – | `IllegalStateException`: falls bereits eine Transaktion offen ist |
+| `void commitTransaction()` | Schließt die offene Transaktion ab (leere Transaktionen werden verworfen). | – | – | `IllegalStateException`: ohne offene Transaktion |
+| `void rollbackTransaction()` | Verwirft die offene Transaktion und stellt die Version vor ihrem Beginn wieder her. | – | – | `IllegalStateException`: ohne offene Transaktion |
+| `void seal()` | Beendet die laufende Undo-Reduktion; die nächste Änderung beginnt einen neuen Undo-Schritt. | – | – | – |
+| `boolean undo()` | Macht den letzten Undo-Schritt rückgängig. | – | `true`, falls etwas rückgängig gemacht wurde | – |
+| `boolean redo()` | Wiederholt den zuletzt rückgängig gemachten Schritt. | – | `true`, falls etwas wiederholt wurde | – |
+| `int undoDepth()` | Liefert die Zahl verfügbarer Undo-Schritte. | – | Undo-Tiefe | – |
+| `int redoDepth()` | Liefert die Zahl verfügbarer Redo-Schritte. | – | Redo-Tiefe | – |
+
+## `PieceTableEditor.Transaction`
+
+```text
+static final record PieceTableEditor.Transaction
+```
+
+Ein abgeschlossener Undo-Schritt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `label` | `String` | Beschriftung |
+| `before` | `PieceTable` | Version vor der Transaktion |
+| `after` | `PieceTable` | Version nach der Transaktion |
+| `edits` | `int` | Anzahl enthaltener Einzeländerungen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Transaction(String label, PieceTable before, PieceTable after, int edits)` | – | `label`<br>`before`<br>`after`<br>`edits` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String label()` | – | – | – | – |
+| `PieceTable before()` | – | – | – | – |
+| `PieceTable after()` | – | – | – | – |
+| `int edits()` | – | – | – | – |
+
+## `PipelineStateCache`
+
+```text
+final class PipelineStateCache
+```
+
+Persistenter Pipeline-Zustands-Cache je Gerät (`#5516`, API-neutraler Anteil): merkt sich die verwendeten Pipeline-Beschreibungen, damit ein späterer Start sie beim Laden vorwärmt statt beim ersten Effektaufruf. Die Datei liegt je Geräteschlüssel (SHA-256 der Gerätekennung) im Cache-Verzeichnis; beschädigte oder fremde Dateien werden verworfen. Den binären `VkPipelineCache` speichert `de.swfdtf.graphics.PipelineCacheStore`. Nicht thread-sicher.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PipelineStateCache open(Path directory, String deviceId)` | Öffnet den Cache eines Geräts. | `directory`: Cache-Verzeichnis<br>`deviceId`: Gerätekennung samt Treiberversion | Cache, leer bei fehlender oder beschädigter Datei | – |
+| `void record(PipelineStateCache.Description description)` | Merkt eine Beschreibung (gleiche ID ersetzt). | `description`: Beschreibung | – | – |
+| `List<PipelineStateCache.Description> descriptions()` | Alle Beschreibungen in Aufzeichnungsreihenfolge. | – | unveränderliche Liste | – |
+| `int prewarm(Consumer<PipelineStateCache.Description> factory)` | Übergibt jede Beschreibung dem Erzeuger; aufzurufen während des Ladens. | `factory`: erzeugt und wärmt die Pipeline; wirft er, wird der Eintrag verworfen | Anzahl erfolgreich vorgewärmter Pipelines | – |
+| `void save()` | Schreibt den Cache atomar. | – | – | `UncheckedIOException`: bei Schreibfehlern |
 
 ## `PipelineStateCache.Description`
 
@@ -2398,281 +2676,3 @@ Schreibzugang der Simulation; nur zwischen `RenderSnapshotBuffer#beginWrite(long
 | `void setCamera(float[] view, float[] projection)` | Setzt die Kamera-Matrizen (Spaltenhauptordnung). | `view`: View-Matrix (16 Floats)<br>`projection`: Projektionsmatrix (16 Floats) | – | `IllegalStateException`: außerhalb der Schreibphase |
 | `int addInstance(long entityId, int meshId, int materialId, float[] model)` | Hängt eine Instanz an. | `entityId`: Entity-ID<br>`meshId`: Mesh-ID<br>`materialId`: Material-ID<br>`model`: Modellmatrix (16 Floats, Spaltenhauptordnung) | Instanzindex | `IllegalStateException`: außerhalb der Schreibphase oder bei voller Kapazität |
 | `int instanceCount()` | Liefert die Anzahl bisher geschriebener Instanzen. | – | Anzahl | – |
-
-## `RenderSnapshotBuffer`
-
-```text
-final class RenderSnapshotBuffer
-```
-
-Double-Buffered Übergabe unveränderlicher `RenderSnapshot`s von der Simulation an den Render-Thread (`#1623`). Zwei vorab allokierte Snapshots (je eine eigene `FrameLinearArena`) wechseln sich ab. Der gesamte Übergabezustand steckt in einem einzigen `AtomicInteger`: zuletzt veröffentlichter Slot und vom Render-Thread gehaltener Slot. Daraus folgen die Garantien: • Die Simulation schreibt immer den Slot, der nicht zuletzt veröffentlicht wurde; hält der Render-Thread genau diesen Slot noch, wartet `beginWrite(long)`, bis er ihn freigibt (höchstens ein Render-Frame). Ein gelesener Snapshot wird also nie gleichzeitig beschrieben. • Der Render-Thread erhält mit `acquire()` stets den neuesten vollständigen Snapshot; die Veröffentlichung per CAS stellt die Happens-Before-Beziehung zu allen Schreibzugriffen her. • `acquire()`, `release(RenderSnapshot)` und alle Getter des Snapshots allozieren nichts auf dem Heap. Protokoll: genau ein Simulations-Thread (`beginWrite → Writer → publish`) und genau ein Render-Thread (`acquire → lesen → release`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RenderSnapshotBuffer(int maxInstances)` | Erzeugt einen Puffer mit zwei Snapshots. | `maxInstances`: maximale Instanzzahl je Snapshot | `IllegalArgumentException`: wenn `maxInstances <= 0` |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `RenderSnapshot.Writer beginWrite(long simulationTick)` | Beginnt die Extraktion eines neuen Frames (Simulations-Thread). Wartet, falls der Render-Thread den Zielslot noch hält. | `simulationTick`: Simulations-Tick, aus dem extrahiert wird | Schreibzugang des Zielsnapshots | `IllegalStateException`: wenn bereits ein Frame in Arbeit ist |
-| `void publish()` | Veröffentlicht den beschriebenen Snapshot; er ist danach unveränderlich. | – | – | `IllegalStateException`: ohne vorheriges `beginWrite(long)` |
-| `RenderSnapshot acquire()` | Übernimmt den neuesten veröffentlichten Snapshot (Render-Thread); allokationsfrei. | – | Snapshot oder `null`, solange noch keiner veröffentlicht wurde | `IllegalStateException`: wenn der Render-Thread noch einen Snapshot hält |
-| `void release(RenderSnapshot snapshot)` | Gibt einen mit `acquire()` übernommenen Snapshot frei (Render-Thread); allokationsfrei. | `snapshot`: freizugebender Snapshot | – | `IllegalStateException`: wenn `snapshot` nicht der gehaltene ist |
-| `long writerWaits()` | Liefert die Anzahl der Fälle, in denen `beginWrite(long)` auf den Render-Thread warten musste. | – | Wartefälle (nur vom Simulations-Thread zu lesen) | – |
-| `long framesWritten()` | Liefert die Anzahl bisher begonnener Frames. | – | Frames (nur vom Simulations-Thread zu lesen) | – |
-
-## `RenderSortKey`
-
-```text
-final class RenderSortKey
-```
-
-Kodiert Render-Befehle in 64-Bit-Sortierschlüssel (`#1751`), damit ein `RadixSorter` sie nach Zustandswechseln ordnet. Opake Befehle (`opaque`) sortieren nach Layer, Shader, Material und danach Tiefe von vorn nach hinten: \[63..56\] layer | \[55\] 0 | \[54..39\] shader | \[38..23\] material | \[22..0\] tiefe Transparente Befehle (`transparent`) sortieren nach Layer, Tiefe von hinten nach vorn, dann Shader und Material: \[63..56\] layer | \[55\] 1 | \[54..32\] (2²³−1 − tiefe) | \[31..16\] shader | \[15..0\] material Die Tiefe ist ein Wert in `[0, 1]` und wird auf 23 Bit quantisiert. Shader- und Material-IDs müssen in 16 Bit passen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_DEPTH` | `int` | `8388607` | Größter quantisierter Tiefenwert (23 Bit). |
-| `MAX_ID` | `int` | `65535` | Größte Shader- und Material-ID (16 Bit). |
-| `MAX_LAYER` | `int` | `255` | Größter Layer (8 Bit). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static long opaque(int layer, int shader, int material, float depth)` | Kodiert einen opaken Befehl. | `layer`: Render-Layer (0 bis 255)<br>`shader`: Shader-ID (0 bis 65535)<br>`material`: Material-ID (0 bis 65535)<br>`depth`: Tiefe in `[0, 1]` (0 = vorn) | Sortierschlüssel | `IllegalArgumentException`: wenn eine ID oder der Layer außerhalb des Bereichs liegt |
-| `static long transparent(int layer, int shader, int material, float depth)` | Kodiert einen transparenten Befehl (hinten zuerst). | `layer`: Render-Layer (0 bis 255)<br>`shader`: Shader-ID (0 bis 65535)<br>`material`: Material-ID (0 bis 65535)<br>`depth`: Tiefe in `[0, 1]` (0 = vorn) | Sortierschlüssel | `IllegalArgumentException`: wenn eine ID oder der Layer außerhalb des Bereichs liegt |
-| `static int layer(long key)` | Liefert den Layer eines Schlüssels. | `key`: Sortierschlüssel | Layer | – |
-| `static int shader(long key)` | Liefert die Shader-ID eines Schlüssels. | `key`: Sortierschlüssel | Shader-ID | – |
-| `static boolean isTransparent(long key)` | Liefert, ob der Schlüssel einen transparenten Befehl beschreibt. | `key`: Sortierschlüssel | `true` bei transparent | – |
-
-## `RenderTarget`
-
-```text
-final class RenderTarget
-```
-
-Farbziel eines `RenderDevice` mit Pixelursprung unten links (OpenGL-Konvention) (`#5423`). Die Pixel werden als vormultiplizierte RGBA-Gleitkommawerte gehalten und beim Schreiben auf die Genauigkeit des `RenderTargetFormat` quantisiert (8 Bit bzw. FP16).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int width()` | Breite in Pixeln. | – | Breite | – |
-| `int height()` | Höhe in Pixeln. | – | Höhe | – |
-| `RenderTargetFormat format()` | Pixelformat. | – | Format | – |
-| `float channel(int x, int y, int channel)` | Liest einen Kanal eines Pixels. | `x`: Spalte (`0` = links)<br>`y`: Zeile (`0` = unten)<br>`channel`: Kanal `0..3` (R, G, B, A) | Kanalwert im Format des Targets | – |
-| `float[] pixels()` | Kopie aller Pixel als RGBA-Gleitkommawerte, zeilenweise von unten nach oben. | – | Pixelkopie | – |
-| `byte[] toRgba8()` | Liest das Target als RGBA8 aus (geklemmt auf `[0, 1]`, gerundet), wie `glReadPixels`. | – | `width · height · 4` Bytes, Zeile 0 = unten | – |
-| `void upload(byte[] rgba)` | Übernimmt von einem GPU-Backend ausgelesene Pixel (Gegenstück zu `toRgba8()`). | `rgba`: `width · height · 4` Bytes, Zeile 0 = unten | – | `IllegalArgumentException`: bei abweichender Länge |
-
-## `RenderTargetFormat`
-
-```text
-final enum RenderTargetFormat
-```
-
-Pixelformat eines `RenderTarget` (`#5423`, `#5425`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `RGBA8` | 8 Bit je Kanal, normalisiert auf `[0, 1]`. |
-| `RGBA16F` | 16-Bit-Gleitkomma je Kanal (HDR), nicht auf `[0, 1]` begrenzt. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static RenderTargetFormat[] values()` | – | – | – | – |
-| `static RenderTargetFormat valueOf(String name)` | – | `name` | – | – |
-
-## `ReplayRecorder`
-
-```text
-final class ReplayRecorder
-```
-
-Run-Length-kodierter Replay-Rekorder für `InputFramePacket`s (`#2244`). Jeder Logik-Frame liefert ein Paket mit Tastatur-, Maus-, Gamepad- und Choice-Zustand. Der Rekorder schreibt nur Frame-Deltas in einen wachsenden Byte-Ringpuffer (FIFO, per `drainTo(OutputStream)` leerbar): • unveränderte Frames werden zu einem Leerlauf-Lauf zusammengefasst (`tag 0` + Varint-Länge), • geänderte Frames tragen ein Feld-Bitmaske-Tag und nur die geänderten Felder (XOR- bzw. ZigZag-Varint-Deltas). Dateiformat `.vreplay` (unverschlüsselt): Magic `VRPL`, Version, Tickrate (Varint), Frame-Anzahl (Varint), Delta-Strom, End-Tag `0xFF`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAGIC` | `byte[]` | – | Datei-Magic `VRPL`. |
-| `VERSION` | `int` | `1` | Formatversion. |
-| `AXES` | `int` | `6` | Anzahl der aufgezeichneten Gamepad-Achsen. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ReplayRecorder(int tickRate, int initialCapacity)` | Erzeugt einen Rekorder. | `tickRate`: Logik-Tickrate (z. B. 60)<br>`initialCapacity`: Startkapazität des Ringpuffers in Bytes | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void record(ReplayRecorder.InputFramePacket packet)` | Zeichnet den Eingabezustand des nächsten Frames auf. | `packet`: Frame-Zustand | – | – |
-| `long frameCount()` | Liefert die Anzahl aufgezeichneter Frames. | – | Frame-Anzahl | – |
-| `int bufferedBytes()` | Liefert die aktuell im Ringpuffer liegenden Bytes (ohne offenen Leerlauf-Lauf). | – | gepufferte Bytes | – |
-| `int drainTo(OutputStream out)` | Schließt einen offenen Leerlauf-Lauf ab und verschiebt alle gepufferten Delta-Bytes in `out`. | `out`: Ziel (z. B. Hintergrund-Writer) | Anzahl geschriebener Bytes | `IOException`: bei Schreibfehlern |
-| `void writeVreplay(OutputStream out)` | Schreibt die komplette Aufnahme als `.vreplay`. Setzt voraus, dass noch nichts per `drainTo(OutputStream)` entnommen wurde. | `out`: Ziel-Stream | – | `IOException`: bei Schreibfehlern |
-| `static List<ReplayRecorder.InputFramePacket> readVreplay(InputStream in)` | Liest eine `.vreplay`-Datei und rekonstruiert alle Frames. | `in`: Quell-Stream | Frame-Pakete in Aufnahmereihenfolge | `IOException`: bei ungültigem Format |
-
-## `ReplayRecorder.InputFramePacket`
-
-```text
-static final record ReplayRecorder.InputFramePacket
-```
-
-Eingabezustand eines Logik-Frames.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `keys` | `long` | Bitmaske der gehaltenen logischen Tasten (bis 64) |
-| `mouseX` | `int` | logische Maus-X-Koordinate |
-| `mouseY` | `int` | logische Maus-Y-Koordinate |
-| `mouseButtons` | `int` | Bitmaske der Maustasten |
-| `padButtons` | `int` | Bitmaske der Gamepad-Tasten |
-| `axes` | `short[]` | `{@value #AXES}` quantisierte Gamepad-Achsen |
-| `choice` | `int` | in diesem Frame gewählte Choice (`-1` = keine) |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `IDLE` | `ReplayRecorder.InputFramePacket` | – | Leerer Ruhezustand. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `InputFramePacket(long keys, int mouseX, int mouseY, int mouseButtons, int padButtons, short[] axes, int choice)` | Prüft und kopiert die Achsen. | `keys`<br>`mouseX`<br>`mouseY`<br>`mouseButtons`<br>`padButtons`<br>`axes`<br>`choice` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `short[] axes()` | Liefert eine Kopie der Achsen. | – | Achsenwerte | – |
-| `boolean equals(Object o)` | – | `o` | – | – |
-| `int hashCode()` | – | – | – | – |
-| `String toString()` | – | – | – | – |
-| `long keys()` | – | – | – | – |
-| `int mouseX()` | – | – | – | – |
-| `int mouseY()` | – | – | – | – |
-| `int mouseButtons()` | – | – | – | – |
-| `int padButtons()` | – | – | – | – |
-| `int choice()` | – | – | – | – |
-
-## `ReplayScrubber`
-
-```text
-final class ReplayScrubber
-```
-
-Rekonstruiert die an einem Tick gehaltenen Aktionen und Stick-Werte einer Aufzeichnung (`#2543`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ReplayScrubber(InputReplayStream stream)` | Erzeugt die Instanz. | `stream`: Aufzeichnung | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Map<Integer, Integer> stateAt(long tick)` | Liefert den Zustand nach allen Eingaben bis einschließlich `tick`. | `tick`: Ziel, vorwärts oder rückwärts | Aktionen mit Wert ungleich `0` | – |
-
-## `ReplayTrack`
-
-```text
-final class ReplayTrack
-```
-
-Frame-genauer Replay-Track für Kamera-Posen, Blend-Gewichte und Licht-Zustände (`#1706`). Jeder Frame besteht aus einer Kamerapose (16 Floats, spaltenweise 4×4), `blendChannels` Blend-Gewichten und `lightFloats` Floats Licht-Zustand. Alle Werte werden als rohe IEEE-754-Bits gespeichert, daher sind Checksummen über Speichern und Laden hinweg stabil. `checksum(int)` hasht die Zustandsbits eines Frames (XXH3-64); `pixelChecksum(int, int, int)` rasterisiert den Frame headless über `SoftwareRasterizer` und hasht die Pixel. Nicht thread-sicher.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `POSE_FLOATS` | `int` | `16` | Floats der Kamerapose je Frame. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ReplayTrack(int blendChannels, int lightFloats)` | Erzeugt einen leeren Track. | `blendChannels`: Anzahl Blend-Gewichte je Frame<br>`lightFloats`: Floats Licht-Zustand je Frame | `IllegalArgumentException`: wenn ein Wert negativ ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void record(float[] pose, float[] blend, float[] lights)` | Hängt einen Frame an. | `pose`: Kamerapose (16 Floats)<br>`blend`: Blend-Gewichte (`blendChannels` Floats)<br>`lights`: Licht-Zustand (`lightFloats` Floats) | – | `NullPointerException`: wenn ein Argument `null` ist<br>`IllegalArgumentException`: wenn eine Länge nicht passt |
-| `int frameCount()` | Liefert die Anzahl Frames. | – | Frame-Anzahl | – |
-| `ReplayTrack.Frame frame(int index)` | Liefert einen Frame als Kopie. | `index`: Frame-Index | Frame | `IndexOutOfBoundsException`: wenn `index` außerhalb liegt |
-| `long checksum(int index)` | Berechnet die Zustands-Checksumme eines Frames über die rohen Float-Bits. | `index`: Frame-Index | XXH3-64 | `IndexOutOfBoundsException`: wenn `index` außerhalb liegt |
-| `long[] playChecksums()` | Spielt den gesamten Track ab und liefert die Zustands-Checksumme jedes Frames. | – | Checksummen in Frame-Reihenfolge | – |
-| `long pixelChecksum(int index, int width, int height)` | Rasterisiert einen Frame headless und liefert die Checksumme der RGBA8-Pixel. Die Kamerapose projiziert ein Einheitsquadrat in den Clip-Raum; Blend-Gewichte 0 bis 2 färben es. | `index`: Frame-Index<br>`width`: Bildbreite in Pixeln<br>`height`: Bildhöhe in Pixeln | XXH3-64 über die Pixel | `IndexOutOfBoundsException`: wenn `index` außerhalb liegt |
-| `byte[] toBytes()` | Serialisiert den Track im portablen Binärformat (rohe Float-Bits). | – | Binärdaten | – |
-| `static ReplayTrack fromBytes(byte[] bytes)` | Liest einen Track aus Binärdaten. | `bytes`: Binärdaten aus `toBytes()` | Track | `SaveCorruptionException`: wenn das Schema, der Header oder die Länge nicht passt |
-
-## `ReplayTrack.Frame`
-
-```text
-static final record ReplayTrack.Frame
-```
-
-Ein aufgelöster Frame mit Kopien aller Werte.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `pose` | `float[]` | Kamerapose (16 Floats) |
-| `blend` | `float[]` | Blend-Gewichte |
-| `lights` | `float[]` | Licht-Zustand |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Frame(float[] pose, float[] blend, float[] lights)` | Kopiert die Arrays. | `pose`: Kamerapose<br>`blend`: Blend-Gewichte<br>`lights`: Licht-Zustand | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float[] pose()` | Liefert eine Kopie der Kamerapose. | – | Pose (16 Floats) | – |
-| `float[] blend()` | Liefert eine Kopie der Blend-Gewichte. | – | Blend-Gewichte | – |
-| `float[] lights()` | Liefert eine Kopie des Licht-Zustands. | – | Licht-Zustand | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-
-## `ResourceProvider`
-
-```text
-interface ResourceProvider extends AutoCloseable
-```
-
-Abstraction for read-only access to packed or filesystem-backed project resources (`project.vjava.json`, `.vjava` scripts, textures, audio, and translations).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean contains(String relativePath)` | Checks whether a resource exists at `relativePath`. | `relativePath`: relative Unix-style path inside the project root or archive | `true` if the resource is present | – |
-| `byte[] readBytes(String relativePath)` | Reads and returns all bytes of the resource at `relativePath`. | `relativePath`: relative Unix-style path inside the project root or archive | decoded resource payload bytes | `IOException`: if the resource is missing, cannot be decrypted, or fails integrity verification |
-| `List<String> listPaths()` | Returns an immutable list of all normalized relative resource paths known to this provider. | – | immutable list of resource paths | – |
-| `String getSourceDescription()` | Returns a short human-readable description of the backing source (e.g. `"game.vpak"`). | – | backing source label | – |
-| `void verifyIntegrity()` | Performs full integrity verification across all entries supplied by this provider. | – | – | `IOException`: if any entry is corrupt or fails cryptographic/checksum validation |
-| `void close()` | – | – | – | `IOException` |
