@@ -2,6 +2,9 @@ package de.swfdtf.tools;
 
 import de.swfdtf.audio.AudioDecoder;
 import de.swfdtf.gameplay.TacticalGridSolver;
+import de.swfdtf.gameplay.TacticalLineOfSight;
+import de.swfdtf.gameplay.TacticalMoveHistory;
+import de.swfdtf.gameplay.TacticalUtilityAi;
 import de.swfdtf.graphics.SceneController;
 import de.swfdtf.graphics.TextureManager;
 import de.swfdtf.state.StateStore;
@@ -12,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Spielkern und Vorlagen-Generator für das Starter-Template {@code TURN_TACTICS} ({@code #3030}): rundenbasiertes
@@ -119,15 +123,19 @@ public final class TurnTacticsStarter {
 
     /**
      * Schrittweise spielbare Sitzung des 12×12-Taktikgefechts für {@code @->{ ... }<<}-Skriptblöcke und
-     * interaktive Züge ({@code #3030}).
+     * interaktive Züge ({@code #3030}, {@code #3055}, {@code #3056}, {@code #3057}).
      */
     public static final class Session {
 
         private final List<Unit> units = new ArrayList<>();
         private final TacticalGridSolver solver = createGridSolver();
+        private final TacticalLineOfSight lineOfSight = createLineOfSight();
+        private final TacticalMoveHistory moveHistory = new TacticalMoveHistory();
+        private final TacticalUtilityAi utilityAi = new TacticalUtilityAi();
         private int round;
         private boolean deadlock;
         private int lastRoundApSpent;
+        private int activeHeroAp = AP_PER_TURN;
 
         /**
          * Stellt eine Sitzung aus dem im {@link StateStore} gespeicherten Zustand wieder her oder startet eine neue
@@ -161,6 +169,7 @@ public final class TurnTacticsStarter {
                     }
                 }
             }
+            session.syncSolverEnemies();
             return session;
         }
 
@@ -186,6 +195,7 @@ public final class TurnTacticsStarter {
             for (int y : new int[] {2, 5, 8}) {
                 units.add(new Unit("ENEMY_" + enemyIndex++, Side.ENEMY, 6, 3, 1, 3, SIZE - 1, y));
             }
+            syncSolverEnemies();
         }
 
         private static Unit unitFromFields(String id, int hp, int x, int y) {
@@ -198,7 +208,8 @@ public final class TurnTacticsStarter {
         }
 
         /**
-         * Führt eine vollständige Runde (Heldenzug nach Zugreihenfolge, anschließend Gegner-KI) aus.
+         * Führt eine vollständige Runde (Heldenzug nach Zugreihenfolge, anschließend Gegner-KI per
+         * {@link TacticalUtilityAi} und {@link TacticalLineOfSight}) aus.
          *
          * @param focus Reihenfolge-Fokus ({@code "BALANCED"}, {@code "KNIGHT_FOCUS"} oder {@code "RANGED_FOCUS"})
          * @return aktueller Gefechtsstand
@@ -208,22 +219,175 @@ public final class TurnTacticsStarter {
                 return battle();
             }
             round++;
+            moveHistory.beginTurn();
+            activeHeroAp = AP_PER_TURN;
             int spent = 0;
             for (Unit hero : orderedHeroes(focus)) {
                 if (units.contains(hero)) {
-                    spent += takeTurn(hero, units);
+                    spent += takeHeroTurn(hero, units, lineOfSight);
                 }
             }
             for (Unit enemy : List.copyOf(units)) {
                 if (enemy.side == Side.ENEMY && units.contains(enemy)) {
-                    spent += takeTurn(enemy, units);
+                    spent += takeEnemyTurnWithAi(enemy, units, lineOfSight, utilityAi, 3057L + round * 31L);
                 }
             }
+            syncSolverEnemies();
             lastRoundApSpent = spent;
             if (spent == 0 && !decided(units)) {
                 deadlock = true;
             }
             return battle();
+        }
+
+        /**
+         * Bewegt einen Helden um einen reinen Bewegungsschritt und zeichnet ihn im {@link TacticalMoveHistory}
+         * zum möglichen Zurücknehmen vor einer Angriffsaktion auf ({@code #3055}).
+         *
+         * @param heroId  Helden-ID (z. B. {@code "KNIGHT"})
+         * @param targetX Zielspalte ({@code 0..SIZE-1})
+         * @param targetY Zielzeile ({@code 0..SIZE-1})
+         * @return {@code true}, wenn die Bewegung ausgeführt wurde
+         */
+        public boolean moveHero(String heroId, int targetX, int targetY) {
+            Unit hero = findUnit(heroId);
+            if (hero == null || hero.side != Side.HERO || moveHistory.isLockedByAttack()) {
+                return false;
+            }
+            if (targetX < 0 || targetY < 0 || targetX >= SIZE || targetY >= SIZE
+                    || occupied(units, targetX, targetY)) {
+                return false;
+            }
+            int dist = Math.abs(targetX - hero.x) + Math.abs(targetY - hero.y);
+            int cost = dist * MOVE_COST;
+            if (dist < 1 || dist > hero.move || cost > activeHeroAp) {
+                return false;
+            }
+            TacticalMoveHistory.GridSnapshot before = TacticalMoveHistory.capture(solver);
+            int prevX = hero.x;
+            int prevY = hero.y;
+            int prevAp = activeHeroAp;
+            hero.x = targetX;
+            hero.y = targetY;
+            activeHeroAp -= cost;
+            moveHistory.recordMove(hero.id, prevX, prevY, targetX, targetY, prevAp, activeHeroAp, before);
+            return true;
+        }
+
+        /**
+         * Nimmt den letzten reinen Bewegungszug über {@link TacticalMoveHistory} zurück und stellt Position,
+         * AP und Kontrollzonen im {@link TacticalGridSolver} bitgenau wieder her ({@code #3055}).
+         *
+         * @return {@code true}, wenn ein Zug zurückgenommen wurde
+         */
+        public boolean undoLastHeroMove() {
+            Optional<TacticalMoveHistory.UndoResult> undone = moveHistory.undo(solver);
+            if (undone.isEmpty()) {
+                return false;
+            }
+            TacticalMoveHistory.UndoResult res = undone.get();
+            Unit hero = findUnit(res.unitId());
+            if (hero != null) {
+                hero.x = res.restoredX();
+                hero.y = res.restoredY();
+            }
+            activeHeroAp = res.restoredAp();
+            return true;
+        }
+
+        /**
+         * Führt einen Heldenangriff mit Deckungs- und Flankenbewertung ({@link TacticalLineOfSight}) aus und
+         * sperrt anschließend das Bewegungs-Undo für den laufenden Zug ({@code #3055}, {@code #3056}).
+         *
+         * @param heroId   angreifender Held
+         * @param targetId angegriffener Gegner
+         * @return verursachter Schaden oder {@code 0}, wenn der Angriff nicht möglich war
+         */
+        public int attackWithHero(String heroId, String targetId) {
+            Unit hero = findUnit(heroId);
+            Unit target = findUnit(targetId);
+            if (hero == null || target == null || hero.side != Side.HERO || target.side != Side.ENEMY) {
+                return 0;
+            }
+            if (activeHeroAp < ATTACK_COST || hero.distance(target) > hero.range) {
+                return 0;
+            }
+            TacticalLineOfSight.ShotEvaluation shot = lineOfSight.evaluateShot(
+                    new TacticalGridSolver.Cell(hero.x, hero.y),
+                    new TacticalGridSolver.Cell(target.x, target.y),
+                    TacticalLineOfSight.Facing.WEST,
+                    hero.attack);
+            if (!shot.lineOfSight()) {
+                return 0;
+            }
+            activeHeroAp -= ATTACK_COST;
+            moveHistory.lockOnAttack();
+            target.hp -= shot.finalDamage();
+            if (target.hp <= 0) {
+                units.remove(target);
+                syncSolverEnemies();
+            }
+            return shot.finalDamage();
+        }
+
+        /**
+         * Liefert die verbleibenden Aktionspunkte des laufenden Heldenzugs.
+         *
+         * @return Aktionspunkte
+         */
+        public int activeHeroAp() {
+            return activeHeroAp;
+        }
+
+        /**
+         * Liefert die Bewegungshistorie der Sitzung.
+         *
+         * @return Undo-Historie
+         */
+        public TacticalMoveHistory moveHistory() {
+            return moveHistory;
+        }
+
+        /**
+         * Liefert die Deckungs- und Sichtlinienkarte des 12×12-Schlachtfelds.
+         *
+         * @return Sichtlinienkarte
+         */
+        public TacticalLineOfSight lineOfSight() {
+            return lineOfSight;
+        }
+
+        /**
+         * Liefert den Utility-AI-Zugplaner der Sitzung.
+         *
+         * @return Utility-AI
+         */
+        public TacticalUtilityAi utilityAi() {
+            return utilityAi;
+        }
+
+        private Unit findUnit(String id) {
+            for (Unit u : units) {
+                if (u.id.equals(id)) {
+                    return u;
+                }
+            }
+            return null;
+        }
+
+        private void syncSolverEnemies() {
+            for (int y = 0; y < SIZE; y++) {
+                for (int x = 0; x < SIZE; x++) {
+                    boolean enemyHere = false;
+                    for (Unit u : units) {
+                        if (u.side == Side.ENEMY && u.x == x && u.y == y) {
+                            enemyHere = true;
+                            break;
+                        }
+                    }
+                    solver.setEnemy(x, y, enemyHere);
+                }
+            }
         }
 
         /**
@@ -393,6 +557,19 @@ public final class TurnTacticsStarter {
             }
         }
         return solver;
+    }
+
+    /**
+     * Erzeugt die Deckungs- und Sichtlinienkarte ({@link TacticalLineOfSight}) des 12×12-Schlachtfelds
+     * mit symmetrischen Deckungsfeldern in der Spielfeldmitte ({@code #3056}).
+     *
+     * @return konfigurierte Deckungskarte
+     */
+    public static TacticalLineOfSight createLineOfSight() {
+        TacticalLineOfSight los = new TacticalLineOfSight(SIZE, SIZE);
+        los.setCover(5, 3, TacticalLineOfSight.CoverType.HALF);
+        los.setCover(6, 7, TacticalLineOfSight.CoverType.HALF);
+        return los;
     }
 
     /**
@@ -707,8 +884,8 @@ public final class TurnTacticsStarter {
         return n;
     }
 
-    /** Führt den Zug einer Einheit aus; liefert die verbrauchten Aktionspunkte. */
-    private static int takeTurn(Unit unit, List<Unit> units) {
+    /** Führt den Zug eines Helden mit Sichtlinien- und Deckungsberechnung aus; liefert verbrauchte AP. */
+    private static int takeHeroTurn(Unit unit, List<Unit> units, TacticalLineOfSight los) {
         int ap = AP_PER_TURN;
         int spent = 0;
         int moved = 0;
@@ -718,13 +895,22 @@ public final class TurnTacticsStarter {
                 break;
             }
             if (unit.distance(target) <= unit.range && ap >= ATTACK_COST) {
-                target.hp -= unit.attack;
-                if (target.hp <= 0) {
-                    units.remove(target);
+                TacticalLineOfSight.ShotEvaluation shot = los.evaluateShot(
+                        new TacticalGridSolver.Cell(unit.x, unit.y),
+                        new TacticalGridSolver.Cell(target.x, target.y),
+                        TacticalLineOfSight.Facing.WEST,
+                        unit.attack);
+                if (shot.lineOfSight()) {
+                    target.hp -= shot.finalDamage();
+                    if (target.hp <= 0) {
+                        units.remove(target);
+                    }
+                    ap -= ATTACK_COST;
+                    spent += ATTACK_COST;
+                    continue;
                 }
-                ap -= ATTACK_COST;
-                spent += ATTACK_COST;
-            } else if (ap >= MOVE_COST && moved < unit.move && step(unit, target, units)) {
+            }
+            if (ap >= MOVE_COST && moved < unit.move && step(unit, target, units)) {
                 moved++;
                 ap -= MOVE_COST;
                 spent += MOVE_COST;
@@ -733,6 +919,107 @@ public final class TurnTacticsStarter {
             }
         }
         return spent;
+    }
+
+    /** Führt den Gegnerzug über {@link TacticalUtilityAi} und {@link TacticalLineOfSight} deterministisch aus. */
+    private static int takeEnemyTurnWithAi(
+            Unit enemy,
+            List<Unit> units,
+            TacticalLineOfSight los,
+            TacticalUtilityAi ai,
+            long seed
+    ) {
+        List<TacticalUtilityAi.TargetState> heroes = new ArrayList<>();
+        List<TacticalUtilityAi.TargetState> allies = new ArrayList<>();
+        for (Unit u : units) {
+            if (u.side == Side.HERO) {
+                heroes.add(new TacticalUtilityAi.TargetState(
+                        u.id, u.x, u.y, u.hp, maxHpOf(u), TacticalLineOfSight.Facing.EAST));
+            } else if (u != enemy) {
+                allies.add(new TacticalUtilityAi.TargetState(
+                        u.id, u.x, u.y, u.hp, 6, TacticalLineOfSight.Facing.WEST));
+            }
+        }
+        if (heroes.isEmpty()) {
+            return 0;
+        }
+        TacticalGridSolver stepSolver = new TacticalGridSolver(SIZE, SIZE);
+        for (Unit u : units) {
+            if (u.side == Side.HERO) {
+                stepSolver.setEnemy(u.x, u.y, true);
+            }
+        }
+
+        // Prüfen, ob innerhalb von 1 Schritt (1 AP) ein Angriff (2 AP) möglich ist
+        TacticalUtilityAi.ActorState attackActor = new TacticalUtilityAi.ActorState(
+                enemy.id, enemy.x, enemy.y, enemy.hp, 6, enemy.attack, enemy.range,
+                TacticalGridSolver.STRAIGHT, 0, false, TacticalLineOfSight.Facing.WEST);
+        TacticalUtilityAi.MovePlan attackPlan = ai.chooseMove(attackActor, heroes, allies, stepSolver, los, seed);
+        if (attackPlan.action() == TacticalUtilityAi.PlanAction.ATTACK) {
+            int spent = 0;
+            int dist = Math.abs(attackPlan.destination().x() - enemy.x)
+                    + Math.abs(attackPlan.destination().y() - enemy.y);
+            if (dist == 1 && !occupied(units, attackPlan.destination().x(), attackPlan.destination().y())) {
+                enemy.x = attackPlan.destination().x();
+                enemy.y = attackPlan.destination().y();
+                spent += MOVE_COST;
+            }
+            Unit target = findById(units, attackPlan.targetId());
+            if (target != null && enemy.distance(target) <= enemy.range) {
+                TacticalLineOfSight.ShotEvaluation shot = los.evaluateShot(
+                        new TacticalGridSolver.Cell(enemy.x, enemy.y),
+                        new TacticalGridSolver.Cell(target.x, target.y),
+                        TacticalLineOfSight.Facing.EAST,
+                        enemy.attack);
+                if (shot.lineOfSight()) {
+                    target.hp -= shot.finalDamage();
+                    if (target.hp <= 0) {
+                        units.remove(target);
+                    }
+                    spent += ATTACK_COST;
+                }
+            }
+            return spent;
+        }
+
+        // Kein Angriff in Reichweite: Utility-AI wählt bestes Annäherungs-/Deckungsfeld im Bewegungsbudget
+        TacticalUtilityAi.ActorState moveActor = new TacticalUtilityAi.ActorState(
+                enemy.id, enemy.x, enemy.y, enemy.hp, 6, enemy.attack, enemy.range,
+                enemy.move * TacticalGridSolver.STRAIGHT, 0, false, TacticalLineOfSight.Facing.WEST);
+        TacticalUtilityAi.MovePlan movePlan = ai.chooseMove(moveActor, heroes, allies, stepSolver, los, seed);
+        int destX = movePlan.destination().x();
+        int destY = movePlan.destination().y();
+        int steps = Math.abs(destX - enemy.x) + Math.abs(destY - enemy.y);
+        if (steps > 0 && steps <= enemy.move && !occupied(units, destX, destY)) {
+            enemy.x = destX;
+            enemy.y = destY;
+            return Math.min(AP_PER_TURN, steps * MOVE_COST);
+        }
+        int spent = 0;
+        Unit nearest = nearestEnemy(enemy, units);
+        while (nearest != null && spent + MOVE_COST <= AP_PER_TURN && spent < enemy.move
+                && step(enemy, nearest, units)) {
+            spent += MOVE_COST;
+        }
+        return spent;
+    }
+
+    private static int maxHpOf(Unit u) {
+        for (HeroClass hc : HeroClass.values()) {
+            if (hc.name().equals(u.id)) {
+                return hc.hp();
+            }
+        }
+        return 6;
+    }
+
+    private static Unit findById(List<Unit> units, String id) {
+        for (Unit u : units) {
+            if (u.id.equals(id)) {
+                return u;
+            }
+        }
+        return null;
     }
 
     private static Unit nearestEnemy(Unit unit, List<Unit> units) {

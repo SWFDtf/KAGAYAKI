@@ -41,7 +41,7 @@ public final class InputTimingAccessibilityPanel extends Screen {
                 v -> preferences.setKeyRepeatDelayMs(v));
         repeatRate = row("Wiederholungen je Sekunde", 2, 50, 30, preferences.getKeyRepeatRate(), "/s",
                 v -> preferences.setKeyRepeatRate(v));
-        longPress = row("Long-Press-Dauer", 200, 2000, 500, preferences.getLongPressMs(), " ms",
+        longPress = row("Long-Press-Dauer", 200, 3000, 500, preferences.getLongPressMs(), " ms",
                 v -> preferences.setLongPressMs(v));
         rows.addChild(UiMediaSupport.createActionButton("Zurück", 200.0f, 44.0f,
                 () -> screens.hideScreen(SCREEN_NAME)));

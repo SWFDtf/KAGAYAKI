@@ -1,8 +1,158 @@
-# `de.swfdtf.parser`: VJavaBytecodeEmitter bis VJavaCstNodes.ModuleDecl
+# `de.swfdtf.parser`: VJavaAudioGraphAnalyzer bis VJavaCstNodes.LetStmt
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VJavaAudioGraphAnalyzer`
+
+```text
+final class VJavaAudioGraphAnalyzer
+```
+
+Statische Analyse der Adaptive-Music- und DSP-Graph-Deklarationen (`#2049`). Prüft Zyklenfreiheit der `dsp_bus`-Verbindungen (`-> parent`), das Vorhandensein der Stem-Dateien, konsistente Abtastraten und Stem-Längen sowie die Erreichbarkeit aller `state`-Knoten eines `music_graph` vom Startzustand. Die Analyse ist frei von Datei- und Audio-Abhängigkeiten: Audio-Metadaten liefert ein `StemProbe`, den `de.swfdtf.tools.VJavaLinter` über den Audio-Decoder bereitstellt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DURATION_TOLERANCE_SECONDS` | `double` | `0.002` | Toleranz in Sekunden, innerhalb derer zwei Stem-Längen als gleich lang gelten. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VJavaAudioGraphAnalyzer.Finding> analyze(List<? extends VJavaAudioAst.AudioDeclaration> declarations, VJavaAudioGraphAnalyzer.StemProbe probe)` | Analysiert Audio-Deklarationen. | `declarations`: Deklarationen (beliebig viele Dateien; Spans tragen ihre Datei)<br>`probe`: Audio-Metadaten | Befunde in Quellreihenfolge je Prüfung | – |
+
+## `VJavaAudioGraphAnalyzer.Code`
+
+```text
+static final enum VJavaAudioGraphAnalyzer.Code
+```
+
+Stabile Fehlercodes der Audio-Graph-Analyse.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `AUDIO_GRAPH_CYCLE` | Zyklus in den `dsp_bus`-Verbindungen. |
+| `STEM_DURATION_MISMATCH` | Stems desselben Zustands haben unterschiedliche Längen. |
+| `UNREACHABLE_MUSIC_STATE` | Zustand ist vom Startzustand aus über keine Transition erreichbar. |
+| `MISSING_STEM_FILE` | Referenzierte Stem- oder Stinger-Datei existiert nicht. |
+| `STEM_SAMPLE_RATE_MISMATCH` | Stems eines `music_graph` haben unterschiedliche Abtastraten. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaAudioGraphAnalyzer.Code[] values()` | – | – | – | – |
+| `static VJavaAudioGraphAnalyzer.Code valueOf(String name)` | – | `name` | – | – |
+
+## `VJavaAudioGraphAnalyzer.Finding`
+
+```text
+static final record VJavaAudioGraphAnalyzer.Finding
+```
+
+Einzelner Befund mit exakter Quellposition.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `VJavaAudioGraphAnalyzer.Code` | Fehlercode |
+| `message` | `String` | Meldung |
+| `sourceFile` | `String` | Quelldatei |
+| `line` | `int` | 1-basierte Zeile |
+| `column` | `int` | 1-basierte Spalte |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(VJavaAudioGraphAnalyzer.Code code, String message, String sourceFile, int line, int column)` | – | `code`<br>`message`<br>`sourceFile`<br>`line`<br>`column` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `VJavaAudioGraphAnalyzer.Code code()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `int column()` | – | – | – | – |
+
+## `VJavaAudioGraphAnalyzer.StemInfo`
+
+```text
+static final record VJavaAudioGraphAnalyzer.StemInfo
+```
+
+Audio-Metadaten einer Datei.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sampleRate` | `int` | Abtastrate in Hz (`<= 0`, wenn unbekannt) |
+| `durationSeconds` | `double` | Länge in Sekunden (`NaN`, wenn unbekannt) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StemInfo(int sampleRate, double durationSeconds)` | – | `sampleRate`<br>`durationSeconds` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int sampleRate()` | – | – | – | – |
+| `double durationSeconds()` | – | – | – | – |
+
+## `VJavaAudioGraphAnalyzer.StemProbe`
+
+```text
+static interface VJavaAudioGraphAnalyzer.StemProbe
+```
+
+Liefert Audio-Metadaten zu einem Asset-Pfad der Deklaration.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Optional<VJavaAudioGraphAnalyzer.StemInfo> probe(String assetPath)` | Untersucht eine Audiodatei. | `assetPath`: Pfad, wie er in der Deklaration steht (ohne Anführungszeichen) | Metadaten oder `Optional#empty()`, wenn die Datei nicht existiert | – |
+
+## `VJavaBudgetScheduler`
+
+```text
+final class VJavaBudgetScheduler
+```
+
+Kooperativer Scheduler mit Zeitbudget je Frame für Hintergrund-Coroutines (`#1120`). Unterbrochen wird an Schleifenkanten; synchrone Aufrufe innerhalb eines Schleifendurchlaufs laufen zu Ende. Die Prüfung rechnet den bisher längsten Durchlauf ein, damit der nächste das Budget nicht überzieht.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VJavaBudgetScheduler(long budgetNanos)` | Erzeugt einen Scheduler mit Systemuhr. | `budgetNanos`: Budget je Frame, z. B. `500_000` | – |
+| `VJavaBudgetScheduler(long budgetNanos, LongSupplier clock)` | Erzeugt einen Scheduler mit eigener Uhr. | `budgetNanos`: Budget je Frame<br>`clock`: monotone Uhr in Nanosekunden | `IllegalArgumentException`: bei nicht positivem Budget |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `CoroutineScheduler.Coroutine spawn(VJavaCoreInterpreter interpreter, String module, String function, Object... args)` | Startet eine `async def`-Funktion als Hintergrund-Task. | `interpreter`: Interpreter<br>`module`: Modul<br>`function`: Funktion<br>`args`: Argumente | Coroutine | – |
+| `long tick(double dt)` | Führt Tasks reihum aus, bis das Budget erschöpft ist oder jeder einmal an der Reihe war. | `dt`: Frame-Dauer in Sekunden | verbrauchte Nanosekunden | – |
+| `int activeCount()` | Anzahl noch laufender Tasks. | – | Anzahl | – |
 
 ## `VJavaBytecodeEmitter`
 
@@ -3371,132 +3521,3 @@ Fassade für `LetStmt`: ('pub' | 'export')? ('let' | 'var') Name TypeAnnotation?
 | `SyntaxToken varKw()` | Liefert das erste direkte Token 'var' . | – | Token oder `null` | – |
 | `SyntaxToken eq()` | Liefert das erste direkte Token '=' . | – | Token oder `null` | – |
 | `SyntaxToken colon()` | Liefert das erste direkte Token ':' . | – | Token oder `null` | – |
-
-## `VJavaCstNodes.ListExpr`
-
-```text
-static final class VJavaCstNodes.ListExpr implements VJavaCstNodes.Expr
-```
-
-Fassade für `ListExpr`: '\[' (Expr (',' Expr)\*)? '\]' .
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaCstNodes.ListExpr cast(SyntaxNode node)` | Wandelt einen Knoten der Art `VJavaSyntaxKind#LIST_EXPR` in die Fassade um. | `node`: Knoten oder `null` | Fassade oder `null`, wenn die Art nicht passt | – |
-| `SyntaxNode syntax()` | – | – | – | – |
-| `VJavaCstNodes.Expr expr()` | Liefert das 1. Kind der Art `Expr`. | – | Fassade oder `null`, wenn das Kind fehlt | – |
-| `List<VJavaCstNodes.Expr> exprs()` | Liefert alle direkten Kinder der Art `Expr`. | – | Fassaden in Quellreihenfolge | – |
-| `SyntaxToken lBrack()` | Liefert das erste direkte Token '\[' . | – | Token oder `null` | – |
-| `SyntaxToken comma()` | Liefert das erste direkte Token ',' . | – | Token oder `null` | – |
-| `SyntaxToken rBrack()` | Liefert das erste direkte Token '\]' . | – | Token oder `null` | – |
-
-## `VJavaCstNodes.Literal`
-
-```text
-static final class VJavaCstNodes.Literal implements VJavaCstNodes.Expr
-```
-
-Fassade für `Literal`: 'int\_number' | 'float\_number' | 'string' | 'true' | 'false' .
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaCstNodes.Literal cast(SyntaxNode node)` | Wandelt einen Knoten der Art `VJavaSyntaxKind#LITERAL` in die Fassade um. | `node`: Knoten oder `null` | Fassade oder `null`, wenn die Art nicht passt | – |
-| `SyntaxNode syntax()` | – | – | – | – |
-| `SyntaxToken intNumber()` | Liefert das erste direkte Token 'int\_number' . | – | Token oder `null` | – |
-| `SyntaxToken floatNumber()` | Liefert das erste direkte Token 'float\_number' . | – | Token oder `null` | – |
-| `SyntaxToken string()` | Liefert das erste direkte Token 'string' . | – | Token oder `null` | – |
-| `SyntaxToken trueKw()` | Liefert das erste direkte Token 'true' . | – | Token oder `null` | – |
-| `SyntaxToken falseKw()` | Liefert das erste direkte Token 'false' . | – | Token oder `null` | – |
-
-## `VJavaCstNodes.MatchArm`
-
-```text
-static final class VJavaCstNodes.MatchArm implements VJavaCstNodes.Item
-```
-
-Fassade für `MatchArm`: pattern:Expr '=&gt;' body:Expr .
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaCstNodes.MatchArm cast(SyntaxNode node)` | Wandelt einen Knoten der Art `VJavaSyntaxKind#MATCH_ARM` in die Fassade um. | `node`: Knoten oder `null` | Fassade oder `null`, wenn die Art nicht passt | – |
-| `SyntaxNode syntax()` | – | – | – | – |
-| `VJavaCstNodes.Expr pattern()` | Liefert das 1. Kind der Art `Expr` (Label `pattern`). | – | Fassade oder `null`, wenn das Kind fehlt | – |
-| `VJavaCstNodes.Expr body()` | Liefert das 2. Kind der Art `Expr` (Label `body`). | – | Fassade oder `null`, wenn das Kind fehlt | – |
-| `SyntaxToken fatArrow()` | Liefert das erste direkte Token '=&gt;' . | – | Token oder `null` | – |
-
-## `VJavaCstNodes.MatchExpr`
-
-```text
-static final class VJavaCstNodes.MatchExpr implements VJavaCstNodes.Expr
-```
-
-Fassade für `MatchExpr`: 'match' Expr .
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaCstNodes.MatchExpr cast(SyntaxNode node)` | Wandelt einen Knoten der Art `VJavaSyntaxKind#MATCH_EXPR` in die Fassade um. | `node`: Knoten oder `null` | Fassade oder `null`, wenn die Art nicht passt | – |
-| `SyntaxNode syntax()` | – | – | – | – |
-| `VJavaCstNodes.Expr expr()` | Liefert das 1. Kind der Art `Expr`. | – | Fassade oder `null`, wenn das Kind fehlt | – |
-| `SyntaxToken matchKw()` | Liefert das erste direkte Token 'match' . | – | Token oder `null` | – |
-
-## `VJavaCstNodes.MenuCondition`
-
-```text
-static final class VJavaCstNodes.MenuCondition implements VJavaCstNodes.AstNode
-```
-
-Fassade für `MenuCondition`: 'if' Expr .
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaCstNodes.MenuCondition cast(SyntaxNode node)` | Wandelt einen Knoten der Art `VJavaSyntaxKind#MENU_CONDITION` in die Fassade um. | `node`: Knoten oder `null` | Fassade oder `null`, wenn die Art nicht passt | – |
-| `SyntaxNode syntax()` | – | – | – | – |
-| `VJavaCstNodes.Expr expr()` | Liefert das 1. Kind der Art `Expr`. | – | Fassade oder `null`, wenn das Kind fehlt | – |
-| `SyntaxToken ifKw()` | Liefert das erste direkte Token 'if' . | – | Token oder `null` | – |
-
-## `VJavaCstNodes.MenuStmt`
-
-```text
-static final class VJavaCstNodes.MenuStmt implements VJavaCstNodes.Item
-```
-
-Fassade für `MenuStmt`: 'menu' (Name | 'string')? ':' Block? .
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaCstNodes.MenuStmt cast(SyntaxNode node)` | Wandelt einen Knoten der Art `VJavaSyntaxKind#MENU_STMT` in die Fassade um. | `node`: Knoten oder `null` | Fassade oder `null`, wenn die Art nicht passt | – |
-| `SyntaxNode syntax()` | – | – | – | – |
-| `VJavaCstNodes.Name name()` | Liefert das 1. Kind der Art `Name`. | – | Fassade oder `null`, wenn das Kind fehlt | – |
-| `VJavaCstNodes.Block block()` | Liefert das 1. Kind der Art `Block`. | – | Fassade oder `null`, wenn das Kind fehlt | – |
-| `SyntaxToken menuKw()` | Liefert das erste direkte Token 'menu' . | – | Token oder `null` | – |
-| `SyntaxToken string()` | Liefert das erste direkte Token 'string' . | – | Token oder `null` | – |
-| `SyntaxToken colon()` | Liefert das erste direkte Token ':' . | – | Token oder `null` | – |
-
-## `VJavaCstNodes.ModuleDecl`
-
-```text
-static final class VJavaCstNodes.ModuleDecl implements VJavaCstNodes.Item
-```
-
-Fassade für `ModuleDecl`: 'module' Path .
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaCstNodes.ModuleDecl cast(SyntaxNode node)` | Wandelt einen Knoten der Art `VJavaSyntaxKind#MODULE_DECL` in die Fassade um. | `node`: Knoten oder `null` | Fassade oder `null`, wenn die Art nicht passt | – |
-| `SyntaxNode syntax()` | – | – | – | – |
-| `VJavaCstNodes.Path path()` | Liefert das 1. Kind der Art `Path`. | – | Fassade oder `null`, wenn das Kind fehlt | – |
-| `SyntaxToken moduleKw()` | Liefert das erste direkte Token 'module' . | – | Token oder `null` | – |

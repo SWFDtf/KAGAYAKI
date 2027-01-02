@@ -25,6 +25,9 @@ public final class ProjectDescriptor {
      */
     public static final String FILE_NAME = "project.vjava.json";
 
+    private static final int MAX_JSON_CHARS = 2 * 1024 * 1024;
+    private static final int MAX_JSON_DEPTH = 64;
+
     private static final Gson GSON = new GsonBuilder()
             .setPrettyPrinting()
             .create();
@@ -121,14 +124,21 @@ public final class ProjectDescriptor {
         if (!Files.exists(descriptorFile)) {
             throw new NoSuchFileException(descriptorFile.toString());
         }
+        if (Files.size(descriptorFile) > MAX_JSON_CHARS) {
+            throw new IOException("Project descriptor exceeds maximum allowed size: " + descriptorFile);
+        }
         try (Reader reader = Files.newBufferedReader(descriptorFile, StandardCharsets.UTF_8)) {
-            ProjectDescriptor loaded = GSON.fromJson(reader, ProjectDescriptor.class);
-            if (loaded == null) {
-                throw new IOException("Empty project descriptor file: " + descriptorFile);
+            StringBuilder raw = new StringBuilder();
+            char[] buf = new char[4096];
+            int n;
+            while ((n = reader.read(buf)) >= 0) {
+                if (raw.length() + n > MAX_JSON_CHARS) {
+                    throw new IOException("Project descriptor exceeds maximum allowed size: " + descriptorFile);
+                }
+                raw.append(buf, 0, n);
             }
-            loaded.normalizeDefaults();
-            return loaded;
-        } catch (JsonParseException e) {
+            return parseJson(raw.toString());
+        } catch (IOException e) {
             throw new IOException("Failed to parse " + descriptorFile + ": " + e.getMessage(), e);
         }
     }
@@ -138,10 +148,11 @@ public final class ProjectDescriptor {
      *
      * @param json JSON representation of {@code project.vjava.json}
      * @return parsed and normalized {@link ProjectDescriptor}
-     * @throws IOException if {@code json} is empty or malformed
+     * @throws IOException if {@code json} is empty, oversized, too deeply nested, or malformed
      */
     public static ProjectDescriptor parseJson(String json) throws IOException {
         Objects.requireNonNull(json, "json must not be null");
+        rejectUnsafeJson(json);
         try {
             ProjectDescriptor loaded = ProjectDescriptorJson.read(GSON, json);
             if (loaded == null) {
@@ -151,6 +162,37 @@ public final class ProjectDescriptor {
             return loaded;
         } catch (JsonParseException e) {
             throw new IOException("Failed to parse project descriptor JSON: " + e.getMessage(), e);
+        }
+    }
+
+    private static void rejectUnsafeJson(String json) throws IOException {
+        if (json.length() > MAX_JSON_CHARS) {
+            throw new IOException("Project descriptor JSON exceeds maximum allowed size");
+        }
+        int depth = 0;
+        boolean inString = false;
+        boolean escaped = false;
+        for (int i = 0; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (inString) {
+                if (escaped) {
+                    escaped = false;
+                } else if (c == '\\') {
+                    escaped = true;
+                } else if (c == '"') {
+                    inString = false;
+                }
+                continue;
+            }
+            if (c == '"') {
+                inString = true;
+            } else if (c == '{' || c == '[') {
+                if (++depth > MAX_JSON_DEPTH) {
+                    throw new IOException("Project descriptor JSON nesting depth exceeds " + MAX_JSON_DEPTH);
+                }
+            } else if ((c == '}' || c == ']') && depth > 0) {
+                depth--;
+            }
         }
     }
 

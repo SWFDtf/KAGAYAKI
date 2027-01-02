@@ -10,6 +10,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * In-game Codex / Glossary modal screen ({@code Z = 460}) displaying unlocked lore entries,
@@ -36,6 +38,10 @@ public class CodexScreen extends Screen {
     private final Viewport listViewport = new Viewport();
     private String categoryFilter = "";
     private UiViewStateSerializer viewState;
+    private Function<String, String> pronunciation = id -> null;
+    private Consumer<String> player = path -> { };
+    private TextButton pronunciationChip;
+    private String pronunciationClip;
 
     /**
      * Creates a {@code CodexScreen} bound to {@code codexManager} and {@code screenManager}.
@@ -94,6 +100,10 @@ public class CodexScreen extends Screen {
         this.detailBody = new TextWidget("");
         this.detailBody.setFontSize(20.0f).setColorHex(ThemePalette.TEXT_PRIMARY);
         detailBox.addChild(this.detailTitle);
+        this.pronunciationChip = UiMediaSupport.createActionButton("Aussprache", 180.0f, 36.0f,
+                () -> player.accept(pronunciationClip));
+        this.pronunciationChip.setVisible(false);
+        detailBox.addChild(this.pronunciationChip);
         detailBox.addChild(this.detailSummary);
         detailBox.addChild(this.detailBody);
         this.detailExtra.setSpacing(14.0f);
@@ -252,6 +262,8 @@ public class CodexScreen extends Screen {
                 detailTitle.setText(entry.title());
                 detailSummary.setText(SpoilerMaskSpanNode.masked(entry.summary()));
                 showBody(entry.id(), entry.fullText());
+                pronunciationClip = pronunciation.apply(entry.id());
+                pronunciationChip.setVisible(pronunciationClip != null);
             }, this::clearDetail);
         } else {
             clearDetail();
@@ -302,6 +314,23 @@ public class CodexScreen extends Screen {
     }
 
     /**
+     * Aussprache-Knopf je Eintrag ({@code #2797}). Der Pfad wird bei jedem Anzeigen neu bestimmt, ein
+     * Sprachwechsel greift also sofort.
+     *
+     * @param clip Eintrags-ID auf Asset-Pfad der aktiven Sprache, {@code null} ohne Aufnahme
+     * @param play spielt den Pfad ab
+     */
+    public void setPronunciation(Function<String, String> clip, Consumer<String> play) {
+        this.pronunciation = Objects.requireNonNull(clip, "clip");
+        this.player = Objects.requireNonNull(play, "play");
+    }
+
+    /** Knopf und Clip, für Tests. */
+    TextButton pronunciationChip() {
+        return pronunciationChip;
+    }
+
+    /**
      * Ergänzt die Schaltfläche „Exportieren“ ({@code #2001}).
      *
      * @param action Export
@@ -320,6 +349,7 @@ public class CodexScreen extends Screen {
     }
 
     private void clearDetail() {
+        pronunciationChip.setVisible(false);
         detailTitle.setText("");
         detailSummary.setText("");
         detailBody.setText("");

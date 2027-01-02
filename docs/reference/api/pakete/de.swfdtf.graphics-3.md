@@ -1,8 +1,69 @@
-# `de.swfdtf.graphics`: ClipAsset bis DiffShaderOptimizer.Result
+# `de.swfdtf.graphics`: CleanPixelRotate bis DichromacySimulation.Type
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `CleanPixelRotate`
+
+```text
+final class CleanPixelRotate implements AutoCloseable
+```
+
+Konturerhaltende Pixel-Art-Drehung per Shader (`#1493`). Die 1-px-Kontur wird nicht Texel für Texel abgetastet, sondern als Streckenzug zwischen benachbarten Kontur-Texeln gedreht: Ein Zielpixel gehört zur Kontur, wenn sein zurückgedrehter Mittelpunkt höchstens `{@value #BAND}` Texel von einer Strecke entfernt ist. Die Füllung wird nächstgelegen abgetastet.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BAND` | `float` | `0.5` | Halbe Konturbreite in Texeln. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CleanPixelRotate(int[] rgba, int width, int height, int outlineColor)` | Lädt das Sprite. | `rgba`: Pixel `0xRRGGBBAA`, erste Zeile unten<br>`width`: Breite<br>`height`: Höhe<br>`outlineColor`: Konturfarbe `0xRRGGBBAA` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void render(float centreX, float centreY, double radians)` | Zeichnet das um die Sprite-Mitte gedrehte Sprite in den gebundenen Framebuffer (1 Texel = 1 Pixel). | `centreX`: Mitte X in Pixeln<br>`centreY`: Mitte Y in Pixeln<br>`radians`: Drehwinkel gegen den Uhrzeigersinn | – | – |
+| `void close()` | – | – | – | – |
+
+## `ClearShotSelector`
+
+```text
+final class ClearShotSelector
+```
+
+ClearShot (`#1661`): hält die Live-Kamera, solange sie freie Sicht auf das Ziel hat, und wechselt bei Verdeckung spätestens nach `cooldown` auf die beste unverdeckte Kamera (höchste Priorität, dann nächste).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ClearShotSelector(List<VirtualCamera> cameras, ClearShotSelector.Occlusion occlusion, double cooldown)` | Erzeugt den Selector; die erste Kamera ist zunächst live. | `cameras`: Kameras (mindestens eine)<br>`occlusion`: Sichtlinienprüfung<br>`cooldown`: Mindestabstand zweier Wechsel in Sekunden | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VirtualCamera update(Vec3 target, double dt)` | Aktualisiert die Auswahl. | `target`: Zielpunkt<br>`dt`: Zeitschritt in Sekunden | Live-Kamera | – |
+
+## `ClearShotSelector.Occlusion`
+
+```text
+static interface ClearShotSelector.Occlusion
+```
+
+Sichtlinienprüfung (z. B. Raycast gegen die Physikwelt).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean blocked(Vec3 from, Vec3 to)` | Prüft die Strecke. | `from`: Kameraposition<br>`to`: Zielpunkt | `true`, wenn ein Hindernis dazwischen liegt | – |
 
 ## `ClipAsset`
 
@@ -2182,68 +2243,3 @@ Simulationsmodus. `NONE` lässt Farben unverändert.
 | :--- | :--- | :--- | :--- | :--- |
 | `static DichromacySimulation.Type[] values()` | – | – | – | – |
 | `static DichromacySimulation.Type valueOf(String name)` | – | `name` | – | – |
-
-## `DiffShaderOptimizer`
-
-```text
-final class DiffShaderOptimizer
-```
-
-Differenzierbarer Post-FX-Optimierer (`#1608`): passt Verstärkung (Gain) und Helligkeits-Offset (Bias) eines Post-FX-Schritts per Gradientenabstieg so an ein Zielbild an, dass der mittlere quadratische Fehler (L2) unter `TARGET_LOSS` fällt. Das Modell ist `gain * source + bias`. Die Klasse ist CPU-seitig und nicht an den Shader-Pfad angebunden.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_ITERATIONS` | `int` | `200` | Maximale Anzahl Gradientenschritte. |
-| `TARGET_LOSS` | `double` | `0.01` | Zielwert des mittleren quadratischen Fehlers. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DiffShaderOptimizer(double[] source, double[] target, double learningRate)` | Erstellt den Optimierer. | `source`: Eingangsbild (Pixelwerte), Länge &gt; 0<br>`target`: Zielbild gleicher Länge<br>`learningRate`: Schrittweite in (0, 0.8) | `IllegalArgumentException`: bei ungleichen oder leeren Bildern oder ungültiger Schrittweite |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double loss()` | Mittlerer quadratischer Fehler des aktuellen Modells gegen das Zielbild. | – | L2-Fehler je Pixel | – |
-| `DiffShaderOptimizer.Result optimize()` | Führt den Gradientenabstieg aus, bis das Ziel erreicht oder `MAX_ITERATIONS` erschöpft ist. | – | Ergebnis mit Parametern, Fehler und Iterationszahl | – |
-
-## `DiffShaderOptimizer.Result`
-
-```text
-static final record DiffShaderOptimizer.Result
-```
-
-Ergebnis der Optimierung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `gain` | `double` | gefundene Verstärkung |
-| `bias` | `double` | gefundener Helligkeits-Offset |
-| `loss` | `double` | mittlerer quadratischer Fehler nach der Optimierung |
-| `iterations` | `int` | benötigte Gradientenschritte |
-| `converged` | `boolean` | true, wenn `loss < TARGET_LOSS` erreicht wurde |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(double gain, double bias, double loss, int iterations, boolean converged)` | – | `gain`<br>`bias`<br>`loss`<br>`iterations`<br>`converged` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double gain()` | – | – | – | – |
-| `double bias()` | – | – | – | – |
-| `double loss()` | – | – | – | – |
-| `int iterations()` | – | – | – | – |
-| `boolean converged()` | – | – | – | – |

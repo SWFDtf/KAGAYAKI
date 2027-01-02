@@ -1,8 +1,214 @@
-# `de.swfdtf.ui`: MultiMonitorWindowManager bis SceneTimeline.Keyframe
+# `de.swfdtf.ui`: MotionSensitivityMatrix bis SafeAreaMaskScreen
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `MotionSensitivityMatrix`
+
+```text
+final class MotionSensitivityMatrix
+```
+
+Feinstufige Bewegungs-Präferenzen (`#1911`): jeder Effekt ist einzeln abwählbar, „Reduzierte Bewegung“ sperrt alle. Die Matrix liest live aus den `PreferencesState`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MotionSensitivityMatrix(PreferencesState preferences)` | Erzeugt die Matrix. | `preferences`: Einstellungen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isAllowed(MotionSensitivityMatrix.Effect effect)` | Prüft, ob ein Effekt laufen darf. | `effect`: Effekt | `true`, wenn erlaubt | – |
+| `void setAllowed(MotionSensitivityMatrix.Effect effect, boolean allowed)` | Wählt einen Effekt an oder ab. | `effect`: Effekt<br>`allowed`: `true` für erlaubt | – | – |
+
+## `MotionSensitivityMatrix.Effect`
+
+```text
+static final enum MotionSensitivityMatrix.Effect
+```
+
+Einzeln abwählbare Bewegungsarten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `STAGE_SHAKE` | Bühnen-Erschütterung. |
+| `UI_PARALLAX` | Parallaxe der Oberfläche. |
+| `AUTO_SCROLL` | Selbsttätiges Scrollen. |
+| `SPRING_OVERSHOOT` | Überschwingen von UI-Federn. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static MotionSensitivityMatrix.Effect[] values()` | – | – | – | – |
+| `static MotionSensitivityMatrix.Effect valueOf(String name)` | – | `name` | – | – |
+
+## `MultiCursorModel`
+
+```text
+final class MultiCursorModel
+```
+
+Beliebig viele aktive Carets mit eigenem Clipboard-Stack je Caret (`#1254`). Das Modell kennt den Text nur als Parameter: jede ändernde Operation liefert den neuen Text zurück und führt alle Carets nach. Die Carets stehen stets in Dokumentreihenfolge und überlappen sich nicht.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MultiCursorModel(int caret)` | Erzeugt ein Modell mit einem Caret. | `caret`: Position | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void reset(int anchor, int caret)` | Verwirft alle Carets bis auf einen. | `anchor`: Anker<br>`caret`: Cursor | – | – |
+| `void add(int anchor, int caret)` | Fügt ein Caret hinzu; ein vorhandenes, sich überschneidendes Caret wird ersetzt. | `anchor`: Anker<br>`caret`: Cursor | – | – |
+| `List<MultiCursorModel.Cursor> cursors()` | Liefert die Carets in Dokumentreihenfolge. | – | unveränderliche Liste | – |
+| `MultiCursorModel.Cursor primary()` | Liefert das zuletzt gesetzte Caret. | – | Haupt-Caret | – |
+| `boolean isMulti()` | Prüft, ob mehr als ein Caret aktiv ist. | – | `true` bei mehreren Carets | – |
+| `boolean selectNextOccurrence(String text)` | `Ctrl+D`: ohne Auswahl wird das Wort am Haupt-Caret ausgewählt, sonst das nächste freie Vorkommen. | `text`: Quelltext | `true`, wenn sich die Carets geändert haben | – |
+| `void columnSelect(String text, int anchorLine, int anchorColumn, int caretLine, int caretColumn)` | Vertikale Blockauswahl: je Zeile ein Caret mit den Spalten `anchorColumn..caretColumn`. | `text`: Quelltext<br>`anchorLine`: Startzeile<br>`anchorColumn`: Startspalte<br>`caretLine`: Endzeile<br>`caretColumn`: Endspalte | – | – |
+| `String insert(String text, String insert)` | Ersetzt jede Auswahl durch denselben Text. | `text`: Quelltext<br>`insert`: Einfügung | neuer Text | – |
+| `String paste(String text, String clipboard)` | Fügt Zwischenablage-Zeilen ein: passt die Zeilenzahl zur Zahl der Carets, erhält Caret `i` genau Zeile `i`; sonst erhält jedes Caret den ganzen Text. | `text`: Quelltext<br>`clipboard`: Inhalt der Zwischenablage | neuer Text | – |
+| `String copy(String text)` | Legt jede Auswahl auf den Stack ihres Carets. | `text`: Quelltext | alle Auswahlen, zeilenweise verbunden (für die System-Zwischenablage) | – |
+| `String pasteOwn(String text)` | Fügt je Caret den obersten Eintrag seines eigenen Stacks ein. | `text`: Quelltext | neuer Text | – |
+| `String deleteBackward(String text)` | Löscht Auswahlen oder je ein Zeichen vor den Carets. | `text`: Quelltext | neuer Text | – |
+| `String deleteForward(String text)` | Löscht Auswahlen oder je ein Zeichen hinter den Carets. | `text`: Quelltext | neuer Text | – |
+| `void move(String text, int delta, boolean extend)` | Bewegt alle Carets zeichenweise. | `text`: Quelltext<br>`delta`: `-1` oder `1`<br>`extend`: `true`, um die Auswahl zu erweitern | – | – |
+
+## `MultiCursorModel.Cursor`
+
+```text
+static final class MultiCursorModel.Cursor
+```
+
+Ein Caret mit Selektion und Clipboard-Stack.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int anchor()` | Liefert den Anker. | – | Zeichenindex | – |
+| `int caret()` | Liefert die Cursorposition. | – | Zeichenindex | – |
+| `int start()` | Liefert den Selektionsbeginn. | – | Zeichenindex | – |
+| `int end()` | Liefert das Selektionsende. | – | Zeichenindex hinter der Auswahl | – |
+
+## `MultiModeCommandPalette`
+
+```text
+final class MultiModeCommandPalette extends UiNode
+```
+
+Tastatur-Palette mit den Modi `>` (Befehle), `@` (Symbole), `:` (Zeile) und `#` (Asset-Tags) samt Frecency-Ranking (`#1247`). `@name:n` springt zur `n`-ten Zeile des gefundenen Symbols : Die Definitionszeile (z. B. `label shop:`) ist Zeile 1. `:n` allein springt zur Zeile `n` der aktuellen Datei. Eingaben ohne Präfix gelten als Befehle. Treffer werden zuerst nach Trefferart (exakt, Präfix, Teilstring, Teilfolge), innerhalb derselben Art nach Frecency und danach alphabetisch sortiert.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HALF_LIFE_MILLIS` | `long` | `259200000` | Halbwertszeit der Frecency-Gewichtung in Millisekunden (3 Tage). |
+| `MAX_ROWS` | `int` | `10` | Maximal angezeigte Treffer. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MultiModeCommandPalette(MultiModeCommandPalette.Navigator navigator, LongSupplier clock)` | Erzeugt eine geschlossene Palette. | `navigator`: Empfänger der Sprünge<br>`clock`: Zeitquelle in Millisekunden (für die Frecency) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addEntry(MultiModeCommandPalette.Entry entry)` | Registriert oder ersetzt einen Eintrag (Schlüssel: Modus und Name). | `entry`: Eintrag | – | – |
+| `void addSymbols(ProjectSymbolIndex index)` | Übernimmt Labels, Charaktere, Screens und Transforms als `@`- sowie Assets als `#`-Einträge. | `index`: Projektindex | – | – |
+| `void setCurrentFile(Path file)` | Setzt die Datei, auf die sich `:n` bezieht. | `file`: aktuelle Datei | – | – |
+| `void open(String initialQuery)` | Öffnet die Palette. | `initialQuery`: Vorbelegung, z. B. `">"` | – | – |
+| `void close()` | Schließt die Palette. | – | – | – |
+| `String query()` | Aktuelle Eingabe. | – | Eingabetext | – |
+| `MultiModeCommandPalette.Mode mode()` | Modus der Eingabe. | – | Modus laut Präfix | – |
+| `void setPriority(ToIntFunction<MultiModeCommandPalette.Entry> value)` | Setzt eine Rollen-Priorität (`#1333`): Höhere Werte stehen bei gleicher Trefferklasse weiter oben. | `value`: Priorität je Eintrag | – | – |
+| `List<MultiModeCommandPalette.Entry> results()` | Treffer zur aktuellen Eingabe in Ranking-Reihenfolge. | – | Einträge (im Zeilenmodus leer) | – |
+| `boolean accept()` | Führt die aktuelle Auswahl aus (wie Enter). | – | `true`, wenn etwas ausgeführt oder angesprungen wurde | – |
+
+## `MultiModeCommandPalette.Entry`
+
+```text
+static final record MultiModeCommandPalette.Entry
+```
+
+Ein wählbarer Eintrag.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `mode` | `MultiModeCommandPalette.Mode` | Modus, in dem der Eintrag erscheint |
+| `name` | `String` | Suchbegriff und Anzeige |
+| `file` | `Path` | Zieldatei oder `null` |
+| `line` | `int` | 1-basierte Zielzeile (nur mit Datei) |
+| `action` | `Runnable` | Aktion für Befehle oder `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(MultiModeCommandPalette.Mode mode, String name, Path file, int line, Runnable action)` | Prüft Pflichtfelder. | `mode`<br>`name`<br>`file`<br>`line`<br>`action` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `MultiModeCommandPalette.Mode mode()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `Path file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `Runnable action()` | – | – | – | – |
+
+## `MultiModeCommandPalette.Mode`
+
+```text
+static final enum MultiModeCommandPalette.Mode
+```
+
+Palettenmodus.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `COMMAND` | Befehle. |
+| `SYMBOL` | Symbole und Labels. |
+| `LINE` | Zeilensprung. |
+| `ASSET` | Asset-Tags. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static MultiModeCommandPalette.Mode[] values()` | – | – | – | – |
+| `static MultiModeCommandPalette.Mode valueOf(String name)` | – | `name` | – | – |
+
+## `MultiModeCommandPalette.Navigator`
+
+```text
+static interface MultiModeCommandPalette.Navigator
+```
+
+Empfänger eines Sprungziels.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void goTo(Path file, int line)` | Springt zu einer Stelle. | `file`: Datei<br>`line`: 1-basierte Zeile | – | – |
 
 ## `MultiMonitorWindowManager`
 
@@ -1762,6 +1968,45 @@ Abgeschnittene Textbox.
 | `Vec2f needed()` | – | – | – | – |
 | `Rect2f bounds()` | – | – | – | – |
 
+## `PseudoLocPreview`
+
+```text
+final class PseudoLocPreview
+```
+
+Pseudo-Lokalisierung der laufenden Vorschau im Studio (`#2752`): ändert nur die Anzeige von `TextWidget` und `TextButton`, keine Dateien und keinen Spielstand.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PseudoLocPreview.Mode mode()` | Aktuelle Art. | – | Art | – |
+| `static void setMode(PseudoLocPreview.Mode value)` | Setzt die Art; Widgets bauen sich beim nächsten Bild neu auf. | `value`: Art | – | – |
+| `static void cycle()` | Schaltet aus, erweitert und rechts-nach-links reihum. | – | – | – |
+
+## `PseudoLocPreview.Mode`
+
+```text
+static final enum PseudoLocPreview.Mode
+```
+
+Anzeigearten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OFF` | Originaltext. |
+| `EXPANDED` | Akzente und 40 % länger. |
+| `RTL` | Rechts-nach-links erzwungen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PseudoLocPreview.Mode[] values()` | – | – | – | – |
+| `static PseudoLocPreview.Mode valueOf(String name)` | – | `name` | – | – |
+
 ## `QuakeStyleDevConsole`
 
 ```text
@@ -2123,6 +2368,35 @@ final class QuickSwitchOverlay extends UiNode
 | `boolean dispatchKeyPressed(int key, int mods)` | – | `key`<br>`mods` | – | – |
 | `void keyReleased(int key)` | Verarbeitet das Loslassen einer Taste. | `key`: GLFW-Taste | – | – |
 | `void update(double dt)` | – | `dt` | – | – |
+
+## `QuickTypoReport`
+
+```text
+final class QuickTypoReport extends Screen
+```
+
+Tippfehler zur aktuellen Zeile melden (`#2772`), mit Umschalt+F10: Eintrag mit Zeilen-ID, Sprache, Vorschlag und Bildschirmfoto in `typos.jsonl` im Speicherordner. Es wird nichts verschickt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"typo_report"` | Screen-Name. |
+| `QUEUE` | `String` | `"typos.jsonl"` | Name der Warteschlangendatei. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuickTypoReport(ScreenManager screens, Path directory)` | Erzeugt das Feld. | `screens`: Screen-Stapel<br>`directory`: Ordner der Warteschlange | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void open(String lineId, String language, String text, byte[] png)` | Öffnet das Feld mit dem Stand im Moment des Aufrufs. | `lineId`: Zeilen-ID<br>`language`: Spielsprache<br>`text`: angezeigte Zeile<br>`png`: Bildschirmfoto als PNG, leer wenn keines vorliegt | – | – |
+| `TextInput suggestion()` | Eingabefeld. | – | Feld mit dem Vorschlag | – |
+| `Path submit()` | Hängt den Eintrag an die Warteschlange an und schließt das Feld. | – | Warteschlangendatei | `UncheckedIOException`: wenn sie nicht geschrieben werden kann |
 
 ## `QuoteBookScreen`
 
@@ -2748,254 +3022,3 @@ Zuschaltbare Safe-Area-Maske über Fenster B (`#1347`): 90-%-Action- und 80-%-Ti
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static Rect2f frame(Rect2f content, float fraction)` | Zentrierter Rahmen mit einem Anteil der Breite und Höhe. | `content`: sichtbare Spielfläche<br>`fraction`: Anteil in `(0, 1]` | Rahmen | – |
-
-## `SafeMenuHoverTriangle`
-
-```text
-final record SafeMenuHoverTriangle
-```
-
-Gedämpftes Schutzdreieck zwischen Zeiger und offenem Untermenü (`#1948`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `apexX` | `float` | Spitze X (Zeiger beim Verlassen des Eintrags, um `{@value #SLACK}` px zurückgesetzt) |
-| `apexY` | `float` | Spitze Y |
-| `edgeX` | `float` | X der zugewandten Untermenü-Kante |
-| `top` | `float` | obere Ecke |
-| `bottom` | `float` | untere Ecke |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SLACK` | `float` | `12.0` | Toleranz in Pixeln, die Treppenschritte ganzzahliger Mauspositionen abfängt. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SafeMenuHoverTriangle(float apexX, float apexY, float edgeX, float top, float bottom)` | – | `apexX`<br>`apexY`<br>`edgeX`<br>`top`<br>`bottom` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SafeMenuHoverTriangle between(float x, float y, Rect2f submenu)` | Baut das Dreieck zur nächstliegenden Untermenü-Kante. | `x`: Zeiger X<br>`y`: Zeiger Y<br>`submenu`: Untermenü | Dreieck | – |
-| `boolean contains(float x, float y)` | Prüft, ob der Zeiger noch im Korridor liegt. | `x`: Zeiger X<br>`y`: Zeiger Y | `true` innerhalb des Dreiecks | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float apexX()` | – | – | – | – |
-| `float apexY()` | – | – | – | – |
-| `float edgeX()` | – | – | – | – |
-| `float top()` | – | – | – | – |
-| `float bottom()` | – | – | – | – |
-
-## `SaveLoadScreen`
-
-```text
-class SaveLoadScreen extends Screen
-```
-
-Dual-mode Save/Load screen (`Z = 400`, modal) supporting paginated 6-slot grids across 5 pages, Quick Save / Auto Save filter tabs, custom save naming, PNG thumbnail previews, metadata display, and slot deletion.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"save_load"` | Canonical screen registry name. |
-| `SLOTS_PER_PAGE` | `int` | `6` | Number of save cards rendered per page. |
-| `TOTAL_PAGES` | `int` | `5` | Number of manual save pages (`1..5`). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SaveLoadScreen(ScriptSession session, ScreenManager screenManager)` | Creates a `SaveLoadScreen` bound to `session` and `screenManager`. | `session`: active script session<br>`screenManager`: UI screen manager | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void applyLocalizedLabels()` | Updates header, filter tabs, and action labels from `LocalizationManager`. | – | – | – |
-| `void toggleKeyboard()` | Öffnet oder schließt die Bildschirmtastatur für den Spielstandnamen (`#1921`). Solange sie offen ist, ersetzt sie die Slot-Liste und hat den Fokus. | – | – | – |
-| `OnScreenVirtualKeyboard getVirtualKeyboard()` | Die offene Bildschirmtastatur. | – | Tastatur oder `null` | – |
-| `void onHide()` | – | – | – | – |
-| `void update(double dt)` | – | `dt` | – | – |
-| `void onShow()` | – | – | – | – |
-| `void setMode(SaveLoadScreen.Mode mode)` | Switches between `Mode#SAVE` and `Mode#LOAD` and refreshes slots. | `mode`: target mode | – | – |
-| `SaveLoadScreen.Mode getMode()` | Returns the mode value. | – | the resulting value | – |
-| `void setFilterTab(SaveLoadScreen.FilterTab tab)` | Selects the active slot filter tab (`MANUAL`, `QUICK`, or `AUTO`). | `tab`: target slot category tab | – | – |
-| `SaveLoadScreen.FilterTab getFilterTab()` | Returns the active slot filter tab. | – | active `FilterTab` | – |
-| `void setPage(int pageIndex)` | Navigates to a 0-based page index in `[0, TOTAL_PAGES - 1]`. | `pageIndex`: target 0-based page index | – | – |
-| `int getCurrentPage()` | Returns the 0-based current save page index. | – | current page index | – |
-| `void refreshSlots()` | Reloads slot metadata from `SaveManager` and rebuilds the slot grid. | – | – | – |
-| `void handleSlotAction(String slotId)` | Executes save or load for the given `slotId` according to the active `Mode`. | `slotId`: save slot identifier | – | – |
-| `void handleSlotDelete(String slotId)` | Deletes `slotId` from disk and refreshes the grid. | `slotId`: save slot identifier | – | – |
-| `List<SaveLoadScreen.SlotCardView> getVisibleCards()` | Returns the visibleCards value. | – | the resulting value | – |
-| `TextInput getCustomNameInput()` | Returns the customNameInput value. | – | the resulting value | – |
-| `List<TextButton> getPageButtons()` | Returns the pageButtons value. | – | the resulting value | – |
-
-## `SaveLoadScreen.FilterTab`
-
-```text
-static final enum SaveLoadScreen.FilterTab
-```
-
-Slot filter category tab.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `MANUAL` | Manual option. |
-| `QUICK` | Quick option. |
-| `AUTO` | Auto option. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SaveLoadScreen.FilterTab[] values()` | – | – | – | – |
-| `static SaveLoadScreen.FilterTab valueOf(String name)` | – | `name` | – | – |
-
-## `SaveLoadScreen.Mode`
-
-```text
-static final enum SaveLoadScreen.Mode
-```
-
-Active interaction mode.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SAVE` | Save option. |
-| `LOAD` | Load option. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SaveLoadScreen.Mode[] values()` | – | – | – | – |
-| `static SaveLoadScreen.Mode valueOf(String name)` | – | `name` | – | – |
-
-## `SaveLoadScreen.SlotCardView`
-
-```text
-static final class SaveLoadScreen.SlotCardView
-```
-
-Interactive slot card model exposed for UI binding and verification.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String getSlotId()` | Returns the slotId value. | – | the resulting value | – |
-| `Frame getCardNode()` | Returns the cardNode value. | – | the resulting value | – |
-| `TextWidget getTitleLabel()` | Returns the titleLabel value. | – | the resulting value | – |
-| `TextWidget getMetaLabel()` | Returns the metaLabel value. | – | the resulting value | – |
-| `TextWidget getPreviewTextLabel()` | Returns the previewTextLabel value. | – | the resulting value | – |
-| `TextButton getActionButton()` | Returns the actionButton value. | – | the resulting value | – |
-| `TextButton getDeleteButton()` | Returns the deleteButton value. | – | the resulting value | – |
-| `boolean isOccupied()` | Returns whether occupied is active. | – | the resulting value | – |
-| `boolean hasThumbnail()` | Executes `hasThumbnail`. | – | the resulting value | – |
-| `int getThumbnailWidth()` | Returns the thumbnailWidth value. | – | the resulting value | – |
-| `int getThumbnailHeight()` | Returns the thumbnailHeight value. | – | the resulting value | – |
-
-## `SaveModMismatchPanel`
-
-```text
-final class SaveModMismatchPanel
-```
-
-Hilfen für die Mod-Liste im Spielstand (`#5850`): aktive Mods in die Spielstand-Form bringen und beim Laden eine Warnung mit Mod-Namen anzeigen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `WARNING_ID` | `String` | `"save-mod-warning"` | ID des Warnungs-Widgets, damit Tests und Oberflächen es finden. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<SaveSlotData.SavedMod> activeMods(List<InstalledMod> loadOrder)` | Aktive Mods in Ladereihenfolge als Spielstand-Einträge. Fehlt ein Anzeigename, wird die ID verwendet. | `loadOrder`: aktive Mods | Einträge für `SaveSlotData#activeMods()` | – |
-| `static VBox panel(List<String> warnings)` | Warnungen als sichtbare Textelemente. Ohne Warnungen ist das Ergebnis leer. | `warnings`: Warnungen aus `SaveModCompatibility.warnings` | Container mit einem Textelement je Warnung | – |
-
-## `ScanHighlightStyle`
-
-```text
-final class ScanHighlightStyle
-```
-
-Aussehen und Ansage des Scan-Rahmens (`#2505`). `highContrast()` schaltet auf 6 px in `#FFD600` und sagt das markierte Element an.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScanHighlightStyle(Consumer<String> speech)` | Erzeugt die Instanz. | `speech`: Sprachausgabe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void highContrast(String label)` | Schaltet den Hochkontrast ein. | `label`: Beschriftung des markierten Elements | – | – |
-| `void highContrast()` | Schaltet den Hochkontrast ein, ohne Ansage eines Elements. | – | – | – |
-| `void focus(String label)` | Meldet das neu markierte Element. | `label`: Beschriftung | – | – |
-| `void setBlinkHertz(double hertz)` | Legt die Blinkfrequenz fest. | `hertz`: `0` = kein Blinken, höchstens 3 gegen Anfälle | – | – |
-| `double blinkHertz()` | Liefert die Blinkfrequenz. | – | Hertz | – |
-| `float borderWidth()` | Liefert die Rahmenbreite. | – | Pixel | – |
-| `String color()` | Liefert die Rahmenfarbe. | – | Hex-Farbe | – |
-
-## `SceneTimeline`
-
-```text
-final class SceneTimeline
-```
-
-Gemeinsames Datenmodell von Dope-Sheet und Kurven-Editor (`#1233`, `#1234`): Zeitspuren mit Keyframes. Jeder Keyframe trägt die Kontrollpunkte der kubischen Bezier-Kurve zum nachfolgenden Keyframe.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SceneTimeline()` | Erzeugt eine leere Zeitleiste. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SceneTimeline.Track addTrack(SceneTimeline.TrackKind kind, String target, String property)` | Fügt eine Spur hinzu. | `kind`: Art<br>`target`: Zielobjekt<br>`property`: Eigenschaft oder `null` | Spur | – |
-| `List<SceneTimeline.Track> tracks()` | Liefert die Spuren. | – | unveränderliche Sicht | – |
-| `void addMarker(double time)` | Setzt einen Marker als Fangpunkt (`#1268`). | `time`: Sekunden | – | – |
-| `List<Double> markers()` | Liefert die Marker. | – | Zeiten | – |
-| `boolean isAudible(SceneTimeline.Track track)` | Prüft, ob eine Spur wirkt: nicht stumm und, falls irgendeine Spur solo ist, selbst solo. | `track`: Spur | `true`, wenn hörbar bzw. sichtbar | – |
-
-## `SceneTimeline.Keyframe`
-
-```text
-static final class SceneTimeline.Keyframe
-```
-
-Ein veränderlicher Keyframe.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double time()` | Liefert die Zeit. | – | Sekunden | – |
-| `float value()` | Liefert den Wert. | – | Wert | – |
-| `float x1()` | Liefert den ersten Kontrollpunkt, Zeitanteil. | – | Wert in `[0, 1]` | – |
-| `float y1()` | Liefert den ersten Kontrollpunkt, Wertanteil. | – | Anteil (darf überschwingen) | – |
-| `float x2()` | Liefert den zweiten Kontrollpunkt, Zeitanteil. | – | Wert in `[0, 1]` | – |
-| `float y2()` | Liefert den zweiten Kontrollpunkt, Wertanteil. | – | Anteil (darf überschwingen) | – |
-| `void setValue(float newValue)` | Setzt den Wert. | `newValue`: Wert | – | – |
-| `void setEase(float p1x, float p1y, float p2x, float p2y)` | Setzt die Kurve zum nächsten Keyframe; die Zeitanteile werden auf `[0, 1]` geklemmt. | `p1x`: erster Punkt, Zeit<br>`p1y`: erster Punkt, Wert<br>`p2x`: zweiter Punkt, Zeit<br>`p2y`: zweiter Punkt, Wert | – | – |

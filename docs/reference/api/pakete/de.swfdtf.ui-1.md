@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: AboutScreen bis ColorPickerPopover
+# `de.swfdtf.ui`: AboutScreen bis ColorPickerDock.PaletteMatch
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -606,6 +606,36 @@ Aufgelöstes Symbol.
 | `boolean hold()` | – | – | – | – |
 | `String atlasId()` | – | – | – | – |
 
+## `ActionPillScreen`
+
+```text
+final class ActionPillScreen extends Screen
+```
+
+Verschiebbare Aktionsleiste für Spielen nur mit Maus oder Finger (`#2489`): Skip, Auto, Zurück, Speichern und Pause als gewöhnliche Knöpfe, also auch für Verweil-Klick und Switch-Scan. Im Einhand-Layout stehen sie untereinander am Rand. Gezogen wird am Griff; die Lage bleibt gespeichert.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"action_pill"` | Screen-Name. |
+| `OFF` | `String` | `"off"` | Aus: die gewohnte Schnellleiste bleibt. |
+| `PILL` | `String` | `"pill"` | Waagerechte Pille. |
+| `ONE_HAND` | `String` | `"one_hand"` | Senkrechte Pille für eine Hand. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ActionPillScreen(ScriptSession session, ScreenManager screens)` | Erzeugt die Leiste. | `session`: laufende Sitzung<br>`screens`: Screen-Stack | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void apply(String newMode)` | Stellt das Layout um. | `newMode`: `PILL` oder `ONE_HAND` | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
 ## `ActionPromptOverlayScreen`
 
 ```text
@@ -737,6 +767,7 @@ Classic ADV bottom-panel dialogue presentation screen (`Z = 200`). Features the 
 | `boolean isSkipActive()` | Returns whether skip mode is currently active. | – | `true` if skip mode is currently active | – |
 | `void startSkipToNextChoice()` | Activates skip-to-next-choice fast-forward mode regardless of `skipUnread` until a menu choice (`WAITING_MENU`) or script end is reached. | – | – | – |
 | `boolean isSkipToChoiceActive()` | Returns whether skip-to-next-choice mode is currently active. | – | `true` if skipping to next choice | – |
+| `void setGlossary(Supplier<List<InlineGlossaryLink.Term>> terms)` | Begriffe, die im Dialog zu Codex-Links werden (`#2754`). | `terms`: Begriffe der aktiven Sprache, je Zeile neu abgefragt | – | – |
 | `UiNode getSidePortraitNode()` | Returns the speaker side-image portrait node. | – | side portrait `UiNode` | – |
 | `boolean isAutoActive()` | Returns whether auto-advance mode is currently active. | – | `true` if auto-advance mode is currently active | – |
 | `int getBleepCount()` | Returns the number of voice bleeps triggered so far. | – | number of voice bleeps triggered so far | – |
@@ -2098,6 +2129,57 @@ Serializable speech bubble geometry and tail target coordinates in logical canva
 | `float tailX()` | – | – | – | – |
 | `float tailY()` | – | – | – | – |
 
+## `CalibrationWizardScreen`
+
+```text
+final class CalibrationWizardScreen extends Screen
+```
+
+Kalibrierungs-Assistent für die Sticks (`#2458`): erst unberührt liegen lassen (innere Totzone), dann volle Kreise ziehen (äußerer Anschlag), zuletzt beide Werte nachstellen und speichern. Ein Polarplot zeigt live die Stellung und die erreichten Ausschläge.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"stick_calibration"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CalibrationWizardScreen(InputManager input, PreferencesState preferences, Runnable onSaved, Runnable close)` | Erzeugt den Assistenten. | `input`: Quelle der rohen Achsen<br>`preferences`: Ziel der Messwerte<br>`onSaved`: läuft nach dem Speichern, etwa um die Werte anzuwenden<br>`close`: schließt den Screen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `CalibrationWizardScreen.Step step()` | Laufender Schritt. | – | Schritt | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `CalibrationWizardScreen.Step`
+
+```text
+static final enum CalibrationWizardScreen.Step
+```
+
+Schritte des Assistenten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `REST` | Controller ruht. |
+| `SWEEP` | Volle Kreise. |
+| `TUNE` | Nachstellen und speichern. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static CalibrationWizardScreen.Step[] values()` | – | – | – | – |
+| `static CalibrationWizardScreen.Step valueOf(String name)` | – | `name` | – | – |
+
 ## `CameraRail`
 
 ```text
@@ -2695,6 +2777,7 @@ Non-modal bottom-anchored overlay (`Z = Z_TOAST - 10`) displaying up to `{@value
 | :--- | :--- | :--- | :--- | :--- |
 | `void update(double dt)` | – | `dt` | – | – |
 | `void syncFromQueue()` | Synchronizes displayed caption widgets with `ClosedCaptionQueue#getVisibleCaptions()`, retaining at most `{@value #MAX_VISIBLE_CAPTIONS}` newest captions and hiding when empty. | – | – | – |
+| `void bindPreferences(PreferencesState value)` | Größe, Deckkraft und Sprecherpräfix aus den Einstellungen (`#2753`). | `value`: Einstellungen | – | – |
 | `List<TextWidget> getCaptionWidgets()` | Returns the immutable list of reusable caption row widgets. | – | caption row widgets | – |
 | `void applyPreset(CaptionStylePresetsBar.Preset preset)` | Übernimmt eine Untertitel-Vorgabe (`#1987`); ein Sprecher-Styler hat bei den Farben Vorrang. | `preset`: Vorgabe | – | – |
 | `void setStyler(SpeakerCaptionStyler captionStyler)` | Aktiviert sprecherfarbcodierte Captions (`#1849`); `null` stellt die bisherige Darstellung wieder her. | `captionStyler`: Styler oder `null` | – | – |
@@ -2908,6 +2991,7 @@ In-game Codex / Glossary modal screen (`Z = 460`) displaying unlocked lore entri
 | `void openEntry(String entryId)` | Selects an entry by ID if unlocked, marks it read, and refreshes displayed details. | `entryId`: target codex entry identifier | – | – |
 | `void refreshEntries()` | Rebuilds the entry list and selected detail card from `CodexGlossaryManager`. | – | – | – |
 | `TextWidget getDetailBodyWidget()` | Liefert den Volltext der Detailkarte (Ziel des Leselineals, `#1906`). | – | Text-Widget | – |
+| `void setPronunciation(Function<String, String> clip, Consumer<String> play)` | Aussprache-Knopf je Eintrag (`#2797`). Der Pfad wird bei jedem Anzeigen neu bestimmt, ein Sprachwechsel greift also sofort. | `clip`: Eintrags-ID auf Asset-Pfad der aktiven Sprache, `null` ohne Aufnahme<br>`play`: spielt den Pfad ab | – | – |
 
 ## `CollaborationPresence`
 
@@ -3101,40 +3185,3 @@ Nächste gespeicherte Charakterfarbe.
 | `String character()` | – | – | – | – |
 | `String hex()` | – | – | – | – |
 | `double distance()` | – | – | – | – |
-
-## `ColorPickerPopover`
-
-```text
-final class ColorPickerPopover extends UiNode
-```
-
-Farbwähler mit Sättigungs-/Helligkeitsfeld, Farbton-Regler, Pipette, Hex-, RGBA- und OKLCH-Eingabe sowie WCAG-Kontrast-Plakette (`#1898`). Einzige Wahrheit sind OKLCH und Alpha; Hex und RGBA werden daraus abgeleitet. Eine Eingabe, die der angezeigten Farbe entspricht, ändert den OKLCH-Wert nicht.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ColorPickerPopover(Supplier<String> sampler)` | Erzeugt den Wähler. | `sampler`: liefert die Farbe unter der Pipette als `#rrggbb` oder `null` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `OklchColor color()` | Aktuelle Farbe. | – | OKLCH-Wert | – |
-| `void setColor(OklchColor value)` | Setzt den OKLCH-Wert. | `value`: Farbe | – | – |
-| `void setAlpha255(int value)` | Setzt die Deckkraft. | `value`: `0..255` | – | – |
-| `String hex()` | Hex-Darstellung. | – | `#rrggbb`, bei Transparenz `#rrggbbaa` | – |
-| `int[] rgba()` | RGBA-Darstellung. | – | vier Werte `0..255` | – |
-| `boolean setHex(String value)` | Übernimmt eine Hex-Eingabe. | `value`: `#rrggbb` oder `#rrggbbaa` | `false` bei ungültiger Eingabe | – |
-| `void setRgba(int r, int g, int b, int a)` | Übernimmt eine RGBA-Eingabe. | `r`: Rot<br>`g`: Grün<br>`b`: Blau<br>`a`: Alpha, jeweils `0..255` | – | – |
-| `void setHsb(double hueDegrees, double saturation, double brightness)` | Setzt Sättigung und Helligkeit beim aktuellen HSB-Farbton. | `hueDegrees`: HSB-Farbton<br>`saturation`: `[0, 1]`<br>`brightness`: `[0, 1]` | – | – |
-| `double[] hsb()` | Aktuelle HSB-Werte der angezeigten Farbe. | – | Farbton in Grad, Sättigung, Helligkeit | – |
-| `void setContrastBackground(String hex)` | Setzt die Hintergrundfarbe der Kontrastprüfung. | `hex`: `#rrggbb` | – | – |
-| `double contrastRatio()` | Kontrast der (auf den Hintergrund komponierten) Farbe. | – | Verhältnis | – |
-| `String contrastBadge()` | Text der Kontrast-Plakette. | – | Verhältnis mit Stufe | – |
-| `TextInput hexInput()` | Hex-Eingabefeld. | – | Feld | – |
-| `TextInput rgbaInput()` | RGBA-Eingabefeld (`r, g, b, a`). | – | Feld | – |
-| `TextInput oklchInput()` | OKLCH-Eingabefeld (`L C H`). | – | Feld | – |
-| `Rect2f fieldBounds()` | Sättigungs-/Helligkeitsfeld. | – | Rechteck | – |
-| `Rect2f hueBounds()` | Farbton-Regler. | – | Rechteck | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |

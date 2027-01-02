@@ -85,7 +85,14 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `VpakArchiver.VpakEntryInfo` | `record` | Metadaten eines gepackten `.vpak`-Eintrags (`path`, `uncompressedSize`, `compressedSize`, `crc32`). |
 | `VpakArchiver.VpakArchive` | `static final class` | Geöffnetes `.vpak`-Archiv-Handle (`implements AutoCloseable`) für indiziertes Lesen, Pfadprüfung und CRC32-verifiziertes Entpacken. |
 | `SecretScanner` | `final class` | Pre-Push-Gate (#3238): sucht PEM-Privatschlüssel, AWS-/GitHub-Tokens und hartcodierte Zugangsdaten; Exit-Code `1` bei Fund (Hook `scripts/hooks/pre-push`). |
+| `AssetBudgetLinter` | `final class` | Asset-Budget-Linter (#3264) für Texturgrößen, UI-Icons und Audiobitraten (`ASSET_BUDGET_EXCEEDED`). |
+| `CliReportSchema` | `final class` | JSON-Berichtsformat und Schema-Prüfung der CLI-Unterkommandos (#3265). |
+| `LocalizationAudit` | `final class` | Vollständigkeits- und Platzhalter-Audit der Sprachdateien (#3262). |
+| `SaveLoader` | `final class` | Gehärteter Lader für `KST2`- und `.ksav`-Spielstände, wirft `SaveCorruptionException` (#3263). |
+| `SavegameFuzzCorpus` | `final class` | Deterministischer Fuzzing-Corpus korrupter Spielstände (#3263). |
 | `DocSnippetVerifier` | `final class` | Gradle-Task `verifyDocSnippets` (#3240): kompiliert `java`-Blöcke und linted `vjava`-Blöcke aus `docs/*.md`; Fragmente mit `<!-- verify: skip -->` werden übersprungen. |
+| `PitestBudgetGate` | `final class` | Gradle-Task `pitestGate` (`#3227`): parst PITest-`mutations.xml` (XXE-gesichert), erzwingt paketweise Kill-Ratio-Budgets (`de.swfdtf.core`/`state >= 85 %`) und filtert inkrementelle Zielklassen. |
+| `ShaderSpirvValidator` | `final class` | Gradle-Task `validateShaders` (`#3244`): prüft alle Engine-Core-Shader auf Uniform-Bindings über OpenGL Core und Vulkan sowie optional mit `glslangValidator` und `spirv-val`. |
 | `DocSandboxRunner` | `final class` | Doku-Sandbox-Runner (#3239): `runAll(docsDir)` / `run(location, source)` übersetzt alle `vjava`-Blöcke aus `docs/*.md` (Zaun-Einrückung entfernt, Fragmente in `label`-Gerüst) und liefert SHA-256 der `ScriptFileAst`; `startWorker()` ist ein Loopback-Worker auf `127.0.0.1` (`POST /run`, Größenlimit `MAX_BODY_BYTES`). |
 | `VpakResourceProvider` | `final class` | `ResourceProvider`-Implementierung auf Basis von `VpakArchiver.VpakArchive` zum direkten Booten aus `game.vpak` ohne Entpacken. |
 | `StandaloneBuilder` | `final class` | `subsetLargeFonts` (`#1997`) kürzt Schriften über 2 MiB auch für JAR- und Web-Export. Exportiert lint-validierte Projekte in eigenständige Standalone-Distributionen (`game.vpak`, `run_game.sh`/`run_game.bat` für `de.swfdtf.StandaloneMain --standalone .`, optionales JAR, `standalone-packaging.json`). `#2650`: `RELEASE` mit `lqa.json` bricht unter der LQA-Schwelle ab. |
@@ -422,6 +429,47 @@ Entwickler-Werkzeuge, Dual-Window-Studio-UI und Standalone-Build-Pipeline von KA
 | `DialogTreeMonteCarlo` | `final class` | `#1378` (Kern): seed-basierte Simulation gewichteter Dialogdurchläufe, Endings-Trefferkarte, Warnung bei 0 Treffern. Beleg: `DialogTreeMonteCarloTest`. |
 | `ChurnHeatMap` | `final class` | `#1367` (Datenmodell): Parser für `git log --name-only --format=@%ct`, Heat-Stufen im Zeitfenster. Beleg: `ChurnHeatMapTest`. |
 | `IosProjectGenerator` | `final class` | Erzeugt aus dem Web-Build das Xcode-Projekt der iOS-WKWebView-Hülle (`generate(web, projekt, out)`, Gradle `buildIos`, Vorlagen `ios/`); liest `[ios] application_id`, `orientation`, `audio_session` (`#5475`) aus `kagayaki.toml`. `--plist` fuellt damit die `Info.plist` des nativen Baus (`buildIosNative`). Beleg: `IosProjectGeneratorTest`. |
+| `VJavaLocMergeDriver` | `final class` | `#2682`: Git-Merge-Treiber für `tl/`. |
+| `HotFontWatcher` | `final class` | `#2795`: Projektschriften im Studio neu laden. |
+| `LocSnapshotSuite` | `final class` | `#2710`: Text-Schnappschüsse. |
+| `VisualLocDiff` | `final class` | `#2697`: Screenshot-Vergleich. |
+| `GlyphCoverageHeatmap` | `final class` | `#2694`: Codepoint-Matrix. |
+| `QaFinding` | `record` | Befund der Übersetzungsprüfungen. |
+| `NumericUnitQaCheck` | `final class` | `#2685`: Zahlen, Einheiten, Verneinungen. |
+| `PunctuationQaCheck` | `final class` | `#2686`: Satzzeichenregeln je Sprache. |
+| `RegisterQaCheck` | `final class` | `#2729`: meldet Du/Sie, das nicht zu `register_<sprecher>` passt (`LQA_REGISTER_MISMATCH`). |
+| `VoiceImportCheck` | `final class` | `#2735`: Stille am Rand und Lautheit (-16 LUFS) neuer Sprachaufnahmen. |
+| `ReadabilityReport` | `final class` | `#2792`: Flesch-Index je Label und die fünf schwersten Zeilen. |
+| `LocDeltaPackager` | `final class` | `#2731`: Delta-Paket der seit einem Git-Stand neuen Zeilen mit Vorschlägen und Audio. |
+| `LocCiNotifier` | `final class` | `#2768`: Webhook-Meldung neuer unübersetzter Wörter je Sprache. |
+| `MtDraftAdapter` | `final class` | `#2733`: Vorübersetzung als ungeprüfter Entwurf, mit Glossar. |
+| `StoreTextExporter` | `final class` | `#2740`: Store- und Achievement-Texte je Sprache als JSON. |
+| `VisemeMapper` | `final class` | `#2790`: Mundstellungen aus Text und Wort-Zeitstempeln. |
+| `LocReviewWorkspace` | `final class` | `#2747`: Übersetzungs-Ansicht im Studio (Shift+F4). |
+| `IcuMigrationCli` | `final class` | `#2730`: alte Mehrzahl-Behelfe zu ICU-`plural` umschreiben. |
+| `ParallelLocAudit` | `final class` | `#2739`: paralleler Übersetzungs-Check mit Hash-Cache. |
+| `SpeakerGlossary` | `final class` | `#2788`: Sprecherliste mit Lesehinweis als CSV. |
+| `LocaleCollation` | `final class` | `#2796`: Sortierung nach den Regeln der Sprache. |
+| `LocaleSmokeRunner` | `final class` | `#2693`: alle Screens in allen Sprachen auf fehlende Glyphen prüfen. |
+| `VJavaEditorScreen` | `final class` | `#2786`/`#2775`: Skript-Editor im Studio (Shift+F6) mit ICU-Vorschlägen. |
+| `ModLocLayering` | `final class` | `#2762`: Ladereihenfolge der Übersetzungen aus Spiel, DLCs und Mods. |
+| `PortableLqaPack` | `final class` | `#2763`: Lektoratspaket als einzelne HTML-Datei. |
+| `LocalizationWorkspace` | `final class` | Zeilen, Vorschläge, Hinweise und Speichern der Übersetzungs-Ansicht. |
+| `TokenDiff` | `final class` | `#2755`: Unterschied auf Wort- und Zeichenebene. |
+| `RenameLocKey` | `final class` | `#2793`: UI-String-Schlüssel projektweit umbenennen. |
+| `BackTranslationAudit` | `final class` | `#2684`: Prüfung über gelieferte Rückübersetzung. |
+| `SubtitleExporter` | `final class` | `#2688`: SRT, VTT, ASS. |
+| `SubtitleReadabilityCheck` | `final class` | `#2690`: Zeilen- und Tempogrenzen. |
+| `TmConcordanceIndex` | `final class` | `#2683`: Teilstringsuche im TM. |
+| `TranslationWordCounter` | `final class` | `#2696`: Wortzählung je Trefferklasse. |
+| `TranslationStatusStore` | `final class` | `#2687`: Status je Zeile, `status.tsv`. |
+| `SheetSyncBridge` | CSV-Blatt (Sheets/Airtable) in beide Richtungen mit `tl/<lang>/sheet.vjava` (`#2681`) |
+| `RemoteLocSyncCli` | Quelltexte nach Weblate, geprüfte Übersetzungen zurück (`#2680`) |
+| `HiddenCharSanitizer`, `ArbBridge`, `WidgetBudgetPolicy` | unsichtbare Zeichen/NFC, ARB-Brücke, Textbudget je Widget |
+| `FontLicenseAuditor`, `VoiceSubtitleCoverage`, `SubtitleRetimer`, `TabularAligner` | Schriftlizenz, Aufnahmen ohne Übersetzung, Untertitel verschieben, Dezimalausrichtung |
+| `PseudoLocScreenCheck` | `final class` | `#2644`: Gradle-Task `pseudoLocScreenCheck`, alle Screens mit Pseudotext gegen eine Basisliste. |
+| `PoProjectExchange` | `final class` | `#2645`: `.vjava`-Projekt ↔ PO-Einträge mit `msgctxt` und Pluralformen. |
+| `LocalizationTextChecks` | `final class` | `#2675`–`#2678`, `#2711`: Lokalisierungs-Lints, von `VJavaLinter` aufgerufen. |
 
 ## Öffentliche API-Signaturen
 
@@ -1039,9 +1087,10 @@ public final class GlossaryVerifier {
 
 `TURN_TACTICS` (`#3030`), `DETECTIVE_BOARD` (`#3032`), `ACTION_PLATFORMER_2D` (`#3034`), `COOP_LOCAL_ONLINE` (`#3036`), `CARD_DECKBUILDER` (`#3038`) und `FARMING_LIFE_SIM` (`#3040`) sind als vollwertige `TemplateType`-Einträge im `ProjectTemplateGenerator`, `OfficialTemplateCatalog`, `StudioWindowController` und `UserTemplateRepository` verdrahtet.
 
-- `TurnTacticsStarter` (`#3030`): 12×12-Feld, Höhenbänder (Aufstieg max. 1), 3 `HeroClass` (KNIGHT/ARCHER/MAGE), Aktionspunkte, Gegner-KI, `Session` (`playRound`, `syncToStage`, `solver`), `createGridSolver()`, `write(root, title)` und `playTutorial()` → `Battle(rounds, winner, heroesAlive, enemiesAlive, deadlock)`.
+- `TopDownRpgStarter` (`#3028`, `#3052`, `#3053`): begehbares Dorf + Gewölbe mit Mehr-Ebenen-Tilemaps, `createWorldMap(StateStore)` (`WorldInteractableMap` für Gewölbe-Truhe, Hebel, Miniboss), `createDungeonBattle` / `stepDungeonBattle` (`RpgTurnBattleSystem` mit Elementar-Schwächen im `main.vjava`-Menü).
+- `TurnTacticsStarter` (`#3030`, `#3055`, `#3056`, `#3057`): 12×12-Feld, Höhenbänder (Aufstieg max. 1), 3 `HeroClass` (KNIGHT/ARCHER/MAGE), Aktionspunkte, `TacticalMoveHistory`-Bewegungs-Undo (`moveHero`/`undoLastHeroMove`/`attackWithHero`), `TacticalLineOfSight`-Deckung & Flankenbonus (`createLineOfSight`), Gegner-KI über `TacticalUtilityAi`, `Session` (`playRound`, `syncToStage`, `solver`), `createGridSolver()`, `write(root, title)` und `playTutorial()` → `Battle(rounds, winner, heroesAlive, enemiesAlive, deadlock)`.
 - `DetectiveBoardStarter` (`#3032`): 10 Beweisstücke, Tatort-Hotspots, 3 Verhörszenen mit Alibi und Pinnwand über `EvidenceBoardGraph`; `createCaseBoard(state, labelHook)`, `write(root, title)` und `solve()` → `Result(accused, solved, ending, presented, credibility, labels)`.
-- `ActionPlatformerStarter` (`#3034`): Side-Scrolling-Level mit 3 `EnemyType`s (`PATROL_SLIME`, `FLYING_BAT`, `GUARD_KNIGHT`), Checkpoints, Sammelobjekten, beweglichen Plattformen, Endgegner-Raum (`write(root, title)`), Bot-Lauf und reproduzierbares `replay(List<Boolean>)` → `Run(x, y, frames, fell, passagesCleared, jumps)`.
+- `ActionPlatformerStarter` (`#3034`, `#3061`, `#3062`, `#3063`): Side-Scrolling-Level mit 3 `EnemyType`s (`PATROL_SLIME`, `FLYING_BAT`, `GUARD_KNIGHT`), Checkpoints, Sammelobjekten, beweglichen Plattformen, Endgegner-Raum (`write(root, title)`), `LevelSimulation` (`createLevelSimulation()` mit `PlatformerAbilities`, `OneWayTileCollider` und `CombatJuiceController`), `applyHazardContact(StateStore, double, double)` im Skript, Bot-Lauf und reproduzierbares `replay(List<Boolean>)` → `Run(x, y, frames, fell, passagesCleared, jumps)`.
 - `CoopGateStarter` (`#3036`): Zwei-Spieler-Koop-Schalterlevel mit `Mode` (`LOCAL_SPLITSCREEN` über `CoopSplitScreenDirector`, `LOOPBACK_ONLINE` über `CoopLobbySubsystem` + `Server`/`Client`/`Snapshot`), `Session` (`fromState`, `advanceTicks`, `syncToStage`), `write(root, title)` und `run()` → `Result(gateOpenTick, lobbyState, clientsAgree)`.
 - `CardDeckbuilderStarter` (`#3038`): 18-Karten-Startdeck, Lauf mit 3 Begegnungen, Pfad-Auswahl (Kartenshop/Rast) und Boss über `CardCombatEngine`, `RunSession` (`fromState`, `buyShopCard`, `leaveShop`, `restAtCamp`, `fightCurrentEncounter`, `syncToStage`), `write(root, title)` und `playRun(seed)` → `RunResult(outcome, combatsWon, turns, heroHp, deckSize)`.
 - `FarmLifeSimStarter` (`#3040`): 24 Felder über `FarmSimClock`, 3 Saatgutsorten, Gießkanne (Ausdauer), Versandkiste, `Wallet`-Erlös und 2 NPC-Tagespläne (`NpcScheduleEntry`, `npcIds`, `npcSchedule`, `currentNpcSchedule`, `npcLocation`), `Session` (`fromState`, `plantStarterPlotLayout`, `waterManagedPlots`, `advanceDayPart`, `endDay`, `harvestAndShip`, `syncToStage`), `write(root, title)`; `harvestRipe()`, `shipBox()`, `balance()`.
@@ -1285,3 +1334,11 @@ public final class VoiceCodingCommands  // erkannter Text "gehe zu Label <Name>"
 
 - vpak-Export kürzt TrueType-Schriften über 2 MiB auf die benutzten Zeichen (`VpakArchiver.packReplacing`).
 - Das Studio liefert dem Verzweigungs-Graphen Daten und Zeilensprung.
+
+### Kapitel 12 (#3239, #3262–#3265)
+- `DocSandboxRunner` (#3239): interaktive HTML-Seite (`GET /`), Snippet-Liste (`GET /snippets`), Digest (`POST /run`), deterministische PNG-Szenenvorschau (`POST /preview`, `previewPng`) über `PngImageCodec` und CLI `main([--docs <dir>] [--port <port>])`.
+- `LocalizationAudit` (#3262): prüft alle Zielsprachen gegen die Basis-Locale auf `MISSING_KEY`, `ORPHAN_KEY`, `PLACEHOLDER_MISSING`, `PLACEHOLDER_EXTRA`, `PLACEHOLDER_TYPE_MISMATCH` und `ICU_ERROR` (Gradle-Task `auditLocalization`, CLI `StudioCliRunner l10n-audit`).
+- `SaveLoader` (#3263): gehärteter Lader für `.ksav` und `KST2` mit Größen-, Tiefen-, Striktheits- und Zahlenbereichsprüfungen; wirft `de.swfdtf.core.SaveCorruptionException` bei jedem Defekt.
+- `SavegameFuzzCorpus` (#3263): deterministischer Fuzzing-Corpus (Bit-Flips, Truncations, extreme Zahlen, tiefe Verschachtelung, Zufallsmutationen) gegen `SaveLoader`.
+- `AssetBudgetLinter` (#3264): prüft Texturgrößen (mit Hinweis bei Nicht-Potenz-von-Zwei), UI-Icons, unkomprimierte WAV-Musik und geschätzte OGG-Bitraten mit Diagnosecode `ASSET_BUDGET_EXCEEDED` (in `VJavaLinter` integriert, `VJ0055`).
+- `CliReportSchema` (#3265): lädt `/schemas/cli-report.schema.json` und validiert `--json`-Berichte der `StudioCliRunner`-Unterkommandos `lint`, `build`, `pack`, `test` und `bench` über `JsonSchemaValidator`.

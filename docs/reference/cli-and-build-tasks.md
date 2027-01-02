@@ -37,6 +37,7 @@ Die Ordner `2d-dem` und `3d-dem` sind reine vJava-Projekte ohne eigene Build-Dat
 | `-PmobileProject` | `demo/project` | alle Android- und iOS-Tasks |
 | `-PandroidWasm` | aus (Schalter) | `webBuildAndroid` |
 | `-PkgReference` | aus (Schalter) | `assembleAndroidNative` |
+| `-PpseudoProject` | `demo/project` | `pseudoLocScreenCheck` |
 | `-PgraalvmHome` | `GRAALVM_HOME` | `buildIosNative` |
 | `-Ptarget` | keiner, Pflicht | `buildTarget` |
 | `-PtestLocale` | Sprache des Systems | `test`; zum Beispiel `tr` oder `de` |
@@ -51,7 +52,11 @@ Die Ordner `2d-dem` und `3d-dem` sind reine vJava-Projekte ohne eigene Build-Dat
 | `-PjmhArgs` | leer | `jmhBench`, `jmh` |
 | `-PperfStrict` | aus (Schalter) | `perfGate`, `parserPerfGate` |
 | `-PmutationChanged` | leer, also alles; sonst geänderte Dateien, mit Komma getrennt | `mutationGate` |
+| `-PpitestChanged` | leer, also die festen Zielklassen; sonst geänderte Dateien, mit Komma getrennt | `pitest`, `pitestGate` |
+| `-PnullawayPackages` | `de.swfdtf.core.api` | `compileJava` |
+| `-PrequireShaderTools` | aus (Schalter) | `validateShaders` |
 | `-PnarrativeProject` | `demo/project` | `checkNarrative` |
+| `-Pl10nProject` | `demo/project` | `auditLocalization` |
 | `-PtemplateProject` | keiner, Pflicht | `migrateTemplateProject` |
 | `-PtemplateDirs` | leer | `validateAllTemplates` |
 | `-PsbomSigningKey` | keiner | `sbom` |
@@ -201,8 +206,12 @@ Alle Bau-Tasks brauchen macOS mit Xcode.
 | `verifyDocSnippets` | Übersetzt `java`-Blöcke und prüft `vjava`-Blöcke in `docs/**/*.md`. | `classes` | keine |
 | `validateAllTemplates` | Prüft alle Projektvorlagen in sechs Stufen. Der Exitcode steht in `build/template-validation.exit`. | keine | `-PtemplateDirs=a,b` |
 | `checkNarrative` | Prüft die Story auf Logikfehler. Nicht Teil von `check`. | keine | `-PnarrativeProject` |
+| `auditLocalization` | Prüft Übersetzungen auf fehlende Keys, verwaiste Einträge und Platzhalter-/ICU-Typfehler. Teil von `check`. | keine | `-Pl10nProject` |
+| `pseudoLocScreenCheck` | Prüft alle eingebauten Screens mit Pseudotext auf Überläufe. | `classes` | `-PpseudoProject` |
 | `platformSmoke` | Kurzer Start ohne Fenster: starten, Szene laden, speichern. Budget 60 Sekunden. | `classes` | keine |
 | `mutationGate` | Verändert Code absichtlich und prüft, ob Tests das merken. | `testClasses` | `-PmutationChanged=a,b` |
+| `pitestGate` | Mutationstests mit PITest, je Paket mindestens 85 %. | `pitest` | `-PpitestChanged=a,b` |
+| `validateShaders` | Prüft die GLSL-Shader der Engine, mit glslang und spirv-val, wenn vorhanden. | `classes` | `-PrequireShaderTools` |
 | `fuzzDsl` | Füttert Lexer, Parser und Bedingungen mit Zufallseingaben. | keine | `-PfuzzSeconds`, `-PfuzzSeed` |
 | `cveAudit` | Meldet bekannte Sicherheitslücken ab CVSS 7,0. Entfällt ohne `security/cve-mirror.json`. | keine | keine |
 | `migrateTemplateProject` | Hebt ein altes Vorlagenprojekt auf Manifest v2. Legt `<Projekt>.backup-v1` an. | keine | `-PtemplateProject` (Pflicht) |
@@ -397,7 +406,12 @@ Klasse: `de.swfdtf.tools.StudioCliRunner`. Studio-Funktionen ohne Fenster. Aufru
 
 | Befehl | Wirkung | Exitcodes |
 | :--- | :--- | :--- |
-| `lint <Projekt>` | Prüft die Skripte. Einzelne Befunde erscheinen nur, wenn mindestens ein Fehler dabei ist. Reine Warnungen siehst du nur als Zahl. | `0` ohne Fehler, `1` mit Fehlern |
+| `lint <Projekt>` | Prüft die Skripte. Mit `--json` entsteht ein Bericht nach `cli-report.schema.json`. Einzelne Befunde erscheinen im Textmodus nur, wenn mindestens ein Fehler dabei ist. | `0` ohne Fehler, `1` mit Fehlern, `2` falscher Aufruf |
+| `build <Projekt> [Ordner]` | Prüft per Linter und baut das Standalone-Paket (Standard: `<Projekt>/build/standalone`). Unterstützt `--json`. | `0` gebaut, `1` Fehler, `2` falscher Aufruf |
+| `pack <Projekt> [Archiv.vpak]` | Packt das Projekt als `.vpak`-Archiv (Standard: `<Projekt>/build/game.vpak`). Unterstützt `--json`. | `0` gepackt, `1` Fehler, `2` falscher Aufruf |
+| `test <Projekt>` | Prüft per Linter und spielt das Projekt automatisch ohne Fenster durch. Unterstützt `--json`. | `0` bestanden, `1` Fehler, `2` falscher Aufruf |
+| `bench <Projekt>` | Führt die headless Showcase-Benchmark-Suite (120 Frames, 20 Warmup) aus. Unterstützt `--json`. | `0` fertig, `1` Fehler, `2` falscher Aufruf, `3` ungültiger Bericht |
+| `l10n-audit <Projekt>` | Prüft alle Zielsprachen gegen die Basis-Locale auf fehlende Keys, verwaiste Einträge und Platzhalter-/ICU-Typfehler. Unterstützt `--json`. | `0` sauber, `1` Befunde, `2` falscher Aufruf |
 | `preflight <Projekt>` | Prüfliste vor dem Export. | `0` bereit, `1` nicht bereit |
 | `release-check <Projekt>` | Prüft die Bereitschaft für ein Release. | `0` bereit, `1` nicht bereit |
 | `story-lint <Projekt>` | Sucht unerreichbare Story-Teile und unerfüllbare Bedingungen ab Label `start`. | `0` ohne Befund, `1` mit Befund |
@@ -471,6 +485,7 @@ Exitcodes: `0` ohne kritischen Befund, `1` mit kritischem Befund, `2` Fehler.
 | Klasse | Aufruf | Zweck | Exitcodes |
 | :--- | :--- | :--- | :--- |
 | `de.swfdtf.tools.NarrativeLintCli` | `<Projekt>` | Story-Prüfung hinter `checkNarrative` | `0`, `1` Fehler gefunden, `2` falscher Aufruf |
+| `de.swfdtf.tools.LocalizationAudit` | `<Projekt> [--json]` | Lokalisierungs-Audit hinter `auditLocalization` | `0` sauber, `1` Befunde, `2` falscher Aufruf |
 | `de.swfdtf.core.ProjectResourceAudit` | `[Projekt]` | findet unbenutzte Assets | `0` sauber, `1` Funde, `2` Fehler |
 | `de.swfdtf.tools.VJavaToJava` | `<Projekt> <Ausgabe>` | schreibt Java-Quelltext | `0`, `1` Fehler |
 | `de.swfdtf.tools.IdeSetup` | `<Projekt>` | legt Build-Dateien für die IDE an | `0`, `1` Fehler, `2` falscher Aufruf |
@@ -493,6 +508,24 @@ Exitcodes: `0` ohne kritischen Befund, `1` mit kritischem Befund, `2` Fehler.
 | `de.swfdtf.tools.SecretScanner` | `[--stdin] [Dateien]` | sucht Schlüssel und Zugangsdaten | `0` sauber, `1` Fund |
 | `de.swfdtf.tools.VJavaPreCommitHooks` | `<Repository>` | prüft vorgemerkte `.vjava`-Dateien; unformatierte korrigiert es im Arbeitsordner und blockiert | `0`, `1` Commit blockiert, `2` Fehler |
 
+### Übersetzung und Sprachaufnahmen
+
+Alle Klassen liegen im Paket `de.swfdtf.tools`.
+
+| Klasse | Argumente | Wirkung |
+| :--- | :--- | :--- |
+| `HiddenCharSanitizer` | `<ordner> [--fix]` | Findet unsichtbare Zeichen, mit `--fix` werden sie entfernt. Exitcode 1 bei offenen Befunden. |
+| `IcuMigrationCli` | `<projekt> [--write]` | Stellt Mehrzahl-Texte auf ICU-Syntax um. Ohne `--write` nur Bericht. |
+| `LocCiNotifier` | `<projekt> <alte-revision> <sprache>...` | Meldet geänderte Texte je Sprache an den Webhook aus der Umgebung. |
+| `LocDeltaPackager` | `<projekt> <tag> <sprache> <ausgabe.json>` | Packt die seit dem Tag geänderten Zeilen für Übersetzer. |
+| `PseudoLocScreenCheck` | `<projekt> [basisliste]` | Prüft Screens mit Pseudotext auf Überläufe. |
+| `ReadabilityReport` | `<projekt> de\|en [sprache]` | Lesbarkeits-Index je Kapitel. |
+| `RemoteLocSyncCli` | `push\|pull <projekt> <komponenten-url> <kürzel> [sprache] [--dry-run]` | Abgleich mit Weblate. |
+| `RenameLocKey` | `<projekt> <alt> <neu>` | Benennt einen Übersetzungsschlüssel in allen Dateien um. |
+| `SheetSyncBridge` | `import\|export <projekt> <blatt.csv> <spalte=sprache>...` | Abgleich mit einem als CSV exportierten Tabellenblatt. |
+| `VJavaLocMergeDriver` | `<basis> <eigene> <fremde>` | Git-Merge-Treiber für Übersetzungsdateien; schreibt in die eigene Datei. |
+| `VoiceImportCheck` | `<ordner>` | Prüft neue Sprachaufnahmen. Exitcode 1 bei Befunden. |
+
 ## Server für Editoren
 
 | Klasse | Aufruf | Zweck |
@@ -501,6 +534,7 @@ Exitcodes: `0` ohne kritischen Befund, `1` mit kritischem Befund, `2` Fehler.
 | `de.swfdtf.lsp.VJavaDebugAdapter` | `[--stdio]` oder `--socket <Port>` | Debug-Adapter (DAP) |
 | `de.swfdtf.lsp.VJavaMcpServer` | `[Projekt]` | lesender Zugriff auf Symbole und Story-Graph über das Protokoll MCP; Default `.` |
 | `de.swfdtf.tools.FormatterPlayground` | `[Port]` | Webseite zum Ausprobieren des Formatters; Default `8765` |
+| `de.swfdtf.tools.DocSandboxRunner` | `[--docs <Ordner>] [--port <Port>]` | Interaktives HTML-Handbuch mit lokalem vJava-Worker (`POST /run`, `POST /preview`, `GET /snippets`); Default `docs` und `8766` |
 | `de.swfdtf.tools.AdditionalIdeClients` | `<Zielordner> <Klassenpfad>` | schreibt ein Eclipse-Plugin, das den Sprachserver startet; `2` bei falschem Aufruf |
 
 `--socket` lauscht nur auf dem eigenen Rechner. `--socket` und `--connect` müssen an erster Stelle stehen.
@@ -552,6 +586,12 @@ Im Quellordner `src/web` liegen weitere Klassen mit `main`. Der Browser startet 
 | Klasse | Aufruf | Zweck | Exitcodes |
 | :--- | :--- | :--- | :--- |
 | `de.swfdtf.state.SchemaEvolutionValidator` | `--snapshots <Ordner> [--classes <Ordner>] [--record <Klasse>] [--update]` | prüft Spielstand-Schemas; `--classes` und `--record` sind wiederholbar | `0`, `1` Verstoß, `2` falscher Aufruf |
+| `de.swfdtf.state.SaveMigrationDryRunCli` | `migrate --dry-run <Ordner>` | Migrationsprobe über `.ksav`-Dateien, ändert nichts | `0`, `1` Fehlschlag, `2` falscher Aufruf |
+| `de.swfdtf.state.SaveInspectorDecryptionCli` | `decrypt --key-file <Datei> [--format json] <Spielstand>` | entschlüsselt einen Spielstand zur Diagnose | `0`, sonst Fehler |
+| `de.swfdtf.state.DotGraphTimelineExporter` | `<Eingabe.tsv> <Ausgabe.mmd\|.dot>` | Speicherbaum als Mermaid- oder Graphviz-Diagramm | `0`, `1` Dateifehler, `2` falscher Aufruf |
+| `de.swfdtf.state.SchemaBackwardCompatGenerator` | `<alt> <neu> <vonVersion> <nachVersion> <Ordner>` | Gerüst für einen Migrationsschritt | `0`, `1` Fehler, `2` falscher Aufruf |
+| `de.swfdtf.state.CloudSyncConflictSimulatorCli` | `[Runden] [Startwert]` | Konvergenztest der Sync-Strukturen; Default `10000` und `0` | `0`, `1` Abweichung |
+| `de.swfdtf.state.SaveSlotStressFuzzCli` | `[Eingaben] [Startwert]` | beschädigte Speicherstände gegen den Parser; Default `10000` und `0` | `0`, `1` Fund |
 | `de.swfdtf.tools.DocSnippetVerifier` | `[Ordner]` | prüft Doku-Beispiele; Default `docs` | `0`, `1` Fehlschlag |
 | `de.swfdtf.parser.VJavaGrammarCodegen` | `[Repository] [--check]` | erzeugt Grammatikdateien; `--check` vergleicht nur und braucht den Ordner davor | `0`, `1` Abweichung |
 | `de.swfdtf.tools.GrammarRailroadDocs` | `[Repository]` | Syntaxdiagramme; Default `.` | `0`, `1` Fehler |
@@ -567,6 +607,8 @@ Im Quellordner `src/web` liegen weitere Klassen mit `main`. Der Browser startet 
 | `de.swfdtf.liveops.IngestServer` | `[Port] [Datei]` | nimmt Telemetrie auf `127.0.0.1` an; Default `8080` und `ingest-events.ndjson` | läuft bis zum Abbruch |
 | `de.swfdtf.liveops.CrashWatchdog` | `<PID> <Absturzordner> <Arbeitsordner>` | überwacht den Spielprozess; die Engine startet ihn selbst | `0`, `2` falscher Aufruf |
 | `de.swfdtf.tools.MutationGateMain` | `[--changed <Dateien>]` | Prüfung hinter `mutationGate`; liegt in `src/test` | `0`, sonst Budget verfehlt |
+| `de.swfdtf.tools.PitestBudgetGate` | `--xml <mutations.xml>` | Prüfung hinter `pitestGate` | `0`, sonst Budget verfehlt |
+| `de.swfdtf.tools.ShaderSpirvValidator` | `[--require-tools]` | Prüfung hinter `validateShaders` | `0`, sonst Fehler |
 
 ## Kommandozeile der Demo
 

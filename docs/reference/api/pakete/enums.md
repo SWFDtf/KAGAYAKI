@@ -2611,6 +2611,32 @@ Paket `de.swfdtf.gameplay`. Status einer Quest.
 | `COMPLETED` | Erfolgreich abgeschlossen. |
 | `FAILED` | Gescheitert. |
 
+## `RpgTurnBattleSystem.ActionKind`
+
+Paket `de.swfdtf.gameplay`. Aktionsart einer Kampfrunde.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ATTACK` | Physischer oder waffenbasierter Angriff. |
+| `MAGIC` | Elementarer Zauber gegen MP-Kosten. |
+| `ITEM` | Einsatz eines Verbrauchsgegenstands. |
+| `FLEE` | Fluchtversuch aus dem Kampf. |
+
+## `RpgTurnBattleSystem.BattleOutcome`
+
+Paket `de.swfdtf.gameplay`. Ausgangszustand des Kampfes.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ONGOING` | Kampf läuft noch. |
+| `VICTORY` | Alle Gegner wurden besiegt. |
+| `DEFEAT` | Held wurde besiegt. |
+| `FLED` | Held ist erfolgreich geflohen. |
+
 ## `StackPolicy`
 
 Paket `de.swfdtf.gameplay`. Regel, wie sich eine erneute Anwendung desselben Buffs verhält (`#4033`).
@@ -2636,6 +2662,44 @@ Paket `de.swfdtf.gameplay`. Konkrete Kampfzustände (`#4037`).
 | `STUN` | Betäubung: überspringt die nächste Aktion. |
 | `SLEEP` | Schlaf: überspringt Aktionen, bricht bei Schaden sofort ab. |
 | `SILENCE` | Schweigen: verhindert Skills, Grundangriffe bleiben erlaubt. |
+
+## `TacticalLineOfSight.CoverType`
+
+Paket `de.swfdtf.gameplay`. Deckungstyp einer Rasterkachel.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Keine Deckung, freie Sicht. |
+| `HALF` | Halbe Deckung (niedriges Hindernis, blockiert keine Sichtlinie). |
+| `FULL` | Volle Deckung (hohes Hindernis, blockiert Sichtlinien). |
+
+## `TacticalLineOfSight.Facing`
+
+Paket `de.swfdtf.gameplay`. Blickrichtung einer Einheit zur Flankenbestimmung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NORTH` | Blick nach Norden (abnehmendes y). |
+| `EAST` | Blick nach Osten (zunehmendes x). |
+| `SOUTH` | Blick nach Süden (zunehmendes y). |
+| `WEST` | Blick nach Westen (abnehmendes x). |
+
+## `TacticalUtilityAi.PlanAction`
+
+Paket `de.swfdtf.gameplay`. Gewählte Folgeaktion am Zielort.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ATTACK` | Ziel angreifen. |
+| `HEAL` | Sich selbst oder einen Verbündeten heilen. |
+| `MOVE_ONLY` | Nur bewegen (z. B. Annäherung oder Deckung). |
+| `WAIT` | Auf dem aktuellen Feld warten. |
 
 ## `TalentTree.Requirement`
 
@@ -2675,6 +2739,19 @@ Paket `de.swfdtf.gameplay`. Geometrische Form der Auswahl.
 | `CIRCLE` | Alle Einheiten innerhalb des Radius um den Ursprung. |
 | `CONE` | Alle Einheiten innerhalb von Radius und Öffnungswinkel. |
 | `LINE_PIERCE` | Alle Einheiten entlang einer Linie der Länge `radius` und Breite `width`. |
+
+## `WorldInteractableMap.InteractableKind`
+
+Paket `de.swfdtf.gameplay`. Art eines interaktiven Welt-Objekts.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CHEST` | Schatztruhe (einmalig öffnend, bleibt dauerhaft geleert). |
+| `LEVER` | Hebel (schaltbar zwischen aktiv und inaktiv, Zustand bleibt erhalten). |
+| `MINIBOSS` | Miniboss (einmalig besiegbar, erscheint nach Sieg nicht erneut). |
+| `TILE_TRIGGER` | Kachel-Auslöser (einmalig oder wiederholbar). |
 
 ## `GitDiffViewer.ItemKind`
 
@@ -3931,6 +4008,19 @@ Paket `de.swfdtf.graphics`. Decoration categories generated or applied by `Style
 | `STRIKETHROUGH` | Strikethrough option. |
 | `DROP_SHADOW` | Drop Shadow option. |
 | `OUTLINE` | Outline option. |
+| `WAVY_UNDERLINE` | Wellenförmige Unterstreichung (`#2722`). |
+
+## `StyledTextLayout.TypewriterController.RevealUnit`
+
+Paket `de.swfdtf.graphics`. Was der Schreibmaschinen-Effekt auf einmal zeigt.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CHARACTER` | Zeichen für Zeichen. |
+| `WORD` | Ganze Wörter; verbundene Schriften wie Arabisch brechen so nicht auf. |
+| `LINE` | Ganze Zeilen bis zum Umbruch im Text. |
 
 ## `SwapchainDriver.ColorSpace`
 
@@ -5226,6 +5316,7 @@ Paket `de.swfdtf.parser`. Abgeleiteter Argumenttyp.
 | `NUMBER` | Zahl (`plural`, `selectordinal`, `number`). |
 | `DATE` | Datum/Zeit (`date`, `time`). |
 | `SELECT` | Auswahlschlüssel (`select`). |
+| `LIST` | Aufzählung (`list`). |
 
 ## `IcuMessageExtractor.Kind`
 
@@ -6344,6 +6435,17 @@ Paket `de.swfdtf.platform`. Synchronisationsfähigkeit eines Displays.
 | `FIXED` | Feste Bildwiederholrate. |
 | `UNKNOWN` | Fähigkeit nicht ermittelt. |
 
+## `AutoCipherSelector.CipherId`
+
+Paket `de.swfdtf.state`. Supported ciphers; the ordinal is the header id.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `AES_256_GCM` | AES-256 in GCM mode. |
+| `XCHACHA20_POLY1305` | XChaCha20-Poly1305. |
+
 ## `CloudSyncManifestLog.EntryKind`
 
 Paket `de.swfdtf.state`. Art des synchronisierten Objekts.
@@ -6499,6 +6601,19 @@ Paket `de.swfdtf.state`. Kompatibilitätsmodus eines Snapshots.
 | `BACKWARD` | Neuer Code liest alte Spielstände. |
 | `FORWARD` | Alter Code liest neue Spielstände. |
 | `FULL` | Beides. |
+
+## `SealedSaveEnvelope.Failure`
+
+Paket `de.swfdtf.state`. Why a save could not be opened.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HEADER_CORRUPT` | Preamble damaged or foreign. |
+| `AEAD_TAG_MISMATCH` | Content or metadata changed. |
+| `TRUNCATED_STREAM` | File ends early. |
+| `WRONG_KEY_ID` | Sealed with another key. |
 
 ## `SkipModeController.SkipMode`
 
@@ -7021,6 +7136,7 @@ Paket `de.swfdtf.tools`. Art eines Befunds.
 | :--- | :--- |
 | `FORBIDDEN_SYNONYM` | Verbotene Benennung. |
 | `WRONG_INFLECTION` | Falsch gebeugte Fachbenennung. |
+| `SPELLING_VARIANT` | Abweichende Umschrift eines Namens, z. B. `Kagajaki` (`#2741`). |
 
 ## `HotReloadChangeSet.Kind`
 
@@ -7148,6 +7264,33 @@ Paket `de.swfdtf.tools`. Ereignisart.
 | `MOUSE` | Maus; `a` = x, `b` = y, `c` = Aktion (1 = Klick). |
 | `CHOICE` | Menüwahl; `a` = Optionsindex. |
 
+## `LocalizationAudit.IssueKind`
+
+Paket `de.swfdtf.tools`. Art eines Audit-Befunds.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MISSING_KEY` | Schlüssel aus der Basis-Locale fehlt oder ist leer. |
+| `ORPHAN_KEY` | Eintrag in der Zielsprache existiert nicht in der Basis-Locale. |
+| `PLACEHOLDER_MISSING` | Platzhalter aus der Quelle fehlt in der Übersetzung. |
+| `PLACEHOLDER_EXTRA` | Übersetzung enthält einen zusätzlichen Platzhalter ohne Quelle. |
+| `PLACEHOLDER_TYPE_MISMATCH` | Format- oder ICU-Typ eines Platzhalters weicht von der Quelle ab. |
+| `ICU_ERROR` | Ungültige ICU-Syntax in der Übersetzung. |
+
+## `LocalizationWorkspace.Status`
+
+Paket `de.swfdtf.tools`. Bearbeitungsstand einer Zeile.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OPEN` | Noch ohne Übersetzung. |
+| `DRAFT` | Übernommen oder geändert, noch zu prüfen. |
+| `DONE` | Aus den Projektdateien. |
+
 ## `LqaAuditRunner.Category`
 
 Paket `de.swfdtf.tools`. MQM-Kategorie.
@@ -7207,6 +7350,18 @@ Paket `de.swfdtf.tools`. Ergebnis einer Aktualisierung.
 | :--- | :--- |
 | `RECOMPILED` | Struktur geändert oder erste Übersetzung: neues Programm nötig. |
 | `UNIFORMS_ONLY` | Nur Konstantenwerte geändert: Uniform-Update genügt. |
+
+## `ModLocLayering.Kind`
+
+Paket `de.swfdtf.tools`. Art einer Lage.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `BASE` | Das Spiel. |
+| `DLC` | Offizielle Erweiterung. |
+| `MOD` | Mod der Community. |
 
 ## `MutationTestingGate.Operator`
 
@@ -7410,6 +7565,17 @@ Paket `de.swfdtf.tools`. Interpolationsart.
 | :--- | :--- |
 | `CATMULL_ROM` | Zentripetaler Catmull-Rom-Spline. |
 | `HERMITE` | Kubischer Hermite-Spline mit (optional) eigenen Tangenten. |
+
+## `SavegameFuzzCorpus.Format`
+
+Paket `de.swfdtf.tools`. Format eines Testfalls.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `KSAV` | GZIP-komprimiertes JSON (`.ksav`). |
+| `KSTATE_V2` | Binäres `KST2`-Containerformat. |
 
 ## `ScenePacingDashboard.Column`
 
@@ -7718,6 +7884,18 @@ Paket `de.swfdtf.tools`. Pinselart.
 | `RAMP` | Mischt gegen eine geneigte Ebene durch die Pinselmitte. |
 | `NOISE` | Addiert deterministisches Wertrauschen. |
 
+## `TokenDiff.Kind`
+
+Paket `de.swfdtf.tools`. Art eines Stücks.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SAME` | In beiden Texten. |
+| `ADDED` | Nur im neuen. |
+| `REMOVED` | Nur im alten. |
+
 ## `TranslationExportService.ExportFormat`
 
 Paket `de.swfdtf.tools`. Supported localization interchange file formats.
@@ -7743,6 +7921,32 @@ Paket `de.swfdtf.tools`. Match-Stufe eines Vorschlags.
 | `FUZZY` | 75 bis 99 %. |
 | `NO_MATCH` | Unter 75 %. |
 
+## `TranslationStatusStore.Status`
+
+Paket `de.swfdtf.tools`. Bearbeitungsstand.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DRAFT` | Entwurf. |
+| `TRANSLATED` | Übersetzt. |
+| `LQA_CHECKED` | Geprüft. |
+| `LOCKED` | Gesperrt. |
+
+## `TranslationWordCounter.Category`
+
+Paket `de.swfdtf.tools`. Kategorie nach bester TM-Übereinstimmung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `EXACT` | 100 % und besser. |
+| `HIGH` | 95 bis 99 %. |
+| `FUZZY` | 75 bis 94 %. |
+| `NEW` | Unter 75 %. |
+
 ## `TurnTacticsStarter.HeroClass`
 
 Paket `de.swfdtf.tools`. Heldenklasse mit Basiswerten.
@@ -7765,6 +7969,22 @@ Paket `de.swfdtf.tools`. Seite einer Einheit.
 | :--- | :--- |
 | `HERO` | Spielerseite. |
 | `ENEMY` | Gegnerseite. |
+
+## `VisemeMapper.Viseme`
+
+Paket `de.swfdtf.tools`. Mundstellungen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `A` | wie in „Vater“. |
+| `E` | wie in „See“, auch ä. |
+| `I` | wie in „nie“, auch y. |
+| `O` | wie in „Ofen“, auch ö. |
+| `U` | wie in „Uhr“, auch ü und w im Englischen. |
+| `M` | geschlossene Lippen: m, b, p. |
+| `REST` | Ruhe und übrige Konsonanten. |
 
 ## `VisemeTrackEditor.Mouth`
 
@@ -7997,6 +8217,18 @@ Paket `de.swfdtf.ui`. Darstellung.
 | :--- | :--- |
 | `BARS` | Balken vom unteren Rand. |
 | `WAVEFORM` | Symmetrisch um die Mittellinie (Sprachausgabe). |
+
+## `CalibrationWizardScreen.Step`
+
+Paket `de.swfdtf.ui`. Schritte des Assistenten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `REST` | Controller ruht. |
+| `SWEEP` | Volle Kreise. |
+| `TUNE` | Nachstellen und speichern. |
 
 ## `CameraRail.Kind`
 
@@ -8295,6 +8527,18 @@ Paket `de.swfdtf.ui`. `flex-wrap`.
 | `WRAP` | Mehrzeilig, Zeilen in Querrichtung vorwärts. |
 | `WRAP_REVERSE` | Mehrzeilig, Zeilen in Querrichtung rückwärts. |
 
+## `FontPairingTester.Level`
+
+Paket `de.swfdtf.ui`. WCAG-Stufe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FAIL` | Nicht erreicht. |
+| `AA` | AA. |
+| `AAA` | AAA. |
+
 ## `GamepadChordHintBar.Modifier`
 
 Paket `de.swfdtf.ui`. Modifikatortaste.
@@ -8525,6 +8769,18 @@ Paket `de.swfdtf.ui`. Symbolart.
 | `SCREEN` | `screen`. |
 | `TRANSFORM` | `transform`. |
 | `ASSET` | `image`/`layeredimage`-Alias oder Asset-Datei. |
+
+## `PseudoLocPreview.Mode`
+
+Paket `de.swfdtf.ui`. Anzeigearten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OFF` | Originaltext. |
+| `EXPANDED` | Akzente und 40 % länger. |
+| `RTL` | Rechts-nach-links erzwungen. |
 
 ## `QuakeStyleDevConsole.Level`
 

@@ -1,4 +1,4 @@
-# `de.swfdtf.audio`: CabinetSimulator bis ScalaTuning
+# `de.swfdtf.audio`: CabinetSimulator bis RadioTuner
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1451,6 +1451,54 @@ Zeitspan eines Wortes.
 | `String text()` | – | – | – | – |
 | `double startSec()` | – | – | – | – |
 | `double endSec()` | – | – | – | – |
+
+## `ForcedAlignment`
+
+```text
+final class ForcedAlignment
+```
+
+`#2689`: Wort-Zeitstempel aus Montreal Forced Aligner (`TextGrid` oder JSON) und WhisperX (JSON), damit der Typewriter der Sprachausgabe folgt. Die Datei liegt neben der Aufnahme als `name.TextGrid` oder `name.words.json`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<ForcedAlignment.Word> parseTextGrid(String content)` | Liest die Wortspur eines `TextGrid` im langen Format. | `content`: Dateiinhalt | Wörter ohne Pausen | – |
+| `static List<ForcedAlignment.Word> parseJson(String json)` | Liest WhisperX (`word_segments` oder `segments[].words`) und MFA (`tiers.words.entries`). | `json`: Dateiinhalt | Wörter mit Zeitstempel | `RuntimeException`: bei ungültigem JSON |
+| `static List<ForcedAlignment.Word> forVoice(Path voice)` | Lädt die Zeitstempel neben einer Aufnahme. | `voice`: Pfad der Audiodatei | Wörter, leer ohne lesbare Datei | – |
+| `static double[] charTimes(String plain, List<ForcedAlignment.Word> words)` | Verteilt die Wortzeiten auf die Zeichen des angezeigten Textes. Ein Wort erscheint bei seinem Beginn Zeichen für Zeichen bis zum nächsten Wort, höchstens 30 ms je Zeichen. | `plain`: Text ohne Auszeichnungen<br>`words`: Zeitstempel in Sprechreihenfolge | Zeit je Zeichen in Sekunden, `null`, wenn die Wörter nicht zum Text passen | – |
+
+## `ForcedAlignment.Word`
+
+```text
+static final record ForcedAlignment.Word
+```
+
+Ein gesprochenes Wort.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | Wort |
+| `start` | `double` | Beginn in Sekunden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Word(String text, double start)` | – | `text`<br>`start` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `double start()` | – | – | – | – |
 
 ## `FormantShifter`
 
@@ -3169,49 +3217,3 @@ Analoges Sendersuchen (`#2187`): zwischen Sendern Rauschen, knapp daneben ein Ü
 | :--- | :--- | :--- | :--- | :--- |
 | `static double reception(double tunedMhz, double stationMhz)` | Empfangsstärke eines Senders. | `tunedMhz`: eingestellt<br>`stationMhz`: Sender | `0..1` | – |
 | `void render(double tunedMhz, double[] stationMhz, float[][] programmes, float[] out, int frames)` | Mischt Sender, Rauschen und Pfeifen. | `tunedMhz`: eingestellt<br>`stationMhz`: Frequenzen der Sender<br>`programmes`: Programm je Sender<br>`out`: Ausgang<br>`frames`: Anzahl Frames | – | – |
-
-## `ResonatorBank`
-
-```text
-final class ResonatorBank implements DspNode
-```
-
-32 abstimmbare Resonator-Kämme (`#2115`); Eingang und Ausgang dürfen derselbe Puffer sein. Parameter `{@value #FEEDBACK}`: Rückkopplung `0..0.99`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `FEEDBACK` | `int` | `0` | Parameter: Rückkopplung. |
-| `BANDS` | `int` | `32` | Zahl der Bänder. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ResonatorBank(float sampleRate)` | Erzeugt die Bank, gestimmt auf Halbtöne ab 110 Hz. | `sampleRate`: Abtastrate in Hz | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void tune(int band, float hz)` | Stimmt ein Band. | `band`: `0..31`<br>`hz`: Grundfrequenz | – | – |
-| `void process(float[] input, float[] output, int frames)` | – | `input`<br>`output`<br>`frames` | – | – |
-| `void setParameter(int paramId, float value)` | – | `paramId`<br>`value` | – | – |
-| `float getParameter(int paramId)` | – | `paramId` | – | – |
-
-## `ScalaTuning`
-
-```text
-final class ScalaTuning
-```
-
-Mikrotonale Stimmung aus Scala-Dateien (`#2170`): `.scl` liefert die Stufen, eine optionale `.kbm` die Referenztaste und -frequenz (lineare Belegung). Synthesizer fragen `frequency(int)`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ScalaTuning parse(String scl)` | Liest eine `.scl`-Datei. | `scl`: Inhalt | Stimmung mit A4 = 440 Hz auf Taste 69 | `IllegalArgumentException`: bei fehlerhaftem Inhalt |
-| `ScalaTuning keyboardMapping(String kbm)` | Übernimmt Referenztaste und -frequenz einer `.kbm`-Datei. | `kbm`: Inhalt | `this` | – |
-| `double frequency(int note)` | Frequenz einer MIDI-Taste. | `note`: Taste | Hz | – |

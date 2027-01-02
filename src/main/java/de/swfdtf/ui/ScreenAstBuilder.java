@@ -198,7 +198,9 @@ public final class ScreenAstBuilder {
             case "vpgrid" -> buildVpGrid(props);
             case "flexbox" -> buildFlexBox(props);
             case "cssgrid" -> buildCssGridBox(props);
-            case "text", "label" -> buildTextWidget(item.primaryArg(), props, runtime);
+            case "text", "label" -> props.containsKey("path")
+                    ? buildCurvedText(item.primaryArg(), props, runtime)
+                    : buildTextWidget(item.primaryArg(), props, runtime);
             case "textbutton", "button" -> buildTextButton(item.primaryArg(), props, runtime,
                     submitDispatcher(props, screen, actionDispatcher));
             case "imagebutton" -> buildImageButton(props, actionDispatcher);
@@ -511,6 +513,13 @@ public final class ScreenAstBuilder {
         return vpGrid;
     }
 
+    private static CurvedTextWidget buildCurvedText(String primaryArg, Map<String, String> props,
+            ScriptRuntime runtime) {
+        String raw = primaryArg != null ? primaryArg : props.getOrDefault("text", "");
+        return new CurvedTextWidget(interpolateText(raw, runtime), props.get("path"))
+                .setStyle(parseFloat(props.get("size"), TextWidget.DEFAULT_FONT_SIZE), props.get("color"));
+    }
+
     private static TextWidget buildTextWidget(String primaryArg, Map<String, String> props, ScriptRuntime runtime) {
         String raw = primaryArg != null ? primaryArg : props.getOrDefault("text", "");
         TextWidget widget = new TextWidget(interpolateText(raw, runtime));
@@ -522,6 +531,9 @@ public final class ScreenAstBuilder {
         }
         if (props.containsKey("drop_shadow")) {
             widget.setDropShadow(parseBoolean(props.get("drop_shadow"), false));
+        }
+        if (props.containsKey("fade_overflow")) {
+            widget.setOverflowFade(parseBoolean(props.get("fade_overflow"), false));
         }
         if (props.containsKey("cps")) {
             widget.setTypewriterCps(parseFloat(props.get("cps"), 0.0f));
@@ -568,6 +580,7 @@ public final class ScreenAstBuilder {
         if (disabled != null) {
             btn.setDisabledPath(disabled);
         }
+        btn.setMirrorOnRtl(Boolean.parseBoolean(props.get("mirrorOnRtl")));
         return btn;
     }
 
