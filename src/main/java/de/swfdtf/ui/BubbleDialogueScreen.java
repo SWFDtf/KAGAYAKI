@@ -364,12 +364,12 @@ public class BubbleDialogueScreen extends Screen {
         float cps = session.getPreferencesState().getTextSpeedCps();
         activeTypewriter = new StyledTextLayout.TypewriterController(TextTagParser.parse(text), cps);
 
-        if (session.getPreferencesState().isSelfVoicing()) {
-            TextToSpeechService tts = UiMediaSupport.findTtsService(session);
-            if (tts != null) {
-                tts.setEnabled(true);
-                tts.speak(text);
-            }
+        TextToSpeechService tts = UiMediaSupport.findTtsService(session);
+        if (tts != null && session.getPreferencesState().isSelfVoicing()) {
+            tts.setEnabled(true);
+            tts.speak(text);
+        } else if (tts != null) {
+            tts.publish(text);
         }
     }
 
@@ -481,6 +481,20 @@ public class BubbleDialogueScreen extends Screen {
 
     private static float clamp(float val, float min, float max) {
         return Math.max(min, Math.min(max, val));
+    }
+
+    /**
+     * Schattenversatz der Sprechblasenschrift ({@code #2784}): {@code $ scene_light_angle = 135} legt die Richtung
+     * zum Licht fest (Grad, 0 rechts, 90 oben), der Schatten fällt entgegengesetzt.
+     *
+     * @return Versatz in Pixeln oder {@code null} ohne Lichtwinkel
+     */
+    Vec2f lightShadow() {
+        if (!(session.getStateStore().get("scene_light_angle") instanceof Number angle)) {
+            return null;
+        }
+        double radians = Math.toRadians(angle.doubleValue());
+        return new Vec2f((float) (-2.5 * Math.cos(radians)), (float) (2.5 * Math.sin(radians)));
     }
 
     private final class BubbleCanvasNode extends UiNode {
@@ -631,6 +645,10 @@ public class BubbleDialogueScreen extends Screen {
                         ThemePalette.TEXT_PRIMARY,
                         true
                 );
+                Vec2f shadow = lightShadow();
+                if (shadow != null) {
+                    bodyLayout.setDropShadow(shadow.x(), shadow.y(), "#000000b3");
+                }
                 int visibleLimit = typewriter != null ? typewriter.getVisibleCharCount() : Integer.MAX_VALUE;
                 bodyLayout.render(
                         pipeline,

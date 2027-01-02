@@ -1,4 +1,4 @@
-# `de.swfdtf.graphics`: BarrierPlanner bis ClearShotSelector.Occlusion
+# `de.swfdtf.graphics`: BarrierPlanner bis CinematicLetterboxController
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -288,6 +288,62 @@ Ressourcennutzung eines Passes.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `String resource()` | – | – | – | – |
 | `BarrierPlanner.Usage usage()` | – | – | – | – |
+
+## `BezierPathTextLayout`
+
+```text
+final class BezierPathTextLayout
+```
+
+Text auf einer kubischen Bézier-Kurve (`#2716`): Zeichen sitzen nach Bogenlänge und drehen mit der Tangente; in engen Radien wird der Abstand so vergrößert, dass sich die Zeichenkästen nicht schneiden.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BezierPathTextLayout(Vec2f start, Vec2f control1, Vec2f control2, Vec2f end)` | Neue Kurve. | `start`: Anfang<br>`control1`: erster Kontrollpunkt<br>`control2`: zweiter Kontrollpunkt<br>`end`: Ende | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float length()` | Bogenlänge. | – | Länge | – |
+| `List<BezierPathTextLayout.Placement> layout(float[] advances, float ascent, float tracking)` | Setzt Zeichen entlang der Kurve. | `advances`: Vorschub je Zeichen<br>`ascent`: Höhe über der Grundlinie, für den Abstand in Kurven (Normale zeigt nach oben)<br>`tracking`: zusätzlicher Abstand | Plätze; Zeichen hinter dem Ende fehlen | – |
+
+## `BezierPathTextLayout.Placement`
+
+```text
+static final record BezierPathTextLayout.Placement
+```
+
+Platz eines Zeichens.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `index` | `int` | Zeichen |
+| `position` | `Vec2f` | Mitte der Grundlinie |
+| `angle` | `float` | Drehung im Bogenmaß |
+| `length` | `float` | Bogenlänge an dieser Mitte |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Placement(int index, Vec2f position, float angle, float length)` | – | `index`<br>`position`<br>`angle`<br>`length` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int index()` | – | – | – | – |
+| `Vec2f position()` | – | – | – | – |
+| `float angle()` | – | – | – | – |
+| `float length()` | – | – | – | – |
 
 ## `BezierTessellator`
 
@@ -2676,64 +2732,3 @@ Controller for smoothly animated top and bottom cinematic letterbox bars in logi
 | `boolean isActive()` | Returns whether the letterbox bars are currently visible or animating toward a non-zero height. | – | `true` if `currentBarHeight > 0.0f` or `targetBarHeight > 0.0f` | – |
 | `Rect2f getTopBarRect(float logicalWidth)` | Computes the top letterbox bar rectangle spanning `[0, logicalWidth] x [0, currentBarHeight]`. | `logicalWidth`: logical viewport width in pixels (`> 0.0f`) | top bar `Rect2f` | `IllegalArgumentException`: if `logicalWidth <= 0.0f` or non-finite |
 | `Rect2f getBottomBarRect(float logicalWidth, float logicalHeight)` | Computes the bottom letterbox bar rectangle anchored to the bottom of the logical viewport. | `logicalWidth`: logical viewport width in pixels (`> 0.0f`)<br>`logicalHeight`: logical viewport height in pixels (`> 0.0f`) | bottom bar `Rect2f` | `IllegalArgumentException`: if either dimension is `<= 0.0f` or non-finite |
-
-## `CleanPixelRotate`
-
-```text
-final class CleanPixelRotate implements AutoCloseable
-```
-
-Konturerhaltende Pixel-Art-Drehung per Shader (`#1493`). Die 1-px-Kontur wird nicht Texel für Texel abgetastet, sondern als Streckenzug zwischen benachbarten Kontur-Texeln gedreht: Ein Zielpixel gehört zur Kontur, wenn sein zurückgedrehter Mittelpunkt höchstens `{@value #BAND}` Texel von einer Strecke entfernt ist. Die Füllung wird nächstgelegen abgetastet.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `BAND` | `float` | `0.5` | Halbe Konturbreite in Texeln. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CleanPixelRotate(int[] rgba, int width, int height, int outlineColor)` | Lädt das Sprite. | `rgba`: Pixel `0xRRGGBBAA`, erste Zeile unten<br>`width`: Breite<br>`height`: Höhe<br>`outlineColor`: Konturfarbe `0xRRGGBBAA` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void render(float centreX, float centreY, double radians)` | Zeichnet das um die Sprite-Mitte gedrehte Sprite in den gebundenen Framebuffer (1 Texel = 1 Pixel). | `centreX`: Mitte X in Pixeln<br>`centreY`: Mitte Y in Pixeln<br>`radians`: Drehwinkel gegen den Uhrzeigersinn | – | – |
-| `void close()` | – | – | – | – |
-
-## `ClearShotSelector`
-
-```text
-final class ClearShotSelector
-```
-
-ClearShot (`#1661`): hält die Live-Kamera, solange sie freie Sicht auf das Ziel hat, und wechselt bei Verdeckung spätestens nach `cooldown` auf die beste unverdeckte Kamera (höchste Priorität, dann nächste).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ClearShotSelector(List<VirtualCamera> cameras, ClearShotSelector.Occlusion occlusion, double cooldown)` | Erzeugt den Selector; die erste Kamera ist zunächst live. | `cameras`: Kameras (mindestens eine)<br>`occlusion`: Sichtlinienprüfung<br>`cooldown`: Mindestabstand zweier Wechsel in Sekunden | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `VirtualCamera update(Vec3 target, double dt)` | Aktualisiert die Auswahl. | `target`: Zielpunkt<br>`dt`: Zeitschritt in Sekunden | Live-Kamera | – |
-
-## `ClearShotSelector.Occlusion`
-
-```text
-static interface ClearShotSelector.Occlusion
-```
-
-Sichtlinienprüfung (z. B. Raycast gegen die Physikwelt).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean blocked(Vec3 from, Vec3 to)` | Prüft die Strecke. | `from`: Kameraposition<br>`to`: Zielpunkt | `true`, wenn ein Hindernis dazwischen liegt | – |

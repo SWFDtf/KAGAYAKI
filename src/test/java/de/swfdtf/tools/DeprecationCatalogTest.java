@@ -33,12 +33,12 @@ class DeprecationCatalogTest {
 
     private static final Pattern PACKAGE = Pattern.compile("^\\s*package\\s+([\\w.]+)\\s*;");
     private static final Pattern TYPE = Pattern.compile("\\b(?:class|interface|record|enum)\\s+([A-Za-z_]\\w*)");
-    private static final Pattern DEPRECATED = Pattern.compile("@Deprecated\\s*\\(([^)]*)\\)");
+    private static final Pattern DEPRECATED = Pattern.compile("@Deprecated\\s*\\(([^)]*)\\)", Pattern.DOTALL);
     private static final Pattern FOR_REMOVAL = Pattern.compile("forRemoval\\s*=\\s*true");
     private static final Pattern MEMBER = Pattern.compile("\\b([A-Za-z_]\\w*)\\s*[(=;]");
 
     @Test
-    void scannerFindsForRemovalSymbolAndGuideMustNameIt(@TempDir Path tmp) throws IOException {
+    void scannerFindsForRemovalSymbolAndGuideMustNameReplacement(@TempDir Path tmp) throws IOException {
         String annotation = "@Dep" + "recated(forRemoval = true, since = \"1.0.0\")";
         Path source = tmp.resolve("src/main/java/x/Sample.java");
         Files.createDirectories(source.getParent());
@@ -51,8 +51,30 @@ class DeprecationCatalogTest {
         String guideWithoutEntry = "| Symbol | Ersatz |\n| :--- | :--- |\n| *(keiner)* | — |\n";
         assertEquals(List.of("x.Sample#oldApi"), missingFromGuide(symbols, guideWithoutEntry));
 
+        String guideWithDashReplacement = guideWithoutEntry + "| `x.Sample#oldApi` | — |\n";
+        assertEquals(List.of("x.Sample#oldApi"), missingFromGuide(symbols, guideWithDashReplacement));
+
+        String guideWithEmptyReplacement = guideWithoutEntry + "| `x.Sample#oldApi` |   |\n";
+        assertEquals(List.of("x.Sample#oldApi"), missingFromGuide(symbols, guideWithEmptyReplacement));
+
+        String guideWithProseOnly = "Hinweis: `x.Sample#oldApi` wurde entfernt.\n";
+        assertEquals(List.of("x.Sample#oldApi"), missingFromGuide(symbols, guideWithProseOnly));
+
         String guideWithEntry = guideWithoutEntry + "| `x.Sample#oldApi` | `Sample#newApi` |\n";
         assertTrue(missingFromGuide(symbols, guideWithEntry).isEmpty());
+    }
+
+    @Test
+    void scannerDetectsMultilineForRemovalAnnotationAndIgnoresComments(@TempDir Path tmp) throws IOException {
+        String multiline = "@Dep" + "recated(\n        since = \"1.0.0\",\n        forRemoval = true\n)";
+        String commented = "// @Dep" + "recated(forRemoval = true)\n/* @Dep" + "recated(forRemoval = true) */";
+        Path source = tmp.resolve("src/main/java/x/Multi.java");
+        Files.createDirectories(source.getParent());
+        Files.writeString(source, "package x;\n\npublic final class Multi {\n    " + commented
+                + "\n    public void kept() {\n    }\n    " + multiline
+                + "\n    public void removedLater() {\n    }\n}\n", StandardCharsets.UTF_8);
+
+        assertEquals(List.of("x.Multi#removedLater"), findForRemovalSymbols(tmp, List.of("src/main/java")));
     }
 
     @Test
@@ -71,11 +93,24 @@ class DeprecationCatalogTest {
     private static List<String> missingFromGuide(List<String> symbols, String guide) {
         List<String> missing = new ArrayList<>();
         for (String symbol : symbols) {
-            if (!guide.contains("`" + symbol + "`")) {
+            if (!hasDocumentedReplacement(symbol, guide)) {
                 missing.add(symbol);
             }
         }
         return missing;
+    }
+
+    private static boolean hasDocumentedReplacement(String symbol, String guide) {
+        Pattern row = Pattern.compile(
+                "(?m)^\\|\\s*`" + Pattern.quote(symbol) + "`\\s*\\|\\s*([^|\\r\\n]+?)\\s*\\|");
+        Matcher m = row.matcher(guide);
+        while (m.find()) {
+            String replacement = m.group(1).trim();
+            if (!replacement.isEmpty() && !replacement.equals("-") && !replacement.equals("—")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static List<String> findForRemovalSymbols(Path root, List<String> roots) throws IOException {
@@ -102,31 +137,81 @@ class DeprecationCatalogTest {
     }
 
     private static List<String> scanFile(Path file) throws IOException {
-        List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+        String raw = Files.readString(file, StandardCharsets.UTF_8);
+        String stripped = stripComments(raw);
         String pkg = "";
-        String type = "";
+        Matcher pm = PACKAGE.matcher(stripped);
+        if (pm.find()) {
+            pkg = pm.group(1);
+        }
         List<String> out = new ArrayList<>();
-        for (int i = 0; i < lines.size(); i++) {
-            String line = lines.get(i);
-            Matcher pm = PACKAGE.matcher(line);
-            if (pm.find()) {
-                pkg = pm.group(1);
-            }
-            Matcher tm = TYPE.matcher(line);
-            if (tm.find() && !line.trim().startsWith("@")) {
-                type = tm.group(1);
-            }
-            Matcher dm = DEPRECATED.matcher(line);
-            if (dm.find() && FOR_REMOVAL.matcher(dm.group(1)).find()) {
-                out.add(symbolPath(pkg, type, lines, i + 1));
+        Matcher dm = DEPRECATED.matcher(stripped);
+        while (dm.find()) {
+            if (FOR_REMOVAL.matcher(dm.group(1)).find()) {
+                String enclosing = enclosingTypeBefore(stripped, dm.start());
+                out.add(symbolPath(pkg, enclosing, stripped, dm.end()));
             }
         }
         return out;
     }
 
-    private static String symbolPath(String pkg, String enclosingType, List<String> lines, int from) {
-        for (int j = from; j < lines.size(); j++) {
-            String trimmed = lines.get(j).trim();
+    private static String enclosingTypeBefore(String source, int offset) {
+        String type = "";
+        Matcher tm = TYPE.matcher(source.substring(0, offset));
+        while (tm.find()) {
+            type = tm.group(1);
+        }
+        return type;
+    }
+
+    private static String stripComments(String source) {
+        StringBuilder out = new StringBuilder(source.length());
+        int n = source.length();
+        for (int i = 0; i < n; i++) {
+            char c = source.charAt(i);
+            char next = i + 1 < n ? source.charAt(i + 1) : '\0';
+            if (c == '"' || c == '\'') {
+                char quote = c;
+                out.append(c);
+                i++;
+                while (i < n) {
+                    char sc = source.charAt(i);
+                    out.append(sc);
+                    if (sc == '\\' && i + 1 < n) {
+                        out.append(source.charAt(++i));
+                    } else if (sc == quote) {
+                        break;
+                    }
+                    i++;
+                }
+            } else if (c == '/' && next == '/') {
+                while (i < n && source.charAt(i) != '\n') {
+                    i++;
+                }
+                if (i < n) {
+                    out.append('\n');
+                }
+            } else if (c == '/' && next == '*') {
+                i += 2;
+                while (i < n) {
+                    if (source.charAt(i) == '\n') {
+                        out.append('\n');
+                    } else if (source.charAt(i) == '*' && i + 1 < n && source.charAt(i + 1) == '/') {
+                        i++;
+                        break;
+                    }
+                    i++;
+                }
+            } else {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
+    private static String symbolPath(String pkg, String enclosingType, String source, int afterAnnotation) {
+        for (String line : source.substring(afterAnnotation).split("\\R", -1)) {
+            String trimmed = line.trim();
             if (trimmed.isEmpty() || trimmed.startsWith("@")) {
                 continue;
             }

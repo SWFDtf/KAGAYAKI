@@ -96,6 +96,30 @@ class DialogueModesTest {
     }
 
     @Test
+    void secondLanguageStaysInStepWhileAdvancingAndKeepsHistory(@TempDir Path projectDir) throws Exception {
+        ScriptSession session = createSession(projectDir);
+        LocalizationManager localization = new LocalizationManager();
+        session.getRuntime().setLocalizationManager(localization);
+        localization.registerTranslation("japanese", "Hello world from KAGAYAKI.", "ja-1");
+        localization.registerTranslation("japanese", "Second ADV line for auto and skip.", "ja-2");
+        session.getPreferencesState().setSecondSubtitleLanguage("japanese");
+        ScreenManager sm = new ScreenManager();
+        AdvDialogueScreen adv = new AdvDialogueScreen(session, sm);
+        sm.showScreen(adv);
+        session.start("start");
+        sm.update(0.0, null);
+        assertEquals("ja-1", adv.getSecondSubtitleText().getText());
+
+        adv.handlePrimaryAdvance();
+        adv.handlePrimaryAdvance();
+        sm.update(0.0, null);
+        assertEquals("Second ADV line for auto and skip.", adv.getDialogueTextWidget().getText());
+        assertEquals("ja-2", adv.getSecondSubtitleText().getText());
+        assertTrue(session.getHistoryLog().getEntries().stream()
+                .noneMatch(entry -> entry.toString().contains("ja-")));
+    }
+
+    @Test
     void advDialogueShowsNoSidePortraitForLayeredImage(@TempDir Path projectDir) throws Exception {
         Files.writeString(projectDir.resolve("main.vjava"), """
                 define lena = Character("Lena", image="lena")

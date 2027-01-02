@@ -36,7 +36,9 @@ public final class GlossaryVerifier {
         /** Verbotene Benennung. */
         FORBIDDEN_SYNONYM,
         /** Falsch gebeugte Fachbenennung. */
-        WRONG_INFLECTION
+        WRONG_INFLECTION,
+        /** Abweichende Umschrift eines Namens, z. B. {@code Kagajaki} ({@code #2741}). */
+        SPELLING_VARIANT
     }
 
     /**
@@ -136,7 +138,30 @@ public final class GlossaryVerifier {
                 break;
             }
         }
+        for (int i = 0; i < tokens.size(); i++) {
+            Token token = tokens.get(i);
+            if (accepted.contains(i) || findings.stream().anyMatch(f -> f.start() == token.start())) {
+                continue;
+            }
+            for (Prepared p : terms) {
+                String term = p.term().text();
+                // Nur Eigennamen: ein Wort, großgeschrieben, lang genug.
+                if (!p.term().forbidden() && p.words().size() == 1 && term.length() >= 5
+                        && Character.isUpperCase(term.charAt(0)) && Character.isUpperCase(token.text().charAt(0))
+                        && !term.equalsIgnoreCase(token.text()) && soundKey(term).equals(soundKey(token.text()))) {
+                    findings.add(new Finding(Kind.SPELLING_VARIANT, token.text(), token.start(), p.entryId(), term));
+                    break;
+                }
+            }
+        }
+        findings.sort(java.util.Comparator.comparingInt(Finding::start));
         return findings;
+    }
+
+    /** Vereinheitlicht gängige Umschriften: j/y, c/k, w/v, ph/f, Doppelbuchstaben. */
+    private static String soundKey(String word) {
+        return word.toLowerCase(Locale.ROOT).replace("ph", "f").replace('j', 'y').replace('c', 'k')
+                .replace('w', 'v').replaceAll("(.)\\1+", "$1");
     }
 
     /**

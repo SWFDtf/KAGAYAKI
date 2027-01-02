@@ -1,8 +1,1388 @@
-# `de.swfdtf.core`: PrecisionQualifierInjector bis StreamControlBackchannel
+# `de.swfdtf.core`: PipelineStateCache.Description bis ResourceProvider
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PipelineStateCache.Description`
+
+```text
+static final record PipelineStateCache.Description
+```
+
+Beschreibung einer Pipeline.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutiger Name |
+| `stages` | `Map<String, String>` | Shader-Quellen oder Zustände je Stufen-Name (z. B. `vertex`, `fragment`, `blend`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Description(String id, Map<String, String> stages)` | Kopiert die Stufen unveränderlich. | `id`: Name<br>`stages`: Stufen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `Map<String, String> stages()` | – | – | – | – |
+
+## `PlatformBlockFilter`
+
+```text
+final class PlatformBlockFilter
+```
+
+Plattformbedingte vJava-Blöcke `@platform(web, mobile) { … }` (`#5461`). Der Filter läuft als Quelltext-Vorverarbeitung vor Lexer und Java-Block-Compiler: Passt das Ziel zu einem der genannten Tags, wird der Block durch seinen Inhalt ersetzt (Klammern entfallen); sonst wird der gesamte Block entfernt. Entfernte Zeilen werden als Leerzeilen erhalten, damit Zeilennummern in Diagnosen stabil bleiben. Zeichenketten, Textblöcke und Kommentare werden beim Klammerabgleich übersprungen; verschachtelte `@platform`-Blöcke werden rekursiv aufgelöst. Tags je Ziel-ID (`<os>-<arch>`): `macos`/`linux`/`windows` → `desktop` plus das Betriebssystem; `web` → `web`; `android` → `mobile`, `android`; `ios` → `mobile`, `ios`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Set<String> tagsFor(String targetId)` | Ermittelt die Plattform-Tags einer Ziel-ID. | `targetId`: Ziel-ID, z. B. `web-wasm32` oder `android-arm64` | unveränderliche Menge kleingeschriebener Tags | `IllegalArgumentException`: bei leerer Ziel-ID |
+| `static String filter(String source, String targetId)` | Wertet alle `@platform`-Blöcke für ein Ziel aus. | `source`: vJava-Quelltext (auch Java-Blockinhalt)<br>`targetId`: Ziel-ID, z. B. `web-wasm32` | Quelltext ohne `@platform`-Blöcke fremder Ziele | `IllegalArgumentException`: bei fehlender Tag-Liste, fehlendem Block oder unausgeglichenen Klammern |
+| `static String filter(String source, Set<String> tags)` | Wertet alle `@platform`-Blöcke für eine Tag-Menge aus. | `source`: vJava-Quelltext<br>`tags`: aktive Tags (kleingeschrieben) | Quelltext ohne `@platform`-Blöcke fremder Ziele | `IllegalArgumentException`: bei fehlender Tag-Liste, fehlendem Block oder unausgeglichenen Klammern |
+
+## `PlatformConfigMerger`
+
+```text
+final class PlatformConfigMerger
+```
+
+Berechnet die wirksamen Konfigurationswerte für ein Ziel (`#5484`). Plattformabschnitte wie `[platform.web]` überschreiben die Basiswerte; Schlüssel ohne Überschreibung bleiben unverändert. Die Klasse arbeitet auf bereits geparsten Abschnitten. Das Einlesen aus `kagayaki.toml` ist nicht Teil dieser Klasse.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Map<String, String> effective(Map<String, String> base, Map<String, Map<String, String>> sections, String platform)` | Liefert die Effektivwerte für eine Plattform. | `base`: Basiswerte aus dem Hauptabschnitt<br>`sections`: Plattformabschnitte, Schlüssel ist der Plattformname (z. B. `web`); darf leer sein<br>`platform`: Zielplattform, z. B. `desktop` oder `web` | neue, unveränderliche Sicht mit den Effektivwerten in Schlüsselreihenfolge der Basis | – |
+
+## `PlatformDefaults`
+
+```text
+final record PlatformDefaults
+```
+
+Plattformabhängige Startwerte für Textgeschwindigkeit, Schriftgröße und Lautstärke (`#5593`). Sie gelten nur beim Erststart, also solange keine Einstellungsdatei existiert. Maßgeblich ist ein registrierter Dienst dieses Typs, sonst die Plattform eines registrierten `SafeAreaProvider`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `textSpeedCps` | `float` | Zeichen pro Sekunde |
+| `uiTextScale` | `float` | globaler Schriftfaktor |
+| `masterVolume` | `float` | Gesamtlautstärke in `[0, 1]` |
+| `musicVolume` | `float` | Musiklautstärke in `[0, 1]` |
+| `soundVolume` | `float` | Effektlautstärke in `[0, 1]` |
+| `voiceVolume` | `float` | Sprachlautstärke in `[0, 1]` |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DESKTOP` | `PlatformDefaults` | – | Desktop: entspricht den bisherigen Engine-Standardwerten. |
+| `MOBILE` | `PlatformDefaults` | – | Mobilgeräte: größere Schrift, ruhigeres Tempo, leisere Musik für kleine Lautsprecher. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlatformDefaults(float textSpeedCps, float uiTextScale, float masterVolume, float musicVolume, float soundVolume, float voiceVolume)` | – | `textSpeedCps`<br>`uiTextScale`<br>`masterVolume`<br>`musicVolume`<br>`soundVolume`<br>`voiceVolume` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PlatformDefaults forPlatform(SafeAreaProvider.Platform platform)` | Wählt die Startwerte zur Plattform. | `platform`: Plattformfamilie | `MOBILE` für iOS und Android, sonst `DESKTOP` | – |
+| `static Optional<PlatformDefaults> resolve(EngineAPI api)` | Ermittelt die Startwerte der laufenden Engine. | `api`: Engine-API | Startwerte oder leer, wenn weder Dienst noch Geräteprofil registriert ist | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float textSpeedCps()` | – | – | – | – |
+| `float uiTextScale()` | – | – | – | – |
+| `float masterVolume()` | – | – | – | – |
+| `float musicVolume()` | – | – | – | – |
+| `float soundVolume()` | – | – | – | – |
+| `float voiceVolume()` | – | – | – | – |
+
+## `PlayerSlotInputRouter`
+
+```text
+final class PlayerSlotInputRouter
+```
+
+Lokaler Mehrspieler-Slot-Router für bis zu vier Spieler (`P1..P4`) (`#2441`). Ordnet physische Gamepads, geteilte Tastaturzonen und Touch-Profile dynamisch getrennten `InputContext`-Instanzen mit eigenem `InputActionStack` zu, unterstützt Hot-Swap-Lobbys und verhindert jegliches Cross-Talk zwischen Spielern.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_PLAYERS` | `int` | `4` | Maximal unterstützte Spieleranzahl. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlayerSlotInputRouter()` | Erzeugt einen neuen Router für bis zu vier lokale Spieler. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setJoinGamepadButton(int glfwGamepadButton)` | Legt die Gamepad-Join-Taste fest (Standard `GLFW#GLFW_GAMEPAD_BUTTON_START`). | `glfwGamepadButton`: GLFW-Gamepad-Tastencode | – | – |
+| `void setHotSwapReclaimEnabled(boolean enabled)` | Aktiviert oder deaktiviert die Hot-Swap-Übernahme getrennter Slots durch neu beitretende Geräte. | `enabled`: `true` für Hot-Swap-Übernahme (Standard) | – | – |
+| `void setDefaultActionSetSupplier(Supplier<InputActionSet> supplier)` | Setzt eine optionale Fabrik für das initiale `InputActionSet` neu beitretender Spieler. | `supplier`: Lieferant oder `null` | – | – |
+| `PlayerSlotInputRouter registerKeyboardZone(PlayerSlotInputRouter.KeyboardZoneDevice zone)` | Registriert eine geteilte Tastaturzone für Lobby-Beitritte und Eingabe-Routing. | `zone`: Tastaturzone | dieser Router | – |
+| `PlayerSlotInputRouter registerTouchProfile(PlayerSlotInputRouter.TouchProfileDevice profile)` | Registriert ein Touch-Profil für Lobby-Beitritte und Eingabe-Routing. | `profile`: Touch-Profil | dieser Router | – |
+| `void setTouchControl(String profileId, String controlId, float value)` | Setzt einen virtuellen Touch-Steuerwert innerhalb eines isolierten Touch-Profils. | `profileId`: Profil-ID<br>`controlId`: Steuer-ID<br>`value`: Wert (`0..1` bzw. `-1..1`) | – | – |
+| `void clearTouchControls(String profileId)` | Setzt alle Touch-Steuerwerte eines Profils auf Neutral zurück. | `profileId`: Profil-ID | – | – |
+| `void addSlotChangeListener(PlayerSlotInputRouter.SlotChangeListener listener)` | Registriert einen Listener für Slot-Ereignisse. | `listener`: Listener | – | – |
+| `List<PlayerSlotInputRouter.PlayerId> pollLobbyJoin(InputManager input)` | Prüft alle verbundenen Gamepads, registrierten Tastaturzonen und Touch-Profile auf frische Join-Signale und weist beitretenden Geräten freie (bzw. per Hot-Swap getrennte) Slots `P1..P4` zu. | `input`: aktueller `InputManager` | Liste neu zugewiesener oder übernommener `PlayerId`s in Beitrittsreihenfolge | – |
+| `PlayerSlotInputRouter.InputContext assign(PlayerSlotInputRouter.PlayerId playerId, PlayerSlotInputRouter.DeviceSource device)` | Ordnet ein Gerät explizit einem Spieler-Slot zu und legt eine neue `InputContext`-Instanz an. | `playerId`: Ziel-Slot<br>`device`: Eingabequelle | angelegter oder aktualisierter `InputContext` | – |
+| `boolean unassign(PlayerSlotInputRouter.PlayerId playerId)` | Gibt einen belegten Spieler-Slot frei. | `playerId`: Spieler-Slot | `true`, wenn der Slot belegt war | – |
+| `boolean swapPlayers(PlayerSlotInputRouter.PlayerId a, PlayerSlotInputRouter.PlayerId b)` | Tauscht die gebundenen Eingabegeräte zweier Spieler-Slots. | `a`: erster Slot<br>`b`: zweiter Slot | `true`, wenn mindestens ein Slot belegt war und getauscht wurde | – |
+| `void update(InputManager input)` | Aktualisiert Verbindungszustände und löst den `InputActionStack` jedes Spielers strikt isoliert auf. | `input`: aktueller `InputManager` | – | – |
+| `Optional<PlayerSlotInputRouter.InputContext> context(PlayerSlotInputRouter.PlayerId playerId)` | Liefert den `InputContext` eines Spielers. | `playerId`: Spieler-Slot | Kontext oder leer | – |
+| `Optional<PlayerSlotInputRouter.PlayerId> playerForDevice(PlayerSlotInputRouter.DeviceSource device)` | Sucht den Spieler-Slot eines bestimmten Geräts. | `device`: Eingabequelle | zugewiesener Spieler-Slot oder leer | – |
+| `Map<PlayerSlotInputRouter.PlayerId, PlayerSlotInputRouter.InputContext> assignedContexts()` | Unveränderliche Sicht auf alle belegten Spieler-Slots. | – | Zuordnung `PlayerId` → `InputContext` | – |
+| `int assignedCount()` | Anzahl aktuell belegter Spieler-Slots. | – | Anzahl `0..4` | – |
+
+## `PlayerSlotInputRouter.DeviceSource`
+
+```text
+static sealed interface PlayerSlotInputRouter.DeviceSource
+```
+
+Physische oder logische Eingabequelle eines Spielers.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String deviceId()` | Eindeutige Geräte-Kennung. | – | Geräte-ID | – |
+
+## `PlayerSlotInputRouter.GamepadDevice`
+
+```text
+static final record PlayerSlotInputRouter.GamepadDevice implements PlayerSlotInputRouter.DeviceSource
+```
+
+Physisches Gamepad auf einem GLFW-Joystick-Slot.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `joystickId` | `int` | Joystick-Slot (`0..``InputManager#MAX_JOYSTICKS``- 1`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GamepadDevice(int joystickId)` | Validiert den Joystick-Slot. | `joystickId`: Slot-Index | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String deviceId()` | – | – | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int joystickId()` | – | – | – | – |
+
+## `PlayerSlotInputRouter.InputContext`
+
+```text
+static final class PlayerSlotInputRouter.InputContext
+```
+
+Isolierter Eingabekontext genau eines zugewiesenen Spielers (`P1..P4`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PlayerSlotInputRouter.PlayerId playerId()` | Zugehöriger Spieler-Slot. | – | Spieler-ID | – |
+| `PlayerSlotInputRouter.DeviceSource device()` | Aktuell gebundene Eingabequelle. | – | Gerät | – |
+| `boolean isConnected()` | Ob das gebundene Gerät derzeit aktiv verbunden ist. | – | `true`, wenn verbunden | – |
+| `InputActionStack actionStack()` | Isolierter `InputActionStack` dieses Spielers. | – | Action-Stack | – |
+| `void pushActionSet(InputActionSet set)` | Fügt diesem Spieler ein `InputActionSet` hinzu. | `set`: Action-Set | – | – |
+| `InputActionSet popActionSet()` | Entfernt das oberste `InputActionSet` dieses Spielers. | – | entferntes Set | – |
+| `void enableActionLayer(InputActionLayer layer)` | Aktiviert einen `InputActionLayer` ausschließlich für diesen Spieler. | `layer`: Action-Layer | – | – |
+| `boolean disableActionLayer(String name)` | Deaktiviert einen `InputActionLayer` dieses Spielers. | `name`: Layer-Name | `true`, wenn aktiv war | – |
+| `InputActionStack.Resolution lastResolution()` | Letztes Auflösungsergebnis dieses Spielers. | – | letzte `InputActionStack.Resolution` | – |
+| `boolean isActionActive(String action)` | Ob eine Aktion dieses Spielers im letzten Update aktiv war. | `action`: Aktionsname | `true`, wenn aktiv | – |
+| `boolean wasActionJustPressed(String action)` | Ob eine Aktion dieses Spielers im letzten Update frisch ausgelöst wurde. | `action`: Aktionsname | `true`, wenn gerade gedrückt | – |
+| `float actionValue(String action)` | Aufgelöster Steuerwert einer Aktion dieses Spielers. | `action`: Aktionsname | Wert (0, wenn inaktiv/nicht definiert) | – |
+
+## `PlayerSlotInputRouter.KeyboardZoneDevice`
+
+```text
+static final record PlayerSlotInputRouter.KeyboardZoneDevice implements PlayerSlotInputRouter.DeviceSource
+```
+
+Geteilte Tastaturzone mit eigener Join-Taste und isolierten Steuer-ID-Zuordnungen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `zoneId` | `String` | eindeutige Zonen-ID (z. B. `"wasd"` oder `"arrows"`) |
+| `joinKey` | `int` | GLFW-Tastencode zum Beitreten in der Lobby |
+| `controlToGlfwKey` | `Map<String, Integer>` | Zuordnung Steuer-ID → GLFW-Tastencode |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `KeyboardZoneDevice(String zoneId, int joinKey, Map<String, Integer> controlToGlfwKey)` | Validiert und kopiert die Tastenbelegung unveränderlich. | `zoneId`: Zonen-ID<br>`joinKey`: Join-Taste<br>`controlToGlfwKey`: Steuer-Zuordnung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String deviceId()` | – | – | – | – |
+| `static PlayerSlotInputRouter.KeyboardZoneDevice wasdZone()` | Standard-WASD-Zone (Join per `Space`, Richtungen `W/A/S/D`, Bestätigen `F`). | – | WASD-Tastaturzone | – |
+| `static PlayerSlotInputRouter.KeyboardZoneDevice arrowZone()` | Standard-Pfeiltasten-Zone (Join per `Enter`, Richtungen Pfeiltasten, Bestätigen `Right Shift`). | – | Pfeiltasten-Zone | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String zoneId()` | – | – | – | – |
+| `int joinKey()` | – | – | – | – |
+| `Map<String, Integer> controlToGlfwKey()` | – | – | – | – |
+
+## `PlayerSlotInputRouter.PlayerId`
+
+```text
+static final enum PlayerSlotInputRouter.PlayerId
+```
+
+Spieler-Slot-Bezeichner (`P1..P4`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `P1` | Spieler 1 (`"Player1"`). |
+| `P2` | Spieler 2 (`"Player2"`). |
+| `P3` | Spieler 3 (`"Player3"`). |
+| `P4` | Spieler 4 (`"Player4"`). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PlayerSlotInputRouter.PlayerId[] values()` | – | – | – | – |
+| `static PlayerSlotInputRouter.PlayerId valueOf(String name)` | – | `name` | – | – |
+| `int slotIndex()` | Nullbasierter Slot-Index `0..3`. | – | Slot-Index | – |
+| `String displayName()` | Anzeigename (`"Player1"`..`"Player4"`). | – | Anzeigename | – |
+
+## `PlayerSlotInputRouter.SlotChangeListener`
+
+```text
+static interface PlayerSlotInputRouter.SlotChangeListener
+```
+
+Listener für Slot-Zuweisungen, Trennungen und Hot-Swap-Ereignisse.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onSlotChanged(PlayerSlotInputRouter.SlotEvent event)` | Wird bei jeder Änderung einer Spieler-Zuordnung aufgerufen. | `event`: Ereignisdetails | – | – |
+
+## `PlayerSlotInputRouter.SlotEvent`
+
+```text
+static final record PlayerSlotInputRouter.SlotEvent
+```
+
+Benachrichtigungsereignis bei Slot-Änderungen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `PlayerSlotInputRouter.SlotEventKind` | Ereignisart |
+| `playerId` | `PlayerSlotInputRouter.PlayerId` | betroffener Spieler-Slot |
+| `device` | `PlayerSlotInputRouter.DeviceSource` | beteiligte Eingabequelle |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SlotEvent(PlayerSlotInputRouter.SlotEventKind kind, PlayerSlotInputRouter.PlayerId playerId, PlayerSlotInputRouter.DeviceSource device)` | – | `kind`<br>`playerId`<br>`device` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `PlayerSlotInputRouter.SlotEventKind kind()` | – | – | – | – |
+| `PlayerSlotInputRouter.PlayerId playerId()` | – | – | – | – |
+| `PlayerSlotInputRouter.DeviceSource device()` | – | – | – | – |
+
+## `PlayerSlotInputRouter.SlotEventKind`
+
+```text
+static final enum PlayerSlotInputRouter.SlotEventKind
+```
+
+Art eines Slot-Lebenszyklusereignisses.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `JOINED` | Gerät ist einem freien Slot beigetreten. |
+| `LEFT` | Slot wurde explizit freigegeben. |
+| `DISCONNECTED` | Verbundenes Gerät wurde getrennt (Slot bleibt für Hot-Swap reserviert). |
+| `RECONNECTED` | Getrenntes Gerät hat sich erneut verbunden. |
+| `REASSIGNED` | Neues Gerät hat per Hot-Swap einen getrennten Slot übernommen. |
+| `SWAPPED` | Zwei Spieler-Slots wurden getauscht. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PlayerSlotInputRouter.SlotEventKind[] values()` | – | – | – | – |
+| `static PlayerSlotInputRouter.SlotEventKind valueOf(String name)` | – | `name` | – | – |
+
+## `PlayerSlotInputRouter.TouchProfileDevice`
+
+```text
+static final record PlayerSlotInputRouter.TouchProfileDevice implements PlayerSlotInputRouter.DeviceSource
+```
+
+Virtuelles Touch-Profil (z. B. Splitscreen-Touch-Bereich auf Tablets).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `profileId` | `String` | eindeutige Profil-ID |
+| `joinControl` | `String` | Steuer-ID, die in diesem Touch-Profil den Lobby-Beitritt auslöst |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TouchProfileDevice(String profileId, String joinControl)` | Validiert die Profil-Parameter. | `profileId`: Profil-ID<br>`joinControl`: Join-Steuer-ID | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String deviceId()` | – | – | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String profileId()` | – | – | – | – |
+| `String joinControl()` | – | – | – | – |
+
+## `PluginAndRuntimeLifecycleServices`
+
+```text
+final class PluginAndRuntimeLifecycleServices
+```
+
+Chapter 10 plugin sandboxing/manifest validation, fault-isolated plugin lifecycle events, custom DSL command delegation, forward-compatible plugin serializers, UI menu extension slots, rotating log persistence, clean background-thread/child-process shutdown coordination, and forward-compatible descriptor extension preservation (`#0785`, `#0796`, `#0797`, `#0806`, `#0814`, `#0822`, `#0824`, `#0831`, `#0833`, `#0839`).
+
+## `PluginAndRuntimeLifecycleServices.PluginCommandHandler`
+
+```text
+static interface PluginAndRuntimeLifecycleServices.PluginCommandHandler
+```
+
+Extensible `.vjava` DSL command handler interface (no `I`-prefix) (`#0797`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String prefix()` | Returns registered lowercase command keyword/prefix. | – | command prefix (e.g. `"weather_fx"`) | – |
+| `Optional<String> execute(String rawArgs)` | Executes plugin command with raw argument tail. | `rawArgs`: argument tail following command prefix | optional string outcome or feedback | – |
+
+## `PluginAndRuntimeLifecycleServices.PluginCommandRouter`
+
+```text
+static final class PluginAndRuntimeLifecycleServices.PluginCommandRouter
+```
+
+Routes unknown plugin-prefixed DSL statements cleanly without modifying core parser (`#0797`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PluginCommandRouter()` | Creates an empty `PluginCommandRouter`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void register(PluginAndRuntimeLifecycleServices.PluginCommandHandler handler)` | Registers a plugin command handler by its prefix. | `handler`: command handler | – | – |
+| `Optional<String> tryDispatch(String statementLine)` | Attempts to route a full command statement `"<prefix> <args>"` to a registered handler. | `statementLine`: raw command statement | result if a plugin handled the statement, empty if prefix unrecognized | – |
+
+## `PluginAndRuntimeLifecycleServices.PluginLifecycleDispatcher`
+
+```text
+static final class PluginAndRuntimeLifecycleServices.PluginLifecycleDispatcher
+```
+
+Fault-isolated dispatcher invoking registered `PluginLifecycleListener`s safely (`#0796`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PluginLifecycleDispatcher(Consumer<String> faultReporter)` | Creates a `PluginLifecycleDispatcher` logging faults to `faultReporter`. | `faultReporter`: optional consumer receiving fault messages | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void register(PluginAndRuntimeLifecycleServices.PluginLifecycleListener listener)` | Registers a lifecycle listener. | `listener`: plugin listener | – | – |
+| `void fireLoad(EngineAPI api)` | Dispatches `onLoad` safely across all registered listeners isolating exceptions. | `api`: engine API | – | – |
+| `void fireSessionStart(EngineAPI api)` | Dispatches `onSessionStart` safely isolating plugin faults. | `api`: engine API | – | – |
+| `void fireSceneChange(EngineAPI api, String sceneName)` | Dispatches `onSceneChange` safely isolating plugin faults. | `api`: engine API<br>`sceneName`: active label/scene name | – | – |
+| `void fireDispose(EngineAPI api)` | Dispatches `onDispose` safely isolating plugin faults. | `api`: engine API | – | – |
+
+## `PluginAndRuntimeLifecycleServices.PluginLifecycleListener`
+
+```text
+static interface PluginAndRuntimeLifecycleServices.PluginLifecycleListener
+```
+
+Structured plugin lifecycle listener interface (no `I`-prefix) (`#0796`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String pluginId()` | Returns owning plugin ID. | – | plugin identifier | – |
+| `void onLoad(EngineAPI api)` | Invoked when plugin finishes loading. | `api`: engine API facade | – | – |
+| `void onSessionStart(EngineAPI api)` | Invoked when a new play session starts. | `api`: engine API facade | – | – |
+| `void onSceneChange(EngineAPI api, String sceneName)` | Invoked when active script label/scene changes. | `api`: engine API facade<br>`sceneName`: target scene or label name | – | – |
+| `void onDispose(EngineAPI api)` | Invoked when engine shuts down or plugin is unloaded. | `api`: engine API facade | – | – |
+
+## `PluginAndRuntimeLifecycleServices.PluginManifest`
+
+```text
+static final record PluginAndRuntimeLifecycleServices.PluginManifest
+```
+
+Parsed `plugin.json` capability and compatibility manifest (`#0785`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | unique plugin identifier |
+| `displayName` | `String` | human-readable display title |
+| `version` | `String` | plugin semantic version |
+| `minEngineApiVersion` | `String` | minimum required engine API version (e.g. `"1.0.0"`) |
+| `permissions` | `Set<PluginAndRuntimeLifecycleServices.PluginPermission>` | declared `PluginPermission`s |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PluginManifest(String id, String displayName, String version, String minEngineApiVersion, Set<PluginAndRuntimeLifecycleServices.PluginPermission> permissions)` | Defensively copies permissions set. | `id`<br>`displayName`<br>`version`<br>`minEngineApiVersion`<br>`permissions` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String displayName()` | – | – | – | – |
+| `String version()` | – | – | – | – |
+| `String minEngineApiVersion()` | – | – | – | – |
+| `Set<PluginAndRuntimeLifecycleServices.PluginPermission> permissions()` | – | – | – | – |
+
+## `PluginAndRuntimeLifecycleServices.PluginManifestValidator`
+
+```text
+static final class PluginAndRuntimeLifecycleServices.PluginManifestValidator
+```
+
+Parses and validates `plugin.json` compatibility against running engine API version (`#0785`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PluginManifestValidator()` | Creates a `PluginManifestValidator`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PluginAndRuntimeLifecycleServices.PluginManifest parseManifestJson(String jsonText)` | Parses JSON string into immutable `PluginManifest`. | `jsonText`: raw `plugin.json` UTF-8 content | validated `PluginManifest` | – |
+| `static void assertCompatible(PluginAndRuntimeLifecycleServices.PluginManifest manifest, String currentEngineVersion)` | Validates that `currentEngineVersion` meets `manifest.minEngineApiVersion()` (`#0785`). | `manifest`: parsed plugin manifest<br>`currentEngineVersion`: active engine version string | – | `IllegalStateException`: if plugin requires a newer engine API version |
+
+## `PluginAndRuntimeLifecycleServices.PluginPermission`
+
+```text
+static final enum PluginAndRuntimeLifecycleServices.PluginPermission
+```
+
+Declared capability permissions checked against `plugin.json` before loading (`#0785`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `UI` | Allows contributing custom UI buttons/screens. |
+| `AUDIO` | Allows registering or modifying audio cues/filters. |
+| `STATE` | Allows registering state serializers or store hooks. |
+| `FILESYSTEM` | Allows sandboxed reads from mod/plugin bundle files. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PluginAndRuntimeLifecycleServices.PluginPermission[] values()` | – | – | – | – |
+| `static PluginAndRuntimeLifecycleServices.PluginPermission valueOf(String name)` | – | `name` | – | – |
+
+## `PluginAndRuntimeLifecycleServices.PluginSerializerRegistry`
+
+```text
+static final class PluginAndRuntimeLifecycleServices.PluginSerializerRegistry
+```
+
+Registry preserving raw fallback maps cleanly if the owning plugin serializer is unloaded (`#0814`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PluginSerializerRegistry()` | Creates an empty `PluginSerializerRegistry`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void register(PluginAndRuntimeLifecycleServices.PluginTypeSerializer serializer)` | Registers a `PluginTypeSerializer`. | `serializer`: serializer instance | – | – |
+| `void unregister(String typeTag)` | Unregisters a serializer by type tag (simulating plugin unload). | `typeTag`: type tag to remove | – | – |
+| `Object deserializeOrFallback(String typeTag, Map<String, Object> payload)` | Deserializes tagged payload or falls back cleanly to immutable map copy if unloaded (`#0814`). | `typeTag`: registered type discriminator<br>`payload`: serialized fields map | deserialized domain object or defensive fallback map | – |
+
+## `PluginAndRuntimeLifecycleServices.PluginTypeSerializer`
+
+```text
+static interface PluginAndRuntimeLifecycleServices.PluginTypeSerializer
+```
+
+Custom plugin type serializer interface (no `I`-prefix) (`#0814`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String typeTag()` | Returns unique type discriminator tag written inside saved payloads. | – | discriminator type tag | – |
+| `Map<String, Object> serialize(Object instance)` | Serializes a custom plugin object into a plain JSON-safe map. | `instance`: custom object instance | string-keyed serialized property map | – |
+| `Object deserialize(Map<String, Object> payload)` | Reconstructs object from serialized map. | `payload`: serialized property map | reconstructed instance | – |
+
+## `PluginAndRuntimeLifecycleServices.PluginUiSlotRegistry`
+
+```text
+static final class PluginAndRuntimeLifecycleServices.PluginUiSlotRegistry
+```
+
+Priority-sorted menu button extension slot for plugins (`#0806`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PluginUiSlotRegistry()` | Creates an empty `PluginUiSlotRegistry`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void registerButton(PluginAndRuntimeLifecycleServices.PluginUiSlotRegistry.MenuButtonContribution contribution)` | Registers a custom button extension safely. | `contribution`: button contribution descriptor | – | – |
+| `List<PluginAndRuntimeLifecycleServices.PluginUiSlotRegistry.MenuButtonContribution> getButtonsForSlot(String menuSlot)` | Returns priority-ordered button contributions matching `menuSlot`. | `menuSlot`: menu slot filter | sorted immutable list of `MenuButtonContribution`s | – |
+
+## `PluginAndRuntimeLifecycleServices.PluginUiSlotRegistry.MenuButtonContribution`
+
+```text
+static final record PluginAndRuntimeLifecycleServices.PluginUiSlotRegistry.MenuButtonContribution
+```
+
+Menu slot contribution descriptor (`#0806`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `pluginId` | `String` | originating plugin ID |
+| `menuSlot` | `String` | target UI menu slot (e.g. `"MAIN_MENU"`, `"PAUSE_MENU"`) |
+| `label` | `String` | button label text |
+| `priority` | `int` | ascending display priority index |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MenuButtonContribution(String pluginId, String menuSlot, String label, int priority)` | – | `pluginId`<br>`menuSlot`<br>`label`<br>`priority` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String pluginId()` | – | – | – | – |
+| `String menuSlot()` | – | – | – | – |
+| `String label()` | – | – | – | – |
+| `int priority()` | – | – | – | – |
+
+## `PluginAndRuntimeLifecycleServices.ProjectExtensionsPreserver`
+
+```text
+static final class PluginAndRuntimeLifecycleServices.ProjectExtensionsPreserver
+```
+
+Preserves unknown forward-compatible extension fields in `project.vjava.json` across Studio saves (`#0831`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProjectExtensionsPreserver()` | Creates a `ProjectExtensionsPreserver`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String mergePreservingUnknownFields(String originalJson, Map<String, Object> updates)` | Saves updated descriptor fields on top of `originalJson`, keeping any unrecognized extension properties intact (`#0831`). | `originalJson`: existing `project.vjava.json` string<br>`updates`: map of updated standard properties | merged formatted JSON preserving unknown properties | – |
+
+## `PluginAndRuntimeLifecycleServices.RotatingLogWriter`
+
+```text
+static final class PluginAndRuntimeLifecycleServices.RotatingLogWriter
+```
+
+Rolling log file writer capping size and file count (default 5 files x 5 MiB) (`#0833`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RotatingLogWriter(Path logsDir)` | Creates a `RotatingLogWriter` with 5 MiB cap and 5 files retention (`#0833`). | `logsDir`: directory containing `kagayaki.log` | – |
+| `RotatingLogWriter(Path baseLogFile, long maxBytesPerFile, int maxRotatedFiles)` | Creates a `RotatingLogWriter` with configurable byte limit and retention count. | `baseLogFile`: primary log path<br>`maxBytesPerFile`: byte threshold before rotating<br>`maxRotatedFiles`: max archive count (`>= 1`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void appendLine(String line)` | Appends `line` to the primary log, rotating `.1 .. .N` beforehand if needed. | `line`: log entry line | – | `IOException`: if file write or rotation fails |
+
+## `PluginAndRuntimeLifecycleServices.ShutdownResourceCoordinator`
+
+```text
+static final class PluginAndRuntimeLifecycleServices.ShutdownResourceCoordinator
+```
+
+Tracks background executors and spawned OS child processes for guaranteed sub-second teardown on shutdown / `SIGTERM` (`#0824`, `#0839`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ShutdownResourceCoordinator()` | Creates a `ShutdownResourceCoordinator`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void registerExecutor(ExecutorService executor)` | Registers a background `ExecutorService` for managed shutdown. | `executor`: executor to manage | – | – |
+| `void registerChildProcess(Process process)` | Registers a spawned OS child `Process` (e.g. TTS subprocess) for cleanup (`#0839`). | `process`: subprocess handle | – | – |
+| `boolean shutdownAll(long timeoutMillis)` | Terminates all registered child processes and stops background executors cleanly (`#0824`). | `timeoutMillis`: max grace time per executor | `true` if all executors terminated cleanly within budget | – |
+
+## `PluginBytecodeVerifier`
+
+```text
+final class PluginBytecodeVerifier
+```
+
+Statischer Bytecode-Verifier für isolierte Plugins (`#2823`). Liest den Konstantenpool jeder `.class`-Datei eines Plugin-Moduls (eigener Parser nach JVMS §4.4, ohne ASM) und gleicht alle Klassen-, Methoden-, Feld- und Methoden-Handle-Referenzen mit einer Regeltabelle ab (z. B. `java/nio/file/Files` → `fs.read`, `java/net/Socket` → `net.http`). Jede Referenz, deren Capability das Manifest nicht gewährt, führt beim Laden zu einer `PluginSecurityException` — bevor eine einzige Plugin-Klasse definiert wird. Reflexive Zugriffe über Zeichenketten (z. B. `Class.forName("java.net.Socket")`) erkennt eine reine Konstantenpool-Analyse nicht; sie werden über die Klassenlader-Isolation und die Capability-Proxys der Host-Dienste begrenzt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<PluginBytecodeVerifier.Violation> scan(byte[] classBytes, Set<PluginCapability> granted)` | Analysiert eine Klassendatei und liefert alle Referenzen, die eine nicht gewährte Capability erfordern. | `classBytes`: Inhalt der `.class`-Datei<br>`granted`: gewährte Capabilities | Verstöße in Konstantenpool-Reihenfolge (leer, wenn zulässig) | `IOException`: wenn die Klassendatei beschädigt ist |
+| `static void verifyClass(String pluginId, byte[] classBytes, Set<PluginCapability> granted)` | Prüft eine Klassendatei und wirft beim ersten Verstoß. | `pluginId`: Kennung des Plugins (für die Fehlermeldung)<br>`classBytes`: Inhalt der `.class`-Datei<br>`granted`: gewährte Capabilities | – | `IOException`: wenn die Klassendatei beschädigt ist<br>`PluginSecurityException`: wenn eine nicht gewährte Capability referenziert wird |
+| `static int verifyModule(String pluginId, ModuleReference module, Set<PluginCapability> granted)` | Prüft alle Klassendateien eines Moduls (inklusive versionierter Einträge von Multi-Release-JARs). | `pluginId`: Kennung des Plugins<br>`module`: aufgelöste Modulreferenz<br>`granted`: gewährte Capabilities | Anzahl geprüfter Klassendateien | `IOException`: wenn das Modul nicht gelesen werden kann<br>`PluginSecurityException`: beim ersten Verstoß |
+
+## `PluginBytecodeVerifier.Violation`
+
+```text
+static final record PluginBytecodeVerifier.Violation
+```
+
+Eine gefundene, nicht gewährte Referenz.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `className` | `String` | interne Name der verweisenden Klasse (z. B. `plugin/a/Main`) |
+| `owner` | `String` | interner Name der referenzierten Klasse |
+| `member` | `String` | Name des referenzierten Members oder `null` bei reiner Klassenreferenz |
+| `capability` | `PluginCapability` | benötigte Capability |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Violation(String className, String owner, String member, PluginCapability capability)` | – | `className`<br>`owner`<br>`member`<br>`capability` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String describe()` | Liefert eine lesbare Beschreibung. | – | Beschreibung, z. B. `plugin/a/Main -> java/net/Socket.<init> erfordert net.http` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String className()` | – | – | – | – |
+| `String owner()` | – | – | – | – |
+| `String member()` | – | – | – | – |
+| `PluginCapability capability()` | – | – | – | – |
+
+## `PluginIpcEventBus`
+
+```text
+final class PluginIpcEventBus implements PluginEventBus
+```
+
+Core-vermittelter IPC-Ereignisbus zwischen Plugins in getrennten `ModuleLayer`s (`#2848`). Ablauf: `publish(Record)` kodiert das Ereignis in einen neutralen Wertbaum (`encode(Object)`: `Map`/`List`/`String`/Wrapper, keine Plugin-Klassen) und rekonstruiert es für jeden registrierten Empfänger mit dessen eigener Record-Klasse (`decode(Object, Class, Type)`). Thema ist der einfache Record-Name. Fehler einzelner Empfänger werden protokolliert und unterbrechen die Zustellung an die übrigen nicht. Die Zustellung erfolgt synchron im Thread des Senders. Voraussetzung für Plugins: Listener-Klasse und Ereignis-Record sind öffentlich und liegen in einem dem Host exportierten Paket (der `PluginModuleLayerLoader` exportiert das Einstiegspaket).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PluginIpcEventBus(EngineLogger logger)` | Erzeugt einen Bus. | `logger`: Log für Zustellfehler | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int subscribe(Object listener)` | – | `listener` | – | – |
+| `int unsubscribe(Object listener)` | – | `listener` | – | – |
+| `int publish(Record event)` | – | `event` | – | – |
+| `int listenerCount()` | Anzahl registrierter Listener-Methoden. | – | Anzahl | – |
+| `static Object encode(Object value)` | Kodiert einen Wert in den neutralen Wertbaum: Records → `Map` (Komponentenname → Wert, plus `@type` = einfacher Name), Enums → Name, Listen → `List`, Wrapper und `String` unverändert. | `value`: zu kodierender Wert | Wertbaum aus ausschließlich `java.lang`/`java.util`-Typen | `IllegalArgumentException`: bei nicht serialisierbaren Typen |
+| `static Object decode(Object wire, Class<?> target, Type genericType)` | Rekonstruiert einen Wert aus dem Wertbaum im Zieltyp des Empfängers. | `wire`: Wertbaum aus `encode(Object)`<br>`target`: Zielklasse<br>`genericType`: generischer Zieltyp (für Listen-Elemente) | rekonstruierter Wert | `IllegalArgumentException`: wenn Wertbaum und Zieltyp nicht zusammenpassen |
+
+## `PluginLoader`
+
+```text
+final class PluginLoader
+```
+
+Discovers, loads, and enables runtime `EnginePlugin` implementations from `plugins/*.jar` via `ServiceLoader` without crashing engine startup when individual plugin archives are malformed or fail to initialize.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<URLClassLoader> loadFromDirectory(Path pluginsDir, PluginRegistry registry, EngineLogger logger)` | Scans `pluginsDir` for `*.jar` archives, loads `EnginePlugin` services via `ServiceLoader`, and registers/enables them in `registry`. Corrupt JARs, missing service classes, or failing plugin hooks are logged as warnings and skipped safely so the engine keeps booting cleanly. | `pluginsDir`: directory scanned for plugin JARs (may be `null` or absent)<br>`registry`: target `PluginRegistry` (must not be `null`)<br>`logger`: logger for diagnostics and isolation warnings (must not be `null`) | list of opened `URLClassLoader` handles that should be closed on shutdown | – |
+
+## `PluginModuleLayerLoader`
+
+```text
+final class PluginModuleLayerLoader implements AutoCloseable
+```
+
+Lädt Plugins isoliert in je einen eigenen `ModuleLayer` (`#2822`) und prüft sie vorher mit dem `PluginBytecodeVerifier` gegen ihre Manifest-Capabilities (`#2823`). Aufbau eines Plugin-Verzeichnisses: &lt;plugin&gt;/kagayaki-plugin.properties id, version, module, entry, capabilities &lt;plugin&gt;/modules/\*.jar Plugin-Modul plus eigene Bibliotheksmodule (z. B. com.google.gson) Klassenlader-Graph: Jede Schicht erhält einen eigenen Lader, dessen Eltern-Lader ausschließlich das Paket `{@value #API_PACKAGE}` des Hosts sichtbar macht; alles andere (`de.swfdtf.*`-Interna, die Gson-Version des Hosts) bleibt unsichtbar. Die Schicht hat nur die Boot-Schicht als Elternteil, sodass zwei Plugins gleichnamige Module in verschiedenen Versionen mitbringen können. Kanten: Das Plugin-Modul liest das API-Modul des Hosts (`Controller.addReads`), und das Einstiegspaket wird genau dem Host exportiert (`Controller.addExports`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MANIFEST_FILE` | `String` | `"kagayaki-plugin.properties"` | Dateiname des Plugin-Manifests. |
+| `MODULES_DIR` | `String` | `"modules"` | Unterverzeichnis mit den Modul-JARs eines Plugins. |
+| `API_PACKAGE` | `String` | `"de.swfdtf.core.api"` | Einziges Host-Paket, das Plugins sehen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PluginModuleLayerLoader(EngineLogger logger)` | Erzeugt einen Loader. | `logger`: Host-Log für Diagnose und `PluginContext#log(String)` | – |
+| `PluginModuleLayerLoader(EngineLogger logger, PackageSignatureVerifier signatureVerifier)` | Erzeugt einen Loader, der vor dem Auflösen jedes Modul-JAR gegen seine abgetrennte Ed25519-Signatur (`<jar>.sig`) prüft (`#3225`). | `logger`: Host-Log<br>`signatureVerifier`: Signaturprüfer oder `null` (keine Signaturpflicht) | – |
+| `PluginModuleLayerLoader(EngineLogger logger, PackageSignatureVerifier signatureVerifier, PluginTrustPolicy trustPolicy)` | Erzeugt einen Loader, der zusätzlich die Vertrauensstufen-Policy (`#2850`) vor allem anderen durchsetzt: Fordert ein Plugin eine Capability oberhalb seiner Signatur-Stufe an, wird es abgewiesen. | `logger`: Host-Log<br>`signatureVerifier`: Signaturprüfer oder `null` (keine Signaturpflicht)<br>`trustPolicy`: Vertrauensstufen-Policy oder `null` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `<T> void registerService(Class<T> type, T implementation)` | Registriert einen Host-Dienst, den Plugins über `PluginContext#service(Class)` als Capability-Proxy erhalten. | `type`: Dienst-Interface (Methoden ggf. mit `RequiresCapability` annotiert)<br>`implementation`: Implementierung | – | – |
+| `List<PluginModuleLayerLoader.LoadedPlugin> loadAll(Path pluginsRoot)` | Lädt alle Plugin-Verzeichnisse (mit Manifest) unterhalb von `pluginsRoot` in alphabetischer Reihenfolge. | `pluginsRoot`: Wurzelverzeichnis | geladene Plugins | `IOException`: wenn ein Verzeichnis nicht gelesen werden kann |
+| `PluginModuleLayerLoader.LoadedPlugin load(Path pluginDir)` | Lädt, verifiziert und startet ein Plugin in einer eigenen Modulschicht. | `pluginDir`: Plugin-Verzeichnis mit Manifest und `modules/` | geladenes Plugin | `IOException`: wenn Manifest oder Module nicht lesbar sind<br>`PluginSecurityException`: wenn der Bytecode nicht gewährte Capabilities nutzt oder die Vertrauensstufen-Policy verletzt ist<br>`SecurityException`: wenn Signaturen gefordert sind und ein Modul-JAR unsigniert oder manipuliert ist<br>`IllegalStateException`: wenn die Kennung bereits geladen ist oder die Einstiegsklasse ungültig ist |
+| `PluginModuleLayerLoader.LoadedPlugin get(String id)` | Liefert ein geladenes Plugin. | `id`: Plugin-Kennung | Plugin oder `null` | – |
+| `List<PluginModuleLayerLoader.LoadedPlugin> plugins()` | Liefert alle geladenen Plugins in Ladereihenfolge. | – | unveränderliche Liste | – |
+| `void close()` | Stoppt alle Plugins in umgekehrter Ladereihenfolge; Fehler einzelner Plugins werden protokolliert. | – | – | – |
+
+## `PluginModuleLayerLoader.LoadedPlugin`
+
+```text
+static final record PluginModuleLayerLoader.LoadedPlugin
+```
+
+Ein geladenes, gestartetes Plugin samt seiner Schicht.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `manifest` | `PluginModuleLayerLoader.Manifest` | Manifest |
+| `layer` | `ModuleLayer` | eigene Modulschicht |
+| `module` | `Module` | Wurzelmodul in der Schicht |
+| `plugin` | `IsolatedPlugin` | gestartete Plugin-Instanz |
+| `verifiedClasses` | `int` | Anzahl vom Verifier geprüfter Klassendateien |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LoadedPlugin(PluginModuleLayerLoader.Manifest manifest, ModuleLayer layer, Module module, IsolatedPlugin plugin, int verifiedClasses)` | – | `manifest`<br>`layer`<br>`module`<br>`plugin`<br>`verifiedClasses` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ClassLoader classLoader()` | Liefert den Klassenlader der Plugin-Schicht. | – | Klassenlader des Wurzelmoduls | – |
+| `Class<?> loadVisibleClass(String className)` | Lädt eine Klasse aus Sicht des Plugins (z. B. dessen Gson-Version). | `className`: voll qualifizierter Klassenname | Klasse aus der Plugin-Schicht | `ClassNotFoundException`: wenn das Plugin die Klasse nicht sieht |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `PluginModuleLayerLoader.Manifest manifest()` | – | – | – | – |
+| `ModuleLayer layer()` | – | – | – | – |
+| `Module module()` | – | – | – | – |
+| `IsolatedPlugin plugin()` | – | – | – | – |
+| `int verifiedClasses()` | – | – | – | – |
+
+## `PluginModuleLayerLoader.Manifest`
+
+```text
+static final record PluginModuleLayerLoader.Manifest
+```
+
+Plugin-Manifest.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Plugin-Kennung |
+| `version` | `String` | Plugin-Version |
+| `module` | `String` | Name des Wurzelmoduls |
+| `entryClass` | `String` | voll qualifizierter Name der `IsolatedPlugin`-Implementierung |
+| `capabilities` | `Set<PluginCapability>` | gewährte Capabilities |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Manifest(String id, String version, String module, String entryClass, Set<PluginCapability> capabilities)` | Validiert und kopiert die Felder. | `id`: eindeutige Plugin-Kennung<br>`version`: Plugin-Version<br>`module`: Name des Wurzelmoduls<br>`entryClass`: Einstiegsklasse<br>`capabilities`: gewährte Capabilities | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PluginModuleLayerLoader.Manifest read(Path file)` | Liest ein Manifest im Properties-Format (`capabilities` kommagetrennt, z. B. `fs.read, net.http`). | `file`: Manifest-Datei | Manifest | `IOException`: wenn die Datei fehlt oder unvollständig ist |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String version()` | – | – | – | – |
+| `String module()` | – | – | – | – |
+| `String entryClass()` | – | – | – | – |
+| `Set<PluginCapability> capabilities()` | – | – | – | – |
+
+## `PluginQuotaWatchdog`
+
+```text
+final class PluginQuotaWatchdog implements AutoCloseable
+```
+
+Ressourcen-Quota-Wächter für Sandbox-Plugins (`#2839`): führt jeden Plugin-Tick (bzw. Event-Handler) auf einem eigenen Worker-Thread des Plugins aus, misst CPU-Zeit und Heap-Allokationen per `ThreadMXBean` (`com.sun.management`-Erweiterung, falls vorhanden) und suspendiert Plugins, die ihr Budget überschreiten. Der aufrufende Thread (Renderloop) wartet höchstens das CPU-Budget (Standard 16 ms) auf einen Tick. Läuft der Tick länger, wird der Worker unterbrochen (`Thread#interrupt()`), das Plugin `Status#SUSPENDED` und alle weiteren Ticks sofort übersprungen; der Renderloop blockiert also nie länger als ein Budget. Allokationsbudget: Ein Tick, dessen Thread mehr als das Heap-Budget allokiert, suspendiert das Plugin nach Tick-Ende. Einschränkung: Java 21 kann Threads nicht erzwungen beenden (`Thread.stop` wirft `UnsupportedOperationException`). Eine Schleife, die das Unterbrechungsflag ignoriert, rechnet auf dem verwaisten Daemon-Worker weiter (mit minimaler Priorität), blockiert aber weder den Renderloop noch andere Plugins.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_CPU_BUDGET_NANOS` | `long` | `16000000` | Standard-CPU-Budget pro Tick: 16 ms (ein 60-Hz-Frame). |
+| `DEFAULT_HEAP_BUDGET_BYTES` | `long` | `8388608` | Standard-Allokationsbudget pro Tick: 8 MiB. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PluginQuotaWatchdog(EngineLogger logger)` | Erzeugt einen Wächter mit Standardbudgets (16 ms CPU, 8 MiB Allokation pro Tick). | `logger`: Log für Suspendierungen | – |
+| `PluginQuotaWatchdog(EngineLogger logger, long cpuBudgetNanos, long heapBudgetBytes)` | Erzeugt einen Wächter. | `logger`: Log für Suspendierungen<br>`cpuBudgetNanos`: Zeitbudget pro Tick in ns (&gt; 0)<br>`heapBudgetBytes`: Allokationsbudget pro Tick in Bytes (&gt; 0) | `IllegalArgumentException`: bei nicht positiven Budgets |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PluginQuotaWatchdog.TickReport tick(String pluginId, Runnable handler)` | Führt einen Tick des Plugins unter Quota-Überwachung aus. Blockiert höchstens das CPU-Budget. | `pluginId`: Plugin-Kennung (Worker wird bei Bedarf angelegt)<br>`handler`: Tick- bzw. Event-Handler des Plugins | Messwerte und Ergebnis | – |
+| `PluginQuotaWatchdog.Status status(String pluginId)` | Status eines Plugins (`Status#ACTIVE`, wenn es noch nie tickte). | `pluginId`: Plugin-Kennung | Status | – |
+| `boolean awaitWorkerTermination(String pluginId, long timeoutMillis)` | Wartet, bis der Worker-Thread eines Plugins beendet ist (z. B. nach Unterbrechung). | `pluginId`: Plugin-Kennung<br>`timeoutMillis`: maximale Wartezeit in ms | `true`, wenn kein Worker (mehr) läuft | `InterruptedException`: wenn der Aufrufer unterbrochen wird |
+| `void close()` | Unterbricht alle Worker. | – | – | – |
+
+## `PluginQuotaWatchdog.Outcome`
+
+```text
+static final enum PluginQuotaWatchdog.Outcome
+```
+
+Ergebnis eines Ticks.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `COMPLETED` | Innerhalb aller Budgets beendet. |
+| `CPU_BUDGET_EXCEEDED` | Zeitbudget überschritten; Worker unterbrochen, Plugin suspendiert. |
+| `HEAP_BUDGET_EXCEEDED` | Allokationsbudget überschritten; Plugin suspendiert. |
+| `FAILED` | Handler warf eine Ausnahme; Plugin suspendiert. |
+| `SKIPPED_SUSPENDED` | Plugin ist suspendiert; Tick wurde nicht ausgeführt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PluginQuotaWatchdog.Outcome[] values()` | – | – | – | – |
+| `static PluginQuotaWatchdog.Outcome valueOf(String name)` | – | `name` | – | – |
+
+## `PluginQuotaWatchdog.Status`
+
+```text
+static final enum PluginQuotaWatchdog.Status
+```
+
+Zustand eines überwachten Plugins.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ACTIVE` | Tickt normal. |
+| `SUSPENDED` | Wegen Budgetverletzung oder Fehler angehalten. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PluginQuotaWatchdog.Status[] values()` | – | – | – | – |
+| `static PluginQuotaWatchdog.Status valueOf(String name)` | – | `name` | – | – |
+
+## `PluginQuotaWatchdog.TickReport`
+
+```text
+static final record PluginQuotaWatchdog.TickReport
+```
+
+Messwerte eines Ticks.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `pluginId` | `String` | Plugin-Kennung |
+| `outcome` | `PluginQuotaWatchdog.Outcome` | Ergebnis |
+| `wallNanos` | `long` | Wartezeit des Aufrufers in ns |
+| `cpuNanos` | `long` | CPU-Zeit des Workers in ns (`-1`, falls nicht messbar) |
+| `allocatedBytes` | `long` | allokierte Bytes des Workers (`-1`, falls nicht messbar oder abgebrochen) |
+| `error` | `Throwable` | Ausnahme des Handlers oder `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TickReport(String pluginId, PluginQuotaWatchdog.Outcome outcome, long wallNanos, long cpuNanos, long allocatedBytes, Throwable error)` | – | `pluginId`<br>`outcome`<br>`wallNanos`<br>`cpuNanos`<br>`allocatedBytes`<br>`error` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String pluginId()` | – | – | – | – |
+| `PluginQuotaWatchdog.Outcome outcome()` | – | – | – | – |
+| `long wallNanos()` | – | – | – | – |
+| `long cpuNanos()` | – | – | – | – |
+| `long allocatedBytes()` | – | – | – | – |
+| `Throwable error()` | – | – | – | – |
+
+## `PluginRegistry`
+
+```text
+final class PluginRegistry
+```
+
+Thread-safe registry managing `EnginePlugin` registration and enable/disable lifecycle callbacks against an `EngineAPI`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PluginRegistry(EngineAPI api)` | Creates a `PluginRegistry` bound to the given `EngineAPI`. | `api`: engine facade passed to plugin lifecycle hooks (must not be null) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void register(EnginePlugin plugin)` | Registers a plugin in disabled state. | `plugin`: plugin instance to register (must not be null; `EnginePlugin#id()` must be non-blank) | – | `IllegalStateException`: if a plugin with the same id is already registered<br>`IllegalArgumentException`: if the plugin id is blank |
+| `boolean unregister(String id)` | Unregisters the plugin identified by `id`, disabling it first if currently enabled. | `id`: unique plugin identifier (must not be null or blank) | `true` if a plugin was removed, `false` if no plugin matched `id` | – |
+| `void enable(String id)` | Enables the registered plugin with `id`, invoking `EnginePlugin#onEnable(EngineAPI)` if it was previously disabled. | `id`: unique plugin identifier (must not be null or blank) | – | `IllegalArgumentException`: if no plugin is registered with `id` |
+| `void disable(String id)` | Disables the registered plugin with `id`, invoking `EnginePlugin#onDisable(EngineAPI)` if it was previously enabled. | `id`: unique plugin identifier (must not be null or blank) | – | `IllegalArgumentException`: if no plugin is registered with `id` |
+| `boolean isEnabled(String id)` | Returns whether a plugin with `id` is currently registered and enabled. | `id`: unique plugin identifier (must not be null or blank) | `true` if registered and enabled | – |
+| `Optional<EnginePlugin> findPlugin(String id)` | Looks up a registered plugin by its unique identifier. | `id`: unique plugin identifier (must not be null) | optional matching `EnginePlugin` | – |
+| `List<EnginePlugin> listAll()` | Returns an unmodifiable snapshot of all registered plugins in registration order. | – | unmodifiable list of all registered plugins | – |
+| `List<EnginePlugin> listEnabled()` | Returns an unmodifiable snapshot of all currently enabled plugins in registration order. | – | unmodifiable list of enabled plugins | – |
+
+## `PluginTrustPolicy`
+
+```text
+final class PluginTrustPolicy
+```
+
+Signierte Plugin-Vertrauensstufen (`#2850`): bewertet die abgetrennten Ed25519-Signaturen (`<jar>.sig`, `PackageSignatureVerifier`) aller Modul-JARs eines Plugins und gibt gefährliche Capabilities nur ab einer Mindeststufe frei. Stufen: `TrustLevel#OFFICIAL_SIGNED`, wenn jedes JAR gegen den offiziellen Trust-Store gültig ist; `TrustLevel#COMMUNITY_SIGNED`, wenn jedes JAR mindestens gegen den Community-Trust-Store gültig ist; sonst `TrustLevel#UNSIGNED` (fehlende, abgelaufene oder ungültige Signatur). Standardregeln: `ffi.native` und `net.raw` erfordern `TrustLevel#OFFICIAL_SIGNED`; alle übrigen Capabilities sind auf jeder Stufe erlaubt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PluginTrustPolicy(PackageSignatureVerifier official, PackageSignatureVerifier community)` | Erzeugt eine Policy mit den Standardregeln (`ffi.native`, `net.raw` → offiziell signiert). | `official`: Prüfer mit den offiziellen Wurzelschlüsseln<br>`community`: Prüfer mit den Community-Wurzelschlüsseln oder `null` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PluginTrustPolicy require(PluginCapability capability, PluginTrustPolicy.TrustLevel minimum)` | Setzt die Mindeststufe für eine Capability. | `capability`: Capability<br>`minimum`: Mindeststufe | diese Policy | – |
+| `PluginTrustPolicy.TrustLevel minimumLevel(PluginCapability capability)` | Mindeststufe einer Capability. | `capability`: Capability | Mindeststufe (`TrustLevel#UNSIGNED`, falls frei) | – |
+| `PluginTrustPolicy.Decision evaluate(PluginModuleLayerLoader.Manifest manifest, Path pluginDir)` | Bewertet ein Plugin anhand seines Manifests und der Signaturen in `modules/`. | `manifest`: Plugin-Manifest<br>`pluginDir`: Plugin-Verzeichnis | Bewertung | `IOException`: wenn das Modulverzeichnis nicht lesbar ist |
+| `PluginTrustPolicy.Decision enforce(PluginModuleLayerLoader.Manifest manifest, Path pluginDir)` | Bewertet ein Plugin und weist es bei Policy-Verletzungen ab. | `manifest`: Plugin-Manifest<br>`pluginDir`: Plugin-Verzeichnis | Bewertung eines zulässigen Plugins | `IOException`: wenn das Modulverzeichnis nicht lesbar ist<br>`PluginSecurityException`: bei der ersten Policy-Verletzung (Meldung nennt Stufe und Capability) |
+
+## `PluginTrustPolicy.Decision`
+
+```text
+static final record PluginTrustPolicy.Decision
+```
+
+Bewertung eines Plugins.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `pluginId` | `String` | Plugin-Kennung |
+| `level` | `PluginTrustPolicy.TrustLevel` | ermittelte Vertrauensstufe |
+| `signers` | `List<String>` | Herausgeber je Modul-JAR (leer bei `TrustLevel#UNSIGNED`) |
+| `violations` | `List<String>` | Policy-Verletzungen (leer = zulässig) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Decision(String pluginId, PluginTrustPolicy.TrustLevel level, List<String> signers, List<String> violations)` | Kopiert die Listen. | `pluginId`: Plugin-Kennung<br>`level`: Vertrauensstufe<br>`signers`: Herausgeber<br>`violations`: Verletzungen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean allowed()` | Ob das Plugin laut Policy geladen werden darf. | – | `true` ohne Verletzungen | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String pluginId()` | – | – | – | – |
+| `PluginTrustPolicy.TrustLevel level()` | – | – | – | – |
+| `List<String> signers()` | – | – | – | – |
+| `List<String> violations()` | – | – | – | – |
+
+## `PluginTrustPolicy.TrustLevel`
+
+```text
+static final enum PluginTrustPolicy.TrustLevel
+```
+
+Vertrauensstufe eines Plugins (aufsteigend geordnet).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `UNSIGNED` | Keine oder keine gültige Signatur. |
+| `COMMUNITY_SIGNED` | Von einem Community-Herausgeber signiert. |
+| `OFFICIAL_SIGNED` | Von einem offiziellen Herausgeber signiert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PluginTrustPolicy.TrustLevel[] values()` | – | – | – | – |
+| `static PluginTrustPolicy.TrustLevel valueOf(String name)` | – | `name` | – | – |
+
+## `PortableBinaryReader`
+
+```text
+final class PortableBinaryReader
+```
+
+Liest Datensätze im portablen Binärformat von `PortableBinaryWriter` (`#5448`). Der Konstruktor prüft Kennung, Formatversion und CRC-32; Feldzugriffe prüfen die verbleibende Länge. Jeder Formatfehler wird als `SaveCorruptionException` gemeldet.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PortableBinaryReader(byte[] data)` | Öffnet einen Datensatz und prüft Header und Prüfsumme. | `data`: vollständiges Byteabbild inklusive Trailer | `SaveCorruptionException`: bei falscher Kennung, unbekannter Formatversion, Kürzung oder CRC-Fehler |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int formatVersion()` | Liefert die Containerformat-Version. | – | Formatversion | – |
+| `int schemaVersion()` | Liefert die Schemaversion der Nutzlast. | – | Schemaversion | – |
+| `String schemaTag()` | Liefert die Schemakennung. | – | Tag | – |
+| `int remaining()` | Liefert die noch ungelesenen Nutzlastbytes. | – | verbleibende Bytes vor dem Trailer | – |
+| `int readU8()` | Liest ein vorzeichenloses Byte. | – | Wert `0..255` | `SaveCorruptionException`: bei Kürzung |
+| `byte readI8()` | Liest ein vorzeichenbehaftetes Byte. | – | Wert | `SaveCorruptionException`: bei Kürzung |
+| `boolean readBool()` | Liest einen Wahrheitswert. | – | Wert | `SaveCorruptionException`: bei Kürzung oder ungültigem Byte |
+| `int readU16()` | Liest eine vorzeichenlose 16-Bit-Ganzzahl. | – | Wert `0..65535` | `SaveCorruptionException`: bei Kürzung |
+| `short readI16()` | Liest eine vorzeichenbehaftete 16-Bit-Ganzzahl. | – | Wert | `SaveCorruptionException`: bei Kürzung |
+| `long readU32()` | Liest eine vorzeichenlose 32-Bit-Ganzzahl. | – | Wert `0..4294967295` | `SaveCorruptionException`: bei Kürzung |
+| `int readI32()` | Liest eine vorzeichenbehaftete 32-Bit-Ganzzahl. | – | Wert | `SaveCorruptionException`: bei Kürzung |
+| `long readI64()` | Liest eine vorzeichenbehaftete 64-Bit-Ganzzahl. | – | Wert | `SaveCorruptionException`: bei Kürzung |
+| `float readF32()` | Liest eine 32-Bit-Gleitkommazahl. | – | Wert | `SaveCorruptionException`: bei Kürzung |
+| `double readF64()` | Liest eine 64-Bit-Gleitkommazahl. | – | Wert | `SaveCorruptionException`: bei Kürzung |
+| `String readString()` | Liest eine UTF-8-Zeichenkette. | – | Zeichenkette | `SaveCorruptionException`: bei Kürzung |
+| `byte[] readBytes()` | Liest ein längenpräfixiertes Bytefeld. | – | Bytes | `SaveCorruptionException`: bei Kürzung oder negativer Länge |
+
+## `PortableBinaryWriter`
+
+```text
+final class PortableBinaryWriter
+```
+
+Portable Binärserialisierung für Spielstände und Caches (`#5448`). Das Layout ist unabhängig von Plattform, JVM und nativer Bytereihenfolge fest definiert: Header : "KPB1" (4 Byte ASCII) · u16 Formatversion · u16 Schemaversion · u16 Taglänge · Tag (UTF-8) Nutzlast: Felder in Schreibreihenfolge, jede Ganzzahl Little-Endian mit expliziter Breite Trailer: u32 CRC-32 (IEEE) über Header und Nutzlast Gleitkommazahlen werden als IEEE-754-Bitmuster geschrieben, `NaN` kanonisch (`Float#floatToIntBits(float)`/`Double#doubleToLongBits(double)`). Zeichenketten sind `u32 Länge + UTF-8`. Die Klasse nutzt bewusst weder `ByteBuffer` noch native Bytereihenfolge, Reflexion oder Dateisystem-APIs und kommt mit Java-8-Sprachmitteln aus, damit dieselbe Quelle unverändert auf x86\_64, ARM64 und in einem WebAssembly-Build (TeaVM) übersetzt werden kann. Gegenstück: `PortableBinaryReader`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAGIC` | `String` | `"KPB1"` | Magische Kennung am Dateianfang (`"KPB1"`). |
+| `FORMAT_VERSION` | `int` | `1` | Version des Containerformats. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PortableBinaryWriter(String schemaTag, int schemaVersion)` | Beginnt einen neuen Datensatz und schreibt den Versions-Header. | `schemaTag`: frei wählbare Schemakennung (z. B. `"save"`), höchstens 65535 UTF-8-Byte<br>`schemaVersion`: Version des Nutzlast-Schemas (`0..65535`) | `IllegalArgumentException`: bei zu langem Tag oder ungültiger Schemaversion |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PortableBinaryWriter writeU8(int value)` | Schreibt ein vorzeichenloses Byte. | `value`: Wert `0..255` | dieser Writer | `IllegalArgumentException`: außerhalb des Wertebereichs |
+| `PortableBinaryWriter writeI8(byte value)` | Schreibt ein vorzeichenbehaftetes Byte. | `value`: Wert | dieser Writer | – |
+| `PortableBinaryWriter writeBool(boolean value)` | Schreibt einen Wahrheitswert als ein Byte (`0`/`1`). | `value`: Wert | dieser Writer | – |
+| `PortableBinaryWriter writeU16(int value)` | Schreibt eine vorzeichenlose 16-Bit-Ganzzahl (Little-Endian). | `value`: Wert `0..65535` | dieser Writer | `IllegalArgumentException`: außerhalb des Wertebereichs |
+| `PortableBinaryWriter writeI16(short value)` | Schreibt eine vorzeichenbehaftete 16-Bit-Ganzzahl (Little-Endian). | `value`: Wert | dieser Writer | – |
+| `PortableBinaryWriter writeU32(long value)` | Schreibt eine vorzeichenlose 32-Bit-Ganzzahl (Little-Endian). | `value`: Wert `0..4294967295` | dieser Writer | `IllegalArgumentException`: außerhalb des Wertebereichs |
+| `PortableBinaryWriter writeI32(int value)` | Schreibt eine vorzeichenbehaftete 32-Bit-Ganzzahl (Little-Endian, Zweierkomplement). | `value`: Wert | dieser Writer | – |
+| `PortableBinaryWriter writeI64(long value)` | Schreibt eine vorzeichenbehaftete 64-Bit-Ganzzahl (Little-Endian, Zweierkomplement). | `value`: Wert | dieser Writer | – |
+| `PortableBinaryWriter writeF32(float value)` | Schreibt eine 32-Bit-Gleitkommazahl als IEEE-754-Bitmuster (`NaN` kanonisch). | `value`: Wert | dieser Writer | – |
+| `PortableBinaryWriter writeF64(double value)` | Schreibt eine 64-Bit-Gleitkommazahl als IEEE-754-Bitmuster (`NaN` kanonisch). | `value`: Wert | dieser Writer | – |
+| `PortableBinaryWriter writeString(String value)` | Schreibt eine Zeichenkette als `u32 Bytelänge + UTF-8`. | `value`: Zeichenkette | dieser Writer | – |
+| `PortableBinaryWriter writeBytes(byte[] value)` | Schreibt ein Bytefeld als `u32 Länge + Rohbytes`. | `value`: Bytes | dieser Writer | – |
+| `int size()` | Liefert die aktuelle Größe aus Header und Nutzlast (ohne Trailer). | – | Anzahl geschriebener Bytes | – |
+| `byte[] toByteArray()` | Schließt den Datensatz mit der CRC-32 ab und liefert das vollständige Byteabbild. Der Writer bleibt unverändert; weitere Felder können angehängt werden. | – | Header, Nutzlast und Trailer | – |
+
+## `PortraitLayout`
+
+```text
+final record PortraitLayout
+```
+
+Geometrie des Hochformat-VN-Layouts (`#5592`) in logischen Koordinaten.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `stage` | `Rect2f` | Bereich der Bühne am oberen Rand (Seitenverhältnis des Querformats) |
+| `textbox` | `Rect2f` | Bereich der Textbox am unteren Rand |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PortraitLayout(Rect2f stage, Rect2f textbox)` | – | `stage`<br>`textbox` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PortraitLayout of(int landscapeWidth, int landscapeHeight)` | Berechnet das Layout zum Querformat-Canvas; der Hochformat-Canvas ist dessen Transponierte. | `landscapeWidth`: Breite des Querformat-Canvas<br>`landscapeHeight`: Höhe des Querformat-Canvas | Layout | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Rect2f stage()` | – | – | – | – |
+| `Rect2f textbox()` | – | – | – | – |
+
+## `PowerState`
+
+```text
+final class PowerState
+```
+
+Energiezustandsmodell (`#5445`). Wertet einen `Snapshot` (Netz-/Akkubetrieb, Energiesparmodus, Ladestand) aus und stellt Frame-Limit und Effektqualität ein: • Netzbetrieb ohne Energiesparmodus → Monitorrate, `EffectQuality#HIGH` • Netzbetrieb mit Energiesparmodus → `min(Monitorrate, 60)`, `EffectQuality#MEDIUM` • Akkubetrieb → `{@value #BATTERY_FRAME_LIMIT}` FPS, `EffectQuality#MEDIUM` • Akkubetrieb mit Energiesparmodus oder Ladestand ≤ `{@value #LOW_CHARGE_PERCENT}` % → `{@value #BATTERY_FRAME_LIMIT}` FPS, `EffectQuality#LOW` Änderungen werden an die Senken gemeldet, z. B. `FramePacer::setTargetFps`. Echte Erkennung liefert `systemProbe()` (macOS `pmset -g batt`/`pmset -g`, Linux `/sys/class/power_supply`); Tests speisen simulierte Zustände direkt über `update(Snapshot)` ein.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BATTERY_FRAME_LIMIT` | `int` | `30` | Frame-Limit im Akkubetrieb. |
+| `LOW_CHARGE_PERCENT` | `int` | `20` | Ladestand, ab dem im Akkubetrieb die Effektqualität auf `EffectQuality#LOW` fällt. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PowerState(int monitorRefreshHz, IntConsumer frameLimitSink, Consumer<PowerState.EffectQuality> qualitySink)` | Erzeugt das Modell im Netzbetrieb und meldet den Startzustand sofort an die Senken. | `monitorRefreshHz`: Monitorrate (&gt; 0)<br>`frameLimitSink`: Senke für das Frame-Limit (z. B. `FramePacer::setTargetFps`)<br>`qualitySink`: Senke für die Effektqualität | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void update(PowerState.Snapshot next)` | Übernimmt einen neuen Zustand und meldet geänderte Werte an die Senken. | `next`: neuer Zustand | – | – |
+| `void poll(PowerState.Probe probe)` | Liest den Zustand aus einer Probe und übernimmt ihn. | `probe`: Probe | – | – |
+| `int frameLimit()` | Liefert das aktuelle Frame-Limit. | – | FPS-Limit | – |
+| `PowerState.EffectQuality effectQuality()` | Liefert die aktuelle Effektqualität. | – | Qualität | – |
+| `PowerState.Snapshot snapshot()` | Liefert den zuletzt übernommenen Zustand. | – | Zustand | – |
+| `int monitorRefreshHz()` | Liefert die Monitorrate. | – | Hz | – |
+| `static PowerState.Snapshot parsePmset(String batt, String settings)` | Wertet die Ausgaben von `pmset -g batt` und `pmset -g` (macOS) aus. | `batt`: Ausgabe von `pmset -g batt`<br>`settings`: Ausgabe von `pmset -g` (`lowpowermode 1` = Energiesparmodus), darf leer sein | Zustand | – |
+| `static PowerState.Snapshot parseLinuxSysfs(Path powerSupplyDir)` | Wertet `/sys/class/power_supply` (Linux) aus: ein Netzteil mit `online=1` bedeutet Netzbetrieb, sonst Akkubetrieb, sobald eine Batterie existiert. | `powerSupplyDir`: Verzeichnis `/sys/class/power_supply` (oder Testkopie) | Zustand | `IOException`: bei Lesefehlern |
+| `static PowerState.Probe systemProbe()` | Liefert eine Probe für das Host-System (macOS per `pmset`, Linux per sysfs, sonst `UNKNOWN`). Fehler beim Abfragen ergeben `PowerSource#UNKNOWN` statt einer Ausnahme. | – | Probe | – |
+
+## `PowerState.EffectQuality`
+
+```text
+static final enum PowerState.EffectQuality
+```
+
+Effektqualitätsstufe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HIGH` | Volle Qualität. |
+| `MEDIUM` | Reduzierte Partikel/Post-Effekte. |
+| `LOW` | Minimal. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PowerState.EffectQuality[] values()` | – | – | – | – |
+| `static PowerState.EffectQuality valueOf(String name)` | – | `name` | – | – |
+
+## `PowerState.PowerSource`
+
+```text
+static final enum PowerState.PowerSource
+```
+
+Energiequelle.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `AC` | Netzteil. |
+| `BATTERY` | Akku. |
+| `UNKNOWN` | Unbekannt (wird wie Netzbetrieb behandelt). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PowerState.PowerSource[] values()` | – | – | – | – |
+| `static PowerState.PowerSource valueOf(String name)` | – | `name` | – | – |
+
+## `PowerState.Probe`
+
+```text
+static interface PowerState.Probe
+```
+
+Quelle für Energiezustände.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PowerState.Snapshot sample()` | Liest den aktuellen Zustand. | – | Zustand | – |
+
+## `PowerState.Snapshot`
+
+```text
+static final record PowerState.Snapshot
+```
+
+Gemessener Energiezustand.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `source` | `PowerState.PowerSource` | Energiequelle |
+| `powerSaving` | `boolean` | ob der Energiesparmodus aktiv ist |
+| `chargePercent` | `int` | Ladestand in Prozent (`-1` = unbekannt) |
+| `charging` | `boolean` | ob der Akku gerade lädt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Snapshot(PowerState.PowerSource source, boolean powerSaving, int chargePercent, boolean charging)` | Validiert die Quelle. | `source`<br>`powerSaving`<br>`chargePercent`<br>`charging` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PowerState.Snapshot mains()` | Netzbetrieb ohne Energiesparmodus. | – | Zustand | – |
+| `static PowerState.Snapshot battery(int chargePercent)` | Akkubetrieb. | `chargePercent`: Ladestand | Zustand | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `PowerState.PowerSource source()` | – | – | – | – |
+| `boolean powerSaving()` | – | – | – | – |
+| `int chargePercent()` | – | – | – | – |
+| `boolean charging()` | – | – | – | – |
 
 ## `PrecisionQualifierInjector`
 
@@ -56,6 +1436,52 @@ Ergebnis der Injektion.
 | `List<String> highpVaryings()` | – | – | – | – |
 | `List<String> mediumpVaryings()` | – | – | – | – |
 | `List<String> highpUniforms()` | – | – | – | – |
+
+## `PredictiveNameInput`
+
+```text
+final class PredictiveNameInput
+```
+
+Namenseingabe per Controller mit acht Buchstabengruppen und Wortvorschlägen (`#2498`). L1 schaltet die Großschreibung um, R1 löscht, Y setzt ein Leerzeichen. Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PredictiveNameInput(List<String> words)` | Erstellt die Eingabe. | `words`: Wortliste für Vorschläge, häufigste zuerst | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void pressGroup(int group)` | Wählt eine Buchstabengruppe (z. B. Stick-Richtung plus A). | `group`: 0 bis 7 | – | – |
+| `static int groupOf(char letter)` | Liefert die Gruppe eines Buchstabens. | `letter`: Buchstabe A bis Z | Gruppe oder -1 | – |
+| `List<String> suggestions()` | Liefert bis zu drei Wörter, die zu den bisherigen Gruppen passen. | – | Vorschläge | – |
+| `void accept(int index)` | Übernimmt einen Vorschlag. | `index`: Position in `suggestions()` | – | – |
+| `void dictate(String text)` | Diktat-Anbindung: übernimmt erkannten Text ohne Steuerzeichen. | `text`: erkannter Text | – | – |
+| `void handleButton(int button)` | Schnelltasten. | `button`: GLFW-Gamepad-Taste | – | – |
+| `String text()` | Liefert den Text. | – | fertiger Teil plus die ersten Buchstaben der offenen Gruppen | – |
+
+## `PredictiveScanOrder`
+
+```text
+final class PredictiveScanOrder
+```
+
+Sortiert die Buchstaben fürs Switch-Scanning nach der Wahrscheinlichkeit nach dem vorigen Buchstaben (`#2546`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PredictiveScanOrder(List<String> words)` | Lernt Buchstabenfolgen aus einer Wortliste, z. B. den Texten des Spiels. | `words`: Wörter | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<Character> order(char previous)` | Liefert die Scan-Reihenfolge. | `previous`: zuletzt eingegebener Buchstabe | A bis Z, wahrscheinlichste zuerst, sonst alphabetisch | – |
 
 ## `PrefabLibrary`
 
@@ -181,6 +1607,50 @@ Maskiert private Angaben in Log- und Fenstertexten während einer Studio-Übertr
 | `boolean isEnabled()` | Liefert, ob der Filter maskiert. | – | `true` wenn aktiv | – |
 | `String apply(String text)` | Maskiert einen Text, wenn der Filter aktiv ist. | `text`: Originaltext, `null` bleibt `null` | maskierter oder unveränderter Text | – |
 
+## `ProceduralHapticSynth`
+
+```text
+final class ProceduralHapticSynth
+```
+
+Erzeugt Vibrations-Texturen für zwei Motoren aus LFO, Hüllkurve und Rauschen ohne Audiodateien (`#2528`). Gleicher Seed und gleiche Zeit ergeben immer dieselben Werte.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProceduralHapticSynth(long seed)` | Erzeugt die Instanz. | `seed`: Startwert des Rauschens | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void sample(ProceduralHapticSynth.Texture texture, double timeSeconds, float gain, float[] out)` | Berechnet die Motorstärken. | `texture`: Textur<br>`timeSeconds`: Zeit seit Beginn<br>`gain`: Stärke in `[0, 1]`<br>`out`: Ziel `[lowFreq, highFreq]`, Werte in `[0, 1]` | – | – |
+
+## `ProceduralHapticSynth.Texture`
+
+```text
+static final enum ProceduralHapticSynth.Texture
+```
+
+Fertige Texturen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `RAIN` | Prasselnder Regen. |
+| `HEARTBEAT` | Herzschlag mit Doppelpuls. |
+| `ENGINE` | Motorendröhnen. |
+| `GRAVEL` | Schritte auf Kies. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ProceduralHapticSynth.Texture[] values()` | – | – | – | – |
+| `static ProceduralHapticSynth.Texture valueOf(String name)` | – | `name` | – | – |
+
 ## `ProjectDescriptor`
 
 ```text
@@ -208,7 +1678,7 @@ Gson-serializable metadata descriptor persisted as `project.vjava.json` in the r
 | :--- | :--- | :--- | :--- | :--- |
 | `static ProjectDescriptor createDefault(String title)` | Creates a default `ProjectDescriptor` for a newly created project. | `title`: project title (falls back to `"Untitled KAGAYAKI Project"` if null or blank) | initialized project descriptor | – |
 | `static ProjectDescriptor load(Path projectDir)` | Loads and validates `project.vjava.json` from the specified project directory. | `projectDir`: root directory containing `project.vjava.json` | deserialized and normalized `ProjectDescriptor` | `IOException`: if the file does not exist, cannot be read, or contains invalid JSON |
-| `static ProjectDescriptor parseJson(String json)` | Deserializes and normalizes a `ProjectDescriptor` from a UTF-8 JSON string. | `json`: JSON representation of `project.vjava.json` | parsed and normalized `ProjectDescriptor` | `IOException`: if `json` is empty or malformed |
+| `static ProjectDescriptor parseJson(String json)` | Deserializes and normalizes a `ProjectDescriptor` from a UTF-8 JSON string. | `json`: JSON representation of `project.vjava.json` | parsed and normalized `ProjectDescriptor` | `IOException`: if `json` is empty, oversized, too deeply nested, or malformed |
 | `static void save(Path projectDir, ProjectDescriptor descriptor)` | Saves the specified `ProjectDescriptor` as formatted JSON to `projectDir/project.vjava.json`. | `projectDir`: root directory of the project<br>`descriptor`: descriptor instance to serialize | – | `IOException`: if creating directories or writing the file fails |
 | `void normalizeDefaults()` | Ensures all optional or invalid fields fall back to safe project defaults. | – | – | – |
 | `String getTitle()` | Returns the project title. | – | project title | – |
@@ -379,6 +1849,32 @@ Schrumpft Gegenbeispiele von Listen-Eigenschaften (`#1163`), die `PropertyCheck`
 | :--- | :--- | :--- | :--- | :--- |
 | `static <T> List<T> shrinkList(List<T> failing, Predicate<? super List<T>> holds)` | Entfernt einzelne Elemente, solange die Eigenschaft weiterhin verletzt ist. Das Ergebnis ist lokal minimal: das Entfernen eines beliebigen Elements macht die Eigenschaft wieder wahr. | `failing`: Gegenbeispiel, für das `holds` `false` liefert<br>`holds`: Eigenschaft; `true` bedeutet erfüllt | kleinstes lokal minimales, weiterhin verletzendes Gegenbeispiel | – |
 
+## `QteAssist`
+
+```text
+final enum QteAssist
+```
+
+Barrierefreiheits-Regler für Quick-Time-Events (`#2478`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NORMAL` | Normales Zeitlimit. |
+| `HALF_SPEED` | Halbes Tempo. |
+| `QUARTER_SPEED` | Viertel-Tempo. |
+| `AUTO_PASS` | Kein Fehlschlag: bei Zeitablauf gilt das Ereignis als bestanden. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static QteAssist[] values()` | – | – | – | – |
+| `static QteAssist valueOf(String name)` | – | `name` | – | – |
+| `double timeLimit(double seconds)` | Liefert das wirksame Zeitlimit. | `seconds`: Limit des Spiels | gedehntes Limit | – |
+| `boolean passesOnTimeout()` | Gibt an, ob der Zeitablauf trotzdem als Erfolg zählt. | – | `true` nur bei `AUTO_PASS` | – |
+
 ## `QualityPreset`
 
 ```text
@@ -415,6 +1911,28 @@ Automatische Qualitätsvoreinstellung (`#5541`): Auflösung, Partikeldichte und 
 | `int particleDensityPercent()` | – | – | – | – |
 | `boolean postProcessing()` | – | – | – | – |
 
+## `QuickTurn`
+
+```text
+final class QuickTurn
+```
+
+180°-Drehung mit abbremsender Kurve in genau 180 ms (`#2580`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuickTurn()` | Erzeugt den Zustand ohne laufende Drehung. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void trigger(float yawDegrees)` | Startet die Drehung, wenn keine läuft. | `yawDegrees`: aktueller Yaw | – | – |
+| `boolean isTurning()` | Liefert den Drehzustand. | – | ob gedreht wird | – |
+| `float update(float yawDegrees, double dtSeconds)` | Rechnet die Drehung weiter. | `yawDegrees`: aktueller Yaw, falls nicht gedreht wird<br>`dtSeconds`: Tick-Dauer | neuer Yaw | – |
+
 ## `RadixSorter`
 
 ```text
@@ -434,6 +1952,27 @@ Stabiler LSD-Radix-Sort für vorzeichenlose 64-Bit-Schlüssel mit Nutzlast (`#17
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `void sort(long[] keys, int[] payload, int count)` | Sortiert die ersten `count` Schlüssel aufsteigend (unsigniert) und ordnet die Nutzlast mit. | `keys`: Schlüssel, werden in place sortiert<br>`payload`: Nutzlast je Schlüssel, wird mitsortiert<br>`count`: Anzahl zu sortierender Einträge | – | `NullPointerException`: wenn ein Array `null` ist<br>`IllegalArgumentException`: wenn `count` außerhalb der Arrays oder der Kapazität liegt |
+
+## `RemoteStickPredictor`
+
+```text
+final class RemoteStickPredictor
+```
+
+Überbrückt fehlende Stick-Pakete eines Mitspielers (`#2531`) durch Fortschreiben von Tempo und Krümmung der letzten drei Proben. Vorhandene Pakete werden unverändert übernommen, es entsteht also keine Verzögerung.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RemoteStickPredictor()` | Erzeugt einen leeren Vorhersager. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void receive(long tick, float x, float y)` | Nimmt ein empfangenes Paket auf; veraltete Pakete werden ignoriert. | `tick`: Spiel-Tick<br>`x`: Stick X<br>`y`: Stick Y | – | – |
+| `Vector2f predict(long tick)` | Liefert: geschätzte Stellung, auf den Einheitskreis begrenzt. | `tick`: gewünschter Tick nach dem letzten Paket | geschätzte Stellung, auf den Einheitskreis begrenzt | – |
 
 ## `RenderBackendSwitcher`
 
@@ -1033,6 +2572,26 @@ Eingabezustand eines Logik-Frames.
 | `int padButtons()` | – | – | – | – |
 | `int choice()` | – | – | – | – |
 
+## `ReplayScrubber`
+
+```text
+final class ReplayScrubber
+```
+
+Rekonstruiert die an einem Tick gehaltenen Aktionen und Stick-Werte einer Aufzeichnung (`#2543`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReplayScrubber(InputReplayStream stream)` | Erzeugt die Instanz. | `stream`: Aufzeichnung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Map<Integer, Integer> stateAt(long tick)` | Liefert den Zustand nach allen Eingaben bis einschließlich `tick`. | `tick`: Ziel, vorwärts oder rückwärts | Aktionen mit Wert ungleich `0` | – |
+
 ## `ReplayTrack`
 
 ```text
@@ -1117,1565 +2676,3 @@ Abstraction for read-only access to packed or filesystem-backed project resource
 | `String getSourceDescription()` | Returns a short human-readable description of the backing source (e.g. `"game.vpak"`). | – | backing source label | – |
 | `void verifyIntegrity()` | Performs full integrity verification across all entries supplied by this provider. | – | – | `IOException`: if any entry is corrupt or fails cryptographic/checksum validation |
 | `void close()` | – | – | – | `IOException` |
-
-## `ResponseSpring`
-
-```text
-final class ResponseSpring
-```
-
-Unterbrechbare Feder nach Apple-Art mit den zwei Parametern Dämpfung und Reaktionszeit (`docs/APPLE_STIL_LEITLINIE.md`, Abschnitt Bewegung). Die Dämpfung `ζ` ist das Dämpfungsverhältnis (1,0 = kritisch gedämpft, kein Überschwingen; ca. 0,8 nur, wenn die Geste Schwung hatte). Die Reaktionszeit `T` ist die Dauer einer ungedämpften Schwingung in Sekunden; daraus folgen Eigenfrequenz `ω = 2π / T`, Steifigkeit `ω²` und Dämpfung `2ζω`. Unterbrechbarkeit: `setTarget(double)` ändert nur das Ziel; Position und Geschwindigkeit bleiben erhalten. Eine neue Bewegung startet daher immer vom aktuell angezeigten Wert und mit der aktuellen Geschwindigkeit (Geschwindigkeitsübergabe), nie vom alten Ziel. Die Integration erfolgt in festen Teilschritten von `SUBSTEP_SECONDS` und ist damit bildratenunabhängig.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SUBSTEP_SECONDS` | `double` | `0.001` | Fester Integrations-Teilschritt in Sekunden (1/1000 s). |
-| `MAX_STEP_SECONDS` | `double` | `5.0` | Obergrenze für einen einzelnen `step(double)`-Aufruf in Sekunden (schützt vor Zeitsprüngen). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ResponseSpring(double dampingRatio, double responseSeconds, double start)` | Erzeugt eine ruhende Feder. | `dampingRatio`: Dämpfungsverhältnis `ζ` (≥ 0; 1,0 = kein Überschwingen)<br>`responseSeconds`: Reaktionszeit `T` in Sekunden (`> 0`)<br>`start`: Startwert (zugleich Ziel) | `IllegalArgumentException`: bei ungültigen Parametern |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setTarget(double value)` | Setzt das Ziel, ohne Position oder Geschwindigkeit zu verändern (unterbrechbar). | `value`: neues Ziel | – | – |
-| `double target()` | Liefert das aktuelle Ziel. | – | Ziel | – |
-| `double value()` | Liefert den aktuell angezeigten Wert. | – | Position | – |
-| `double velocity()` | Liefert die aktuelle Geschwindigkeit in Einheiten pro Sekunde. | – | Geschwindigkeit | – |
-| `void setVelocity(double unitsPerSecond)` | Übergibt eine Anfangsgeschwindigkeit (z. B. Loslass-Geschwindigkeit einer Geste). | `unitsPerSecond`: Geschwindigkeit in Einheiten pro Sekunde | – | – |
-| `void snapTo(double value)` | Setzt Wert und Ziel hart auf `value` und die Geschwindigkeit auf 0. | `value`: neuer Wert | – | – |
-| `boolean isAtRest()` | Liefert, ob die Feder am Ziel ruht. | – | `true`, wenn Abstand und Geschwindigkeit nahezu 0 sind | – |
-| `void step(double dtSeconds)` | Integriert die Feder um `dtSeconds` (semi-implizites Euler-Verfahren in festen Teilschritten). | `dtSeconds`: Zeitschritt in Sekunden (negative und nicht endliche Werte werden ignoriert) | – | – |
-
-## `RollingStateHasher`
-
-```text
-final class RollingStateHasher
-```
-
-Inkrementelle 64-Bit-Prüfsumme des Simulationszustands pro Logik-Tick auf `Xxh3`-Basis (`#2245`). Der Variablenbestand (z. B. `StateStore.snapshotMap()` aus `de.swfdtf.state`) wird nicht pro Tick neu gehasht: Jede Variable trägt einen gemischten Einzelhash bei, deren Summe (mod 2 64 ) als reihenfolgeunabhängiger Digest bei `putVariable`/`removeVariable` in O(1) nachgeführt wird. `tick` kombiniert diesen Digest mit Tick-Nummer, Script-PC, RNG-State und den Minigame-Entity-Daten in einem wiederverwendeten Puffer und hasht ihn mit dem vorherigen Tick-Hash als Seed — dadurch ist der Hash rollierend (jede frühere Abweichung bleibt in allen Folgehashes sichtbar) und der Tick-Pfad allokationsfrei. Werte werden über Typname und `String#valueOf(Object)` kanonisiert; verschachtelte Collections müssen daher eine deterministische `toString`-Reihenfolge besitzen (siehe `DeterministicCollections`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RollingStateHasher()` | Erzeugt einen Hasher mit Start-Seed `0`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void putVariable(String key, Object value)` | Setzt oder ändert eine Variable (O(1) bezogen auf die Variablenzahl). | `key`: Variablenname<br>`value`: Wert; `null` entfernt die Variable | – | – |
-| `void removeVariable(String key)` | Entfernt eine Variable. | `key`: Variablenname | – | – |
-| `void syncVariables(Map<String, ?> snapshot)` | Ersetzt den gesamten Variablenbestand (z. B. nach Laden eines Spielstands). | `snapshot`: alle Variablen; die Iterationsreihenfolge ist für das Ergebnis unerheblich | – | – |
-| `long tick(long tick, long scriptPc, long rngState, long[] entities, int entityLongs)` | Berechnet den rollierenden Hash eines Logik-Ticks. | `tick`: Tick-Nummer<br>`scriptPc`: aktiver Script-Programmzähler (z. B. Label-Hash und Statement-Index kombiniert)<br>`rngState`: interner Zustand des deterministischen PRNG<br>`entities`: Entity-Zustand der Minigame-Simulation (z. B. Fixed-Point-Positionen)<br>`entityLongs`: Anzahl gültiger Einträge in `entities` | neuer rollierender 64-Bit-Hash | – |
-| `long variableDigest()` | Reihenfolgeunabhängiger Digest aller Variablen. | – | Summe der Variablenbeiträge (mod 2 64 ) | – |
-| `long current()` | Zuletzt berechneter rollierender Hash. | – | Hash oder `0` vor dem ersten Tick | – |
-| `int variableCount()` | Anzahl gehashter Variablen. | – | Variablenzahl | – |
-| `void reset(long seed)` | Setzt den rollierenden Hash zurück (Variablen bleiben erhalten), z. B. bei Replay-Start. | `seed`: neuer Start-Seed | – | – |
-
-## `RuntimeQualityAndDiagnosticsServices`
-
-```text
-final class RuntimeQualityAndDiagnosticsServices
-```
-
-Runtime diagnostics, smoke-test watchdog, idle loop throttling, GameClock modal-pause handling, and semantic API stability helpers (`#0962`, `#0980`, `#0990`, `#0996`, `#1013`).
-
-## `RuntimeQualityAndDiagnosticsServices.ApiStabilityPolicy`
-
-```text
-static final class RuntimeQualityAndDiagnosticsServices.ApiStabilityPolicy
-```
-
-Enforces semantic versioning deprecation grace windows (&gt;= 1 minor version before removal) (`#0996`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ApiStabilityPolicy()` | Creates an `ApiStabilityPolicy`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean isRemovalAllowed(String deprecatedSince, String currentVersion)` | Returns `true` only if `currentVersion` is strictly at least one minor or major release ahead of `deprecatedSince` (`#0996`). | `deprecatedSince`: version string where API was first `@Deprecated` (e.g. `"1.0.0"`)<br>`currentVersion`: target removal version string (e.g. `"1.1.0"`) | `true` when removal respects the minimum 1-minor-version deprecation window | – |
-
-## `RuntimeQualityAndDiagnosticsServices.GameClockPauseHelper`
-
-```text
-static final class RuntimeQualityAndDiagnosticsServices.GameClockPauseHelper
-```
-
-Safe OS-modal / window-minimize pause wrapper ensuring accumulated real deltas do not distort animations upon resume (`#1013`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GameClockPauseHelper()` | Creates a `GameClockPauseHelper`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int pauseAndDiscardDelta(GameClock clock, double modalElapsedSeconds)` | Pauses `clock` during `modalElapsedSeconds`, advances with discarded delta, and unpauses cleanly without accumulating drift (`#1013`). | `clock`: target simulation clock (must not be `null`)<br>`modalElapsedSeconds`: simulated wall time while modal/minimized (`>= 0.0`) | number of steps executed during pause (always `0`) | – |
-
-## `RuntimeQualityAndDiagnosticsServices.IdleWaitPolicy`
-
-```text
-static final class RuntimeQualityAndDiagnosticsServices.IdleWaitPolicy
-```
-
-Computes GLFW wait timeout policy keeping CPU usage low during static pause/menu reading states (`#0990`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `STATIC_MENU_WAIT_TIMEOUT_SECONDS` | `double` | `0.016` | Recommended wait timeout in seconds for static Visual Novel menus (~60 Hz wakeup ceiling). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IdleWaitPolicy()` | Creates an `IdleWaitPolicy`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double computeWaitTimeoutSeconds(boolean inStaticMenu, boolean animating)` | Selects wait timeout passed to `glfwWaitEventsTimeout` (`#0990`). | `inStaticMenu`: `true` when foreground UI sits in a pause/main menu<br>`animating`: `true` when active transitions/tweens/physics are advancing | `0.016` seconds when safely idle, otherwise `0.0` | – |
-
-## `RuntimeQualityAndDiagnosticsServices.NativeDriverDiagnostics`
-
-```text
-static final class RuntimeQualityAndDiagnosticsServices.NativeDriverDiagnostics
-```
-
-Generates user-friendly fallback error reports when native GLFW/OpenGL/OpenAL driver initialization fails (`#0962`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `NativeDriverDiagnostics()` | Creates a `NativeDriverDiagnostics` helper. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String formatGlfwFailure(String cause)` | Formats an actionable OpenGL 3.3 Core diagnostic report from a raw native init failure (`#0962`). | `cause`: low-level native error reason (nullable) | clear German/English user-facing diagnostic guidance | – |
-
-## `RuntimeQualityAndDiagnosticsServices.SmokeTestWatchdog`
-
-```text
-static final class RuntimeQualityAndDiagnosticsServices.SmokeTestWatchdog
-```
-
-Deterministic frame &amp; wall-clock budget watchdog preventing CI `--smoke-test` runs from ever hanging indefinitely (`#0980`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SmokeTestWatchdog(int maxFrames, double maxSeconds)` | Creates a watchdog with explicit frame and wall-clock limits (`#0980`). | `maxFrames`: maximum allowed ticks (`> 0`)<br>`maxSeconds`: maximum wall-clock duration in seconds (`> 0.0`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean tickAndShouldTerminate()` | Records one completed loop iteration and returns whether smoke execution should stop. | – | `true` once frame budget or timeout budget has been reached | – |
-| `int getFramesRecorded()` | Returns the count of completed iterations recorded so far. | – | recorded frame count | – |
-
-## `RuntimeWatchdog`
-
-```text
-final class RuntimeWatchdog implements AutoCloseable
-```
-
-Laufzeit-Watchdog und Deadlock-Detektor für Engine-Threads (`#3249`). Überwacht registrierte Threads (z. B. Main-, Render- und Audio-Thread) über `ThreadMXBean` sowohl auf zyklische Monitor-/Synchronizer-Deadlocks als auch auf ausgebliebene Heartbeats (Hänger über `DEFAULT_HANG_THRESHOLD_NANOS`, Standard 5 s) und schreibt bei Bedarf vollständige Thread-Dumps (ohne 8-Frame-Kürzung) als Diagnose-Bericht.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_HANG_THRESHOLD_NANOS` | `long` | `5000000000` | Standard-Hänger-Schwelle: 5 Sekunden ohne Heartbeat. |
-| `DEFAULT_POLL_INTERVAL_MILLIS` | `long` | `250` | Standard-Prüfintervall des Hintergrund-Threads in Millisekunden. |
-| `DEFAULT_DUMP_COOLDOWN_NANOS` | `long` | `5000000000` | Standard-Sperrfrist zwischen gleichartigen Diagnose-Dumps: 5 Sekunden. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RuntimeWatchdog(EngineLogger logger, Path dumpDirectory)` | Erzeugt einen Watchdog mit Standardwerten (5 s Hänger-Schwelle, 250 ms Prüfintervall, 5 s Cooldown). | `logger`: Engine-Logger für Diagnose-Meldungen<br>`dumpDirectory`: Zielverzeichnis für geschriebene Dump-Dateien (oder `null` für nur In-Memory) | – |
-| `RuntimeWatchdog(EngineLogger logger, Path dumpDirectory, long hangThresholdNanos, long pollIntervalMillis, long dumpCooldownNanos, Consumer<RuntimeWatchdog.DiagnosticDump> listener)` | Erzeugt einen vollständig konfigurierbaren Watchdog. | `logger`: Engine-Logger für Diagnose-Meldungen<br>`dumpDirectory`: Zielverzeichnis für geschriebene Dump-Dateien (oder `null`)<br>`hangThresholdNanos`: erlaubte Zeit ohne Heartbeat in Nanosekunden (&gt; 0)<br>`pollIntervalMillis`: Prüfintervall des Hintergrund-Threads in Millisekunden (&gt; 0)<br>`dumpCooldownNanos`: Mindestabstand zwischen gleichartigen Dumps in Nanosekunden (&gt;= 0)<br>`listener`: optionaler Listener für neu erzeugte Dumps (kann `null` sein) | `IllegalArgumentException`: bei ungültigen Zeitparametern |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void registerThread(String role, Thread thread)` | Registriert einen Thread unter einer logischen Rolle (z. B. `"Main"`, `"Render"`, `"Audio"`) für die Hänger-Überwachung und setzt den initialen Heartbeat. | `role`: eindeutiger Rollenname<br>`thread`: zu überwachender Thread | – | – |
-| `void unregisterThread(String role)` | Entfernt eine Thread-Rolle aus der Hänger-Überwachung. | `role`: Rollenname | – | – |
-| `void heartbeat(String role)` | Meldet einen Lebenszeichen-Heartbeat für die angegebene Rolle. | `role`: Rollenname | – | – |
-| `void heartbeatCurrentThread()` | Meldet einen Lebenszeichen-Heartbeat für alle Rollen, die an den aktuellen Thread gebunden sind. | – | – | – |
-| `void start()` | Startet den Daemon-Watchdog-Thread (idempotent). | – | – | – |
-| `boolean isRunning()` | Prüft, ob der Watchdog-Thread aktiv läuft. | – | `true`, wenn gestartet und noch nicht geschlossen | – |
-| `List<RuntimeWatchdog.DiagnosticDump> pollOnce()` | Führt eine einzelne Deadlock- und Hänger-Prüfung synchron aus. | – | in diesem Prüfzyklus neu erzeugte Dumps (leer, wenn alles gesund oder im Cooldown) | – |
-| `List<RuntimeWatchdog.DiagnosticDump> recordedDumps()` | Liefert alle bisher aufgezeichneten Diagnose-Dumps. | – | unveränderlicher Schnappschuss der Dumps | – |
-| `long hangThresholdNanos()` | Liefert die konfigurierte Hänger-Schwelle in Nanosekunden. | – | Schwelle in ns | – |
-| `void close()` | Beendet den Watchdog-Thread sauber und wartet auf dessen Abschluss. | – | – | – |
-
-## `RuntimeWatchdog.DiagnosticDump`
-
-```text
-static final record RuntimeWatchdog.DiagnosticDump
-```
-
-Erzeugter Diagnose-Dump mit Metadaten, betroffenem Thread-Kreis und vollständigem Thread-Dump.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `timestamp` | `Instant` | Zeitpunkt der Erfassung |
-| `kind` | `RuntimeWatchdog.TriggerKind` | Auslöseursache (`TriggerKind`) |
-| `summary` | `String` | Kurzzusammenfassung der Störung |
-| `affectedThreadIds` | `List<Long>` | IDs der direkt betroffenen Threads |
-| `fullThreadDump` | `String` | vollständiger JVM-Thread-Dump inklusive Lock-Informationen |
-| `dumpFile` | `Path` | geschriebene Diagnose-Datei oder `null`, falls kein Verzeichnis konfiguriert ist |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DiagnosticDump(Instant timestamp, RuntimeWatchdog.TriggerKind kind, String summary, List<Long> affectedThreadIds, String fullThreadDump, Path dumpFile)` | Validiert die Pflichtfelder und erstellt eine unveränderliche Kopie der Thread-ID-Liste. | `timestamp`<br>`kind`<br>`summary`<br>`affectedThreadIds`<br>`fullThreadDump`<br>`dumpFile` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Instant timestamp()` | – | – | – | – |
-| `RuntimeWatchdog.TriggerKind kind()` | – | – | – | – |
-| `String summary()` | – | – | – | – |
-| `List<Long> affectedThreadIds()` | – | – | – | – |
-| `String fullThreadDump()` | – | – | – | – |
-| `Path dumpFile()` | – | – | – | – |
-
-## `RuntimeWatchdog.TriggerKind`
-
-```text
-static final enum RuntimeWatchdog.TriggerKind
-```
-
-Auslöser eines Diagnose-Dumps.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `DEADLOCK` | Zyklischer Monitor- oder Ownable-Synchronizer-Deadlock. |
-| `HANG` | Überwachter Thread meldet länger als die Schwelle keinen Heartbeat. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static RuntimeWatchdog.TriggerKind[] values()` | – | – | – | – |
-| `static RuntimeWatchdog.TriggerKind valueOf(String name)` | – | `name` | – | – |
-
-## `SafeAreaProvider`
-
-```text
-final class SafeAreaProvider
-```
-
-Safe-Area-Anbieter (`#5444`). Beschreibt pro Geräteprofil (Querformat, physische Pixel) die System-Insets (Notch/Dynamic Island, Kamera-Loch, Home-Indikator/Gestenleiste), die Bildschirm-Eckradien und die Ausschnitt-Rechtecke. Die Engine rendert den logischen Canvas (`1920×1080`) letterboxed in den Bildschirm; `safeRectLogical()` bildet den sicheren Bereich zurück in logische Koordinaten ab, und `fit(Rect2f)` verschiebt bzw. verkleinert UI-Anker (Textbox, Menüs) so, dass sie keinen unsicheren Bereich überlappen. `AdvDialogueScreen` wendet einen als Service registrierten Anbieter automatisch an. Die Profilwerte (iPhone 15 Pro, Pixel 8) entsprechen den von iOS bzw. Android gemeldeten Insets im Querformat, in Pixel umgerechnet (iOS `@3x`, Android `2.625 dp→px`); Ausschnitte und Eckradien sind auf ganze Pixel gerundete Näherungen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DESKTOP_1080P` | `SafeAreaProvider.DeviceProfile` | – | Desktop-Monitor 1920×1080 ohne unsichere Bereiche. |
-| `IPHONE_15_PRO` | `SafeAreaProvider.DeviceProfile` | – | iPhone 15 Pro quer (Dynamic Island links): 2556×1179 px, Insets 59/0/59/21 pt @3x. |
-| `PIXEL_8` | `SafeAreaProvider.DeviceProfile` | – | Pixel 8 quer (Kamera-Loch links): 2400×1080 px, Cutout-Inset 132 px, Gestenleiste 63 px. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SafeAreaProvider(SafeAreaProvider.DeviceProfile profile)` | Erzeugt einen Anbieter für den Standard-Canvas `1920×1080`. | `profile`: Geräteprofil | – |
-| `SafeAreaProvider(SafeAreaProvider.DeviceProfile profile, float logicalWidth, float logicalHeight)` | Erzeugt einen Anbieter. | `profile`: Geräteprofil<br>`logicalWidth`: logische Canvas-Breite<br>`logicalHeight`: logische Canvas-Höhe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SafeAreaProvider.DeviceProfile profile()` | Liefert das Geräteprofil. | – | Profil | – |
-| `Rect2f viewportPx()` | Liefert das letterboxed Canvas-Rechteck in Bildschirmpixeln. | – | Viewport | – |
-| `Rect2f safeRectPx()` | Liefert den sicheren Bereich in Bildschirmpixeln: System-Insets, erweitert um alle Ausschnitte am jeweiligen Rand, geschnitten mit dem Canvas-Viewport und so weit eingerückt, dass die Ecken des Rechtecks innerhalb der abgerundeten Bildschirmecken liegen. | – | sicheres Rechteck in Pixeln | – |
-| `Rect2f safeRectLogical()` | Liefert den sicheren Bereich in logischen Canvas-Koordinaten (geschnitten mit dem Canvas). | – | sicheres Rechteck in logischen Koordinaten | – |
-| `Rect2f toDevicePx(Rect2f logical)` | Bildet ein logisches Rechteck in Bildschirmpixel ab. | `logical`: logisches Rechteck | Rechteck in Pixeln | – |
-| `Rect2f fit(Rect2f logical)` | Verschiebt ein logisches UI-Rechteck minimal in den sicheren Bereich und verkleinert es nur, wenn es nicht hineinpasst. | `logical`: gewünschtes Rechteck | angepasstes Rechteck | – |
-| `boolean overlapsUnsafe(Rect2f logical)` | Prüft, ob ein logisches Rechteck einen unsicheren Bereich überlappt: System-Insets, Ausschnitte oder die Außenseite einer abgerundeten Bildschirmecke. | `logical`: logisches Rechteck | `true` bei Überlappung | – |
-
-## `SafeAreaProvider.DeviceProfile`
-
-```text
-static final record SafeAreaProvider.DeviceProfile
-```
-
-Geräteprofil im Querformat.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | Profil-ID |
-| `platform` | `SafeAreaProvider.Platform` | Plattform |
-| `widthPx` | `int` | Bildschirmbreite in Pixeln |
-| `heightPx` | `int` | Bildschirmhöhe in Pixeln |
-| `systemInsets` | `SafeAreaProvider.Insets` | von der Plattform gemeldete Safe-Area-Insets |
-| `cornerRadius` | `float` | Radius der abgerundeten Bildschirmecken in Pixeln |
-| `cutouts` | `List<Rect2f>` | Ausschnitte (Notch, Dynamic Island, Kamera-Loch) in Pixeln |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DeviceProfile(String id, SafeAreaProvider.Platform platform, int widthPx, int heightPx, SafeAreaProvider.Insets systemInsets, float cornerRadius, List<Rect2f> cutouts)` | Validiert und kopiert die Ausschnittliste. | `id`<br>`platform`<br>`widthPx`<br>`heightPx`<br>`systemInsets`<br>`cornerRadius`<br>`cutouts` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `SafeAreaProvider.Platform platform()` | – | – | – | – |
-| `int widthPx()` | – | – | – | – |
-| `int heightPx()` | – | – | – | – |
-| `SafeAreaProvider.Insets systemInsets()` | – | – | – | – |
-| `float cornerRadius()` | – | – | – | – |
-| `List<Rect2f> cutouts()` | – | – | – | – |
-
-## `SafeAreaProvider.Insets`
-
-```text
-static final record SafeAreaProvider.Insets
-```
-
-Abstände vom Bildschirmrand in physischen Pixeln.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `left` | `float` | links |
-| `top` | `float` | oben |
-| `right` | `float` | rechts |
-| `bottom` | `float` | unten |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `NONE` | `SafeAreaProvider.Insets` | – | Keine Insets. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Insets(float left, float top, float right, float bottom)` | – | `left`<br>`top`<br>`right`<br>`bottom` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float left()` | – | – | – | – |
-| `float top()` | – | – | – | – |
-| `float right()` | – | – | – | – |
-| `float bottom()` | – | – | – | – |
-
-## `SafeAreaProvider.Platform`
-
-```text
-static final enum SafeAreaProvider.Platform
-```
-
-Plattformfamilie eines Profils.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `DESKTOP` | Desktop ohne Ausschnitte. |
-| `IOS` | Apple iOS. |
-| `ANDROID` | Google Android. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SafeAreaProvider.Platform[] values()` | – | – | – | – |
-| `static SafeAreaProvider.Platform valueOf(String name)` | – | `name` | – | – |
-
-## `SaveCorruptionException`
-
-```text
-class SaveCorruptionException extends KagayakiException
-```
-
-Unchecked engine exception signaling corrupted, truncated, or schema-incompatible save slot data (`#0974`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SaveCorruptionException(String message)` | Creates a `SaveCorruptionException` with descriptive error details. | `message`: human-readable save corruption message | – |
-| `SaveCorruptionException(String message, Throwable cause)` | Creates a `SaveCorruptionException` wrapping a lower-level parsing or I/O cause. | `message`: human-readable save corruption message<br>`cause`: underlying root cause | – |
-
-## `SceneEnergyMeter`
-
-```text
-final class SceneEnergyMeter
-```
-
-Misst Joule pro Szene aus der Energieabrechnung des macOS-Kernels für den eigenen Prozess (`proc_pid_rusage`, `ri_energy_nj`, nur Apple Silicon) (`#5612`, Prototyp). Der Wert ist die vom Kernel modellierte CPU-Energie aller Threads des Prozesses. GPU, Display und Speicher sind nicht enthalten; ein externes Messgerät ersetzt er nicht.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SceneEnergyMeter()` | Bindet die Kernel-Schnittstelle. | – | `IllegalStateException`: wenn `isSupported()` falsch ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean isSupported()` | Gibt an, ob die Plattform Energiewerte liefert. | – | `true` auf macOS arm64 | – |
-| `long processEnergyNanojoules()` | Bisher vom Prozess verbrauchte Energie. | – | Nanojoule | – |
-| `SceneEnergyMeter.Report measure(Runnable scene, int warmup, int runs)` | Misst eine Szene mehrfach. | `scene`: deterministische Szene<br>`warmup`: Läufe ohne Messung (JIT)<br>`runs`: gemessene Läufe, mindestens 2 | Ergebnis | – |
-
-## `SceneEnergyMeter.Report`
-
-```text
-static final record SceneEnergyMeter.Report
-```
-
-Messergebnis.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `joules` | `List<Double>` | Energie je Lauf |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(List<Double> joules)` | Kopiert die Werte. | `joules` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double meanJoules()` | Mittelwert. | – | Joule pro Szene | – |
-| `double relativeStdDev()` | Relative Standardabweichung (Stichprobe). | – | Streuung als Anteil des Mittelwerts | – |
-| `String summary()` | Kurzbericht. | – | Text | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<Double> joules()` | – | – | – | – |
-
-## `SceneSeedPropagator`
-
-```text
-final class SceneSeedPropagator
-```
-
-Leitet deterministische Teil-Seeds aus einem Szenen-Seed ab und platziert prozedurale Bäume (`#1792`). Ableitung und Platzierung verwenden nur `Xxh3` und IEEE-754-Grundrechenarten. Trigonometrische Funktionen aus `Math` werden nicht genutzt, weil ihre letzte Stelle zwischen Plattformen abweichen kann. Gleicher Seed ergibt damit identische Werte bitgenau.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static long derive(long sceneSeed, String label)` | Leitet einen benannten, unabhängigen Teil-Seed ab (z. B. `"forest"`, `"wind"`, `"particles"`). | `sceneSeed`: Szenen-Seed<br>`label`: Name des Teilstroms | abgeleiteter Seed; hängt nur von Szenen-Seed und Name ab | – |
-| `static double[] placeTrees(long streamSeed, int count, double extent)` | Platziert Bäume auf einer quadratischen Fläche mit zufälliger Blickrichtung. | `streamSeed`: Teil-Seed, z. B. aus `derive(long, String)`<br>`count`: Anzahl der Bäume, nicht negativ<br>`extent`: Kantenlänge der Fläche in Metern, positiv | Array mit je drei Werten pro Baum: X, Z und Yaw in Radiant (`3 * count` Einträge) | `IllegalArgumentException`: bei negativer Anzahl oder nicht-positiver Fläche |
-
-## `ScreenOrientation`
-
-```text
-final enum ScreenOrientation
-```
-
-Ausrichtung des logischen Canvas (`#5592`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LANDSCAPE` | Querformat mit dem konfigurierten Canvas. |
-| `PORTRAIT` | Hochformat: Breite und Höhe getauscht, Bühne oben, Textbox unten. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ScreenOrientation[] values()` | – | – | – | – |
-| `static ScreenOrientation valueOf(String name)` | – | `name` | – | – |
-
-## `ScriptFlags`
-
-```text
-final class ScriptFlags
-```
-
-Quelle für benannte Feature-Flags der vJava-Funktion `flag("name")` (`#5840`). Die Quelle wird beim Start einmalig gesetzt (z. B. aus einer Ferneinstellung mit lokalem Standard). Ohne Quelle sind alle Flags ausgeschaltet. Das Modul liegt in `core`, damit `parser` nicht von `liveops` abhängt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void install(ScriptFlags.Source newSource)` | Setzt die Quelle für alle `flag(...)`-Aufrufe. | `newSource`: Quelle, nicht `null` | – | – |
-| `static void reset()` | Stellt die Quelle zurück, bei der alle Flags ausgeschaltet sind. | – | – | – |
-| `static boolean isEnabled(String name)` | Wert eines Flags aus der aktuell installierten Quelle. | `name`: Flag-Name | `true`, wenn das Flag eingeschaltet ist | – |
-
-## `ScriptFlags.Source`
-
-```text
-static interface ScriptFlags.Source
-```
-
-Auflösung eines Flag-Namens zu einem Wahrheitswert.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isEnabled(String name)` | Liefert den Wert eines Flags. | `name`: Flag-Name | `true`, wenn das Flag eingeschaltet ist | – |
-
-## `ScriptTextNormalizer`
-
-```text
-final class ScriptTextNormalizer
-```
-
-Normalisiert `.vjava`-Quelltext (`#5501`): Dekodierung stets als UTF-8, ein führendes BOM wird entfernt, Zeilenenden CRLF und CR werden zu LF. Dadurch stimmen Zeilennummern in Fehlermeldungen unabhängig von der Plattform und der Speicherart überein.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String normalize(byte[] raw)` | Normalisiert Rohbytes eines Skripts. | `raw`: Dateiinhalt als Bytes | normalisierter Text mit LF-Zeilenenden ohne BOM | – |
-| `static String normalize(String text)` | Normalisiert bereits dekodierten Text. | `text`: Quelltext | Text mit LF-Zeilenenden ohne führendes BOM | – |
-
-## `SessionHandoff`
-
-```text
-final class SessionHandoff
-```
-
-Überträgt einen Szenenzustand als benannte Abschnitte per TCP von Gerät zu Gerät (`#5603`, Prototyp). Der Empfänger sendet eine Zufallszahl, der Sender antwortet mit dem Zustand und einem HMAC-SHA256 über beides mit dem gemeinsamen Kopplungsschlüssel. Ungeprüfte Daten werden nie ausgewertet. Die Übertragung ist authentifiziert, aber nicht verschlüsselt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_BYTES` | `int` | `8388608` | Größte angenommene Nutzlast in Bytes. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Duration send(InetSocketAddress target, byte[] pairingKey, Map<String, byte[]> sections, Duration timeout)` | Sendet den Zustand und wartet, bis das Ziel ihn angewendet hat. | `target`: Zieladresse<br>`pairingKey`: Kopplungsschlüssel<br>`sections`: Abschnitte nach Name<br>`timeout`: Zeitgrenze je Netzschritt | Dauer vom Verbindungsaufbau bis zur Bestätigung | `IOException`: wenn das Ziel nicht bestätigt |
-
-## `SessionHandoff.Applier`
-
-```text
-static interface SessionHandoff.Applier
-```
-
-Wendet empfangene Abschnitte auf die Zielsitzung an.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void apply(Map<String, byte[]> sections)` | Stellt den Zustand her. | `sections`: Abschnitte nach Name | – | `IOException`: wenn der Zustand nicht angewendet werden kann |
-
-## `SessionHandoff.Receiver`
-
-```text
-static final class SessionHandoff.Receiver implements AutoCloseable
-```
-
-Wartende Empfängerseite.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Receiver(InetSocketAddress bind, byte[] pairingKey)` | Öffnet den Empfangsport. | `bind`: Adresse und Port (Port 0 = frei wählen)<br>`pairingKey`: Kopplungsschlüssel, mindestens 16 Bytes | `IOException`: wenn der Port nicht geöffnet werden kann |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int port()` | Tatsächlich belegter Port. | – | Port | – |
-| `void accept(Duration timeout, SessionHandoff.Applier applier)` | Nimmt genau eine Übergabe an und bestätigt sie nach erfolgreichem Anwenden. | `timeout`: Zeitgrenze je Netzschritt<br>`applier`: wendet den Zustand an | – | `IOException`: bei Netzfehlern oder zu großer Nutzlast<br>`SecurityException`: bei falschem Kopplungsschlüssel |
-| `void close()` | – | – | – | `IOException` |
-
-## `ShaderBinaryCache`
-
-```text
-final class ShaderBinaryCache
-```
-
-Persistenter Cache für Shader-Programm-Binaries (`#5561`). Die Dateien liegen unter `<root>/<SHA-256 des Treiber-Fingerprints>/<SHA-256 der Quellen>.bin`. Beim ersten Zugriff werden die Verzeichnisse anderer Fingerprints (Treiberupdate, andere GPU) gelöscht. Beschädigte oder vom Treiber abgelehnte Binaries führen zur Neuübersetzung. Treiber ohne Binärformate übersetzen stets. Schreibfehler sind nicht fatal. Nicht thread-sicher; gedacht für den Render-Thread.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ShaderBinaryCache(Path root, ShaderBinaryCache.Backend backend)` | Erzeugt den Cache. | `root`: Cache-Wurzelverzeichnis<br>`backend`: Treiberzugriff | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int program(String vertexSrc, String fragmentSrc, IntSupplier compiler)` | Liefert ein gelinktes Programm: aus dem Cache oder über `compiler`. | `vertexSrc`: Vertex-Quelle<br>`fragmentSrc`: Fragment-Quelle<br>`compiler`: übersetzt und linkt (Programm sollte mit Retrievable-Hint gelinkt sein) | Programmname | – |
-| `long compiledCount()` | Zahl der übersetzten Programme. | – | Anzahl | – |
-| `long loadedCount()` | Zahl der aus dem Cache geladenen Programme. | – | Anzahl | – |
-
-## `ShaderBinaryCache.Backend`
-
-```text
-static interface ShaderBinaryCache.Backend
-```
-
-Zugriff auf den Treiber.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String driverFingerprint()` | Kennung aus Hersteller, Renderer und Treiberversion. | – | Fingerprint | – |
-| `boolean supportsBinaries()` | Meldet, ob der Treiber Programm-Binaries unterstützt. | – | `true` bei mindestens einem Binärformat | – |
-| `ShaderBinaryCache.Binary retrieve(int program)` | Liest das Binary eines gelinkten Programms. | `program`: Programm | Binary oder `null`, wenn der Treiber keines liefert | – |
-| `int load(ShaderBinaryCache.Binary binary)` | Erzeugt ein Programm aus einem Binary. | `binary`: Binary | Programm oder `0`, wenn der Treiber es ablehnt | – |
-
-## `ShaderBinaryCache.Binary`
-
-```text
-static final record ShaderBinaryCache.Binary
-```
-
-Ein Programm-Binary.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `format` | `int` | Treiberformat |
-| `data` | `byte[]` | Nutzdaten |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Binary(int format, byte[] data)` | – | `format`<br>`data` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int format()` | – | – | – | – |
-| `byte[] data()` | – | – | – | – |
-
-## `ShaderBinaryCache.GlBackend`
-
-```text
-static final class ShaderBinaryCache.GlBackend implements ShaderBinaryCache.Backend
-```
-
-OpenGL-Zugriff über `glGetProgramBinary` (GL 4.1 bzw. `ARB_get_program_binary`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlBackend()` | Erzeugt das Backend; ein aktueller GL-Kontext wird erst bei der Benutzung verlangt. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String driverFingerprint()` | – | – | – | – |
-| `boolean supportsBinaries()` | – | – | – | – |
-| `ShaderBinaryCache.Binary retrieve(int program)` | – | `program` | – | – |
-| `int load(ShaderBinaryCache.Binary binary)` | – | `binary` | – | – |
-
-## `ShaderDialect`
-
-```text
-final enum ShaderDialect
-```
-
-Shader-Dialekt eines `RenderDevice`-Backends (`#5423`, `#5426`). Der Dialekt bestimmt die Präambel, die vor jeden backend-neutralen Shader-Rumpf gesetzt wird, sowie die Standard-Genauigkeit der Fragment-Stufe.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `GLSL_330_CORE` | Desktop-OpenGL 3.3 Core (`#version 330 core`), volle Float-Genauigkeit. |
-| `GLSL_300_ES` | OpenGL ES 3.0 (`#version 300 es`) mit `mediump`-Fragmentgenauigkeit. |
-| `GLSL_300_ES_WEBGL2` | WebGL 2 (GLSL ES 3.00) mit `mediump`-Fragmentgenauigkeit. |
-| `GLSL_450_VULKAN` | Vulkan-GLSL 4.50 (`#version 450`) für SPIR-V-Erzeugung, volle Float-Genauigkeit (`#4627`). |
-| `WGSL` | WGSL für WebGPU (`#5514`); ohne Vorspann. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ShaderDialect[] values()` | – | – | – | – |
-| `static ShaderDialect valueOf(String name)` | – | `name` | – | – |
-| `String preamble()` | Dialektspezifische Präambel (Versionszeile und Präzisionsqualifizierer). | – | Präambel mit abschließendem Zeilenumbruch | – |
-| `boolean mediumPrecision()` | Gibt an, ob Fragment-Berechnungen standardmäßig in `mediump` (FP16) erfolgen. | – | `true` für ES-/WebGL-Dialekte | – |
-| `String apply(String body)` | Setzt die Präambel vor einen backend-neutralen Shader-Rumpf. | `body`: Shader-Rumpf ohne `#version`-Zeile | vollständiger Shader-Quelltext im Dialekt | `IllegalArgumentException`: wenn der Rumpf bereits eine `#version`-Zeile enthält |
-
-## `ShaderDialectTranslator`
-
-```text
-final class ShaderDialectTranslator
-```
-
-GLSL-Dialektübersetzer (`#5481`): wandelt GLSL-330-Core-Shader in GLSL ES 300 und WebGL2-kompatible Varianten um. Schritte: `#version 330 core` → `#version 300 es`; harmlose `#extension`-Zeilen der Desktop-Welt (`GL_ARB_explicit_attrib_location` u. ä., in ES 3.00 Kernfunktion) entfallen; `layout(binding = N)` (erst ab ES 3.1) wird entfernt; anschließend ergänzt der `PrecisionQualifierInjector` Präzisionsangaben. Konstrukte, die ES 3.00 nicht kennt (z. B. `gl_ClipDistance`, `double`, `sampler2DRect`, `textureGather`, Image-/Atomic-Zugriffe), lassen die Übersetzung mit `IllegalArgumentException` scheitern, statt unübersetzbaren Code zu erzeugen (`unsupportedConstructs(String)`). GLSL ES 300 ist die Shader-Sprache von WebGL 2; `ShaderDialect#GLSL_300_ES_WEBGL2` erzeugt daher denselben Quelltext. Zusätzlich gilt für WebGL 2 die strengere Regel, dass keinerlei `#extension`-Zeile übrig bleiben darf.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String translate(String glsl330, ShaderDialect target)` | Übersetzt einen GLSL-330-Core-Shader. | `glsl330`: Shader-Quelltext mit `#version 330 core`<br>`target`: Zieldialekt (`ShaderDialect#GLSL_300_ES` oder `ShaderDialect#GLSL_300_ES_WEBGL2`); `ShaderDialect#GLSL_330_CORE` liefert den Quelltext unverändert | Quelltext im Zieldialekt | `IllegalArgumentException`: bei fehlender `#version 330`-Zeile, nicht unterstütztem Zieldialekt oder nicht übersetzbaren Konstrukten |
-| `static List<String> unsupportedConstructs(String glsl330)` | Listet Konstrukte, die GLSL ES 300 nicht kennt. | `glsl330`: Shader-Quelltext | Fundstellen (leer, wenn übersetzbar); ebenso nicht harmlose `#extension`-Zeilen | – |
-
-## `ShaderPermutationCache`
-
-```text
-final class ShaderPermutationCache implements AutoCloseable
-```
-
-Shader-Permutation-Varianten-Manager mit Pre-Warming-Cache (`#1644`). Jede Variante wird durch einen 64-Bit-Bitmask-Key identifiziert (Bit `i` = `Feature` mit Ordinal `i`); der Cache setzt die passenden `#define`s direkt hinter die `#version`-Zeile der Vorlagen. `prewarm(Collection)` kompiliert, linkt und „wärmt“ (Probe-Draw gegen treiberseitig verzögertes Kompilieren) alle aktiven Varianten während des Ladens. `acquire(long)` im Renderloop liefert dann nur noch Cache-Treffer; ein Fehlgriff wird als Laufzeit-Compile gezählt und mit seiner Dauer protokolliert.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ShaderPermutationCache(String vertexTemplate, String fragmentTemplate, ShaderPermutationCache.VariantCompiler compiler)` | Erzeugt den Cache. | `vertexTemplate`: Vertex-Vorlage mit `#version`-Zeile<br>`fragmentTemplate`: Fragment-Vorlage mit `#version`-Zeile<br>`compiler`: Übersetzer | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static long key(ShaderPermutationCache.Feature... features)` | Bildet den Variantenschlüssel aus Merkmalen. | `features`: Merkmale | 64-Bit-Schlüssel | – |
-| `static String defines(long key)` | Erzeugt die `#define`-Zeilen eines Schlüssels. | `key`: Variantenschlüssel | Define-Block (eine Zeile je Merkmal) | – |
-| `static String specialize(String template, long key)` | Setzt die Defines eines Schlüssels hinter die `#version`-Zeile einer Vorlage. | `template`: Vorlage<br>`key`: Variantenschlüssel | Variantenquelltext | – |
-| `int prewarm(Collection<Long> keys)` | Kompiliert und wärmt alle noch nicht vorhandenen Varianten (Ladephase). | `keys`: aktive Variantenschlüssel | Anzahl neu kompilierter Varianten | – |
-| `int acquire(long key)` | Liefert das Programm einer Variante (Renderloop). Ein Cache-Fehlgriff kompiliert synchron und wird als Laufzeit-Compile gezählt. | `key`: Variantenschlüssel | Programm-Handle | – |
-| `boolean contains(long key)` | Prüft, ob eine Variante im Cache liegt. | `key`: Variantenschlüssel | `true` bei Cache-Treffer | – |
-| `int size()` | Anzahl gecachter Varianten. | – | Varianten | – |
-| `long runtimeCompiles()` | Anzahl der Compiles, die im Renderloop (Cache-Fehlgriff) stattfanden. | – | Laufzeit-Compiles | – |
-| `long maxRuntimeCompileNanos()` | Längster Laufzeit-Compile. | – | Nanosekunden | – |
-| `long prewarmNanos()` | Gesamtdauer aller Pre-Warm-Phasen. | – | Nanosekunden | – |
-| `static ShaderPermutationCache.VariantCompiler openGl(IntConsumer warmDraw)` | OpenGL-Übersetzer (aktueller GL-3.3-Kontext erforderlich). | `warmDraw`: Probe-Draw mit gebundenem Programm (Renderer-spezifisch: VAO/FBO wie im Spiel), oder `null` für reines Kompilieren | Übersetzer | – |
-| `void close()` | – | – | – | – |
-
-## `ShaderPermutationCache.Feature`
-
-```text
-static final enum ShaderPermutationCache.Feature
-```
-
-Schaltbare Shader-Merkmale (Bit = Ordinal).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SKINNING` | GPU-Skinning über Knochenmatrizen. |
-| `INSTANCING` | Hardware-Instancing. |
-| `TOON` | Toon-/Cel-Shading. |
-| `FOG` | Distanznebel. |
-| `ALPHA_TEST` | Alpha-Test mit `discard`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ShaderPermutationCache.Feature[] values()` | – | – | – | – |
-| `static ShaderPermutationCache.Feature valueOf(String name)` | – | `name` | – | – |
-| `long bit()` | Bit dieses Merkmals im Variantenschlüssel. | – | Bitmaske | – |
-
-## `ShaderPermutationCache.VariantCompiler`
-
-```text
-static interface ShaderPermutationCache.VariantCompiler
-```
-
-Übersetzt Quelltexte einer Variante in ein Programm.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int compile(long key, String vertexSource, String fragmentSource)` | Kompiliert und linkt eine Variante. | `key`: Variantenschlüssel<br>`vertexSource`: Vertex-Shader inkl. `#define`s<br>`fragmentSource`: Fragment-Shader inkl. `#define`s | Programm-Handle | – |
-| `void warm(int program)` | Erzwingt die endgültige Treiber-Übersetzung (z. B. Probe-Draw); Standard: nichts. | `program`: Programm-Handle | – | – |
-| `void destroy(int program)` | Gibt ein Programm frei. | `program`: Programm-Handle | – | – |
-
-## `ShotPresetRegistry`
-
-```text
-final class ShotPresetRegistry
-```
-
-Registry benannter Kamera-Schuss-Vorlagen für Regie-Skripte (`#1756`). Eine `ShotTemplate` beschreibt einen Schuss relativ zum Körper eines Akteurs: Abstand hinter und seitlich neben dem Körper-Forward, Höhe relativ zur Augenhöhe sowie Blickwinkel. `bind(String, ActorPose)` löst die Vorlage gegen eine konkrete Akteurspose auf. Wechselt der Akteur, bleibt der relative Schusswinkel identisch; `bodyFrame(ActorPose, ShotPose)` liefert die körperbezogenen Kennwerte zur Prüfung. Konvention: Forward `(sin yaw, 0, cos yaw)`, Rechts `(cos yaw, 0, -sin yaw)`, Y ist oben. Trigonometrie läuft über `DeterministicMath`, damit die Ergebnisse plattformübergreifend identisch sind.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ShotPresetRegistry()` | Erzeugt eine leere Registry. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ShotPresetRegistry withDefaults()` | Erzeugt eine Registry mit den drei Standard-Vorlagen `over_shoulder_left`, `low_angle_hero` und `dutch_tension`. | – | vorbelegte Registry | – |
-| `void register(ShotPresetRegistry.ShotTemplate template)` | Registriert eine Vorlage. | `template`: Vorlage | – | `IllegalArgumentException`: wenn der Name bereits vergeben ist |
-| `Optional<ShotPresetRegistry.ShotTemplate> find(String name)` | Sucht eine Vorlage anhand des Namens. | `name`: Vorlagenname | Vorlage, falls vorhanden | – |
-| `Set<String> names()` | Liefert die Namen aller registrierten Vorlagen in Registrierungsreihenfolge. | – | unveränderliche Namensmenge | – |
-| `ShotPresetRegistry.ShotPose bind(String name, ShotPresetRegistry.ActorPose actor)` | Löst eine Vorlage gegen die aktuelle Pose eines Akteurs in eine Weltpose auf. | `name`: Vorlagenname<br>`actor`: Akteurspose | Kamerapose in Weltkoordinaten | `IllegalArgumentException`: wenn die Vorlage unbekannt ist |
-| `static ShotPresetRegistry.BodyFrameShot bodyFrame(ShotPresetRegistry.ActorPose actor, ShotPresetRegistry.ShotPose camera)` | Berechnet die körperbezogenen Kennwerte einer Kamerapose relativ zu einem Akteur. | `actor`: Akteurspose<br>`camera`: Kamerapose in Weltkoordinaten | körperbezogene Kennwerte | – |
-
-## `ShotPresetRegistry.ActorPose`
-
-```text
-static final record ShotPresetRegistry.ActorPose
-```
-
-Körperbezogene Pose eines Akteurs: Fußpunkt, Blickrichtung (Yaw in Radiant) und Augenhöhe in Metern.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `double` | Weltposition X des Fußpunkts |
-| `y` | `double` | Weltposition Y des Fußpunkts |
-| `z` | `double` | Weltposition Z des Fußpunkts |
-| `yawRadians` | `double` | Blickrichtung um Y in Radiant |
-| `eyeHeight` | `double` | Augenhöhe über dem Fußpunkt in Metern |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ActorPose(double x, double y, double z, double yawRadians, double eyeHeight)` | Validiert, dass alle Werte endlich sind und die Augenhöhe nicht negativ ist. | `x`<br>`y`<br>`z`<br>`yawRadians`<br>`eyeHeight` | `IllegalArgumentException`: bei nicht-endlichen Werten oder negativer Augenhöhe |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double x()` | – | – | – | – |
-| `double y()` | – | – | – | – |
-| `double z()` | – | – | – | – |
-| `double yawRadians()` | – | – | – | – |
-| `double eyeHeight()` | – | – | – | – |
-
-## `ShotPresetRegistry.BodyFrameShot`
-
-```text
-static final record ShotPresetRegistry.BodyFrameShot
-```
-
-Körperbezogene Kennwerte eines Schusses, unabhängig von der Weltposition des Akteurs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `forwardMeters` | `double` | Abstand entlang der Körper-Forward-Achse (negativ = hinter dem Körper) |
-| `sideMeters` | `double` | seitlicher Versatz nach rechts |
-| `heightAboveEye` | `double` | Höhe der Kamera relativ zur Augenhöhe |
-| `relativeYaw` | `double` | Blickwinkel relativ zur Körper-Blickrichtung, normalisiert auf `(-pi, pi]` |
-| `pitch` | `double` | Neigung in Radiant |
-| `roll` | `double` | Kipp-Winkel in Radiant |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `BodyFrameShot(double forwardMeters, double sideMeters, double heightAboveEye, double relativeYaw, double pitch, double roll)` | – | `forwardMeters`<br>`sideMeters`<br>`heightAboveEye`<br>`relativeYaw`<br>`pitch`<br>`roll` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double forwardMeters()` | – | – | – | – |
-| `double sideMeters()` | – | – | – | – |
-| `double heightAboveEye()` | – | – | – | – |
-| `double relativeYaw()` | – | – | – | – |
-| `double pitch()` | – | – | – | – |
-| `double roll()` | – | – | – | – |
-
-## `ShotPresetRegistry.ShotPose`
-
-```text
-static final record ShotPresetRegistry.ShotPose
-```
-
-Aufgelöste Kamerapose in Weltkoordinaten.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `double` | Weltposition X |
-| `y` | `double` | Weltposition Y (oben) |
-| `z` | `double` | Weltposition Z |
-| `yaw` | `double` | Blickrichtung um Y in Radiant |
-| `pitch` | `double` | Neigung in Radiant |
-| `roll` | `double` | Kipp-Winkel in Radiant |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ShotPose(double x, double y, double z, double yaw, double pitch, double roll)` | – | `x`<br>`y`<br>`z`<br>`yaw`<br>`pitch`<br>`roll` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double x()` | – | – | – | – |
-| `double y()` | – | – | – | – |
-| `double z()` | – | – | – | – |
-| `double yaw()` | – | – | – | – |
-| `double pitch()` | – | – | – | – |
-| `double roll()` | – | – | – | – |
-
-## `ShotPresetRegistry.ShotTemplate`
-
-```text
-static final record ShotPresetRegistry.ShotTemplate
-```
-
-Schuss-Vorlage relativ zum Körper.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | eindeutiger Vorlagenname, z. B. `over_shoulder_left` |
-| `behindMeters` | `double` | Abstand hinter dem Körper entlang der Forward-Achse (positiv = dahinter) |
-| `sideMeters` | `double` | seitlicher Versatz (positiv = rechts vom Körper) |
-| `heightOffsetMeters` | `double` | Höhe relativ zur Augenhöhe (negativ = unterhalb der Augen) |
-| `yawOffsetRadians` | `double` | Blickwinkel-Abweichung relativ zur Körper-Blickrichtung |
-| `pitchRadians` | `double` | Neigung (positiv = nach oben) |
-| `rollRadians` | `double` | Kipp-Winkel um die Blickachse (Dutch-Tilt) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ShotTemplate(String name, double behindMeters, double sideMeters, double heightOffsetMeters, double yawOffsetRadians, double pitchRadians, double rollRadians)` | Validiert Namen und Zahlenwerte. | `name`<br>`behindMeters`<br>`sideMeters`<br>`heightOffsetMeters`<br>`yawOffsetRadians`<br>`pitchRadians`<br>`rollRadians` | `IllegalArgumentException`: bei leerem Namen oder nicht-endlichen Zahlen |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `double behindMeters()` | – | – | – | – |
-| `double sideMeters()` | – | – | – | – |
-| `double heightOffsetMeters()` | – | – | – | – |
-| `double yawOffsetRadians()` | – | – | – | – |
-| `double pitchRadians()` | – | – | – | – |
-| `double rollRadians()` | – | – | – | – |
-
-## `SimultaneousOppositeCardinalFilter`
-
-```text
-final class SimultaneousOppositeCardinalFilter
-```
-
-SOCD-Cleaner (Simultaneous Opposite Cardinal Directions) für Tastatur-, D-Pad- und Hitbox-Eingaben (`#2434`). Bereinigt gleichzeitige entgegengesetzte Richtungseingaben (`Left+Right`, `Up+Down`) deterministisch und ohne steckende Achsen nach einem der vier umschaltbaren Modi (`Mode`). Nach dem Loslassen einer priorisierten Richtung wird eine weiterhin gehaltene Gegentaste sofort wieder aktiv.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimultaneousOppositeCardinalFilter()` | Erzeugt einen Filter mit `Mode#NEUTRAL`. | – | – |
-| `SimultaneousOppositeCardinalFilter(SimultaneousOppositeCardinalFilter.Mode mode)` | Erzeugt einen Filter mit dem angegebenen Modus. | `mode`: SOCD-Modus | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SimultaneousOppositeCardinalFilter.Mode mode()` | Aktueller Bereinigungsmodus. | – | Modus | – |
-| `void setMode(SimultaneousOppositeCardinalFilter.Mode mode)` | Schaltet den Bereinigungsmodus im laufenden Betrieb um und wertet den aktuellen Rohzustand sofort neu aus. | `mode`: neuer SOCD-Modus | – | – |
-| `SimultaneousOppositeCardinalFilter.ResolvedInput current()` | Zuletzt bereinigter Richtungszustand. | – | aktueller `ResolvedInput` | – |
-| `void reset()` | Setzt alle gehaltenen Rohzustände und Sequenznummern auf Neutral zurück. | – | – | – |
-| `SimultaneousOppositeCardinalFilter.ResolvedInput filter(boolean left, boolean right, boolean down, boolean up)` | Verarbeitet rohe Kardinal-Eingaben (z. B. Hitbox-Taster) und liefert den bereinigten Zustand. | `left`: Links gedrückt<br>`right`: Rechts gedrückt<br>`down`: Unten gedrückt<br>`up`: Oben gedrückt | bereinigter `ResolvedInput` | – |
-| `SimultaneousOppositeCardinalFilter.ResolvedInput filterKeyboard(InputManager input, int leftKey, int rightKey, int downKey, int upKey)` | Liest beliebige Tastaturcodes aus einem `InputManager` und bereinigt sie. | `input`: Input-Manager<br>`leftKey`: GLFW-Taste für Links<br>`rightKey`: GLFW-Taste für Rechts<br>`downKey`: GLFW-Taste für Unten<br>`upKey`: GLFW-Taste für Oben | bereinigter `ResolvedInput` | – |
-| `SimultaneousOppositeCardinalFilter.ResolvedInput filterKeyboardWasd(InputManager input)` | Liest WASD-Tasten aus einem `InputManager` und bereinigt sie. | `input`: Input-Manager | bereinigter `ResolvedInput` | – |
-| `SimultaneousOppositeCardinalFilter.ResolvedInput filterKeyboardArrows(InputManager input)` | Liest Pfeiltasten aus einem `InputManager` und bereinigt sie. | `input`: Input-Manager | bereinigter `ResolvedInput` | – |
-| `SimultaneousOppositeCardinalFilter.ResolvedInput filterDpad(InputManager input, int joystickId)` | Liest die D-Pad-Tasten eines Gamepads aus einem `InputManager` und bereinigt sie. | `input`: Input-Manager<br>`joystickId`: Gamepad-Slot | bereinigter `ResolvedInput` | – |
-| `SimultaneousOppositeCardinalFilter.ResolvedInput filterHitbox(boolean left, boolean right, boolean down, boolean up)` | Bereinigt direkte Hitbox-Signale (Alias für `filter(boolean, boolean, boolean, boolean)`). | `left`: Links gedrückt<br>`right`: Rechts gedrückt<br>`down`: Unten gedrückt<br>`up`: Oben gedrückt | bereinigter `ResolvedInput` | – |
-
-## `SimultaneousOppositeCardinalFilter.DeviceKind`
-
-```text
-static final enum SimultaneousOppositeCardinalFilter.DeviceKind
-```
-
-Eingabegerätetyp zur Einordnung bzw. Simulation von Eingabequellen.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `KEYBOARD` | Tastatur-Eingabe (z. B. WASD oder Pfeiltasten). |
-| `DPAD` | Gamepad-Steuerkreuz (D-Pad). |
-| `HITBOX` | Leverless-/Hitbox-Controller. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SimultaneousOppositeCardinalFilter.DeviceKind[] values()` | – | – | – | – |
-| `static SimultaneousOppositeCardinalFilter.DeviceKind valueOf(String name)` | – | `name` | – | – |
-
-## `SimultaneousOppositeCardinalFilter.Mode`
-
-```text
-static final enum SimultaneousOppositeCardinalFilter.Mode
-```
-
-Bereinigungsmodus für entgegengesetzte Kardinalrichtungen.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `NEUTRAL` | `Left+Right → Neutral`, `Up+Down → Neutral`. |
-| `LAST_INPUT_PRIORITY` | Zuletzt gedrückte Richtung gewinnt; exakt gleichzeitiger Druck ergibt Neutral. |
-| `UP_PRIORITY` | Vertikal gewinnt `Up` immer über `Down`; horizontal neutral. |
-| `FIRST_INPUT_PRIORITY` | Zuerst gedrückte Richtung bleibt aktiv; exakt gleichzeitiger Druck ergibt Neutral. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SimultaneousOppositeCardinalFilter.Mode[] values()` | – | – | – | – |
-| `static SimultaneousOppositeCardinalFilter.Mode valueOf(String name)` | – | `name` | – | – |
-
-## `SimultaneousOppositeCardinalFilter.ResolvedInput`
-
-```text
-static final record SimultaneousOppositeCardinalFilter.ResolvedInput
-```
-
-Bereinigter Richtungszustand eines Frames ohne widersprüchliche Achsen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `left` | `boolean` | bereinigtes Links |
-| `right` | `boolean` | bereinigtes Rechts |
-| `down` | `boolean` | bereinigtes Unten |
-| `up` | `boolean` | bereinigtes Oben |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ResolvedInput(boolean left, boolean right, boolean down, boolean up)` | Validiert, dass keine entgegengesetzten Richtungen gleichzeitig aktiv sind. | `left`: Links<br>`right`: Rechts<br>`down`: Unten<br>`up`: Oben | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int axisX()` | Horizontale Achse in `{-1, 0, +1}`. | – | `-1` (Links), `0` (Neutral) oder `+1` (Rechts) | – |
-| `int axisY()` | Vertikale Achse in `{-1, 0, +1}`. | – | `-1` (Unten), `0` (Neutral) oder `+1` (Oben) | – |
-| `int numpadDirection()` | Numpad-Richtung (`1..9`, neutral `5`). | – | Numpad-Richtung | – |
-| `boolean isNeutral()` | Ob keine Richtung aktiv ist. | – | `true` bei Neutralstellung | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `boolean left()` | – | – | – | – |
-| `boolean right()` | – | – | – | – |
-| `boolean down()` | – | – | – | – |
-| `boolean up()` | – | – | – | – |
-
-## `SoakTestRunner`
-
-```text
-final class SoakTestRunner
-```
-
-Deterministischer Soak- und Langzeit-Stress-Test-Runner (`#3233`). Führt eine feste Anzahl virtueller Game-Ticks (Standard: `100.000`) mit periodischen Szenenwechseln und Auto-Saves aus, überwacht Tick-Latenzen sowie Live-Heap nach GC-Stabilisierung und bestimmt per linearer Regression (OLS) die Heap-Steigung in `MB/h`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SoakTestRunner.SoakReport run(SoakTestRunner.Config config, SoakTestRunner.SoakWorkload workload)` | Führt einen deterministischen Soak-Lauf aus und liefert Heap-Regression sowie Frame-Zeit-Kennzahlen. | `config`: Laufkonfiguration<br>`workload`: deterministische Simulationslast | vollständiger Soak-Bericht | – |
-| `static double[] linearRegression(double[] xs, double[] ys)` | Berechnet eine gewöhnliche lineare Regression `y = slope * x + intercept`. | `xs`: X-Werte (mindestens 2 Punkte)<br>`ys`: Y-Werte (gleiche Länge wie `xs`) | zweielementiges Array `[slope, intercept]` | – |
-| `static SoakTestRunner.SoakWorkload createDefaultSceneParticleWorkload(long seed)` | Erstellt eine deterministische Standard-Workload mit `SceneGraph` und `ParticleSystem`. | `seed`: Start-Seed für Partikel- und Szenenwechsel | betriebsbereite `SoakWorkload` | – |
-
-## `SoakTestRunner.Config`
-
-```text
-static final record SoakTestRunner.Config
-```
-
-Konfiguration für einen Soak-Lauf.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `totalTicks` | `long` | Gesamtanzahl virtueller Ticks (`> 0`) |
-| `fixedDeltaSeconds` | `double` | virtuelle Tick-Dauer in Sekunden (`> 0`) |
-| `warmupTicks` | `long` | Aufwärm-Ticks vor Beginn der Heap-Proben (`>= 0`) |
-| `sampleIntervalTicks` | `long` | Abstand zwischen Heap-Proben in Ticks (`> 0`) |
-| `sceneSwitchIntervalTicks` | `long` | Abstand zwischen Szenenwechseln (`<= 0` deaktiviert) |
-| `autoSaveIntervalTicks` | `long` | Abstand zwischen Auto-Saves (`<= 0` deaktiviert) |
-| `triggerGcBeforeSample` | `boolean` | ob vor jeder Heap-Probe ein GC zur Live-Set-Bereinigung ausgelöst wird |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Config(long totalTicks, double fixedDeltaSeconds, long warmupTicks, long sampleIntervalTicks, long sceneSwitchIntervalTicks, long autoSaveIntervalTicks, boolean triggerGcBeforeSample)` | Validiert alle Konfigurationsparameter. | `totalTicks`: Gesamtanzahl Ticks<br>`fixedDeltaSeconds`: Tick-Dauer<br>`warmupTicks`: Aufwärm-Ticks<br>`sampleIntervalTicks`: Proben-Intervall<br>`sceneSwitchIntervalTicks`: Szenenwechsel-Intervall<br>`autoSaveIntervalTicks`: Auto-Save-Intervall<br>`triggerGcBeforeSample`: GC vor Heap-Probe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SoakTestRunner.Config defaultHundredThousand()` | Standardkonfiguration für den 100.000-Tick-Soak-Test (60 Hz, 100 Szenenwechsel, 40 Auto-Saves). | – | Standardkonfiguration | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long totalTicks()` | – | – | – | – |
-| `double fixedDeltaSeconds()` | – | – | – | – |
-| `long warmupTicks()` | – | – | – | – |
-| `long sampleIntervalTicks()` | – | – | – | – |
-| `long sceneSwitchIntervalTicks()` | – | – | – | – |
-| `long autoSaveIntervalTicks()` | – | – | – | – |
-| `boolean triggerGcBeforeSample()` | – | – | – | – |
-
-## `SoakTestRunner.HeapSample`
-
-```text
-static final record SoakTestRunner.HeapSample
-```
-
-Einzelne Live-Heap-Stichprobe.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `tick` | `long` | Tick-Index der Messung |
-| `virtualHours` | `double` | verstrichene virtuelle Spielzeit in Stunden |
-| `liveHeapBytes` | `long` | gemessener genutzter Java-Heap in Bytes |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HeapSample(long tick, double virtualHours, long liveHeapBytes)` | – | `tick`<br>`virtualHours`<br>`liveHeapBytes` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double liveHeapMiB()` | Genutzter Heap in MiB (`1 MiB = 1.048.576 Byte`). | – | Heap in MiB | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long tick()` | – | – | – | – |
-| `double virtualHours()` | – | – | – | – |
-| `long liveHeapBytes()` | – | – | – | – |
-
-## `SoakTestRunner.SoakReport`
-
-```text
-static final record SoakTestRunner.SoakReport
-```
-
-Zusammenfassung eines abgeschlossenen Soak-Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `totalTicks` | `long` | ausgeführte Ticks |
-| `virtualHours` | `double` | simulierte Spielzeit in Stunden |
-| `sceneSwitches` | `int` | Anzahl durchgeführter Szenenwechsel |
-| `autoSaves` | `int` | Anzahl durchgeführter Auto-Saves |
-| `samples` | `List<SoakTestRunner.HeapSample>` | aufgezeichnete Heap-Stichproben nach dem Warmup |
-| `heapSlopeMbPerHour` | `double` | Steigung des linearen Fits in MiB/h |
-| `heapInterceptMb` | `double` | Achsenabschnitt des linearen Fits in MiB |
-| `meanTickMs` | `double` | mittlere Tick-Ausführungszeit in Millisekunden |
-| `p95TickMs` | `double` | 95.-Perzentil der Tick-Zeit in Millisekunden |
-| `p99TickMs` | `double` | 99.-Perzentil der Tick-Zeit in Millisekunden |
-| `maxTickMs` | `double` | maximale Tick-Zeit in Millisekunden |
-| `finalStateHash` | `long` | abschließender Zustandshash der Workload |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SoakReport(long totalTicks, double virtualHours, int sceneSwitches, int autoSaves, List<SoakTestRunner.HeapSample> samples, double heapSlopeMbPerHour, double heapInterceptMb, double meanTickMs, double p95TickMs, double p99TickMs, double maxTickMs, long finalStateHash)` | – | `totalTicks`<br>`virtualHours`<br>`sceneSwitches`<br>`autoSaves`<br>`samples`<br>`heapSlopeMbPerHour`<br>`heapInterceptMb`<br>`meanTickMs`<br>`p95TickMs`<br>`p99TickMs`<br>`maxTickMs`<br>`finalStateHash` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long totalTicks()` | – | – | – | – |
-| `double virtualHours()` | – | – | – | – |
-| `int sceneSwitches()` | – | – | – | – |
-| `int autoSaves()` | – | – | – | – |
-| `List<SoakTestRunner.HeapSample> samples()` | – | – | – | – |
-| `double heapSlopeMbPerHour()` | – | – | – | – |
-| `double heapInterceptMb()` | – | – | – | – |
-| `double meanTickMs()` | – | – | – | – |
-| `double p95TickMs()` | – | – | – | – |
-| `double p99TickMs()` | – | – | – | – |
-| `double maxTickMs()` | – | – | – | – |
-| `long finalStateHash()` | – | – | – | – |
-
-## `SoakTestRunner.SoakWorkload`
-
-```text
-static interface SoakTestRunner.SoakWorkload
-```
-
-Vom `SoakTestRunner` getriebene deterministische Last.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onTick(long tick, double dt)` | Führt einen einzelnen Simulations-Tick aus. | `tick`: 0-basierter Tick-Index<br>`dt`: feste Schrittweite in Sekunden | – | – |
-| `void onSceneSwitch(long tick, int sceneIndex)` | Führt einen Szenenwechsel aus. | `tick`: aktueller Tick<br>`sceneIndex`: 1-basierter Zähler des Szenenwechsels | – | – |
-| `void onAutoSave(long tick, int saveIndex)` | Führt einen Auto-Save aus. | `tick`: aktueller Tick<br>`saveIndex`: 1-basierter Zähler des Auto-Saves | – | – |
-| `long stateHash()` | Liefert einen deterministischen Zustandshash für Reproduzierbarkeitsprüfungen. | – | 64-Bit-Zustandshash | – |
-
-## `SoftwareRasterizer`
-
-```text
-final class SoftwareRasterizer
-```
-
-Headless Referenz-Rasterisierer, auf dem alle mitgelieferten `RenderDevice`-Backends ausführen (`#5423`). Implementiert die für KAGAYAKI relevante Teilmenge der OpenGL-Semantik: Viewport-Transformation, Pixelzentren bei `+0,5`, Top-Left-Füllregel, baryzentrische Farbinterpolation, Scissor-Test sowie Premultiplied-/Additiv-Blending. Bei `mediump`-Dialekten wird die interpolierte Fragmentfarbe wie auf ES-/WebGL-Hardware auf FP16 gerundet; dadurch entstehen dieselben kleinen Abweichungen wie zwischen echten GL- und GLES-Treibern.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SoftwareRasterizer(boolean mediumPrecision)` | Erzeugt einen Rasterisierer. | `mediumPrecision`: ob Fragmentfarben auf FP16 (`mediump`) gerundet werden | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean mediumPrecision()` | Gibt an, ob dieser Rasterisierer mit `mediump`-Genauigkeit arbeitet. | – | `true` bei FP16-Fragmentgenauigkeit | – |
-| `void execute(RenderCommandBuffer buffer, RenderTarget target)` | Führt alle Befehle eines Puffers auf einem Target aus. Der Zustand (Viewport = ganzes Target, Scissor aus, `RenderBlendMode#REPLACE`) wird pro Aufruf zurückgesetzt. | `buffer`: Befehlspuffer<br>`target`: Ziel | – | – |
-
-## `SpscRingBuffer`
-
-```text
-final class SpscRingBuffer<E> extends SpscPad3<E> implements LockFreeRingBuffer<E>
-```
-
-Wait-free Single-Producer / Single-Consumer-Ringpuffer mit 128-Byte-Cache-Line-Padding (`#3433`). Genau ein Producer-Thread darf `offer(Object)` aufrufen und genau ein Consumer-Thread darf `poll()`, `peek()` oder `drain(Consumer, int)` aufrufen. Die Synchronisation erfolgt ausschließlich über `VarHandle` Acquire/Release-Operationen (0 `synchronized`-Blöcke) und ein Lookahead-Verfahren zur Vermeidung unnötiger Cache-Line-Misses.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_CAPACITY` | `int` | `1073741824` | Maximal unterstützte Kapazität (größte positive Zweierpotenz in 32-Bit-Arrays). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpscRingBuffer(int requestedCapacity)` | Erzeugt einen SPSC-Ringpuffer mit mindestens der gewünschten Kapazität (aufgerundet auf die nächste Zweierpotenz, mindestens 2). | `requestedCapacity`: Mindestkapazität (&gt;= 1) | `IllegalArgumentException`: wenn `requestedCapacity < 1` oder `> MAX_CAPACITY` |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean offer(E element)` | `{@inheritDoc}` | `element` | – | – |
-| `E poll()` | `{@inheritDoc}` | – | – | – |
-| `E peek()` | `{@inheritDoc}` | – | – | – |
-| `int drain(Consumer<? super E> consumer, int limit)` | `{@inheritDoc}` | `consumer`<br>`limit` | – | – |
-| `int capacity()` | `{@inheritDoc}` | – | – | – |
-| `int size()` | `{@inheritDoc}` | – | – | – |
-| `boolean isEmpty()` | `{@inheritDoc}` | – | – | – |
-
-## `StartupArchive`
-
-```text
-final record StartupArchive
-```
-
-Startabbild über AppCDS (`#5552`): erzeugt die JVM-Optionen, um ein dynamisches Class-Data-Sharing-Archiv beim ersten Lauf zu schreiben und bei späteren Starts zu nutzen. Die Klasse startet selbst keine JVM und misst nichts; das Archiv wirkt nur für Klassen aus JAR-Dateien (Standalone-Build), nicht für Klassenverzeichnisse. CRaC-Checkpoints sind nicht enthalten: das auf dieser Maschine verfügbare JDK 21 bietet kein CRaC.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `file` | `Path` | absolute, normalisierte Archivdatei |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `FILE_NAME` | `String` | `"kagayaki.jsa"` | Dateiname des Archivs im Zielverzeichnis. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StartupArchive(Path file)` | Normalisiert den Pfad auf eine absolute Form. | `file` | `NullPointerException`: wenn `file` `null` ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StartupArchive in(Path directory)` | Liefert das Archiv im angegebenen Verzeichnis unter `FILE_NAME`. | `directory`: Verzeichnis, in dem das Archiv liegt | Archivbeschreibung | – |
-| `List<String> dumpOptions()` | Liefert die Optionen, mit denen ein Lauf das Archiv beim Beenden schreibt. | – | JVM-Optionen für den Dump-Lauf | – |
-| `List<String> useOptions()` | Liefert die Optionen, mit denen ein Lauf das vorhandene Archiv nutzt. | – | JVM-Optionen für den Nutzungslauf | – |
-| `boolean isPresent()` | Prüft, ob die Archivdatei vorhanden ist. | – | `true`, wenn eine reguläre Datei am Pfad liegt | – |
-| `List<String> launchOptions()` | Liefert die Nutzungsoptionen nur, wenn das Archiv existiert; sonst startet die JVM ohne Abbild. | – | `useOptions()` oder eine leere Liste | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path file()` | – | – | – | – |
-
-## `StartupConfig`
-
-```text
-final record StartupConfig
-```
-
-Konfiguration des Startbildschirms (`#5621d`), im Standalone-Betrieb aus dem `startup:`-Block der `main.vjava` gelesen. startup: title = "Schneewittchen" subtitle = "Ein Märchen" logo = "assets/logo.png" background = "#101820" min\_duration = 2.0 progress\_bar = true skip\_key = space Die Einträge erreichen die Engine als `startup.<schlüssel>`-Konfigurationswerte (wie beim `theme`-Block). Unbekannte Schlüssel und ungültige Werte führen zu einer `IllegalArgumentException`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `enabled` | `boolean` | `false` unterdrückt den Startbildschirm vollständig |
-| `title` | `String` | Titel (nie `null`) |
-| `subtitle` | `String` | Untertitel (leer = keiner) |
-| `logo` | `String` | Logo-Pfad relativ zum Projekt (leer = kein Logo) |
-| `background` | `String` | Hintergrund: Farbe `#rrggbb` bzw. `#rrggbbaa` oder Bildpfad |
-| `minDurationSeconds` | `double` | Mindestdauer in Sekunden (≥ 0), gemessen ab Fenstererzeugung |
-| `progressBar` | `boolean` | Ladebalken sichtbar |
-| `skipKey` | `String` | Taste zum Überspringen der Mindestdauer (`space`, `enter`, `escape`, `any`, `none`) |
-| `reducedMotion` | `StartupConfig.ReducedMotion` | Reduced-Motion-Auswahl |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_BACKGROUND` | `String` | `"#0d0e15"` | Standard-Hintergrundfarbe (dunkles Anthrazit). |
-| `DEFAULT_MIN_DURATION_SECONDS` | `double` | `1.5` | Standard-Mindestdauer in Sekunden. |
-| `MAX_MIN_DURATION_SECONDS` | `double` | `30.0` | Obergrenze der Mindestdauer in Sekunden. |
-| `ANY_KEY` | `int` | `-1` | Pseudo-Tastencode: jede Taste überspringt. |
-| `NO_KEY` | `int` | `-2` | Pseudo-Tastencode: keine Überspringen-Taste. |
-| `KEY_PREFIX` | `String` | `"startup."` | Präfix der Konfigurationsschlüssel im `config`-Namensraum. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StartupConfig(boolean enabled, String title, String subtitle, String logo, String background, double minDurationSeconds, boolean progressBar, String skipKey, StartupConfig.ReducedMotion reducedMotion)` | Validiert und normalisiert die Felder. | `enabled`<br>`title`<br>`subtitle`<br>`logo`<br>`background`<br>`minDurationSeconds`<br>`progressBar`<br>`skipKey`<br>`reducedMotion` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StartupConfig defaults(String title, String subtitle)` | Liefert die Standardkonfiguration. | `title`: Titel<br>`subtitle`: Untertitel (leer = keiner) | Standardwerte mit `DEFAULT_MIN_DURATION_SECONDS` | – |
-| `static StartupConfig fromConfigValues(StartupConfig base, Map<String, String> configValues)` | Überlagert `base` mit den `startup.*`-Einträgen aus `configValues`. | `base`: Ausgangswerte (Standard bzw. Projekttitel)<br>`configValues`: zusammengeführte `config`-Werte eines Skripts (andere Schlüssel werden ignoriert) | überlagerte Konfiguration; `base`, wenn kein `startup.*`-Eintrag vorkommt | `IllegalArgumentException`: bei unbekannten Schlüsseln oder ungültigen Werten |
-| `boolean backgroundIsColor()` | Liefert, ob `background()` eine Farbe (und kein Bildpfad) ist. | – | `true` bei `#rrggbb` bzw. `#rrggbbaa` | – |
-| `int skipKeyCode()` | Liefert den GLFW-Tastencode der Überspringen-Taste. | – | GLFW-Code, `ANY_KEY` oder `NO_KEY` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `boolean enabled()` | – | – | – | – |
-| `String title()` | – | – | – | – |
-| `String subtitle()` | – | – | – | – |
-| `String logo()` | – | – | – | – |
-| `String background()` | – | – | – | – |
-| `double minDurationSeconds()` | – | – | – | – |
-| `boolean progressBar()` | – | – | – | – |
-| `String skipKey()` | – | – | – | – |
-| `StartupConfig.ReducedMotion reducedMotion()` | – | – | – | – |
-
-## `StartupConfig.ReducedMotion`
-
-```text
-static final enum StartupConfig.ReducedMotion
-```
-
-Auswahl für Bewegungsreduktion.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `AUTO` | Systemeinstellung bzw. Property `kagayaki.reducedMotion` / Umgebungsvariable entscheidet. |
-| `ON` | Immer nur Cross-Fade. |
-| `OFF` | Immer volle Bewegung. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StartupConfig.ReducedMotion[] values()` | – | – | – | – |
-| `static StartupConfig.ReducedMotion valueOf(String name)` | – | `name` | – | – |
-
-## `StartupOverlay`
-
-```text
-interface StartupOverlay
-```
-
-Entkopplungsschnittstelle für den Startbildschirm (`#5621d`): `EngineApplication` treibt ihn ab dem ersten gerenderten Frame nach der Fenstererzeugung an, ohne von der Implementierung im Paket `tools` abzuhängen. Der Startbildschirm blockiert weder Simulation noch Eingabe.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void update(double dtSeconds, InputManager input)` | Schreitet Zeit und Animation voran und wertet die Überspringen-Taste aus. | `dtSeconds`: verstrichene Wanduhrzeit in Sekunden<br>`input`: Eingabe-Manager für die Überspringen-Taste (darf `null` sein) | – | – |
-| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textures)` | Zeichnet den Startbildschirm über den aktuellen Frame in logischen Koordinaten der Pipeline. | `pipeline`: initialisierte 2D-Pipeline, deren Frame gerade offen ist<br>`fontManager`: Schrift-Manager (darf `null` sein: eingebauter Fallback)<br>`textures`: Textur-Manager für Logo und Hintergrundbild (darf `null` sein) | – | – |
-| `boolean isActive()` | Liefert, ob der Startbildschirm noch sichtbar ist (inklusive Ausblendung). | – | `true`, solange gezeichnet werden muss | – |
-| `void reportProgress(float fraction)` | Meldet den Ladefortschritt. | `fraction`: Fortschritt in `[0, 1]` | – | – |
-| `void markLoadingComplete()` | Meldet, dass das Laden abgeschlossen ist; der Startbildschirm darf nach der Mindestdauer ausblenden. | – | – | – |
-
-## `StateHashDivergence`
-
-```text
-final class StateHashDivergence
-```
-
-Findet den ersten divergierenden Tick zwischen zwei Referenzläufen (`#5499`). Meldet Tick und die erste abweichende Variable, damit CI-Berichte die Ursache benennen. Der Vergleich ist rein datengetrieben. Das Laden goldener Referenzdateien und das CI-Gate sind nicht Teil dieser Klasse.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Optional<StateHashDivergence.Divergence> firstDivergence(long[] expectedHashes, long[] actualHashes, List<Map<String, String>> expectedVars, List<Map<String, String>> actualVars)` | Vergleicht Hash-Sequenzen und liefert die erste Abweichung. | `expectedHashes`: Hashes der Referenz pro Tick<br>`actualHashes`: Hashes des aktuellen Laufs pro Tick<br>`expectedVars`: Variablenzustand der Referenz pro Tick (Name zu kanonischem Wert)<br>`actualVars`: Variablenzustand des aktuellen Laufs pro Tick | erste Abweichung oder leer, wenn alle Ticks übereinstimmen | `IllegalArgumentException`: bei ungleich langen Eingaben |
-
-## `StateHashDivergence.Divergence`
-
-```text
-static final record StateHashDivergence.Divergence
-```
-
-Erster Unterschied zwischen zwei Läufen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `tick` | `long` | Logik-Tick der ersten Abweichung |
-| `variable` | `String` | erste abweichende Variable in alphabetischer Reihenfolge, `<hash>` wenn nur der Tick-Hash abweicht |
-| `expectedHash` | `long` | Referenz-Hash |
-| `actualHash` | `long` | Hash des aktuellen Laufs |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Divergence(long tick, String variable, long expectedHash, long actualHash)` | – | `tick`<br>`variable`<br>`expectedHash`<br>`actualHash` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long tick()` | – | – | – | – |
-| `String variable()` | – | – | – | – |
-| `long expectedHash()` | – | – | – | – |
-| `long actualHash()` | – | – | – | – |
-
-## `StaticPluginRegistry`
-
-```text
-final class StaticPluginRegistry
-```
-
-Statische Plugin-Registrierung für AOT-Ziele (`#5550`): ersetzt `java.util.ServiceLoader`-Lookups durch eine feste Liste von Fabriken. Die Klasse nutzt weder Reflexion noch `META-INF/services`, daher braucht ein natives Build keine Reflexionskonfiguration, um Plugins zu finden. Die Liste wird vom Aufrufer beim Start übergeben; eine zur Build-Zeit generierte Fassung ist noch nicht vorhanden. Doppelte oder leere Plugin-Kennungen werden abgewiesen, bevor ein Plugin registriert wird.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StaticPluginRegistry of(List<Supplier<? extends EnginePlugin>> factories)` | Erzeugt eine Registrierung aus festen Plugin-Fabriken in der übergebenen Reihenfolge. | `factories`: Fabriken, je eine pro Plugin; `null`-Einträge sind verboten | unveränderliche Registrierung | `NullPointerException`: wenn die Liste oder ein Eintrag `null` ist |
-| `List<EnginePlugin> instantiate()` | Erzeugt alle Plugins in Reihenfolge und prüft ihre Kennungen. | – | neue Plugin-Instanzen | `IllegalStateException`: wenn eine Kennung leer oder doppelt vorkommt |
-| `int registerAll(PluginRegistry registry)` | Registriert alle Plugins in der übergebenen Registry. | `registry`: Ziel-Registry | Anzahl registrierter Plugins | – |
-
-## `StreamControlBackchannel`
-
-```text
-final class StreamControlBackchannel
-```
-
-Zuverlässiger, geordneter Rückkanal für Cloud-Streaming (`#6050`). Überträgt Bedienereignisse (`ControlEvent`: Zeiger, Tasten, Steuerbefehle) vom Browser-Client zum Streaming-Host. Die Klasse implementiert die Zuverlässigkeits- und Ordnungsschicht über einem unzuverlässigen Datagramm-Transport (`DatagramSink`), wie ihn ein WebRTC-Datenkanal im Modus `ordered=false, maxRetransmits=0` oder UDP bereitstellt: fortlaufende Sequenznummern, Sendefenster, kumulative + selektive Bestätigungen (64-Bit-Maske), Zeitüberschreitungs-Wiederholung, Duplikat- und Integritätsprüfung (CRC-32 über `PortableBinaryWriter`) sowie In-Order-Auslieferung auf Host-Seite. Die WebRTC-Anbindung selbst (ICE/DTLS/SCTP) ist nicht Teil dieser Klasse.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCHEMA_TAG` | `String` | `"kag.ctl"` | Schemakennung der Datagramme. |
-| `SCHEMA_VERSION` | `int` | `1` | Schemaversion der Datagramme. |

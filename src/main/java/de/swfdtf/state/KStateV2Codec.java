@@ -175,15 +175,23 @@ public final class KStateV2Codec {
         if ((int) check.getValue() != getInt(data, 24)) {
             throw new CorruptSaveHeaderException("Payload-CRC32C stimmt nicht");
         }
-        Map<String, Object> values = new LinkedHashMap<>(Math.max(16, entryCount * 2));
-        int[] cursor = {HEADER_SIZE};
         int end = HEADER_SIZE + payloadLength;
+        for (int i = end; i < data.length; i++) {
+            if (data[i] != 0) {
+                throw new CorruptSaveHeaderException("Padding-Bytes sind nicht 0");
+            }
+        }
+        Map<String, Object> values = new LinkedHashMap<>(Math.max(16, Math.min(entryCount, payloadLength) * 2));
+        int[] cursor = {HEADER_SIZE};
         try {
             for (int i = 0; i < entryCount; i++) {
                 int keyLen = (int) readVarint(data, cursor);
+                if (keyLen < 0 || keyLen > end - cursor[0]) {
+                    throw new CorruptSaveHeaderException("Schlüssellänge außerhalb der Payload: " + keyLen);
+                }
                 String key = new String(data, cursor[0], keyLen, StandardCharsets.UTF_8);
                 cursor[0] += keyLen;
-                values.put(key, readValue(data, cursor));
+                values.put(key, readValue(data, cursor, end));
             }
         } catch (IndexOutOfBoundsException | IllegalArgumentException e) {
             throw new CorruptSaveHeaderException("Payload nicht dekodierbar: " + e.getMessage());
@@ -266,7 +274,10 @@ public final class KStateV2Codec {
         return tag;
     }
 
-    private Object readValue(byte[] data, int[] cursor) {
+    private Object readValue(byte[] data, int[] cursor, int end) {
+        if (cursor[0] >= end) {
+            throw new IllegalArgumentException("Payload unerwartet zu Ende");
+        }
         int tag = data[cursor[0]++];
         switch (tag) {
             case TAG_NULL:
@@ -296,12 +307,18 @@ public final class KStateV2Codec {
             }
             case TAG_STRING: {
                 int len = (int) readVarint(data, cursor);
+                if (len < 0 || len > end - cursor[0]) {
+                    throw new IllegalArgumentException("String-Länge außerhalb der Payload: " + len);
+                }
                 String s = new String(data, cursor[0], len, StandardCharsets.UTF_8);
                 cursor[0] += len;
                 return s;
             }
             case TAG_BYTES: {
                 int len = (int) readVarint(data, cursor);
+                if (len < 0 || len > end - cursor[0]) {
+                    throw new IllegalArgumentException("Byte-Länge außerhalb der Payload: " + len);
+                }
                 byte[] out = Arrays.copyOfRange(data, cursor[0], cursor[0] + len);
                 cursor[0] += len;
                 return out;

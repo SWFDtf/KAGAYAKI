@@ -26,7 +26,12 @@ public class TextWidget extends UiNode {
     private ActionGlyphResolver glyphResolver;
     private int glyphRevision;
     private boolean glyphTagged;
+    private int previewRevision;
     private double typewriterElapsed;
+    private double[] charTimes;
+    private boolean overflowFade;
+    private boolean marquee;
+    private double marqueeSeconds;
     private double revealHold;
     private float fontSize = DEFAULT_FONT_SIZE;
     private float lineSpacing = DEFAULT_LINE_SPACING;
@@ -59,9 +64,15 @@ public class TextWidget extends UiNode {
      * @return {@code this}
      */
     public TextWidget setText(String text) {
+        // Unveränderte UI-Beschriftungen behalten ihr fertiges Layout (#2720).
+        if (typewriterCps <= 0.0f && !glyphTagged && charTimes == null && parsedText != null
+                && (text != null ? text : "").equals(sourceText)) {
+            return this;
+        }
         this.sourceText = text != null ? text : "";
         this.typewriterElapsed = 0.0;
         this.revealHold = 0.0;
+        this.charTimes = null;
         applyText();
         return this;
     }
@@ -109,19 +120,26 @@ public class TextWidget extends UiNode {
         return glyphResolver;
     }
 
+    /** Text, wie er gerade gezeichnet wird, für Tests. */
+    String renderedText() {
+        return parsedText.plainText();
+    }
+
     private void applyText() {
         boolean expand = glyphResolver != null && ActionGlyphResolver.containsTag(sourceText);
         if (expand) {
             this.text = glyphResolver.expand(sourceText, false);
-            this.parsedText = TextTagParser.parse(glyphResolver.expand(sourceText, true));
+            this.parsedText = TextTagParser.parse(PseudoLocPreview.apply(glyphResolver.expand(sourceText, true)));
             this.glyphRevision = glyphResolver.revision();
         } else {
             this.text = sourceText;
-            this.parsedText = TextTagParser.parse(this.text);
+            this.parsedText = TextTagParser.parse(PseudoLocPreview.apply(this.text));
         }
+        this.previewRevision = PseudoLocPreview.revision();
         this.glyphTagged = expand;
         if (this.typewriterCps > 0.0f) {
             this.typewriter = new StyledTextLayout.TypewriterController(this.parsedText, this.typewriterCps);
+            this.typewriter.setCharTimes(charTimes);
             if (typewriterElapsed > 0.0) {
                 this.typewriter.advance(typewriterElapsed);
             }
@@ -361,9 +379,24 @@ public class TextWidget extends UiNode {
         }
     }
 
+    /**
+     * Koppelt den Typewriter an Wort-Zeitstempel der Sprachausgabe ({@code #2689}). Nach {@code setText} und
+     * {@code setTypewriterCps} aufrufen.
+     *
+     * @param words Zeitstempel; passen sie nicht zum Text, bleibt es beim Tempo in Zeichen je Sekunde
+     */
+    public void alignToVoice(java.util.List<de.swfdtf.audio.ForcedAlignment.Word> words) {
+        if (typewriter != null && parsedText != null) {
+            charTimes = de.swfdtf.audio.ForcedAlignment.charTimes(parsedText.plainText(), words);
+            typewriter.setCharTimes(charTimes);
+        }
+    }
+
     @Override
     public void update(double dt) {
         if (glyphTagged && glyphResolver != null && glyphResolver.revision() != glyphRevision) {
+            applyText();
+        } else if (previewRevision != PseudoLocPreview.revision()) {
             applyText();
         }
         if (typewriter != null) {
@@ -372,6 +405,7 @@ public class TextWidget extends UiNode {
             typewriter.advance(dt - held);
             typewriterElapsed += dt - held;
         }
+        marqueeSeconds += dt;
         super.update(dt);
     }
 
@@ -386,9 +420,86 @@ public class TextWidget extends UiNode {
             return;
         }
         Rect2f inner = getContentBounds();
-        float wrapW = inner.width() > 0.0f ? inner.width() : Float.POSITIVE_INFINITY;
+        float wrapW = inner.width() > 0.0f && !overflowFade && !marquee ? inner.width() : Float.POSITIVE_INFINITY;
         StyledTextLayout layout = ensureLayout(wrapW, fontManager, true);
         int visibleChars = typewriter != null ? typewriter.getVisibleCharCount() : -1;
-        layout.render(pipeline, textureManager, inner.x(), inner.y(), elapsedSeconds, visibleChars, getAlpha());
+        float originX = inner.x();
+        if ((overflowFade || marquee) && inner.width() > 0.0f) {
+            float textWidth = 0.0f;
+            for (StyledTextLayout.GlyphQuad quad : layout.getGlyphQuads()) {
+                textWidth = Math.max(textWidth, quad.x() + quad.advance());
+            }
+            if (marquee) {
+                float hidden = Math.max(0, textWidth - inner.width());
+                float start = marqueeStart(hidden, isRightToLeft(parsedText.plainText()), marqueeSeconds);
+                float band = hidden == 0 ? 0 : Math.min(32.0f, inner.width() / 3);
+                originX -= start;
+                // Am jeweiligen Ende steht nichts mehr an: dort rückt der Verlauf aus dem Text.
+                float left = start > 0.5f ? start : start - band;
+                float right = start < hidden - 0.5f ? start + inner.width() : start + inner.width() + band;
+                layout.setLeftFade(left, left + band);
+                layout.setEdgeFade(right - band, right);
+            } else {
+                float[] fade = overflowFade(textWidth, inner.width(), parsedText.plainText());
+                originX += fade[0];
+                layout.setEdgeFade(fade[1], fade[2]);
+            }
+        }
+        layout.render(pipeline, textureManager, originX, inner.y(), elapsedSeconds, visibleChars, getAlpha());
+    }
+
+    /**
+     * Zeigt den Text einzeilig und blendet Überlänge am Leseende aus, bei Rechts-nach-links-Text also links
+     * ({@code #2708}).
+     *
+     * @param enabled einschalten
+     * @return {@code this}
+     */
+    public TextWidget setOverflowFade(boolean enabled) {
+        this.overflowFade = enabled;
+        this.layoutDirty = true;
+        return this;
+    }
+
+    /**
+     * Laufschrift für überlange einzeilige Titel ({@code #2783}): Lesepause, dann rollt der Text in Leserichtung
+     * bis zum Ende, Pause, von vorn. Rechts-nach-links-Text beginnt rechtsbündig.
+     *
+     * @param enabled einschalten
+     * @return {@code this}
+     */
+    public TextWidget setMarquee(boolean enabled) {
+        this.marquee = enabled;
+        this.marqueeSeconds = 0;
+        this.layoutDirty = true;
+        return this;
+    }
+
+    /** Linke Kante des sichtbaren Ausschnitts im Layout. */
+    static float marqueeStart(float hidden, boolean rtl, double seconds) {
+        double pause = 1.5;
+        double run = hidden / 40.0;
+        double time = seconds % (2 * pause + run);
+        float moved = (float) Math.clamp((time - pause) * 40.0, 0.0, hidden);
+        return rtl ? hidden - moved : moved;
+    }
+
+    /** Erster Buchstabe aus Hebräisch oder Arabisch; {@code Character.getDirectionality} fehlt im Web-Build. */
+    static boolean isRightToLeft(String text) {
+        return text.codePoints().filter(Character::isLetter).findFirst().stream()
+                .anyMatch(c -> c >= 0x0590 && c <= 0x08FF || c >= 0xFB1D && c <= 0xFDFF || c >= 0xFE70 && c <= 0xFEFF);
+    }
+
+    /** Verschiebung des Textes sowie Beginn und Ende des Verlaufs; ohne Überlänge dreimal 0. */
+    static float[] overflowFade(float textWidth, float slotWidth, String text) {
+        if (textWidth <= slotWidth) {
+            return new float[] {0, 0, 0};
+        }
+        float band = Math.min(32.0f, slotWidth / 3);
+        if (!isRightToLeft(text)) {
+            return new float[] {0, slotWidth - band, slotWidth};
+        }
+        float hidden = textWidth - slotWidth;
+        return new float[] {-hidden, hidden + band, hidden};
     }
 }

@@ -1,8 +1,38 @@
-# `de.swfdtf.graphics`: GraphicsRuntimeServices.AnimatedImageDecoder.AnimatedFrame bis LayeredPbr
+# `de.swfdtf.graphics`: GraphicsRuntimeServices.AdaptiveContrastAdvisor bis LayeredImage.LayerRenderInfo
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `GraphicsRuntimeServices.AdaptiveContrastAdvisor`
+
+```text
+static final class GraphicsRuntimeServices.AdaptiveContrastAdvisor
+```
+
+Adaptive UI contrast advisor computing average scene luminance and suggesting higher textbox backdrop opacity in bright daylight scenes so dialogue text always remains crisp and legible.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static float computeMeanLuminance(byte[] rgbaBytes)` | Computes average Rec. 709 relative luminance in `[0, 1]` from an RGBA8 framebuffer snapshot. | `rgbaBytes`: tightly packed RGBA8 pixel array | mean luminance in `[0, 1]` | – |
+| `static float recommendBackdropAlpha(float sceneLuminance, float baseAlpha, float maxAlpha)` | Suggests elevated dark-panel opacity in `[baseAlpha, maxAlpha]` when scene luminance is bright. | `sceneLuminance`: mean scene luminance in `[0, 1]`<br>`baseAlpha`: default dark-mode backdrop opacity (e.g. `0.72f`)<br>`maxAlpha`: maximum boosted opacity (e.g. `0.94f`) | recommended textbox opacity | – |
+
+## `GraphicsRuntimeServices.AnimatedImageDecoder`
+
+```text
+static final class GraphicsRuntimeServices.AnimatedImageDecoder
+```
+
+Multi-frame animated sticker / GIF image sequence holding straight RGBA8 frames and per-frame millisecond delays. Decodes GIF bytes natively via `STBImage#stbi_load_gif_from_memory`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<GraphicsRuntimeServices.AnimatedImageDecoder.AnimatedFrame> decodeGif(byte[] gifBytes)` | Decodes an animated GIF byte buffer using `STBImage.stbi_load_gif_from_memory`. | `gifBytes`: raw animated GIF file bytes | list of `AnimatedFrame`s preserving per-frame millisecond delays | – |
+| `static int resolveFrameIndexAtMs(List<GraphicsRuntimeServices.AnimatedImageDecoder.AnimatedFrame> frames, long elapsedMs)` | Resolves which frame index should be displayed at elapsed playback time `elapsedMs`. | `frames`: non-empty frame sequence<br>`elapsedMs`: elapsed milliseconds (`>= 0`) | zero-based active frame index | – |
 
 ## `GraphicsRuntimeServices.AnimatedImageDecoder.AnimatedFrame`
 
@@ -2503,23 +2533,3 @@ Immutable render-layer snapshot describing an active layer path and effective op
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `String assetPath()` | – | – | – | – |
 | `float alpha()` | – | – | – | – |
-
-## `LayeredPbr`
-
-```text
-final class LayeredPbr
-```
-
-Geschichtetes Material (`#1654`): GGX-Basiskeule, darüber Charlie-Sheen und Lack-Keule (Clearcoat); die Fresnel-Farbe der Basis kann durch Dünnschicht-Interferenz (Airy, drei Wellenlängen) ersetzt werden. CPU-Referenz und GLSL-Baustein rechnen identisch. Ergebnis ist BRDF mal `NoL` für Licht der Stärke 1.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `GLSL` | `String` | `"const float LP_PI = 3.14159265358979; // sin2 = \|n x h\|^2 statt 1 - nh^2: vermeidet Auslöschung bei sehr glattem Lack float lpGgx(float nh, float sin2, float r) { float a2 = r * r * r * r; float d = sin2 + nh * nh * a2; return a2 / (LP_PI * d * d); } float lpVis(float nv, float nl, float r) { float a2 = r * r * r * r; float gv = nl * sqrt(nv * nv * (1.0 - a2) + a2); float gl = nv * sqrt(nl * nl * (1.0 - a2) + a2); return 0.5 / max(gv + gl, 1.0e-6); } vec3 lpFilm(float cosT, vec3 f0, float ior, float thickness) { float cos2 = sqrt(max(0.0, 1.0 - (1.0 - cosT * cosT) / (ior * ior))); float r12 = (1.0 - ior) / (1.0 + ior); vec3 sq = sqrt(clamp(f0, 0.0, 0.999)); vec3 base = (1.0 + sq) / (1.0 - sq); vec3 r23 = (ior - base) / (ior + base); vec3 phase = 4.0 * LP_PI * ior * thickness * cos2 / vec3(650.0, 532.0, 450.0); vec3 cross = 2.0 * r12 * r23 * cos(phase); vec3 film = (r12 * r12 + r23 * r23 + cross) / (1.0 + r12 * r12 * r23 * r23 + cross); return film + (1.0 - film) * pow(1.0 - cosT, 5.0); } vec3 layeredBrdf(vec3 n, vec3 v, vec3 l, vec3 albedo, float rough, float metal, float coat, float coatRough, vec3 sheenColor, float sheenRough, float irid, float iridIor, float thickness) { float nl = dot(n, l); float nv = max(dot(n, v), 1.0e-4); if (nl <= 0.0) { return vec3(0.0); } vec3 h = normalize(v + l); float nh = max(dot(n, h), 0.0); float vh = max(dot(v, h), 0.0); vec3 nxh = cross(n, h); float sin2 = dot(nxh, nxh); rough = max(rough, 0.04); vec3 f0 = mix(vec3(0.04), albedo, metal); vec3 f = f0 + (1.0 - f0) * pow(1.0 - vh, 5.0); if (irid > 0.0 && thickness > 0.0) { f = mix(f, lpFilm(vh, f0, iridIor, thickness), irid); } vec3 base = (1.0 - max(f.r, max(f.g, f.b))) * (1.0 - metal) * albedo / LP_PI + f * lpGgx(nh, sin2, rough) * lpVis(nv, nl, rough); float sheenMax = max(sheenColor.r, max(sheenColor.g, sheenColor.b)); if (sheenMax > 0.0) { float inv = 1.0 / max(sheenRough * sheenRough, 1.0e-3); float d = (2.0 + inv) * pow(max(1.0 - nh * nh, 0.0), inv * 0.5) / (2.0 * LP_PI); float vis = 1.0 / max(4.0 * (nl + nv - nl * nv), 1.0e-4); base = base * (1.0 - 0.157 * sheenMax) + sheenColor * d * vis; } float cr = max(coatRough, 0.04); float fc = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * coat; float lobe = lpGgx(nh, sin2, cr) * lpVis(nv, nl, cr); return (base * (1.0 - fc) + vec3(fc * lobe)) * nl; } "` | GLSL-Funktion `vec3 layeredBrdf(vec3 n, vec3 v, vec3 l, vec3 albedo, float rough, float metal, float coat, float coatRough, vec3 sheenColor, float sheenRough, float irid, float iridIor, float thickness)`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double[] shade(double[] n, double[] v, double[] l, double[] albedo, double roughness, double metallic, LayeredPbr.Layers layers)` | CPU-Referenz. | `n`: Normale (normalisiert)<br>`v`: Richtung zur Kamera<br>`l`: Richtung zum Licht<br>`albedo`: Basisfarbe<br>`roughness`: Rauheit<br>`metallic`: Metallizität<br>`layers`: Schichten | Radianz `(r, g, b)` | – |

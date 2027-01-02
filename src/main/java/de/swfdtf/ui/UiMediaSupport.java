@@ -67,7 +67,10 @@ final class UiMediaSupport {
     }
 
     static TextButton createActionButton(String label, float width, float height, Runnable action) {
-        TextButton btn = new TextButton(label, action);
+        return styleActionButton(new TextButton(label, action), width, height);
+    }
+
+    static TextButton styleActionButton(TextButton btn, float width, float height) {
         btn.setPreferredSize(width, height);
         btn.setBackgroundColorHex(ThemePalette.ELEVATED);
         btn.setBorderColorHex(ThemePalette.BORDER);
