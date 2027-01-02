@@ -27,6 +27,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `ChoiceStatsScreen` | `class` | Entscheidungs-Statistik nach Kapitelende. |
 | `LoadingLoreScreen` | `class` | Lädt im Thread `kagayaki-loading`. |
 | `LoadingLoreCarouselWidget` | `class` | Tipps von Hand blättern, Fortschrittsbalken. |
+| `TextPerfOverlay` | `final class` | `#2757`: `Shift+P` im Studio, Zeiten der Text-Pipeline. |
 | `UiAtlasProfilerOverlay` | `class` | `Shift+F11`: Belegung, Fragmentierung, Verdrängungs-Zähler. |
 | `ModalElevationShadowPass` | `final class` | Schatten für `UiNode.setElevation(1..5)`. |
 | `StatusVignetteOverlay` | `class` | Variablen `status_health`, `status_poison`, `status_frost`. |

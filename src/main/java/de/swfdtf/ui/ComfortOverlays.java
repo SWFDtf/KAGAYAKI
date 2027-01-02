@@ -42,6 +42,7 @@ final class ComfortOverlays {
     private final InlineStickerPickerPopup stickers;
     private final GamepadChordHintBar chords;
     private final UiAtlasProfilerOverlay profiler;
+    private final TextPerfOverlay textPerf;
     private final DialogueBranchGraphOverlay branches;
     private LoadingLoreScreen loading;
     private boolean statsDue;
@@ -63,11 +64,12 @@ final class ComfortOverlays {
         stickers = new InlineStickerPickerPopup(screens, session.getPersistentState());
         chords = new GamepadChordHintBar(chordList);
         profiler = new UiAtlasProfilerOverlay(host.fonts(), host.textures());
+        textPerf = new TextPerfOverlay();
         branches = new DialogueBranchGraphOverlay(this::branchGraph,
                 label -> session.getPersistentState().get(SEEN + label) != null,
                 () -> session.getRuntime().getCurrentLabel(), this::jumpTo, screens);
         for (Screen screen : List.of(vignette, focusPause, timing, choiceStats, stickers, chords, profiler,
-                branches)) {
+                branches, textPerf)) {
             screen.setVisible(false);
             screens.registerScreen(screen);
         }
@@ -238,10 +240,14 @@ final class ComfortOverlays {
         return chords.tapped();
     }
 
-    /** Entwickler-Kürzel: {@code Shift+F11} Atlas-Profiler, {@code Shift+G} Verzweigungs-Graph (Studio). */
+    /** Entwickler-Kürzel: {@code Shift+F11} Atlas, im Studio {@code Shift+G} Verzweigungen, {@code Shift+P} Text. */
     boolean developerShortcuts(boolean shift, java.util.function.IntPredicate pressed) {
         if (shift && pressed.test(GLFW.GLFW_KEY_F11)) {
             host.screens().toggleScreen(UiAtlasProfilerOverlay.SCREEN_NAME);
+            return true;
+        }
+        if (shift && host.api().getConfig().isStudioMode() && pressed.test(GLFW.GLFW_KEY_P)) {
+            host.screens().toggleScreen(TextPerfOverlay.SCREEN_NAME);
             return true;
         }
         if (shift && host.api().getConfig().isStudioMode() && pressed.test(GLFW.GLFW_KEY_G)) {

@@ -342,6 +342,7 @@ public final class FontAtlas implements AutoCloseable {
     public void uploadToOpenGl() {
         RenderPipeline2D.flushPendingQuads();
         checkNotDisposed();
+        long started = System.nanoTime();
         if (glTextureId == 0) {
             glTextureId = GL11.glGenTextures();
         }
@@ -371,6 +372,7 @@ public final class FontAtlas implements AutoCloseable {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
         }
         dirty = false;
+        TextPerfStats.upload(System.nanoTime() - started);
     }
 
     /**

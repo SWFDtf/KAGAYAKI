@@ -64,6 +64,11 @@ public class TextWidget extends UiNode {
      * @return {@code this}
      */
     public TextWidget setText(String text) {
+        // Unveränderte UI-Beschriftungen behalten ihr fertiges Layout (#2720).
+        if (typewriterCps <= 0.0f && !glyphTagged && charTimes == null && parsedText != null
+                && (text != null ? text : "").equals(sourceText)) {
+            return this;
+        }
         this.sourceText = text != null ? text : "";
         this.typewriterElapsed = 0.0;
         this.revealHold = 0.0;

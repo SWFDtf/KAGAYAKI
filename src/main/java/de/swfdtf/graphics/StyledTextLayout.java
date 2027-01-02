@@ -810,7 +810,10 @@ public final class StyledTextLayout {
                 this.baseColorRgba,
                 uploadGl
         );
+        long started = System.nanoTime();
         builder.build();
+        TextPerfStats.shaping(System.nanoTime() - started - builder.breakingNanos);
+        TextPerfStats.breaking(builder.breakingNanos);
 
         this.glyphQuads = Collections.unmodifiableList(builder.glyphQuads);
         this.decorations = Collections.unmodifiableList(builder.decorations);
@@ -927,6 +930,7 @@ public final class StyledTextLayout {
             return;
         }
         int effectiveLimit = visibleCharLimit < 0 ? Integer.MAX_VALUE : visibleCharLimit;
+        long started = System.nanoTime();
 
         for (GlyphQuad quad : glyphQuads) {
             if (quad.charIndex() >= effectiveLimit) {
@@ -1024,6 +1028,7 @@ public final class StyledTextLayout {
                 }
             }
         }
+        TextPerfStats.raster(System.nanoTime() - started);
     }
 
     /**
@@ -1548,10 +1553,14 @@ public final class StyledTextLayout {
                     ? BiDiRtlTextEngine.glyphs(plain) : null;
         }
 
+        private long breakingNanos;
+
         void build() {
             List<LayoutAtom> atoms = buildAtoms();
             placeDropCap();
+            long breakStart = System.nanoTime();
             List<List<LayoutAtom>> wrappedLines = wrapAtoms(atoms);
+            breakingNanos += System.nanoTime() - breakStart;
             positionLines(wrappedLines);
         }
 

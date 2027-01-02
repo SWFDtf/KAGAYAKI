@@ -81,6 +81,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `TextTagParser` | `final class` | Parser für VN-Rich-Text mit `[var]`-Interpolation, `[[`/`{{`-Escaping, Formatierungs-/Metrik-Tags, Flow-Cues (`CueKind`), Furigana (`RubyPair`), Inline-Bildern (`InlineImageSpan`), Hyperlinks und Echtzeit-Effekten (`wave`, `jitter`/`shake`, `gradient`). |
 | `FontAtlas` | `final class` | Dynamischer Premultiplied-`RGBA8`-Glyphenatlas auf Basis von `STBTruetype` mit integriertem prozeduralen CPU-Bitmap-Fallback (inkl. Umlauten) für Headless/fehlende Fonts. |
 | `FontManager` | `final class` | Zentrale Font-Registry und `FontAtlas`-Cache mit In-Memory-/Datei-/Ressourcen-/System-Font-Auflösung sowie globalen Barrierefreiheits-Einstellungen (`dyslexiaFriendlyMode`, `globalTextScale`, `setReadingTypography` für Zeichen-/Wortabstand und Mindestzeilenhöhe, `#1835`). |
+| `TextPerfStats` (+ `Frame`) | `final class` / `record` | `#2757`: Messwerte der Text-Pipeline. |
 | `StyledTextLayout` | `final class` | Wortumbruch-, Metrik-, Furigana-, Hyperlink-Hitbox- und Animations-Renderer (`GlyphQuad`, `LineDecoration`, `RubyLayout`, `InlineImageLayout`, `HyperlinkHitbox`, `TextLine`) inklusive `TypewriterController`. Text mit RTL-Zeichen wird geformt und je Zeile nach UAX #9 umgeordnet (`#1883`; Zeilen mit Furigana bleiben in logischer Reihenfolge). |
 | `RaggednessAnalyzer` | `final class` | `#2718`: Flattersatz, Witwen und Schusterjungen eines Absatzes. |
 | `ScriptTypographyProfile` | `record` | `#2759`: Zeilenhöhe und Laufweite je Schriftsystem. |
