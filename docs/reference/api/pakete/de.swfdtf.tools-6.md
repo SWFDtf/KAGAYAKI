@@ -1,8 +1,197 @@
-# `de.swfdtf.tools`: PortingEffortEstimator bis ShaderGraphDocument.PortType
+# `de.swfdtf.tools`: PortabilityLinter bis ScriptMetricsReport.LabelMetrics
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PortabilityLinter`
+
+```text
+final class PortabilityLinter
+```
+
+Portabilitäts-Linter (`#5508`) und verbotene-API-Gate (`#5509`). Scannt Java-Quelltext (Projektcode und Plugins) auf APIs, die auf einem Zielsystem nicht verfügbar sind: `java.awt`, `javax.imageio`, `java.io.File`, dynamisches Klassenladen und hartcodierte Windows-Pfadtrenner in String-Literalen. Kommentare und Literale werden vor dem Regelabgleich ausgeblendet, damit Treffer in Kommentaren nicht gemeldet werden; Pfadtrenner werden nur in Literalen geprüft. Der Scanner arbeitet rein textuell und ist daher eine Heuristik: vollständige Typprüfung findet der Compiler des jeweiligen Ziels.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<PortabilityLinter.Finding> scanSource(String fileName, String source, PortabilityLinter.Target target)` | Scannt einen einzelnen Quelltext für ein Ziel. | `fileName`: Anzeigename der Datei (für die Findings)<br>`source`: vollständiger Quelltext<br>`target`: Zielplattform | Verstöße in Zeilenreihenfolge, leer wenn portabel | – |
+| `static List<PortabilityLinter.Finding> scanTree(Path root, PortabilityLinter.Target target)` | Scannt alle `.java`-Dateien unterhalb einer Wurzel für ein Ziel. Versteckte Verzeichnisse und `build`-Ordner werden übersprungen. | `root`: Projekt- oder Plugin-Wurzel<br>`target`: Zielplattform | alle Verstöße, sortiert nach Datei und Zeile | `IOException`: wenn die Wurzel nicht gelesen werden kann |
+| `static void requireCompatible(Path root, PortabilityLinter.Target target)` | Bricht ab, sobald der Baum für das Ziel nicht portabel ist (`#5509`). | `root`: Projekt- oder Plugin-Wurzel<br>`target`: Zielplattform | – | `IOException`: wenn die Wurzel nicht gelesen werden kann<br>`IllegalStateException`: mit allen Fundstellen als Zeilen `datei:zeile api — Grund` |
+
+## `PortabilityLinter.Finding`
+
+```text
+static final record PortabilityLinter.Finding
+```
+
+Ein einzelner Verstoß.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `String` | Pfad relativ zur Wurzel, mit `/` als Trenner |
+| `line` | `int` | 1-basierte Zeilennummer |
+| `api` | `String` | Name der verbotenen API oder des Musters |
+| `reason` | `String` | Begründung für Ziel-Inkompatibilität |
+| `target` | `PortabilityLinter.Target` | betroffenes Ziel |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(String file, int line, String api, String reason, PortabilityLinter.Target target)` | – | `file`<br>`line`<br>`api`<br>`reason`<br>`target` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String api()` | – | – | – | – |
+| `String reason()` | – | – | – | – |
+| `PortabilityLinter.Target target()` | – | – | – | – |
+
+## `PortabilityLinter.Target`
+
+```text
+static final enum PortabilityLinter.Target
+```
+
+Zielplattform, für die ein Finding gilt.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `WEB` | Browser (WebAssembly / WebGL2). |
+| `IOS` | iOS (AOT, kein Dynamic Class Loading). |
+| `ANDROID` | Android. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PortabilityLinter.Target[] values()` | – | – | – | – |
+| `static PortabilityLinter.Target valueOf(String name)` | – | `name` | – | – |
+
+## `PortableLqaPack`
+
+```text
+final class PortableLqaPack
+```
+
+Lektoratspaket als einzelne HTML-Datei (`#2763`): Zeilen, Aufnahmen und Kontextbilder sind eingebettet; die Hinweise lädt der Lektor als JSON herunter, das Studio liest sie wieder ein.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void export(LocalizationWorkspace workspace, Path project, Path target)` | Schreibt das Paket. | `workspace`: Arbeitsstand<br>`project`: Projektordner; Aufnahmen `assets/audio/vo/<id>.ogg` und Bilder `assets/lqa/<id>.png` werden eingebettet, wenn es sie gibt<br>`target`: HTML-Datei | – | `IOException`: bei Lese- oder Schreibfehlern |
+
+## `PortCli`
+
+```text
+final class PortCli
+```
+
+Portierungs-Befehl `port` (`#5571`) ohne Studio-Oberfläche: Zielwahl, Linter und, mit `--run`, Installation und Start per ADB. Aufruf: `StudioCliRunner port <projectDir> --target android [--run] [--adb <pfad>]`. Der APK-Build ist nicht Teil dieses Befehls; das APK muss unter `[android] apk` in `kagayaki.toml` liegen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TARGETS` | `List<String>` | – | Ziele, die dieser Befehl bereitstellen kann. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int run(Path projectDir, String[] args, PrintStream out, PrintStream err)` | Führt den Befehl aus. | `projectDir`: Projektverzeichnis<br>`args`: Optionen nach dem Projektverzeichnis<br>`out`: Ausgabe<br>`err`: Fehlerausgabe | `0` bei Erfolg, `1` bei Lint- oder Geräte-Fehlern, `2` bei falscher Verwendung | `IOException`: wenn `kagayaki.toml` keine gültige `[android]`-Konfiguration hat |
+
+## `PortingAssistant`
+
+```text
+final class PortingAssistant
+```
+
+Schrittmodell des Portierungsassistenten für eine neue Plattform (`#5569`). Die Schritte laufen in fester Reihenfolge: Zielwahl, Profil, Linterbefunde, Testbuild. Ein Schritt lässt sich nur abschließen, wenn er der nächste offene ist. Der Lint-Schritt gelingt nur ohne Fehler, der Testbuild nur bei erfolgreichem Lauf. Dieses Modell enthält keine Oberfläche und startet keinen Build; Studio-Dialog und Web-Build-Anbindung sind nicht umgesetzt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PortingAssistant()` | Erzeugt einen Assistenten ohne abgeschlossene Schritte. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Optional<PortingAssistant.Step> nextStep()` | Liefert den nächsten offenen Schritt. | – | nächster Schritt; leer, wenn alle Schritte abgeschlossen sind | – |
+| `void complete(PortingAssistant.Step step, String detail)` | Schließt den nächsten offenen Schritt ab. | `step`: Schritt, der erwartet wird<br>`detail`: Notiz | – | `IllegalStateException`: wenn `step` nicht der nächste offene Schritt ist |
+| `void reviewLint(int errorCount)` | Prüft die Linterbefunde und schließt den Lint-Schritt nur bei null Fehlern ab. | `errorCount`: Anzahl der Linterfehler | – | `IllegalStateException`: bei offenen Fehlern oder falschem Schritt |
+| `void reportTestBuild(boolean success)` | Meldet das Ergebnis des Testbuilds und schließt den Schritt nur bei Erfolg ab. | `success`: `true`, wenn der Testbuild gelungen ist | – | `IllegalStateException`: bei fehlgeschlagenem Build oder falschem Schritt |
+| `List<PortingAssistant.Completed> completedSteps()` | Liefert die abgeschlossenen Schritte in Reihenfolge. | – | unveränderliche Kopie der Liste | – |
+
+## `PortingAssistant.Completed`
+
+```text
+static final record PortingAssistant.Completed
+```
+
+Ein abgeschlossener Schritt mit Notiz.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `step` | `PortingAssistant.Step` | abgeschlossener Schritt |
+| `detail` | `String` | kurze Notiz, z. B. gewähltes Ziel |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Completed(PortingAssistant.Step step, String detail)` | Validiert den Eintrag. | `step`: Schritt<br>`detail`: Notiz | `NullPointerException`: bei `null`-Werten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `PortingAssistant.Step step()` | – | – | – | – |
+| `String detail()` | – | – | – | – |
+
+## `PortingAssistant.Step`
+
+```text
+static final enum PortingAssistant.Step
+```
+
+Schritte des Assistenten in ihrer festen Reihenfolge.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `TARGET` | Auswahl der Zielplattform. |
+| `PROFILE` | Auswahl des Build-Profils. |
+| `LINT_REVIEW` | Durchsicht der Linterbefunde. |
+| `TEST_BUILD` | Testbuild der Zielplattform. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PortingAssistant.Step[] values()` | – | – | – | – |
+| `static PortingAssistant.Step valueOf(String name)` | – | `name` | – | – |
 
 ## `PortingEffortEstimator`
 
@@ -2026,6 +2215,315 @@ Eckpunkt des Grundrisses in Metern.
 | `double x()` | – | – | – | – |
 | `double y()` | – | – | – | – |
 
+## `RpgBalancePreview`
+
+```text
+final class RpgBalancePreview
+```
+
+RPG-Loot-Tabellen- und Gegner-Balancer-Inspector im Studio (`#3054`, `TOP_DOWN_RPG`): berechnet erwarteten Gold-, Item- und XP-Gewinn pro Dungeon-Ebene auf Basis von `LootTable` und Gegnerdaten, prüft HP-/Schadenskurven auf unbesiegbare Begegnungen sowie 0-Schaden-Treffer und markiert unausgewogene Gegner direkt im Studio-Inspector-Panel.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RpgBalancePreview()` | Erzeugt ein leeres Studio-Inspector-Panel für den RPG-Balancer. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double expectedGold(LootTable lootTable)` | Berechnet den erwarteten Münzgewinn einer einzelnen `LootTable`-Auswertung. | `lootTable`: Loot-Tabelle | erwartetes Gold | – |
+| `static Map<String, Double> expectedItemDrops(LootTable lootTable)` | Berechnet die erwartete Anzahl je gedropptem Item aus einer `LootTable`. | `lootTable`: Loot-Tabelle | erwartete Drop-Menge je Item-ID | – |
+| `static RpgBalancePreview.BalanceReport analyze(RpgBalancePreview.HeroBaseline hero, List<RpgBalancePreview.DungeonFloorSpec> floors)` | Analysiert alle Dungeon-Ebenen rechnerisch gegen die `hero`-Baseline. | `hero`: Helden-Referenzwerte<br>`floors`: Dungeon-Ebenen (nicht leer) | vollständiger Balance-Bericht | – |
+| `RpgBalancePreview.BalanceReport update(RpgBalancePreview.HeroBaseline hero, List<RpgBalancePreview.DungeonFloorSpec> floors)` | Berechnet den Bericht und aktualisiert das Studio-Inspector-Widget samt Markierungen für unausgewogene Gegner. | `hero`: Helden-Referenzwerte<br>`floors`: Dungeon-Ebenen | berechneter Balance-Bericht | – |
+| `UiNode node()` | Liefert die Wurzel des Studio-Inspector-Panels. | – | UI-Knoten | – |
+| `RpgBalancePreview.BalanceReport lastReport()` | Liefert den zuletzt berechneten Bericht oder `null`. | – | letzter Balance-Bericht | – |
+| `Set<String> markedEnemyIds()` | Liefert alle aktuell im Inspector als unausgewogen markierten Gegner-IDs. | – | unveränderliche Menge markierter Gegner-IDs | – |
+| `boolean isEnemyMarkedInInspector(String enemyId)` | Prüft, ob ein Gegner aktuell im Inspector markiert ist. | `enemyId`: Gegner-ID | `true`, wenn markiert | – |
+| `TextWidget enemyRowWidget(String enemyId)` | Liefert das Inspector-Zeilen-Widget eines Gegners (oder `null`, wenn nicht vorhanden). | `enemyId`: Gegner-ID | Text-Widget der Gegnerzeile | – |
+| `String summaryText()` | Liefert den aktuellen Übersichtstext des Inspectors. | – | Übersichtstext | – |
+
+## `RpgBalancePreview.BalanceReport`
+
+```text
+static final record RpgBalancePreview.BalanceReport
+```
+
+Gesamtergebnis der Balance-Analyse über alle Dungeon-Ebenen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `hero` | `RpgBalancePreview.HeroBaseline` | verwendete Helden-Baseline |
+| `floors` | `List<RpgBalancePreview.FloorSummary>` | ausgewertete Ebenen |
+| `totalExpectedGold` | `double` | erwarteter Gesamt-Goldgewinn über alle Ebenen |
+| `totalExpectedXp` | `double` | erwarteter Gesamt-XP-Gewinn über alle Ebenen |
+| `markedEnemies` | `List<RpgBalancePreview.EnemyBalanceRow>` | alle im Inspector markierten unausgewogenen Gegner |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BalanceReport(RpgBalancePreview.HeroBaseline hero, List<RpgBalancePreview.FloorSummary> floors, double totalExpectedGold, double totalExpectedXp, List<RpgBalancePreview.EnemyBalanceRow> markedEnemies)` | Kopiert alle Listen unveränderlich. | `hero`<br>`floors`<br>`totalExpectedGold`<br>`totalExpectedXp`<br>`markedEnemies` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean hasImbalances()` | Gibt an, ob mindestens eine Unwucht erkannt wurde. | – | `true` bei mindestens einem markierten Gegner | – |
+| `boolean isEnemyMarked(String enemyId)` | Prüft, ob ein bestimmter Gegner im Bericht als unausgewogen markiert ist. | `enemyId`: Gegner-ID | `true`, wenn markiert | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `RpgBalancePreview.HeroBaseline hero()` | – | – | – | – |
+| `List<RpgBalancePreview.FloorSummary> floors()` | – | – | – | – |
+| `double totalExpectedGold()` | – | – | – | – |
+| `double totalExpectedXp()` | – | – | – | – |
+| `List<RpgBalancePreview.EnemyBalanceRow> markedEnemies()` | – | – | – | – |
+
+## `RpgBalancePreview.DungeonFloorSpec`
+
+```text
+static final record RpgBalancePreview.DungeonFloorSpec
+```
+
+Beschreibung einer Dungeon-Ebene mit erwarteter Begegnungszahl und Gegnerpool.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `floorNumber` | `int` | Ebenennummer (`>= 1`) |
+| `name` | `String` | Ebenenname |
+| `expectedEncounters` | `int` | erwartete Anzahl Kämpfe pro Durchgang (`>= 1`) |
+| `enemies` | `List<RpgBalancePreview.EnemySpec>` | Gegner auf dieser Ebene (nicht leer) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DungeonFloorSpec(int floorNumber, String name, int expectedEncounters, List<RpgBalancePreview.EnemySpec> enemies)` | Prüft Pflichtfelder und kopiert die Gegnerliste. | `floorNumber`<br>`name`<br>`expectedEncounters`<br>`enemies` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int floorNumber()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `int expectedEncounters()` | – | – | – | – |
+| `List<RpgBalancePreview.EnemySpec> enemies()` | – | – | – | – |
+
+## `RpgBalancePreview.EnemyBalanceRow`
+
+```text
+static final record RpgBalancePreview.EnemyBalanceRow
+```
+
+Auswertung eines einzelnen Gegners inklusive Inspector-Markierungsstatus.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `enemyId` | `String` | Gegner-ID |
+| `enemyName` | `String` | Anzeigename |
+| `floorNumber` | `int` | Dungeon-Ebene |
+| `heroDamagePerHit` | `int` | rechnerischer Schaden des Helden je Treffer (`>= 0`) |
+| `enemyDamagePerHit` | `int` | rechnerischer Schaden des Gegners je Treffer (`>= 0`) |
+| `turnsToKillEnemy` | `int` | benötigte Züge des Helden (`Integer#MAX_VALUE` bei 0 Schaden) |
+| `turnsHeroSurvives` | `int` | überlebte Züge des Helden (`Integer#MAX_VALUE` bei 0 Gegnerschaden) |
+| `expectedGoldPerKill` | `double` | erwarteter Gold-Gewinn je Sieg |
+| `xpReward` | `int` | XP-Gewinn je Sieg |
+| `imbalances` | `Set<RpgBalancePreview.ImbalanceKind>` | erkannte Unwuchtarten (leer bei ausgeglichenem Gegner) |
+| `markedInInspector` | `boolean` | `true`, wenn der Gegner im Inspector als Unwucht markiert wird |
+| `warningMessage` | `String` | Warnhinweis (leer, wenn ausgeglichen) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EnemyBalanceRow(String enemyId, String enemyName, int floorNumber, int heroDamagePerHit, int enemyDamagePerHit, int turnsToKillEnemy, int turnsHeroSurvives, double expectedGoldPerKill, int xpReward, Set<RpgBalancePreview.ImbalanceKind> imbalances, boolean markedInInspector, String warningMessage)` | Kopiert die Unwuchtmenge unveränderlich. | `enemyId`<br>`enemyName`<br>`floorNumber`<br>`heroDamagePerHit`<br>`enemyDamagePerHit`<br>`turnsToKillEnemy`<br>`turnsHeroSurvives`<br>`expectedGoldPerKill`<br>`xpReward`<br>`imbalances`<br>`markedInInspector`<br>`warningMessage` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean hasZeroDamageImbalance()` | Gibt an, ob ein 0-Schaden-Treffer (Held oder Gegner) erkannt wurde. | – | `true` bei 0-Schaden-Unwucht | – |
+| `boolean isUnwinnable()` | Gibt an, ob der Gegner für die Helden-Baseline unbesiegbar ist. | – | `true` bei unbesiegbarer HP-/Schadenskurve | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String enemyId()` | – | – | – | – |
+| `String enemyName()` | – | – | – | – |
+| `int floorNumber()` | – | – | – | – |
+| `int heroDamagePerHit()` | – | – | – | – |
+| `int enemyDamagePerHit()` | – | – | – | – |
+| `int turnsToKillEnemy()` | – | – | – | – |
+| `int turnsHeroSurvives()` | – | – | – | – |
+| `double expectedGoldPerKill()` | – | – | – | – |
+| `int xpReward()` | – | – | – | – |
+| `Set<RpgBalancePreview.ImbalanceKind> imbalances()` | – | – | – | – |
+| `boolean markedInInspector()` | – | – | – | – |
+| `String warningMessage()` | – | – | – | – |
+
+## `RpgBalancePreview.EnemySpec`
+
+```text
+static final record RpgBalancePreview.EnemySpec
+```
+
+Gegner-Spezifikation samt Begegnungsgewicht, XP-Belohnung und `LootTable`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Gegner-ID |
+| `name` | `String` | Anzeigename |
+| `maxHp` | `int` | maximale Lebenspunkte (`>= 1`) |
+| `attack` | `int` | Angriffswert (`>= 0`) |
+| `defense` | `int` | Verteidigungswert (`>= 0`) |
+| `physicalMultiplier` | `double` | Elementar-/Schadensfaktor gegen Standardangriffe (`>= 0`; `0` = immun) |
+| `encounterWeight` | `double` | relatives Begegnungsgewicht auf der Ebene (`> 0`) |
+| `xpReward` | `int` | XP-Gewinn pro Sieg (`>= 0`) |
+| `lootTable` | `LootTable` | zugeordnete Loot-Tabelle |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EnemySpec(String id, String name, int maxHp, int attack, int defense, double physicalMultiplier, double encounterWeight, int xpReward, LootTable lootTable)` | Prüft die Gegnerwerte. | `id`<br>`name`<br>`maxHp`<br>`attack`<br>`defense`<br>`physicalMultiplier`<br>`encounterWeight`<br>`xpReward`<br>`lootTable` | – |
+| `EnemySpec(String id, String name, int maxHp, int attack, int defense, double encounterWeight, int xpReward, LootTable lootTable)` | Erzeugt eine Gegner-Spezifikation mit neutralem Schadensfaktor `1.0`. | `id`: Gegner-ID<br>`name`: Anzeigename<br>`maxHp`: maximale HP<br>`attack`: Angriff<br>`defense`: Verteidigung<br>`encounterWeight`: Begegnungsgewicht<br>`xpReward`: XP-Gewinn<br>`lootTable`: Loot-Tabelle | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static RpgBalancePreview.EnemySpec fromFighter(RpgTurnBattleSystem.Fighter fighter, DamageTypeMatrix affinities, double encounterWeight, int xpReward, LootTable lootTable)` | Erzeugt eine Gegner-Spezifikation aus einem `RpgTurnBattleSystem.Fighter` samt Affinitätsmatrix. | `fighter`: Gegner-Kämpfer<br>`affinities`: Elementar-Matrix (oder `null` für neutral)<br>`encounterWeight`: Begegnungsgewicht (`> 0`)<br>`xpReward`: XP-Gewinn (`>= 0`)<br>`lootTable`: Loot-Tabelle | Gegner-Spezifikation | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `int maxHp()` | – | – | – | – |
+| `int attack()` | – | – | – | – |
+| `int defense()` | – | – | – | – |
+| `double physicalMultiplier()` | – | – | – | – |
+| `double encounterWeight()` | – | – | – | – |
+| `int xpReward()` | – | – | – | – |
+| `LootTable lootTable()` | – | – | – | – |
+
+## `RpgBalancePreview.FloorSummary`
+
+```text
+static final record RpgBalancePreview.FloorSummary
+```
+
+Aggregierter Balance- und Belohnungsbericht einer Dungeon-Ebene.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `floorNumber` | `int` | Ebenennummer |
+| `floorName` | `String` | Ebenenname |
+| `expectedEncounters` | `int` | erwartete Kämpfe pro Durchgang |
+| `expectedGold` | `double` | erwarteter Gold-Gewinn auf dieser Ebene |
+| `expectedXp` | `double` | erwarteter XP-Gewinn auf dieser Ebene |
+| `expectedItemDrops` | `Map<String, Double>` | erwartete Item-Drop-Mengen je Item-ID auf dieser Ebene |
+| `enemies` | `List<RpgBalancePreview.EnemyBalanceRow>` | ausgewertete Gegnerzeilen |
+| `imbalancedCount` | `int` | Anzahl markierter Gegner auf dieser Ebene |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FloorSummary(int floorNumber, String floorName, int expectedEncounters, double expectedGold, double expectedXp, Map<String, Double> expectedItemDrops, List<RpgBalancePreview.EnemyBalanceRow> enemies, int imbalancedCount)` | Kopiert alle Sammlungen unveränderlich. | `floorNumber`<br>`floorName`<br>`expectedEncounters`<br>`expectedGold`<br>`expectedXp`<br>`expectedItemDrops`<br>`enemies`<br>`imbalancedCount` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int floorNumber()` | – | – | – | – |
+| `String floorName()` | – | – | – | – |
+| `int expectedEncounters()` | – | – | – | – |
+| `double expectedGold()` | – | – | – | – |
+| `double expectedXp()` | – | – | – | – |
+| `Map<String, Double> expectedItemDrops()` | – | – | – | – |
+| `List<RpgBalancePreview.EnemyBalanceRow> enemies()` | – | – | – | – |
+| `int imbalancedCount()` | – | – | – | – |
+
+## `RpgBalancePreview.HeroBaseline`
+
+```text
+static final record RpgBalancePreview.HeroBaseline
+```
+
+Referenzwerte des Helden für die Balance-Berechnung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Anzeigename |
+| `maxHp` | `int` | maximale Lebenspunkte (`>= 1`) |
+| `attack` | `int` | Angriffswert (`>= 0`) |
+| `defense` | `int` | Verteidigungswert (`>= 0`) |
+| `magic` | `int` | Magiewert (`>= 0`) |
+| `mp` | `int` | maximale Magiepunkte (`>= 0`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HeroBaseline(String name, int maxHp, int attack, int defense, int magic, int mp)` | Prüft die Basiswerte. | `name`<br>`maxHp`<br>`attack`<br>`defense`<br>`magic`<br>`mp` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static RpgBalancePreview.HeroBaseline fromFighter(RpgTurnBattleSystem.Fighter fighter)` | Erzeugt eine Referenz-Baseline aus einem `RpgTurnBattleSystem.Fighter`. | `fighter`: Helden-Kämpfer | Basiswerte | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int maxHp()` | – | – | – | – |
+| `int attack()` | – | – | – | – |
+| `int defense()` | – | – | – | – |
+| `int magic()` | – | – | – | – |
+| `int mp()` | – | – | – | – |
+
+## `RpgBalancePreview.ImbalanceKind`
+
+```text
+static final enum RpgBalancePreview.ImbalanceKind
+```
+
+Art einer rechnerisch erkannten Balance-Unwucht.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ZERO_DAMAGE_HERO_HIT` | Held verursacht 0 Schaden pro Treffer — Gegner ist im regulären Kampf unbesiegbar. |
+| `UNWINNABLE_DAMAGE_CURVE` | Gegner besiegt den Helden schneller, als der Held den Gegner besiegen kann. |
+| `ZERO_DAMAGE_ENEMY_HIT` | Gegner verursacht 0 Schaden pro Treffer — Begegnung stellt keine Bedrohung dar. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static RpgBalancePreview.ImbalanceKind[] values()` | – | – | – | – |
+| `static RpgBalancePreview.ImbalanceKind valueOf(String name)` | – | `name` | – | – |
+
 ## `SarifExporter`
 
 ```text
@@ -2664,439 +3162,3 @@ Metriken eines Labels.
 | `int words()` | – | – | – | – |
 | `int complexity()` | – | – | – | – |
 | `int outDegree()` | – | – | – | – |
-
-## `ScriptWordCountAnalyzer`
-
-```text
-final class ScriptWordCountAnalyzer
-```
-
-Computes dialogue line, word, character, and estimated reading-time statistics for a `VJavaAst.ProjectAst`. Recursively traverses `VJavaAst.SayStatement`s across all script labels, including nested `VJavaAst.IfStatement` and `VJavaAst.MenuStatement` branches, and strips inline `{...}` rich-text tags prior to counting words and characters.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `WORDS_PER_MINUTE` | `double` | `200.0` | Assumed reading speed in words per minute used to estimate reading time. |
-| `NARRATOR_SPEAKER_ID` | `String` | `"narrator"` | Canonical speaker ID assigned to narrator dialogue lines without an explicit speaker. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScriptWordCountAnalyzer()` | Creates a new `ScriptWordCountAnalyzer`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `ScriptWordCountAnalyzer.ScriptStatsReport analyze(VJavaAst.ProjectAst project)` | Analyzes all `VJavaAst.SayStatement`s across `project`. | `project`: unified project AST (must not be `null`) | immutable `ScriptStatsReport` | – |
-| `static String stripRichTextTags(String text)` | Strips KAGAYAKI inline `{...}` rich-text tags while preserving escaped `{{} / {@code }}` braces as single literal brace characters. | `text`: raw dialogue string (must not be `null`) | plain dialogue text with inline tags removed | – |
-
-## `ScriptWordCountAnalyzer.ScriptStatsReport`
-
-```text
-static final record ScriptWordCountAnalyzer.ScriptStatsReport
-```
-
-Immutable script word-count report across an entire project.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `totalLines` | `int` | total number of `VJavaAst.SayStatement` lines |
-| `totalWords` | `int` | total word count across all dialogue lines |
-| `totalCharacters` | `int` | total character count across all tag-stripped dialogue lines |
-| `estimatedReadingMinutes` | `double` | estimated reading duration in minutes (`totalWords / 200.0`) |
-| `perSpeaker` | `Map<String, ScriptWordCountAnalyzer.SpeakerStats>` | unmodifiable sorted map of speaker ID to `SpeakerStats` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScriptStatsReport(int totalLines, int totalWords, int totalCharacters, double estimatedReadingMinutes, Map<String, ScriptWordCountAnalyzer.SpeakerStats> perSpeaker)` | Validates report totals and wraps `perSpeaker` in an unmodifiable sorted map. | `totalLines`<br>`totalWords`<br>`totalCharacters`<br>`estimatedReadingMinutes`<br>`perSpeaker` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Optional<ScriptWordCountAnalyzer.SpeakerStats> findSpeaker(String speakerId)` | Looks up statistics for a specific speaker identifier. | `speakerId`: speaker identifier to look up (must not be `null`) | matching `SpeakerStats`, if present | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int totalLines()` | – | – | – | – |
-| `int totalWords()` | – | – | – | – |
-| `int totalCharacters()` | – | – | – | – |
-| `double estimatedReadingMinutes()` | – | – | – | – |
-| `Map<String, ScriptWordCountAnalyzer.SpeakerStats> perSpeaker()` | – | – | – | – |
-
-## `ScriptWordCountAnalyzer.SpeakerStats`
-
-```text
-static final record ScriptWordCountAnalyzer.SpeakerStats
-```
-
-Aggregated dialogue statistics for a single speaker.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `speakerId` | `String` | speaker identifier (or `{@value #NARRATOR_SPEAKER_ID}` for narration) |
-| `lineCount` | `int` | number of spoken dialogue lines |
-| `wordCount` | `int` | total number of words across all lines |
-| `charCount` | `int` | total number of characters across all tag-stripped lines |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpeakerStats(String speakerId, int lineCount, int wordCount, int charCount)` | Validates speaker identifier and non-negative counters. | `speakerId`<br>`lineCount`<br>`wordCount`<br>`charCount` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String speakerId()` | – | – | – | – |
-| `int lineCount()` | – | – | – | – |
-| `int wordCount()` | – | – | – | – |
-| `int charCount()` | – | – | – | – |
-
-## `ScrubInputMapper`
-
-```text
-final class ScrubInputMapper
-```
-
-Abbildung von MIDI-CC- und Gamepad-Achsenwerten auf Timeline-Scrubbing (`#1365`). Eingehende Werte überschreiben einen einzigen Zielwert (`offer(double)`), damit sich bei schnellen Drehgebern keine Ereignisschlange staut; der Renderthread holt den jeweils neuesten Wert über `drain()` ab. Die Geräteanbindung (javax.sound.midi, SDL-Gamepad) liegt außerhalb dieser Klasse.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScrubInputMapper()` | Erzeugt einen Mapper ohne ausstehenden Zielwert. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double normalizeCc(int cc)` | Normalisiert einen MIDI-Controller-Wert. | `cc`: Controller-Wert 0–127 | Wert im Bereich 0 bis 1 | `IllegalArgumentException`: wenn `cc` außerhalb von 0–127 liegt |
-| `static double applyDeadZone(double axis, double dead)` | Wendet eine Totzone auf eine Achse im Bereich −1 bis 1 an. Innerhalb der Totzone ist das Ergebnis 0, außerhalb wird der Ausschlag auf −1 bis 1 gestreckt. | `axis`: Achsenwert −1 bis 1<br>`dead`: Totzone 0 bis 1 (exklusiv) | bereinigter Achsenwert | – |
-| `static long playheadMicros(double normalized, long durationMicros)` | Playhead-Position zu einem normalisierten Wert. | `normalized`: Wert 0 bis 1<br>`durationMicros`: Länge der Timeline in Mikrosekunden | Position in Mikrosekunden | – |
-| `void offer(double normalized)` | Übernimmt den neuesten Zielwert; ältere, noch nicht abgeholte Werte werden verworfen. | `normalized`: Wert 0 bis 1, wird auf den Bereich geklemmt | – | – |
-| `Optional<Double> drain()` | Holt den neuesten Zielwert seit dem letzten Abholen. | – | Zielwert, oder leer wenn seit dem letzten Abholen keiner eingegangen ist | – |
-
-## `SecretScanner`
-
-```text
-final class SecretScanner
-```
-
-Durchsucht Text (Repository-Diffs, Ressourcen-Dateien) nach privaten Schlüsseln, Cloud- und Plattform-Tokens sowie offensichtlich hartcodierten Zugangsdaten (#3238). Aufruf: `SecretScanner [--stdin] [Datei ...]`. Der Prozess endet mit Exit-Code 1, sobald mindestens ein Fund existiert, sonst mit 0. Die Klasse hat keine Abhängigkeiten und läuft auch als Single-File-Programm (`java SecretScanner.java`), damit der Pre-Push-Hook keinen Gradle-Lauf benötigt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `EXIT_FINDINGS` | `int` | `1` | Exit-Code, wenn mindestens ein Fund gemeldet wurde. |
-| `EXIT_CLEAN` | `int` | `0` | Exit-Code, wenn kein Fund vorliegt. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<SecretScanner.Finding> scan(String source, String text)` | Sucht alle Funde in einem Text. | `source`: Quelle für die Ausgabe<br>`text`: zu durchsuchender Text | Funde in Zeilenreihenfolge, nie `null` | – |
-| `static int run(String[] args, InputStream stdin, PrintStream out)` | Führt den Scan für Dateien oder stdin aus und schreibt Funde nach `out`. | `args`: Kommandozeilenargumente: `--stdin` und/oder Dateipfade<br>`stdin`: Eingabestrom für `--stdin`<br>`out`: Ausgabe für Funde | `EXIT_FINDINGS` bei Funden, sonst `EXIT_CLEAN` | `IOException`: wenn eine Datei nicht gelesen werden kann |
-| `static void main(String[] args)` | Einstiegspunkt für Hook und CLI. | `args`: Argumente, siehe `run(String[], InputStream, PrintStream)` | – | `IOException`: bei Lesefehlern |
-
-## `SecretScanner.Finding`
-
-```text
-static final record SecretScanner.Finding
-```
-
-Ein einzelner Fund.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `source` | `String` | Quelle (Dateiname oder `stdin`) |
-| `line` | `int` | Zeilennummer, beginnend bei 1 |
-| `rule` | `String` | menschenlesbare Regel, die angeschlagen hat |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(String source, int line, String rule)` | – | `source`<br>`line`<br>`rule` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String source()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `String rule()` | – | – | – | – |
-
-## `SemVer`
-
-```text
-final class SemVer
-```
-
-SemVer-2.0.0-Versionen und -Bereiche für den Mod-/Plugin-Resolver (`#2825`). Bereichssyntax (npm-kompatible Teilmenge): `*`/`x`, exakte Versionen (`1.2.3`, `=1.2.3`), Vergleiche (`>`, `>=`, `<`, `<=`), `^1.2.3`, `~1.2.3`, Teilversionen (`1`, `1.2`, `1.x`), Bindestrich-Bereiche (`1.0.0 - 2.0.0`), Leerzeichen = UND, `||` = ODER. Vorabversionen (`1.0.0-beta`) erfüllen einen Bereich nur, wenn ein Vergleich desselben UND-Blocks eine Vorabversion mit gleichem `major.minor.patch` nennt (npm-Regel).
-
-## `SemVer.Range`
-
-```text
-static final class SemVer.Range
-```
-
-Ein SemVer-Bereich (ODER über UND-Blöcke von Vergleichen); unveränderlich, Gleichheit über den Quelltext.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SemVer.Range parse(String text)` | Parst einen Bereich. | `text`: Bereichstext, z. B. `^1.2.0 \|\| >=2.1.0 <3.0.0` | Bereich | `IllegalArgumentException`: bei ungültiger Syntax |
-| `boolean contains(SemVer.Version version)` | Prüft, ob eine Version im Bereich liegt. | `version`: Version | `true`, wenn mindestens ein UND-Block erfüllt ist | – |
-| `String source()` | Liefert den Originaltext. | – | Bereichstext | – |
-| `String toString()` | – | – | – | – |
-| `boolean equals(Object other)` | – | `other` | – | – |
-| `int hashCode()` | – | – | – | – |
-
-## `SemVer.Version`
-
-```text
-static final record SemVer.Version implements Comparable<SemVer.Version>
-```
-
-Eine SemVer-2.0.0-Version. Die Ordnung folgt der SemVer-Präzedenz (§11); Build-Metadaten haben dort keine Präzedenz und dienen hier nur als letzter, deterministischer Gleichstandsbrecher.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `major` | `int` | Hauptversion |
-| `minor` | `int` | Nebenversion |
-| `patch` | `int` | Patch-Version |
-| `prerelease` | `List<String>` | Vorabkennungen (leer = Release) |
-| `build` | `String` | Build-Metadaten (leer = keine) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Version(int major, int minor, int patch, List<String> prerelease, String build)` | Validiert und kopiert die Felder. | `major`: Hauptversion<br>`minor`: Nebenversion<br>`patch`: Patch-Version<br>`prerelease`: Vorabkennungen<br>`build`: Build-Metadaten | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SemVer.Version parse(String text)` | Parst eine vollständige SemVer-Version (optional mit führendem `v`). | `text`: Versionstext, z. B. `1.4.0-rc.1+build.7` | Version | `IllegalArgumentException`: wenn der Text keine gültige SemVer-Version ist |
-| `boolean isPrerelease()` | Liefert, ob es sich um eine Vorabversion handelt. | – | `true` bei Vorabkennungen | – |
-| `int compareTo(SemVer.Version o)` | – | `o` | – | – |
-| `int comparePrecedence(SemVer.Version o)` | Vergleicht nach SemVer-Präzedenz ohne Build-Metadaten. | `o`: andere Version | Vergleichsergebnis | – |
-| `String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int major()` | – | – | – | – |
-| `int minor()` | – | – | – | – |
-| `int patch()` | – | – | – | – |
-| `List<String> prerelease()` | – | – | – | – |
-| `String build()` | – | – | – | – |
-
-## `ServerRuntimeBundler`
-
-```text
-final class ServerRuntimeBundler
-```
-
-Erzeugt per `jlink` eine minimale Java-Laufzeit für den Language-Server (`#5296`). Für fremde Plattformen wird das `jmods`-Verzeichnis eines JDK der Zielplattform (gleiche Java-Version) übergeben; ohne Angabe wird die Laufzeit für die Host-Plattform gebaut. Die Engine-Jars liegen nicht in der Laufzeit, sondern werden beim Start per Klassenpfad angegeben.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SERVER_MODULES` | `List<String>` | – | Module des Language-Servers: `java.base`, der Java-Compiler für eingebettete Java-Blöcke und das Zip-Dateisystem, das der Compiler zum Lesen von Jars braucht. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ServerRuntimeBundler.ServerRuntime bundle(Path output)` | Baut die Laufzeit mit `SERVER_MODULES` für die Host-Plattform. | `output`: noch nicht vorhandenes Zielverzeichnis | Laufzeit | `IOException`: wenn `jlink` fehlt oder fehlschlägt |
-| `static ServerRuntimeBundler.ServerRuntime bundle(Path output, Path targetJmods)` | Baut die Laufzeit mit `SERVER_MODULES`. | `output`: noch nicht vorhandenes Zielverzeichnis<br>`targetJmods`: `jmods` der Zielplattform oder `null` für den Host | Laufzeit | `IOException`: wenn `jlink` fehlt oder fehlschlägt |
-
-## `ServerRuntimeBundler.ServerRuntime`
-
-```text
-static final record ServerRuntimeBundler.ServerRuntime
-```
-
-Fertige Laufzeit.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `home` | `Path` | Wurzel der Laufzeit |
-| `java` | `Path` | Startprogramm |
-| `sizeBytes` | `long` | Größe aller Dateien |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ServerRuntime(Path home, Path java, long sizeBytes)` | – | `home`<br>`java`<br>`sizeBytes` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path home()` | – | – | – | – |
-| `Path java()` | – | – | – | – |
-| `long sizeBytes()` | – | – | – | – |
-
-## `ShaderGraphDocument`
-
-```text
-final class ShaderGraphDocument
-```
-
-Datenmodell des Shader-Graph-Editors (`#4636`): Knoten mit typisierten Ports, Verbindungen, Zyklen- und Typprüfung sowie kanonische JSON-Serialisierung als `.kagshader`. Ports sind typisiert (`PortType`): `float1`–`float4`, `Texture2D` und `Sampler`. Eine Verbindung `(from, to, input)` führt den Ausgang von `from` an den Eingang `input` von `to`. Typ-Unverträglichkeiten, doppelte Eingänge, unbekannte Knoten und Zyklen werden beim Verbinden und beim Laden abgewiesen. Die Serialisierung ist kanonisch: feste Schlüsselreihenfolge, Knoten nach ID, Verbindungen nach `(to, input)`, Floats über `Float#toString(float)`, LF-Zeilenenden und abschließender Zeilenumbruch. Dadurch ist `toBytes(fromBytes(x)) == x` für jede kanonische Datei. Das Laden akzeptiert nur Dateien bis `MAX_BYTES` mit höchstens `MAX_NODES` Knoten und `MAX_LINKS` Verbindungen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `FORMAT` | `String` | `"kagshader"` | Formatkennung im Dateikopf. |
-| `VERSION` | `int` | `1` | Formatversion. |
-| `MAX_BYTES` | `int` | `1048576` | Größenlimit beim Laden in Byte. |
-| `MAX_NODES` | `int` | `4096` | Höchstzahl der Knoten je Graph. |
-| `MAX_LINKS` | `int` | `16384` | Höchstzahl der Verbindungen je Graph. |
-| `MAX_VALUES` | `int` | `16` | Höchstzahl der Werte je Knoten. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ShaderGraphDocument()` | Leerer Graph. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int addNode(String kind, ShaderGraphDocument.PortType output, List<ShaderGraphDocument.PortType> inputs, List<Float> values)` | Fügt einen Knoten hinzu und vergibt die nächste freie ID. | `kind`: Knotentyp<br>`output`: Ausgangstyp<br>`inputs`: Eingangstypen<br>`values`: Konstantenwerte | die vergebene ID | `IllegalStateException`: wenn `MAX_NODES` erreicht ist |
-| `void setValues(int id, List<Float> values)` | Ersetzt die Konstantenwerte eines Knotens; Struktur, Typen und Verbindungen bleiben unverändert. | `id`: Knoten-ID<br>`values`: neue Werte (endlich, höchstens `MAX_VALUES`) | – | `IllegalArgumentException`: bei unbekanntem Knoten oder ungültigen Werten |
-| `void connect(int from, int to, int input)` | Verbindet einen Ausgang mit einem freien Eingang. | `from`: erzeugender Knoten<br>`to`: verbrauchender Knoten<br>`input`: Eingangsindex | – | `IllegalArgumentException`: bei unbekannten Knoten, ungültigem Index, Typkonflikt, belegtem Eingang oder Zyklus<br>`IllegalStateException`: wenn `MAX_LINKS` erreicht ist |
-| `List<ShaderGraphDocument.Node> nodes()` | Liefert die Knoten nach ID. | – | unveränderliche Liste | – |
-| `List<ShaderGraphDocument.Link> links()` | Liefert die Verbindungen nach `(to, input)`. | – | unveränderliche Liste | – |
-| `byte[] toBytes()` | Serialisiert den Graphen kanonisch als `.kagshader`. | – | UTF-8-Bytes | – |
-| `static ShaderGraphDocument fromBytes(byte[] data)` | Lädt einen Graphen aus `.kagshader`-Bytes und prüft Format, Limits, Typen, Zyklen und Verbindungen. | `data`: UTF-8-Bytes der Datei | geladener Graph | `IllegalArgumentException`: bei Formatfehlern, Limitverletzungen oder ungültigen Verbindungen |
-
-## `ShaderGraphDocument.Link`
-
-```text
-static final record ShaderGraphDocument.Link
-```
-
-Eine Verbindung vom Ausgang eines Knotens an einen Eingang eines anderen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `from` | `int` | ID des erzeugenden Knotens |
-| `to` | `int` | ID des verbrauchenden Knotens |
-| `input` | `int` | Eingangsindex am verbrauchenden Knoten |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Link(int from, int to, int input)` | – | `from`<br>`to`<br>`input` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int from()` | – | – | – | – |
-| `int to()` | – | – | – | – |
-| `int input()` | – | – | – | – |
-
-## `ShaderGraphDocument.Node`
-
-```text
-static final record ShaderGraphDocument.Node
-```
-
-Ein Knoten.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `int` | eindeutige ID, vergeben in Einfügereihenfolge und nie wiederverwendet |
-| `kind` | `String` | Art des Knotens, z. B. `constant`, `mix` |
-| `output` | `ShaderGraphDocument.PortType` | Ausgangstyp |
-| `inputs` | `List<ShaderGraphDocument.PortType>` | Eingangstypen in Portreihenfolge |
-| `values` | `List<Float>` | Konstantenwerte (endlich, höchstens `MAX_VALUES`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Node(int id, String kind, ShaderGraphDocument.PortType output, List<ShaderGraphDocument.PortType> inputs, List<Float> values)` | Prüft die Komponenten und kopiert Listen defensiv. | `id`<br>`kind`<br>`output`<br>`inputs`<br>`values` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int id()` | – | – | – | – |
-| `String kind()` | – | – | – | – |
-| `ShaderGraphDocument.PortType output()` | – | – | – | – |
-| `List<ShaderGraphDocument.PortType> inputs()` | – | – | – | – |
-| `List<Float> values()` | – | – | – | – |
-
-## `ShaderGraphDocument.PortType`
-
-```text
-static final enum ShaderGraphDocument.PortType
-```
-
-Typ eines Ports.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `FLOAT1` | Skalar. |
-| `FLOAT2` | Zweikomponentiger Vektor. |
-| `FLOAT3` | Dreikomponentiger Vektor. |
-| `FLOAT4` | Vierkomponentiger Vektor. |
-| `TEXTURE2D` | 2D-Textur. |
-| `SAMPLER` | Texturabtaster. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ShaderGraphDocument.PortType[] values()` | – | – | – | – |
-| `static ShaderGraphDocument.PortType valueOf(String name)` | – | `name` | – | – |

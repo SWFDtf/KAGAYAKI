@@ -4,6 +4,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 11] Module für RPG-, Detektiv-, Koop- und Deckbuilder-Vorlage
+
+- Abgehakt: #3054, #3058, #3059, #3060, #3064, #3066, #3067, #3068. Beleg: je ein gleichnamiger Test.
+- Grenzen: Brett-Verknüpfung, Alibi-Zeitachse und Koop-Kamera sind Logik mit Anbindung an die Vorlage, noch ohne
+  eigene Darstellung. Die Netz-Synchronisation ist mit simulierter Leitung getestet.
+- Offen: #3065 (Lobby-Logik da, gezeichneter Screen fehlt), #3069 (Vorschauwert da, Anzeige über dem Gegner fehlt).
+
 ## [Kapitel 8] Stick-Kalibrierung und Aktionsleiste
 
 - Abgehakt: #2458, #2489. Beleg: `Ch08WiringTest`.

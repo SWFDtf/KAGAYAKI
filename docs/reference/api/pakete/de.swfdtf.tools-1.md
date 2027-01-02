@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: ActionPlatformerStarter bis ClassObfuscator.Result
+# `de.swfdtf.tools`: ActionPlatformerStarter bis ClassObfuscator
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -2921,7 +2921,7 @@ final class CapturingRenderDevice implements RenderDevice
 final class CardDeckbuilderStarter
 ```
 
-Spielkern und Vorlagen-Generator des Starter-Templates `CARD_DECKBUILDER` (`#3038`): 18 Starter-Karten, ein Lauf aus drei Gegner-Begegnungen, einer Pfad-Auswahlkarte (Kartenshop oder Rastroute) und einem Bosskampf. Jeder Kampf läuft über `CardCombatEngine`; ein Zug ist nach `MAX_TURNS_PER_COMBAT` Zügen zwangsweise beendet.
+Spielkern und Vorlagen-Generator des Starter-Templates `CARD_DECKBUILDER` (`#3038`, `#3067`, `#3068`, `#3069`): 18 Starter-Karten, ein Lauf aus drei Gegner-Begegnungen, prozeduraler Pfadkarte (`DeckMapGenerator`), Kartenshop oder Rastroute mit Karten-Upgrade (`RelicEventBus`), Gegner-Intent-Vorschau (`EnemyIntentPredictor`) und einem Bosskampf. Jeder Kampf läuft über `CardCombatEngine`; ein Zug ist nach `MAX_TURNS_PER_COMBAT` Zügen zwangsweise beendet.
 
 **Felder und Konstanten**
 
@@ -2941,6 +2941,9 @@ Spielkern und Vorlagen-Generator des Starter-Templates `CARD_DECKBUILDER` (`#303
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `static DeckMapGenerator.DeckMap generateRunMap(long seed)` | Erzeugt eine prozedurale Pfadkarte für einen `CARD_DECKBUILDER`-Lauf (`#3067`). | `seed`: Zufalls-Seed | generierte Pfadkarte | – |
+| `static RelicEventBus createStarterRelicBus()` | Erzeugt den vorkonfigurierten `RelicEventBus` (`#3068`) mit Starter-Relikten an allen Kampf-Haken (`onCombatStart`, `onCardPlay`, `onTurnEnd`, `onShuffle`) und allen Karten-Upgrade-Regeln. | – | konfigurierter Relikt-Bus | – |
+| `static EnemyIntentPredictor createEncounterIntentPredictor(int encounterIndex, boolean isBoss)` | Erzeugt den `EnemyIntentPredictor` (`#3069`) für die aktuelle Begegnung oder den Bosskampf. | `encounterIndex`: Index der Begegnung (`0..2`)<br>`isBoss`: `true` für den Bosskampf | konfigurierter Intent-Predictor | – |
 | `List<CardCombatEngine.Card> starterDeck()` | Liefert die 18 Starter-Karten. | – | Startdeck | – |
 | `CardDeckbuilderStarter.RunResult playRun(long seed)` | Spielt einen kompletten Lauf bis Sieg oder Niederlage. | `seed`: Seed für Mischen und Pfad-Auswahl | Ergebnis des Laufs | `IllegalStateException`: wenn ein Kampf die Zugobergrenze überschreitet |
 
@@ -3016,7 +3019,7 @@ Schrittweise spielbare Run-Sitzung für `@->{ ... }<<`-Skriptblöcke mit Save/Lo
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `RunSession(long runSeed)` | Erzeugt einen neuen Deckbuilder-Lauf mit den 18 Starter-Karten. | `runSeed`: deterministischer Seed dieses Laufs | – |
+| `RunSession(long runSeed)` | Erzeugt einen neuen Deckbuilder-Lauf mit den 18 Starter-Karten, prozeduraler Pfadkarte (`#3067`) und Starter-Relikten (`#3068`). | `runSeed`: deterministischer Seed dieses Laufs | – |
 
 **Methoden**
 
@@ -3025,8 +3028,10 @@ Schrittweise spielbare Run-Sitzung für `@->{ ... }<<`-Skriptblöcke mit Save/Lo
 | `static CardDeckbuilderStarter.RunSession fromState(StateStore state)` | Stellt eine Run-Sitzung aus dem `StateStore` wieder her oder beginnt einen neuen Lauf. | `state`: Spielzustand | wiederhergestellte oder neue Sitzung | – |
 | `boolean buyShopCard(String cardId, int price)` | Kauft eine Karte aus dem Kartenshop und schließt die Pfad-Auswahl ab. | `cardId`: Karten-ID (`"heavy_strike"` oder `"guard"`)<br>`price`: Goldkosten | `true`, wenn gekauft | – |
 | `void leaveShop()` | Verlässt den Kartenshop ohne Kauf. | – | – | – |
-| `void restAtCamp(int heal)` | Rastet auf der Alternativroute und heilt bis `START_HP`. | `heal`: Heilmenge (`>= 0`) | – | – |
-| `CardCombatEngine.Outcome fightCurrentEncounter(String strategy)` | Führt die aktuelle Begegnung (Begegnung 1 bis 3 oder Bosskampf) über `CardCombatEngine` aus. | `strategy`: Spielstrategie (`"AGGRESSIVE"`, `"DEFENSIVE"` oder `"BALANCED"`) | Ausgang des Laufs nach diesem Kampf | – |
+| `void restAtCamp(int heal)` | Rastet auf der Alternativroute, heilt bis `START_HP` und wertet eine `strike`-Karte im Deck über `RelicEventBus#upgradeCard(Card)` auf (`#3068`). | `heal`: Heilmenge (`>= 0`) | – | – |
+| `RelicEventBus.UpgradedCardView upgradeCardInDeck(String cardId)` | Wertet die erste passende Karte im Deck über `RelicEventBus#upgradeCard(Card)` auf (`#3068`). | `cardId`: Karten-ID (z. B. `"strike"`) | aufgewertete Kartenansicht samt aktualisiertem Tooltip oder `null`, wenn nicht im Deck | – |
+| `EnemyIntentPredictor.PredictedIntent previewNextEnemyIntent()` | Liefert die aktuelle Intent-Vorschau für den Gegner der nächsten Begegnung (`#3069`). | – | berechnete Gegner-Intent-Vorschau | – |
+| `CardCombatEngine.Outcome fightCurrentEncounter(String strategy)` | Führt die aktuelle Begegnung (Begegnung 1 bis 3 oder Bosskampf) über `CardCombatEngine`, `RelicEventBus` (`#3068`) und `EnemyIntentPredictor` (`#3069`) aus. | `strategy`: Spielstrategie (`"AGGRESSIVE"`, `"DEFENSIVE"` oder `"BALANCED"`) | Ausgang des Laufs nach diesem Kampf | – |
 | `void syncToStage(StateStore state, SceneController scene)` | Überträgt den Laufzustand in den `StateStore` und aktualisiert Bühnen-Sprites. | `state`: Spielzustand<br>`scene`: Bühnencontroller (optional `null`) | – | – |
 | `CardCombatEngine.Outcome outcome()` | Liefert den aktuellen Ausgang. | – | Ausgang | – |
 | `int combatsWon()` | Liefert die Anzahl gewonnener Kämpfe. | – | Siege | – |
@@ -3036,6 +3041,12 @@ Schrittweise spielbare Run-Sitzung für `@->{ ... }<<`-Skriptblöcke mit Save/Lo
 | `int deckSize()` | Liefert die aktuelle Deckgröße. | – | Karten im Deck | – |
 | `String currentNode()` | Liefert den aktuellen Knoten. | – | Knotenname | – |
 | `boolean conservationVerified()` | Gibt an, ob der Kartenerhaltungssatz in jedem Zug gewahrt blieb. | – | `true` bei gewahrter Invariante | – |
+| `DeckMapGenerator.DeckMap runMap()` | Liefert die prozedurale Pfadkarte dieses Laufs (`#3067`). | – | Pfadkarte | – |
+| `RelicEventBus relicBus()` | Liefert den aktiven `RelicEventBus` dieses Laufs (`#3068`). | – | Relikt-Bus | – |
+| `EnemyIntentPredictor.PredictedIntent lastPredictedIntent()` | Liefert die zuletzt berechnete Gegner-Intent-Vorschau (`#3069`). | – | Intent-Vorschau | – |
+| `int relicTriggersCount()` | Liefert die Anzahl ausgelöster Relikt-Effekte in diesem Lauf. | – | Auslösezähler | – |
+| `int upgradedCardsCount()` | Liefert die Anzahl aufgewerteter Karten in diesem Lauf. | – | Upgrade-Zähler | – |
+| `List<CardCombatEngine.Card> deck()` | Liefert eine unveränderliche Kopie des aktuellen Decks. | – | Deck | – |
 | `CardDeckbuilderStarter.RunResult toRunResult()` | Wandelt die Sitzung in ein `RunResult` um. | – | Ergebnis | – |
 
 ## `ChurnHeatMap`
@@ -3135,36 +3146,3 @@ Benennt eine Menge von Klassendateien um und entfernt Debug-Angaben. Kein Ersatz
 | :--- | :--- | :--- | :--- | :--- |
 | `static ClassObfuscator.Result obfuscate(Map<String, byte[]> classes, Set<String> keep, ClassLoader external)` | Benennt Klassen um und entfernt Debug-Angaben. | `classes`: Binärname zu Klassendatei; nur diese Klassen werden verändert<br>`keep`: zusätzliche Klassen (Binärnamen), die samt Mitgliedern bleiben<br>`external`: Lader für Oberklassen und Schnittstellen außerhalb der Menge | umbenannte Klassen und Zuordnung | – |
 | `static ClassObfuscator.Result obfuscate(Map<String, byte[]> classes, Set<String> keep, Set<String> data, ClassLoader external)` | Wie `obfuscate(Map, Set, ClassLoader)`; fuer `data` bleiben ausserdem Klassen-, Feld- und Parameternamen (sie werden gespeichert), nur Methoden ohne Annotation werden umbenannt. | `classes`: Binärname zu Klassendatei<br>`keep`: Klassen, die samt Mitgliedern bleiben<br>`data`: Klassen, deren Daten ueber Namen gefunden werden (eigene `.java`-Klassen)<br>`external`: Lader für Oberklassen und Schnittstellen außerhalb der Menge | umbenannte Klassen und Zuordnung | – |
-
-## `ClassObfuscator.Result`
-
-```text
-static final record ClassObfuscator.Result
-```
-
-Ergebnis eines Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `classes` | `Map<String, byte[]>` | Binärname (mit Punkten) zu Klassendatei |
-| `classMapping` | `Map<String, String>` | alter zu neuem Binärnamen (nur umbenannte) |
-| `mapping` | `String` | lesbare Zuordnung für die Zuordnungsdatei |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(Map<String, byte[]> classes, Map<String, String> classMapping, String mapping)` | – | `classes`<br>`classMapping`<br>`mapping` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, byte[]> classes()` | – | – | – | – |
-| `Map<String, String> classMapping()` | – | – | – | – |
-| `String mapping()` | – | – | – | – |

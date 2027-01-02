@@ -1,8 +1,262 @@
-# `de.swfdtf.tools`: DuckCurve bis IrExplorerView.Kind
+# `de.swfdtf.tools`: DslFuzzer bis InfiniteScriptLoopDetector
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `DslFuzzer`
+
+```text
+final class DslFuzzer
+```
+
+Coverage-gestütztes Fuzzing-Harness für `VJavaLexer`, `VJavaParser` und `ConditionEvaluator` (`#3223`). Arbeitet wie ein LibFuzzer-Lauf in reinem Java (ohne Jazzer): Mutatoren (Bit-Flips, Einfügen/Löschen, Wörterbuch-Token, Zeilen-Duplikate, Splicing mit anderen Korpus-Einträgen) erzeugen Eingaben; jede Ausführung liefert über eine `FeatureSink` Abdeckungsmerkmale; Eingaben mit neuen Merkmalen wandern in den Korpus. Als Abdeckungssignal dienen statt Bytecode-Kanten Verhaltensmerkmale des Zielcodes (Token-Typ-Bigramme und Längenklassen, AST-Knotenarten und deren Bigramme, Ergebnistypen sowie normalisierte Fehlerpfade — je Fehlermeldungs-Schablone ein eigener Zweig). Erwartete, dokumentierte Ausnahmen gelten als behandelt; jede andere Ausnahme, jeder `Error` (z. B. `StackOverflowError`, `OutOfMemoryError`) und jede Überschreitung des Zeitlimits je Eingabe ist ein `Finding`, dessen Eingabe per Delta-Debugging minimiert wird. Der Korpus wird am Ende auf eine minimale merkmalserhaltende Teilmenge reduziert.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_INPUT_LENGTH` | `int` | `4096` | Höchstlänge einer generierten Eingabe in Zeichen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<DslFuzzer.FuzzTarget> defaultTargets()` | Standardziele: Lexer, Parser (inklusive Makro-Vorverarbeitung) und Bedingungs-Auswerter. | – | Ziele | – |
+| `static DslFuzzer.Report fuzz(DslFuzzer.FuzzTarget target, DslFuzzer.Options options)` | Fuzzt ein Ziel. | `target`: Ziel<br>`options`: Laufparameter | Bericht | – |
+| `static List<String> minimizeCorpus(Map<String, Set<String>> featuresByInput)` | Reduziert einen Korpus auf eine merkmalserhaltende Teilmenge (wie `-merge=1` bei LibFuzzer: kürzeste Eingaben zuerst, eine Eingabe bleibt nur, wenn sie ein noch nicht abgedecktes Merkmal beiträgt). | `featuresByInput`: Eingabe → Merkmale | minimierter Korpus | – |
+| `static void main(String[] args)` | Kommandozeilen-Einstieg für CI (`./gradlew fuzzDsl -PfuzzSeconds=600`): fuzzt alle Standardziele und beendet sich mit Exit-Code 1, wenn es Funde gibt. | `args`: `[Gesamtsekunden] [Saat]` | – | – |
+
+## `DslFuzzer.FeatureSink`
+
+```text
+static interface DslFuzzer.FeatureSink
+```
+
+Empfängt Abdeckungsmerkmale einer Ausführung.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void hit(String feature)` | Meldet ein Merkmal. | `feature`: Merkmal (beliebiger stabiler Text) | – | – |
+
+## `DslFuzzer.Finding`
+
+```text
+static final record DslFuzzer.Finding
+```
+
+Ein Fund.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `target` | `String` | Zielname |
+| `kind` | `DslFuzzer.FindingKind` | Art |
+| `signature` | `String` | Ausnahmeklasse und oberster Stack-Frame |
+| `minimizedInput` | `String` | minimierte Eingabe |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(String target, DslFuzzer.FindingKind kind, String signature, String minimizedInput)` | – | `target`<br>`kind`<br>`signature`<br>`minimizedInput` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String target()` | – | – | – | – |
+| `DslFuzzer.FindingKind kind()` | – | – | – | – |
+| `String signature()` | – | – | – | – |
+| `String minimizedInput()` | – | – | – | – |
+
+## `DslFuzzer.FindingKind`
+
+```text
+static final enum DslFuzzer.FindingKind
+```
+
+Art eines Fundes.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CRASH` | Unbehandelte Ausnahme oder `Error`. |
+| `TIMEOUT` | Zeitlimit je Eingabe überschritten. |
+| `OOM` | `OutOfMemoryError`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DslFuzzer.FindingKind[] values()` | – | – | – | – |
+| `static DslFuzzer.FindingKind valueOf(String name)` | – | `name` | – | – |
+
+## `DslFuzzer.FuzzTarget`
+
+```text
+static interface DslFuzzer.FuzzTarget
+```
+
+Ein Fuzzing-Ziel.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String name()` | Name des Ziels. | – | Name | – |
+| `void execute(String input, DslFuzzer.FeatureSink sink)` | Führt das Ziel mit einer Eingabe aus. | `input`: Eingabe<br>`sink`: Abdeckungsmerkmale | – | `Exception`: wenn das Ziel eine Ausnahme wirft |
+| `boolean expected(Throwable failure)` | Gibt an, ob eine Ausnahme dokumentiert und damit behandelt ist. | `failure`: aufgetretene Ausnahme | `true`, wenn erwartet | – |
+| `List<String> seeds()` | Start-Korpus. | – | Saat-Eingaben | – |
+
+## `DslFuzzer.Options`
+
+```text
+static final record DslFuzzer.Options
+```
+
+Laufparameter.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `seed` | `long` | Zufallssaat (Läufe sind bei gleicher Saat und Ausführungszahl reproduzierbar) |
+| `budget` | `Duration` | Zeitbudget je Ziel |
+| `maxExecutions` | `long` | Höchstzahl Ausführungen je Ziel |
+| `inputTimeout` | `Duration` | Zeitlimit je Eingabe |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Options(long seed, Duration budget, long maxExecutions, Duration inputTimeout)` | Validiert die Parameter. | `seed`: Saat<br>`budget`: Zeitbudget<br>`maxExecutions`: Höchstzahl Ausführungen<br>`inputTimeout`: Zeitlimit je Eingabe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long seed()` | – | – | – | – |
+| `Duration budget()` | – | – | – | – |
+| `long maxExecutions()` | – | – | – | – |
+| `Duration inputTimeout()` | – | – | – | – |
+
+## `DslFuzzer.Report`
+
+```text
+static final record DslFuzzer.Report
+```
+
+Ergebnis eines Laufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `target` | `String` | Zielname |
+| `executions` | `long` | Anzahl Ausführungen |
+| `features` | `int` | Anzahl unterschiedlicher Merkmale |
+| `corpusSize` | `int` | Korpusgröße vor der Minimierung |
+| `minimizedCorpus` | `List<String>` | merkmalserhaltend minimierter Korpus |
+| `findings` | `List<DslFuzzer.Finding>` | Funde (leer = sauber) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(String target, long executions, int features, int corpusSize, List<String> minimizedCorpus, List<DslFuzzer.Finding> findings)` | Kopiert die Listen unveränderlich. | `target`: Zielname<br>`executions`: Ausführungen<br>`features`: Merkmale<br>`corpusSize`: Korpusgröße<br>`minimizedCorpus`: minimierter Korpus<br>`findings`: Funde | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String target()` | – | – | – | – |
+| `long executions()` | – | – | – | – |
+| `int features()` | – | – | – | – |
+| `int corpusSize()` | – | – | – | – |
+| `List<String> minimizedCorpus()` | – | – | – | – |
+| `List<DslFuzzer.Finding> findings()` | – | – | – | – |
+
+## `DubTimingRiskChecker`
+
+```text
+final class DubTimingRiskChecker
+```
+
+Zielsprachabhängige Lip-Flap- und Voice-Budget-Prüfung (`#2642`). Schätzt die Sprechdauer einer Übersetzung aus Silben pro Sekunde je Zielsprache und setzt sie ins Verhältnis zur Referenz-Audiodauer der Quellsprache. Jede Zeile erhält ein Duration-Ratio (`geschätzt / Referenz`); Zeilen mit einem Ratio über `RISK_RATIO` (1,25) werden als `CODE_RISK` markiert. Die Silbenzahl ist eine Näherung über Vokalgruppen je Wort bzw. für Japanisch über Schriftzeichen; die Silben-pro-Sekunde-Werte sind feste Richtwerte je Sprache. CLI: `run(args, out, err)` liest eine TSV-Datei mit den Spalten `id`, `lang`, `referenzSekunden`, `text` (eine Kopfzeile ist optional) und gibt einen Bericht aus. Rückgabe `0` ohne Risiko, `1` bei mindestens einem Risiko, `2` bei Nutzungs- oder Lesefehlern.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `RISK_RATIO` | `double` | `1.25` | Schwelle des Duration-Ratio, ab der eine Zeile riskant ist (exklusiv). |
+| `CODE_RISK` | `String` | `"DUB_TIMING_RISK"` | Diagnosecode für riskante Zeilen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DubTimingRiskChecker()` | Erstellt einen `DubTimingRiskChecker`; die Klasse besitzt nur statische Methoden. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DubTimingRiskChecker.Row evaluate(String lineId, String language, String translatedText, double referenceSeconds)` | Bewertet eine einzelne Übersetzungszeile. | `lineId`: Zeilen-ID<br>`language`: Zielsprache (z. B. `de`, `ru`; unbekannte Sprachen nutzen 4,5 Silben/s)<br>`translatedText`: übersetzter Text<br>`referenceSeconds`: Referenz-Audiodauer der Quellsprache in Sekunden (muss `> 0` sein) | bewertete Zeile | `NullPointerException`: wenn ein Textargument `null` ist<br>`IllegalArgumentException`: wenn die Referenzdauer nicht positiv ist |
+| `static String formatReport(List<DubTimingRiskChecker.Row> rows)` | Formatiert Bewertungszeilen als Text-Tabelle mit Duration-Ratio je Zeile. | `rows`: bewertete Zeilen | Bericht mit einer Zeile je Eintrag und Zusammenfassung | `NullPointerException`: wenn `rows` `null` ist |
+| `static int run(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg: liest eine TSV-Datei und schreibt den Bericht auf `out`. | `args`: `<datei.tsv>` mit Spalten `id`, `lang`, `referenzSekunden`, `text`<br>`out`: Ausgabe für den Bericht<br>`err`: Ausgabe für Fehlermeldungen | `0` ohne Risiko, `1` mit Risiko, `2` bei Nutzungs- oder Lesefehlern | `NullPointerException`: wenn ein Argument `null` ist |
+
+## `DubTimingRiskChecker.Row`
+
+```text
+static final record DubTimingRiskChecker.Row
+```
+
+Ergebniszeile der Prüfung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `lineId` | `String` | Zeilen-ID |
+| `language` | `String` | Zielsprache (Kleinbuchstaben, z. B. `de`) |
+| `estimatedSeconds` | `double` | geschätzte Sprechdauer der Übersetzung in Sekunden |
+| `referenceSeconds` | `double` | Referenz-Audiodauer der Quellsprache in Sekunden |
+| `ratio` | `double` | Duration-Ratio (`estimatedSeconds / referenceSeconds`) |
+| `risk` | `boolean` | `true`, wenn `ratio > RISK_RATIO` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Row(String lineId, String language, double estimatedSeconds, double referenceSeconds, double ratio, boolean risk)` | Prüft die Felder. | `lineId`: Zeilen-ID<br>`language`: Zielsprache<br>`estimatedSeconds`: geschätzte Sprechdauer<br>`referenceSeconds`: Referenzdauer<br>`ratio`: Duration-Ratio<br>`risk`: Risikoflag | `NullPointerException`: wenn ein Textfeld `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String lineId()` | – | – | – | – |
+| `String language()` | – | – | – | – |
+| `double estimatedSeconds()` | – | – | – | – |
+| `double referenceSeconds()` | – | – | – | – |
+| `double ratio()` | – | – | – | – |
+| `boolean risk()` | – | – | – | – |
 
 ## `DuckCurve`
 
@@ -2928,230 +3182,3 @@ Statische Endlosschleifen-Prüfung des Label-Kontrollflusses (`#1360`). Ein Zykl
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static List<InfiniteScriptLoopDetector.Finding> analyze(List<InfiniteScriptLoopDetector.LabelBlock> blocks)` | Sucht ungebremste Zyklen über die stark zusammenhängenden Komponenten des Sprunggraphen. | `blocks`: Labels mit Sprungzielen | Befunde je Zyklus, leer wenn jeder Zyklus gebremst oder verlassbar ist | – |
-
-## `InfiniteScriptLoopDetector.Finding`
-
-```text
-static final record InfiniteScriptLoopDetector.Finding
-```
-
-Ein gefundener Zyklus.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `labels` | `Set<String>` | Labels des Zyklus, sortiert |
-| `code` | `String` | Fehlerkennung, immer `CODE` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(Set<String> labels, String code)` | – | `labels`<br>`code` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Set<String> labels()` | – | – | – | – |
-| `String code()` | – | – | – | – |
-
-## `InfiniteScriptLoopDetector.LabelBlock`
-
-```text
-static final record InfiniteScriptLoopDetector.LabelBlock
-```
-
-Ein Label mit seinen Sprungzielen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `label` | `String` | Labelname |
-| `jumpTargets` | `List<String>` | Ziele der `jump`-Anweisungen |
-| `hasYield` | `boolean` | `true`, wenn das Label `Say`, `menu` oder `pause` enthält oder eine Abbruchbedingung verändert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LabelBlock(String label, List<String> jumpTargets, boolean hasYield)` | Kopiert die Sprungziele. | `label`<br>`jumpTargets`<br>`hasYield` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String label()` | – | – | – | – |
-| `List<String> jumpTargets()` | – | – | – | – |
-| `boolean hasYield()` | – | – | – | – |
-
-## `IosProjectGenerator`
-
-```text
-final class IosProjectGenerator
-```
-
-Erzeugt aus dem Web-Build ein Xcode-Projekt, das das Spiel in einer `WKWebView` zeigt (Task `buildIos`). Name und Version stammen aus `project.vjava.json`; `kagayaki.toml` kann `orientation` (`landscape`, Standard, oder `portrait`), `audio_session` (`playback`, Standard, oder `ambient`; `#5475`) und `[ios] application_id` setzen.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void main(String[] args)` | Befehlszeile: `<web-build> <vjava-projekt> <ausgabeordner>` oder `--plist <vorlage> <vjava-projekt> <Info.plist>` (nativer Bau, Task `buildIosNative`). | `args`: die Argumente | – | `IOException`: bei Dateifehlern oder ungültiger Konfiguration |
-| `static void generate(Path web, Path project, Path out)` | Schreibt `KagayakiGame.xcodeproj`, Swift-Quelle, `Info.plist` und den Ordner `web`. | `web`: Ergebnisordner des Web-Builds (mit `index.html`)<br>`project`: vJava-Projektordner<br>`out`: Zielordner; der Unterordner `web` wird ersetzt | – | `IOException`: bei Dateifehlern oder ungültiger Konfiguration |
-
-## `IrAnalysis`
-
-```text
-final record IrAnalysis<R>
-```
-
-Benannte, cachebare Analyse einer KIR-Funktion (`#5304`). Gleichheit ist die Objektidentität der Berechnung plus Name; Analysen werden deshalb als Konstanten angelegt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | eindeutiger Name |
-| `compute` | `Function<KagayakiIr.Function, R>` | Berechnung aus der Funktion; das Ergebnis darf nicht verändert werden |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IrAnalysis(String name, Function<KagayakiIr.Function, R> compute)` | Prüft die Komponenten. | `name`: Name<br>`compute`: Berechnung | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `Function<KagayakiIr.Function, R> compute()` | – | – | – | – |
-
-## `IrBinaryFormat`
-
-```text
-final class IrBinaryFormat
-```
-
-Binärformat für KIR-Module (`#5342`): Kopf `"KIRB"` plus Versionsbyte, danach Deflate-komprimierte Nutzdaten mit Stringtabelle, Varint-Zahlen, relativen Wertreferenzen und Zeilendeltas. Struktur, Operanden und Positionen liegen in getrennten Teilströmen, das komprimiert deutlich besser. Der Round-Trip ist verlustfrei: `decode(encode(m)).equals(m)`. Für inkrementelle Builds und Remote-Caches: eine fremde Version oder beschädigte Daten werfen `IrFormatException`, der Aufrufer baut dann neu.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `VERSION` | `int` | `1` | Formatversion im Kopf. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] encode(KagayakiIr.Module module)` | Kodiert ein Modul. | `module`: Modul | Binärdaten | `IllegalArgumentException`: wenn eine Instruktion ohne `call`/`builtin` einen Namen trägt |
-| `static KagayakiIr.Module decode(byte[] data)` | Dekodiert ein Modul. | `data`: Binärdaten aus `encode` | Modul | `IrFormatException`: bei falschem Kopf, fremder Version oder beschädigten Daten |
-
-## `IrBinaryFormat.IrFormatException`
-
-```text
-static final class IrBinaryFormat.IrFormatException extends RuntimeException
-```
-
-Ungültige oder inkompatible Binärdaten.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IrFormatException(String message)` | Erzeugt die Ausnahme. | `message`: Beschreibung | – |
-
-## `IrExplorerView`
-
-```text
-final class IrExplorerView extends VBox
-```
-
-Studio-Ansicht „KIR-Explorer“ (`#5305`): zeigt die KIR einer Funktion vor und nach dem gewählten Pass als zeilenweisen Diff. Entfernte Zeilen beginnen mit `-` und sind rot, neue beginnen mit `+` und sind grün; unveränderte Zeilen beginnen mit zwei Leerzeichen. Die Pipeline läuft einmal im Konstruktor; die Auswahl eines Passes zeigt nur dessen Zwischenstände.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IrExplorerView(IrPassManager manager, KagayakiIr.Module module)` | Führt die konfigurierte Pipeline aus und zeigt den ersten Pass der ersten Funktion. | `manager`: konfigurierter Passmanager<br>`module`: KIR-Modul | `IllegalArgumentException`: bei leerer Pipeline oder leerem Modul |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void selectPass(int index)` | Wählt einen Pass. | `index`: Position in der Pipeline | – | `IndexOutOfBoundsException`: bei ungültigem Index |
-| `void selectFunction(int index)` | Wählt eine Funktion. | `index`: Position im Modul | – | `IndexOutOfBoundsException`: bei ungültigem Index |
-| `List<IrExplorerView.DiffLine> lines()` | Liefert die angezeigten Diff-Zeilen. | – | Zeilen des gewählten Passes | – |
-| `List<TextButton> passButtons()` | Liefert die Pass-Knöpfe in Pipeline-Reihenfolge. | – | Knöpfe | – |
-| `List<UiNode> lineWidgets()` | Liefert die Zeilen-Widgets. | – | Widgets in Anzeigereihenfolge | – |
-| `static List<IrExplorerView.DiffLine> diff(List<String> before, List<String> after)` | Zeilenweiser Diff über die längste gemeinsame Teilfolge; bei Gleichstand stehen Entfernungen zuerst. | `before`: alte Zeilen<br>`after`: neue Zeilen | Diff, dessen `SAME`+`REMOVED` die alten und `SAME`+`ADDED` die neuen Zeilen sind | – |
-| `static List<String> printLines(String sourceFile, KagayakiIr.Function function)` | Liefert die KIR-Textzeilen einer einzelnen Funktion (ohne Modulkopf). | `sourceFile`: Quelldatei des Moduls<br>`function`: Funktion | Zeilen ab `fn` | – |
-| `static KagayakiIr.Module load(Path file, String source, Path projectRoot, int cursorLine)` | Senkt das Skript im Editor nach KIR. Beginnt es mit `module`, ist es vJava-Kernsprache und der Editorinhalt wird gesenkt. Sonst ist es ein Visual-Novel-Skript: Einstieg ist das Label dieser Datei unter dem Cursor (davor: das erste); weil Label aus dem Projekt gelesen werden, muss die Datei gespeichert sein. | `file`: aktive Datei<br>`source`: aktueller Editorinhalt<br>`projectRoot`: Projektwurzel<br>`cursorLine`: 1-basierte Cursorzeile | KIR-Modul | `IOException`: bei Lesefehlern<br>`RuntimeException`: wenn das Skript nicht gesenkt werden kann |
-| `static Screen overlay(String name, IrExplorerView view, Runnable close)` | Baut das modale Studio-Overlay um eine Ansicht. | `name`: Screen-Name<br>`view`: Explorer<br>`close`: Aktion für „Schließen“ | unsichtbarer Screen | – |
-
-## `IrExplorerView.DiffLine`
-
-```text
-static final record IrExplorerView.DiffLine
-```
-
-Eine Zeile des Diffs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `IrExplorerView.Kind` | Art |
-| `text` | `String` | KIR-Zeile ohne Präfix |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DiffLine(IrExplorerView.Kind kind, String text)` | – | `kind`<br>`text` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `IrExplorerView.Kind kind()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-
-## `IrExplorerView.Kind`
-
-```text
-static final enum IrExplorerView.Kind
-```
-
-Art einer Diff-Zeile.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SAME` | Unverändert. |
-| `REMOVED` | Nur vor dem Pass vorhanden. |
-| `ADDED` | Nur nach dem Pass vorhanden. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static IrExplorerView.Kind[] values()` | – | – | – | – |
-| `static IrExplorerView.Kind valueOf(String name)` | – | `name` | – | – |
