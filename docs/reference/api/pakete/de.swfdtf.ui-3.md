@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: GalleryScreen bis MotionSensitivityMatrix.Effect
+# `de.swfdtf.ui`: GalleryScreen bis ModMenuScreen
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -2518,6 +2518,81 @@ Messwerte am Ende eines 100-ms-Schritts.
 | `double range()` | – | – | – | – |
 | `double truePeakDbtp()` | – | – | – | – |
 
+## `LqaInspectorOverlay`
+
+```text
+final class LqaInspectorOverlay extends Screen
+```
+
+Prüf-Overlay für Übersetzungen (`#2698`, `Shift+F8`): Über jedem Textfeld stehen Fundstelle, Status, Auslastung und Schrift. Ein Klick hinterlegt die Zeile, das Studio springt dorthin (`JUMP_FILE`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"lqa_inspector"` | Screen-Name. |
+| `JUMP_FILE` | `String` | `".kagayaki/studio-goto"` | Sprungauftrag ans Studio, relativ zum Projekt: `Datei:Zeile`. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LqaInspectorOverlay(Path projectRoot)` | Overlay für ein Projekt. | `projectRoot`: Projektverzeichnis | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void inspect(List<Screen> screens, String language, String source, FontManager fonts)` | Liest alle sichtbaren Textfelder der übrigen Screens ein. | `screens`: sichtbare Screens<br>`language`: aktive Sprache<br>`source`: Ausgangssprache<br>`fonts`: Schriften | – | – |
+| `List<LqaInspectorOverlay.Hit> hits()` | Ergebnis der letzten Prüfung. | – | geprüfte Textfelder | – |
+| `boolean jumpAt(float x, float y)` | Schreibt den Sprungauftrag für das Feld unter dem Punkt. | `x`: x<br>`y`: y | `true`, wenn dort ein Feld mit Fundstelle liegt | – |
+
+## `LqaInspectorOverlay.Hit`
+
+```text
+static final record LqaInspectorOverlay.Hit
+```
+
+Ein geprüftes Textfeld.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `float` | linke Kante |
+| `y` | `float` | obere Kante |
+| `width` | `float` | Breite |
+| `height` | `float` | Höhe |
+| `file` | `String` | Fundstelle relativ zum Projekt oder `null` |
+| `line` | `int` | Zeile ab 1 |
+| `status` | `String` | `übersetzt`, `fehlt` oder `Quelle` |
+| `fill` | `int` | Textbreite in Prozent der Innenbreite |
+| `font` | `String` | aktive Schrift |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Hit(float x, float y, float width, float height, String file, int line, String status, int fill, String font)` | – | `x`<br>`y`<br>`width`<br>`height`<br>`file`<br>`line`<br>`status`<br>`fill`<br>`font` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String label()` | Beschriftung im Overlay. | – | die Zeile über dem Feld | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+| `String file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String status()` | – | – | – | – |
+| `int fill()` | – | – | – | – |
+| `String font()` | – | – | – | – |
+
 ## `MainMenuScreen`
 
 ```text
@@ -3104,48 +3179,3 @@ Mod-Menü: je Mod ein Umschaltknopf, darüber Warnungen zu Konflikten (`#5845`) 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `void refresh()` | Liest die Mods neu ein und baut das Menü neu auf. | – | – | `IOException`: bei Lesefehlern |
-
-## `MotionSensitivityMatrix`
-
-```text
-final class MotionSensitivityMatrix
-```
-
-Feinstufige Bewegungs-Präferenzen (`#1911`): jeder Effekt ist einzeln abwählbar, „Reduzierte Bewegung“ sperrt alle. Die Matrix liest live aus den `PreferencesState`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MotionSensitivityMatrix(PreferencesState preferences)` | Erzeugt die Matrix. | `preferences`: Einstellungen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isAllowed(MotionSensitivityMatrix.Effect effect)` | Prüft, ob ein Effekt laufen darf. | `effect`: Effekt | `true`, wenn erlaubt | – |
-| `void setAllowed(MotionSensitivityMatrix.Effect effect, boolean allowed)` | Wählt einen Effekt an oder ab. | `effect`: Effekt<br>`allowed`: `true` für erlaubt | – | – |
-
-## `MotionSensitivityMatrix.Effect`
-
-```text
-static final enum MotionSensitivityMatrix.Effect
-```
-
-Einzeln abwählbare Bewegungsarten.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `STAGE_SHAKE` | Bühnen-Erschütterung. |
-| `UI_PARALLAX` | Parallaxe der Oberfläche. |
-| `AUTO_SCROLL` | Selbsttätiges Scrollen. |
-| `SPRING_OVERSHOOT` | Überschwingen von UI-Federn. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static MotionSensitivityMatrix.Effect[] values()` | – | – | – | – |
-| `static MotionSensitivityMatrix.Effect valueOf(String name)` | – | `name` | – | – |

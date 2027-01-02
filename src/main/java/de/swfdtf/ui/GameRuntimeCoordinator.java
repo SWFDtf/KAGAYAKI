@@ -1262,6 +1262,21 @@ public final class GameRuntimeCoordinator implements GameHost {
         return new ObjectMotionController.MotionInput(up, down, left, right, jump, 0.0f, 0.0f, false, interact);
     }
 
+    void toggleLqaInspector() {
+        if (screenManager.getScreen(LqaInspectorOverlay.SCREEN_NAME) instanceof LqaInspectorOverlay open
+                && open.isVisible()) {
+            screenManager.hideScreen(LqaInspectorOverlay.SCREEN_NAME);
+            return;
+        }
+        LqaInspectorOverlay overlay =
+                new LqaInspectorOverlay(api.getConfig().projectDir().toAbsolutePath().normalize());
+        List<Screen> shown = screenManager.getVisibleScreensSorted();
+        screenManager.registerScreen(overlay);
+        overlay.inspect(shown, session.getLocalizationManager().getCurrentLanguage(),
+                session.getLocalizationManager().getDefaultLanguage(), fontManager);
+        screenManager.showScreen(overlay);
+    }
+
     private void handleGlobalShortcuts(InputManager input) {
         boolean shift = input.isShiftDown();
         boolean ctrl = input.isCtrlDown();
@@ -1363,6 +1378,11 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
 
         handleStage3dDebug(input);
+        // Shift+F8: Übersetzungs-Prüfung in der Live-Vorschau (#2698).
+        if (api.getConfig().isStudioMode() && shift && justPressed(input, GLFW.GLFW_KEY_F8)) {
+            toggleLqaInspector();
+            return;
+        }
         if (devConsole != null && comfort.developerShortcuts(shift, key -> justPressed(input, key))) {
             return;
         }

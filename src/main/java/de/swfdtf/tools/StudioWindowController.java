@@ -1038,6 +1038,7 @@ public final class StudioWindowController implements StudioBridge {
             refreshTimer = 0.0;
             refreshLiveTelemetry();
             pollAutoHotReload();
+            pollStudioGoto();
             refreshInspectors();
             // Kopierte Widget-Blöcke merken (#1982).
             if (glReady && snippetDrawer != null) {
@@ -1759,6 +1760,26 @@ public final class StudioWindowController implements StudioBridge {
      */
     public TestRunMatrixPanel createTestRunMatrix() {
         return new TestRunMatrixPanel(this::openFileInEditor);
+    }
+
+    /** Sprungauftrag aus dem Prüf-Overlay des Spiels ({@code #2698}). */
+    void pollStudioGoto() {
+        Path root = getActiveProjectRoot();
+        if (root == null) {
+            return;
+        }
+        Path jump = root.resolve(de.swfdtf.ui.LqaInspectorOverlay.JUMP_FILE);
+        if (!Files.isRegularFile(jump)) {
+            return;
+        }
+        try {
+            String target = Files.readString(jump).trim();
+            Files.delete(jump);
+            int colon = target.lastIndexOf(':');
+            openFileInEditor(root.resolve(target.substring(0, colon)), Integer.parseInt(target.substring(colon + 1)));
+        } catch (java.io.IOException | RuntimeException ex) {
+            api.getLogger().warn("Sprungauftrag unlesbar: " + ex.getMessage());
+        }
     }
 
     void openFileInEditor(Path file, int lineNumber) {

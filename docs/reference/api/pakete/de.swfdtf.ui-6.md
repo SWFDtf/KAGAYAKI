@@ -1,8 +1,69 @@
-# `de.swfdtf.ui`: StudioPerspectiveManager.WindowGeometry bis UiShaderEffectNode
+# `de.swfdtf.ui`: StudioPerspectiveManager bis UiResponsive.Kind
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `StudioPerspectiveManager`
+
+```text
+final class StudioPerspectiveManager extends UiNode
+```
+
+Perspektiven-Umschalter des Studios mit Toolbar, Kurzbefehlen und je Perspektive gemerktem Docking-Layout (`#1231`). Jede Perspektive behält ihren `DockLayoutEngine`-Baum, ihre Seitenleisten, ihre Werkzeugpalette und (falls Fenster-Zugriff gesetzt ist) ihre Fenstergeometrie. Umschalten per Toolbar-Button oder `Ctrl/Cmd+1` bis `Ctrl/Cmd+4`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TOOLBAR_HEIGHT` | `float` | `30.0` | Höhe der Toolbar. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioPerspectiveManager()` | Erzeugt den Umschalter mit den vier Standard-Layouts; aktiv ist `STORY`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `DockWorkspace workspace()` | Liefert die Docking-Fläche. | – | Fläche | – |
+| `StudioPerspectiveManager.Perspective current()` | Liefert die aktive Perspektive. | – | Perspektive | – |
+| `List<String> activeSidebars()` | Liefert die Seitenleisten der aktiven Perspektive. | – | Panel-IDs | – |
+| `List<String> toolPalette()` | Liefert die Werkzeugpalette der aktiven Perspektive. | – | Werkzeug-IDs | – |
+| `void configure(List<String> sidebars, List<String> tools)` | Ändert Seitenleisten und Werkzeugpalette der aktiven Perspektive. | `sidebars`: Seitenleisten<br>`tools`: Werkzeuge | – | – |
+| `void setWindowAccess(Supplier<StudioPerspectiveManager.WindowGeometry> reader, Consumer<StudioPerspectiveManager.WindowGeometry> writer)` | Setzt den Zugriff auf das Studio-Fenster. | `reader`: liest die aktuelle Geometrie<br>`writer`: stellt eine Geometrie her | – | – |
+| `TextButton button(StudioPerspectiveManager.Perspective perspective)` | Liefert den Toolbar-Button einer Perspektive. | `perspective`: Perspektive | Button | – |
+| `void switchTo(StudioPerspectiveManager.Perspective perspective)` | Wechselt die Perspektive und stellt ihre zuletzt genutzte Geometrie wieder her. | `perspective`: Ziel | – | – |
+| `String toJson()` | Serialisiert alle Perspektiven (über Neustarts hinweg). | – | JSON | – |
+| `void restore(String json)` | Stellt den Zustand aus `toJson()` wieder her. | `json`: JSON | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `boolean dispatchKeyPressed(int key, int mods)` | – | `key`<br>`mods` | – | – |
+
+## `StudioPerspectiveManager.Perspective`
+
+```text
+static final enum StudioPerspectiveManager.Perspective
+```
+
+Die vier Perspektiven; die Reihenfolge entspricht den Kurzbefehlen 1 bis 4.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `STORY` | Schreiben. |
+| `DIRECTOR` | Inszenieren. |
+| `DEBUGGER` | Fehlersuche. |
+| `PROFILER` | Leistungsmessung. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StudioPerspectiveManager.Perspective[] values()` | – | – | – | – |
+| `static StudioPerspectiveManager.Perspective valueOf(String name)` | – | `name` | – | – |
 
 ## `StudioPerspectiveManager.WindowGeometry`
 
@@ -2910,92 +2971,3 @@ Art der Abfrage.
 | `static UiResponsive.Kind[] values()` | – | – | – | – |
 | `static UiResponsive.Kind valueOf(String name)` | – | `name` | – | – |
 | `String keyword()` | Liefert das `.vjava`-Schlüsselwort. | – | `@media` oder `@container` | – |
-
-## `UiResponsive.Rule`
-
-```text
-static final record UiResponsive.Rule
-```
-
-Eine Abfrage samt Überschreibungen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `UiResponsive.Kind` | `Kind#MEDIA` oder `Kind#CONTAINER` |
-| `condition` | `String` | Bedingung, z. B. `(orientation: portrait)` |
-| `properties` | `Map<String, String>` | Eigenschaft zu Wert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Rule(UiResponsive.Kind kind, String condition, Map<String, String> properties)` | Prüft Bedingung und Eigenschaften und kopiert die Zuordnung. | `kind`<br>`condition`<br>`properties` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiResponsive.Rule media(String condition, Map<String, String> properties)` | Erzeugt eine `@media`-Regel. | `condition`: Bedingung<br>`properties`: Überschreibungen | Regel | – |
-| `static UiResponsive.Rule container(String condition, Map<String, String> properties)` | Erzeugt eine `@container`-Regel. | `condition`: Bedingung<br>`properties`: Überschreibungen | Regel | – |
-| `boolean matches(UiResponsive.Size size)` | Prüft die Bedingung. | `size`: Viewport bzw. Containerfläche, je nach `kind()` | `true`, wenn alle Gruppen zutreffen | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `UiResponsive.Kind kind()` | – | – | – | – |
-| `String condition()` | – | – | – | – |
-| `Map<String, String> properties()` | – | – | – | – |
-
-## `UiResponsive.Size`
-
-```text
-static final record UiResponsive.Size
-```
-
-Messgrößen, gegen die eine Bedingung geprüft wird.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `width` | `float` | Breite in logischen Pixeln |
-| `height` | `float` | Höhe in logischen Pixeln |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Size(float width, float height)` | – | `width`<br>`height` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float width()` | – | – | – | – |
-| `float height()` | – | – | – | – |
-
-## `UiShaderEffectNode`
-
-```text
-class UiShaderEffectNode extends UiNode implements AutoCloseable
-```
-
-Container, der auf seinen Teilbaum einen Post-Effekt legt (`#1922`). Bei reduzierten Effekten werden die Kinder direkt gezeichnet; das Layout ist in beiden Fällen dasselbe.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UiShaderEffectNode(UiLayerPass.Effect effect, BooleanSupplier reducedEffects)` | Erzeugt den Effekt-Container. | `effect`: Effekt<br>`reducedEffects`: live gelesen, z. B. `preferences::isReduceMotion` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `UiShaderEffectNode add(UiNode child)` | Fügt ein Kind hinzu. | `child`: Kind | `this` | – |
-| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
-| `void close()` | – | – | – | – |

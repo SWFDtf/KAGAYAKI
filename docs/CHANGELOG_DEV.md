@@ -4,6 +4,11 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Übersetzungen im Spiel prüfen
+
+- `Shift+F8` in der Live-Vorschau zeigt je Textfeld Fundstelle, Status, Auslastung und Schrift; ein Klick öffnet die
+  Zeile im Studio.
+
 ## [Kapitel 9] Vertonung je Sprache
 
 - Liegen Zeilen unter `assets/audio/vo/<lang>/` und ist `voiceLanguage = "ja"` im `config:`-Block gesetzt, spielt

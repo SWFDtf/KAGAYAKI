@@ -1,8 +1,53 @@
-# `de.swfdtf.ui`: SaveLoadScreen bis StudioPerspectiveManager.Perspective
+# `de.swfdtf.ui`: SafeMenuHoverTriangle bis StudioKeymap.Stroke
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SafeMenuHoverTriangle`
+
+```text
+final record SafeMenuHoverTriangle
+```
+
+Gedämpftes Schutzdreieck zwischen Zeiger und offenem Untermenü (`#1948`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `apexX` | `float` | Spitze X (Zeiger beim Verlassen des Eintrags, um `{@value #SLACK}` px zurückgesetzt) |
+| `apexY` | `float` | Spitze Y |
+| `edgeX` | `float` | X der zugewandten Untermenü-Kante |
+| `top` | `float` | obere Ecke |
+| `bottom` | `float` | untere Ecke |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SLACK` | `float` | `12.0` | Toleranz in Pixeln, die Treppenschritte ganzzahliger Mauspositionen abfängt. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SafeMenuHoverTriangle(float apexX, float apexY, float edgeX, float top, float bottom)` | – | `apexX`<br>`apexY`<br>`edgeX`<br>`top`<br>`bottom` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SafeMenuHoverTriangle between(float x, float y, Rect2f submenu)` | Baut das Dreieck zur nächstliegenden Untermenü-Kante. | `x`: Zeiger X<br>`y`: Zeiger Y<br>`submenu`: Untermenü | Dreieck | – |
+| `boolean contains(float x, float y)` | Prüft, ob der Zeiger noch im Korridor liegt. | `x`: Zeiger X<br>`y`: Zeiger Y | `true` innerhalb des Dreiecks | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float apexX()` | – | – | – | – |
+| `float apexY()` | – | – | – | – |
+| `float edgeX()` | – | – | – | – |
+| `float top()` | – | – | – | – |
+| `float bottom()` | – | – | – | – |
 
 ## `SaveLoadScreen`
 
@@ -2884,64 +2929,3 @@ Ein Anschlag.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `int key()` | – | – | – | – |
 | `int mods()` | – | – | – | – |
-
-## `StudioPerspectiveManager`
-
-```text
-final class StudioPerspectiveManager extends UiNode
-```
-
-Perspektiven-Umschalter des Studios mit Toolbar, Kurzbefehlen und je Perspektive gemerktem Docking-Layout (`#1231`). Jede Perspektive behält ihren `DockLayoutEngine`-Baum, ihre Seitenleisten, ihre Werkzeugpalette und (falls Fenster-Zugriff gesetzt ist) ihre Fenstergeometrie. Umschalten per Toolbar-Button oder `Ctrl/Cmd+1` bis `Ctrl/Cmd+4`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `TOOLBAR_HEIGHT` | `float` | `30.0` | Höhe der Toolbar. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StudioPerspectiveManager()` | Erzeugt den Umschalter mit den vier Standard-Layouts; aktiv ist `STORY`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `DockWorkspace workspace()` | Liefert die Docking-Fläche. | – | Fläche | – |
-| `StudioPerspectiveManager.Perspective current()` | Liefert die aktive Perspektive. | – | Perspektive | – |
-| `List<String> activeSidebars()` | Liefert die Seitenleisten der aktiven Perspektive. | – | Panel-IDs | – |
-| `List<String> toolPalette()` | Liefert die Werkzeugpalette der aktiven Perspektive. | – | Werkzeug-IDs | – |
-| `void configure(List<String> sidebars, List<String> tools)` | Ändert Seitenleisten und Werkzeugpalette der aktiven Perspektive. | `sidebars`: Seitenleisten<br>`tools`: Werkzeuge | – | – |
-| `void setWindowAccess(Supplier<StudioPerspectiveManager.WindowGeometry> reader, Consumer<StudioPerspectiveManager.WindowGeometry> writer)` | Setzt den Zugriff auf das Studio-Fenster. | `reader`: liest die aktuelle Geometrie<br>`writer`: stellt eine Geometrie her | – | – |
-| `TextButton button(StudioPerspectiveManager.Perspective perspective)` | Liefert den Toolbar-Button einer Perspektive. | `perspective`: Perspektive | Button | – |
-| `void switchTo(StudioPerspectiveManager.Perspective perspective)` | Wechselt die Perspektive und stellt ihre zuletzt genutzte Geometrie wieder her. | `perspective`: Ziel | – | – |
-| `String toJson()` | Serialisiert alle Perspektiven (über Neustarts hinweg). | – | JSON | – |
-| `void restore(String json)` | Stellt den Zustand aus `toJson()` wieder her. | `json`: JSON | – | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-| `boolean dispatchKeyPressed(int key, int mods)` | – | `key`<br>`mods` | – | – |
-
-## `StudioPerspectiveManager.Perspective`
-
-```text
-static final enum StudioPerspectiveManager.Perspective
-```
-
-Die vier Perspektiven; die Reihenfolge entspricht den Kurzbefehlen 1 bis 4.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `STORY` | Schreiben. |
-| `DIRECTOR` | Inszenieren. |
-| `DEBUGGER` | Fehlersuche. |
-| `PROFILER` | Leistungsmessung. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StudioPerspectiveManager.Perspective[] values()` | – | – | – | – |
-| `static StudioPerspectiveManager.Perspective valueOf(String name)` | – | `name` | – | – |
