@@ -97,7 +97,7 @@ vJava reserviert Wörter nur an ihrer Stelle. An einer Namensposition, etwa als 
 
 ### Am linken Rand
 
-`define`, `default`, `image`, `layeredimage`, `transform`, `screen`, `translate`, `label`, `config`, `startup`, `include`, `theme`, `macro`, `object3d`, `room3d`, `music_graph`, `dsp_bus`, `dsp_node`, `audio_zone`, `input_set`, `combo`, `trigger_profile`, `body`, `tilemap`, `behavior`, `$`, `::`, `@->{`, `@Java import`, `@Rigidbody`, `@BoxCollider`, `@SphereCollider`, `@CapsuleCollider`, `@Trigger`, `@tilemap`, `@layer`, `@autotile`, `@platform`
+`define`, `default`, `image`, `layeredimage`, `transform`, `screen`, `translate`, `label`, `config`, `startup`, `include`, `textstyle`, `theme`, `macro`, `object3d`, `room3d`, `music_graph`, `dsp_bus`, `dsp_node`, `audio_zone`, `input_set`, `combo`, `trigger_profile`, `body`, `tilemap`, `behavior`, `$`, `::`, `@->{`, `@Java import`, `@Rigidbody`, `@BoxCollider`, `@SphereCollider`, `@CapsuleCollider`, `@Trigger`, `@tilemap`, `@layer`, `@autotile`, `@platform`
 
 ### Im Label
 
