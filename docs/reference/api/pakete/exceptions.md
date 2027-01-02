@@ -104,6 +104,10 @@ Paket `de.swfdtf.parser`. Verletzter Vertrag (`requires`, `ensures`, `invariant`
 
 Paket `de.swfdtf.parser`. Eine Ausnahme aus einer eigenen Java-Klasse; `getCause()` ist die urspruengliche.
 
+## `MmlParser.MmlException`
+
+Paket `de.swfdtf.parser`. Fehler mit Spaltenangabe.
+
 ## `ReactiveSignals.SignalException`
 
 Paket `de.swfdtf.parser`. Fehler im Signalgraphen mit stabilem Code.
@@ -155,6 +159,10 @@ Paket `de.swfdtf.state`. Ungeprüfte Ausnahme für manipulierte oder beschädigt
 ## `CowArena.UseAfterFreeException`
 
 Paket `de.swfdtf.state`. Ausnahme bei Zugriff auf eine bereits freigegebene Seite oder einen freigegebenen Puffer.
+
+## `SealedSaveEnvelope.OpenException`
+
+Paket `de.swfdtf.state`. Failure with its code.
 
 ## `StateCoreEnhancements.TypeSafeStateView.StateTypeMismatchException`
 

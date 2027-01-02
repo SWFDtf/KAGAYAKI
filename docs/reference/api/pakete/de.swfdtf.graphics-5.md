@@ -1,8 +1,59 @@
-# `de.swfdtf.graphics`: FramingTransposer.Settings bis GraphicsRuntimeServices.AnimatedImageDecoder
+# `de.swfdtf.graphics`: FrameGraph3D.PassKind bis GraphicsRuntimeServices
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `FrameGraph3D.PassKind`
+
+```text
+static final enum FrameGraph3D.PassKind
+```
+
+Kategorie eines 3D-Passes.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DEPTH_PREPASS` | Tiefen-Vorpass (Early-Z, ggf. Bewegungsvektoren). |
+| `SHADOW` | Shadow-Map-Pass (eine Kaskade bzw. ein Licht). |
+| `LIGHT_CULLING` | Clustered-Light-Culling (Froxel-Zuweisung). |
+| `FORWARD_PLUS` | Clustered-Forward+-Hauptpass. |
+| `GBUFFER` | Deferred-G-Buffer-Pass. |
+| `LIGHTING` | Beleuchtungs-/Auflösungs-Pass (z. B. Deferred-Lighting, Schattenmaske, SSAO). |
+| `VOLUMETRIC` | Volumetrische Effekte (Nebel, Lichtschächte). |
+| `POST_FX` | Nachbearbeitung (Bloom, Tonemapping, AA). |
+| `PRESENT` | Ausgabe in den Backbuffer. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FrameGraph3D.PassKind[] values()` | – | – | – | – |
+| `static FrameGraph3D.PassKind valueOf(String name)` | – | `name` | – | – |
+
+## `FramingTransposer`
+
+```text
+final class FramingTransposer
+```
+
+Cinemachine-artiger Framing-Transposer mit Dead-Zone und Soft-Zone (`#1639`). Der Transposer verschiebt eine `VirtualCamera` (nur die Position, die Orientierung bleibt) so, dass das Ziel relativ zu zwei Bildschirmzonen liegt. Alle Zonen sind Halbausdehnungen in normierten Bildschirmkoordinaten (`−1..1`, Bildmitte `0`): • Dead-Zone: Bewegt sich das Ziel innerhalb, bleibt die Kamera bitgenau unverändert (es wird dasselbe `VirtualCamera.State`-Objekt zurückgegeben). • Soft-Zone: Zwischen Dead- und Soft-Zonen-Rand wird die Kamera mit der Dämpfungskonstante (`1 − e^(−dt/damping)`, bildratenunabhängig) nachgeführt, bis das Ziel wieder am Dead-Zone-Rand liegt. • Außerhalb der Soft-Zone wird hart abgeklemmt: Der Anteil jenseits des Soft-Zonen-Rands wird in demselben Tick ungedämpft nachgeholt, das Ziel liegt danach höchstens auf dem Soft-Zonen-Rand. Die Look-Ahead-Prädiktion verschiebt den Zielpunkt um `geglättete Geschwindigkeit · lookAheadTime` (Betrag auf `Settings#maxLookAhead()` geklemmt); die Geschwindigkeit wird aus aufeinanderfolgenden Zielpositionen gewonnen und mit `Settings#lookAheadSmoothing()` (Sekunden) geglättet.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FramingTransposer(FramingTransposer.Settings settings, VirtualCamera.State initial)` | Erzeugt einen Transposer. | `settings`: Parameter<br>`initial`: Anfangszustand der Kamera (Orientierung, Sichtfeld und DoF bleiben erhalten) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VirtualCamera.State state()` | Liefert den aktuellen Kamerazustand. | – | Zustand | – |
+| `double[] screenPosition(Vec3 point)` | Liefert die normierte Bildschirmposition eines Weltpunkts für den aktuellen Zustand. | `point`: Weltpunkt | `{x, y}` in `−1..1` oder `null`, wenn der Punkt hinter der Kamera liegt | – |
+| `VirtualCamera.State update(Vec3 target, double dt)` | Führt die Kamera um einen Zeitschritt nach. | `target`: Zielposition (Welt)<br>`dt`: Zeitschritt in Sekunden | neuer Kamerazustand; dasselbe Objekt wie zuvor, wenn die Kamera nicht bewegt wurde | – |
 
 ## `FramingTransposer.Settings`
 
@@ -2558,33 +2609,3 @@ final class GraphicsRuntimeServices
 ```
 
 Cohesive suite of headless-capable 2D graphics utilities and post-processing/UI runtime helpers for KAGAYAKI: • `FramePacer` — configurable FPS cap (`30/60/120/unlimited`) and `15 FPS` idle throttle • `SoftwareRasterizer` — CPU RGBA8 rasterizer for headless screenshot &amp; UI overlap tests • `AnimatedImageDecoder` — multi-frame GIF decoder via `stbi_load_gif_from_memory` • `VectorDebugRenderer` &amp; `SpeechBubblePointer` — anti-aliased line/Bezier/bubble strips • `ColorMatrixKeyframeTimeline` — keyframed color grading transitions returning to identity • `ColorLut`, `HdrToneMapper`, `SplitViewConfig`, `SafeAreaGuides`, `AdaptiveContrastAdvisor`, `FocusVignetteController`, `ReflectionZone`, `MotionTrailTracker`, `GradientSpec`, `SoftwareCursorRenderer`, and `MaskConfig`
-
-## `GraphicsRuntimeServices.AdaptiveContrastAdvisor`
-
-```text
-static final class GraphicsRuntimeServices.AdaptiveContrastAdvisor
-```
-
-Adaptive UI contrast advisor computing average scene luminance and suggesting higher textbox backdrop opacity in bright daylight scenes so dialogue text always remains crisp and legible.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static float computeMeanLuminance(byte[] rgbaBytes)` | Computes average Rec. 709 relative luminance in `[0, 1]` from an RGBA8 framebuffer snapshot. | `rgbaBytes`: tightly packed RGBA8 pixel array | mean luminance in `[0, 1]` | – |
-| `static float recommendBackdropAlpha(float sceneLuminance, float baseAlpha, float maxAlpha)` | Suggests elevated dark-panel opacity in `[baseAlpha, maxAlpha]` when scene luminance is bright. | `sceneLuminance`: mean scene luminance in `[0, 1]`<br>`baseAlpha`: default dark-mode backdrop opacity (e.g. `0.72f`)<br>`maxAlpha`: maximum boosted opacity (e.g. `0.94f`) | recommended textbox opacity | – |
-
-## `GraphicsRuntimeServices.AnimatedImageDecoder`
-
-```text
-static final class GraphicsRuntimeServices.AnimatedImageDecoder
-```
-
-Multi-frame animated sticker / GIF image sequence holding straight RGBA8 frames and per-frame millisecond delays. Decodes GIF bytes natively via `STBImage#stbi_load_gif_from_memory`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<GraphicsRuntimeServices.AnimatedImageDecoder.AnimatedFrame> decodeGif(byte[] gifBytes)` | Decodes an animated GIF byte buffer using `STBImage.stbi_load_gif_from_memory`. | `gifBytes`: raw animated GIF file bytes | list of `AnimatedFrame`s preserving per-frame millisecond delays | – |
-| `static int resolveFrameIndexAtMs(List<GraphicsRuntimeServices.AnimatedImageDecoder.AnimatedFrame> frames, long elapsedMs)` | Resolves which frame index should be displayed at elapsed playback time `elapsedMs`. | `frames`: non-empty frame sequence<br>`elapsedMs`: elapsed milliseconds (`>= 0`) | zero-based active frame index | – |

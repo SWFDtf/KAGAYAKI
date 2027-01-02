@@ -30,6 +30,8 @@ public final class UiThemeTokenSheet {
     private static final Pattern VAR_PATTERN = Pattern.compile(
             "var\\(\\s*(--[A-Za-z0-9_-]+)\\s*(?:,\\s*([^()]*))?\\)");
     private static final int MAX_DEPTH = 16;
+    private static final int MAX_RESOLUTIONS = 64;
+    private static final int MAX_RESOLVED_LENGTH = 4096;
     private static final Set<String> THEMABLE = Set.of(
             "background", "border_color", "color", "corner_radius", "border_thickness", "alpha", "padding",
             "xpadding", "ypadding", "spacing", "size", "width", "xsize", "height", "ysize");
@@ -146,19 +148,22 @@ public final class UiThemeTokenSheet {
      * @return Wert oder {@code null} bei unbekanntem Token oder Zyklus
      */
     public String resolve(String expression) {
-        return resolve(expression, Map.of(), 0);
+        return resolve(expression, Map.of(), 0, new int[1]);
     }
 
-    private String resolve(String expression, Map<String, String> local, int depth) {
-        if (expression == null || depth > MAX_DEPTH) {
+    private String resolve(String expression, Map<String, String> local, int depth, int[] steps) {
+        if (expression == null || depth > MAX_DEPTH || expression.length() > MAX_RESOLVED_LENGTH) {
             return null;
         }
         Matcher m = VAR_PATTERN.matcher(expression);
         // StringBuffer: TeaVM kennt appendReplacement/appendTail nicht mit StringBuilder.
         StringBuffer out = new StringBuffer();
         while (m.find()) {
+            if (++steps[0] > MAX_RESOLUTIONS) {
+                return null;
+            }
             String value = lookup(m.group(1), local);
-            value = value != null ? resolve(value, local, depth + 1) : null;
+            value = value != null ? resolve(value, local, depth + 1, steps) : null;
             if (value == null && m.group(2) != null) {
                 value = m.group(2).trim();
             }
@@ -166,9 +171,12 @@ public final class UiThemeTokenSheet {
                 return null;
             }
             m.appendReplacement(out, Matcher.quoteReplacement(value));
+            if (out.length() > MAX_RESOLVED_LENGTH) {
+                return null;
+            }
         }
         m.appendTail(out);
-        return out.toString();
+        return out.length() > MAX_RESOLVED_LENGTH ? null : out.toString();
     }
 
     private String lookup(String token, Map<String, String> local) {
@@ -198,7 +206,7 @@ public final class UiThemeTokenSheet {
         }
         for (Map.Entry<String, String> entry : style.entrySet()) {
             if (!entry.getKey().startsWith("--")) {
-                String value = resolve(entry.getValue(), scope, 0);
+                String value = resolve(entry.getValue(), scope, 0, new int[1]);
                 if (value != null) {
                     applyProperty(node, entry.getKey(), value.trim());
                 }

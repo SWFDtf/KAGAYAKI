@@ -158,6 +158,28 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `DwellClickController` (+ `DwellMode`, `ClickKind`, `PointerClick`) | `final class` / `enum`s / `record` | P1-Welle 3 (`#2447`): Dwell-Click- & Fixations-Aktivierungs-Engine (`0.3..2.5 s`, `12..40 px`) für Links-, Rechtsklick und Drag mit Cooldown-/Exit-Sperre. |
 | `CopilotInputCombiner` (+ `SourceKind`, `KeyboardProfile`, `InputSource`, `MergedState`) | `final class` / `enum` / `record`s | P1-Welle 3 (`#2448`): Verschmilzt zwei Gamepads oder Tastatur + Gamepad zu einem logischen `Player1`-Eingabestrom (Achsen additiv + geclampt, Tasten logisch ODER). |
 | `GyroClutchController` (+ `ActivationMode`, `ClutchSource`, `ClutchInput`, `GyroDelta`) | `final class` / `enum`s / `record`s | P1-Welle 3 (`#2449`): `@Deterministic` Gyro-Ratcheting-Steuerung per Clutch-Taste, Touchpad oder Trigger-Halbzug (Hysterese) mit sanfter 40-ms-Fade-Out-Rampe. |
+| `WheelPedalNormalizer` / `HotasThrottleMapper` | `final class` / `record` | Kapitel 8: Lenkrad, Pedale (`#2482`), Schubregler mit Raste und Seitenruder (`#2483`). |
+| `SpatialRumbleMixer` / `MicroHaptics` / `BatteryMonitor` (+ `LowBatteryWarningEvent`) | `final class` / `record` | Kapitel 8: Rumble nach Richtung (`#2485`), Menü-Klicks (`#2501`), Akku-Warnung (`#2487`). |
+| `EdgePanner` / `FovSensitivity` / `InertialScroller` / `GyroPointer` / `AimAssist` | `record` / `final class` | Kapitel 8: Rand-Panning (`#2488`), FOV-Empfindlichkeit (`#2492`), Schwung-Scrollen (`#2497`), Gyro-Zeiger (`#2476`), Zielhilfe (`#2477`). |
+| `QteAssist` / `StickyToggle` / `AutoSaveSafetyLock` | `enum` / `final class` | Kapitel 8: QTE-Zeitdehnung (`#2478`), Tippen-oder-Halten (`#2491`), Autosave-Sperre (`#2506`). |
+| `AccessibilityMacro` / `InputFairnessGuard` / `LeftHandedMirror` / `BindingConflictDialogModel` | `final class` / `record` | Kapitel 8: Makros (`#2504`), Turnierregeln (`#2510`), Linkshänder (`#2508`), Konflikt-Dialog (`#2500`). |
+| `DualSenseTouchpadMapper` / `DualSenseLightController` / `TrackballEmulator` / `GyroCalibrator` | `final class` | Kapitel 8: Touchpad (`#2455`), Lichter (`#2456`), Trackball (`#2470`), Gyro-Nullpunkt (`#2457`). |
+| `InputProfile` / `PredictiveNameInput` / `PredictiveScanOrder` / `RhythmAssist` / `BlinkSwitchAdapter` | `record` / `final class` | Kapitel 8: Profil-Export (`#2479`), Namenseingabe (`#2498`), Scan-Reihenfolge (`#2546`), Halten statt Hämmern (`#2549`), Blinzeln (`#2561`). |
+| `CircularMotionSolver` / `ChargeComboTracker` / `StickGateCalibration` / `StickToDpad` | `final class` / `record` | Kapitel 8: Kreisbewegung (`#2517`), Laden (`#2518`), Gate (`#2530`), Stick als Steuerkreuz (`#2532`). |
+| `BounceTelemetry` / `HoldToTrigger` / `ActionLatch` / `RumbleThermalGuard` / `KioskResetCombo` (+ `KioskResetEvent`) | `final class` / `record` | Kapitel 8: Preller (`#2533`), Halte-Sperre (`#2535`), Pause-Flush (`#2537`), Rumble-Schutz (`#2540`), Kiosk-Reset (`#2560`). |
+| `StickDeadzone` (+ `Shape`) / `StickCurveProfile` (+ `Type`) | `record` / `final class` | Kapitel 8: radiale, axiale und hybride Totzone mit Anti-Deadzone (`#2462`), monotone Stick-Kurven (`#2463`). |
+| `ScrollStepAccumulator` / `ConnectSpikeGate` / `DancePadProfile` / `StickSwap` / `GyroRollYawMix` / `TremorFilter` | `record` / `enum` / `final class` | Kapitel 8: Rad-Bruchteile (`#2595`), Aufwach-Sperre (`#2589`), Tanzmatte (`#2564`), Stick-Tausch (`#2567`), Gyro-Mischung (`#2545`), Tremor (`#2600`). |
+| `RemoteStickPredictor` / `LockstepValidator` / `ProceduralHapticSynth` / `InputJitterSimulator` / `InputFuzzer` | `record` / `enum` / `final class` | Kapitel 8: Paket-Lücken (`#2531`), Koop-Vergleich (`#2557`), Haptik-Synthese (`#2528`), Jitter (`#2555`), Fuzzer (`#2507`). |
+| `RetroAdapterPreset` / `StrumFretMapper` / `GazeScrollMenu` / `TwoFingerTapBack` / `SprintLatch` / `ZoomAnchor` | `record` / `enum` / `final class` | Kapitel 8: Retro-Adapter (`#2563`), Gitarre (`#2565`), Blick-Scrollen (`#2548`), Zwei-Finger-Zurück (`#2551`), Sprint (`#2544`), Zoom (`#2553`). |
+| `DriftDetector` / `CalligraphyNib` / `CoinCredit` / `GazeAwayPause` / `PasteSanitizer` / `RumbleBandGain` / `ShiftTapHint` | `record` / `enum` / `final class` | Kapitel 8: Drift (`#2552`), Feder (`#2559`), Münzen (`#2569`), Blickpause (`#2570`), Einfügen (`#2571`), Rumble (`#2574`), Shift-Hinweis (`#2578`). |
+| `QuickTurn` / `StickAcceleration` / `ChoiceArcLayout` / `TapCadenceCheck` / `BinaryScanner` / `TwoStageTrigger` | `record` / `enum` / `final class` | Kapitel 8: Schnelldrehung (`#2580`), Beschleunigung (`#2583`), Auswahlbogen (`#2594`), Tipp-Takt (`#2597`), Halbieren (`#2598`), Zwei Stufen (`#2542`). |
+| `WheelMenuNavigator` / `OctagonGuide` / `GazeDensityGrid` / `MidiNoteMapper` / `OscAxisInput` / `StaminaTriggerLink` | `record` / `enum` / `final class` | Kapitel 8: Lenkrad-Menü (`#2550`), Achteck-Tick (`#2534`), Blickdichte (`#2538`), MIDI (`#2522`), OSC (`#2523`), Ausdauer (`#2527`). |
+| `BlenderViewportPreset` / `VerticalSlashDetector` / `TrackpadTileGrid` / `CborControlFrame` | `record` / `enum` / `final class` | Kapitel 8: Blender-Belegung (`#2495`), Schwertschlag (`#2516`), Trackpad-Kacheln (`#2521`), CBOR (`#2539`). |
+| `ControllerConnectToast` / `TriggerBatterySaver` / `ControllerHeadsetChangedEvent` / `HeadsetWatcher` / `MicMuteToggle` / `InputProfileSlots` | `record` / `enum` / `final class` | Kapitel 8: Steckmeldung (`#2573`), Akku-Sparen (`#2581`), Headset (`#2584`), Stumm-Taste (`#2585`), Profilplätze (`#2587`). |
+| `HapticClip` / `W3cGamepadBridge` / `InputStreamCompressor` / `StudioAssetDropHandler` / `VoiceActionTrigger` | `record` / `final class` | Kapitel 8: `.vhap` (`#2473`), W3C-Gamepad (`#2484`), Eingabe-Kompression (`#2494`), Datei-Drop (`#2499`), Sprach-Token (`#2525`). |
+| `ReplayScrubber` / `InputUsageStats` / `OneStickComboNav` / `ClipRecorder` / `HybridAimRouter` | `record` / `final class` | Kapitel 8: Tick-Sprung (`#2543`), Nutzungszahlen (`#2568`), Ein-Stick (`#2572`), Clip (`#2576`), Finger und Stift (`#2590`). |
+| `OuterRingAction` / `TriggerThreshold` | `final class` | Kapitel 8: Ring-Aktion am Stick (`#2465`) und digitaler Trigger-Punkt (`#2496`), beide mit Hysterese. |
+| `DirectionalDoubleTapDetector` / `DpadDiagonalFilter` / `ModeShiftModifier` | `final class` | Kapitel 8: Doppeltipp-Dash (`#2460`), Diagonal-Toleranz (`#2503`), Layer bei gehaltenem Modifikator (`#2464`). |
 | `GpuRecipeRegistry` (+ `Report`) | `final class` | Welle K-14 (`#5560`): Erzeugungsrezepte (`forget`/`recreate`) je GPU-Ressource, Wiederaufbau nach Kontextverlust in Registrierungsreihenfolge; Hooks `RenderPipeline2D.forgetContextResources`, `RenderTargetPool.restoreAfterContextLoss`, `Framebuffer.restoreAfterContextLoss`. |
 | `ShaderBinaryCache` (+ `Backend`, `Binary`, `GlBackend`) | `final class` | Welle K-14 (`#5561`): Programm-Binaries je Treiber-Fingerprint unter `.kagcache/shaders`; alte Treiberverzeichnisse werden gelöscht; über `ShaderProgram.setBinaryCache` in `EngineApplication` installiert. Apple-GL liefert keine Binärformate (Fallback Übersetzen). |
 | `DeviceTextScale` | `record` | Welle K-18 (`#5553`): gerätebedingter Schriftfaktor als Engine-Dienst, gelesen von `GameRuntimeCoordinator`. |
@@ -1462,4 +1484,16 @@ public final class WatchHistory {               // #1359: Verlauf numerischer Wa
     public Optional<Double> min(); public Optional<Double> max(); public List<Point> points()
     public double[] sparkline(int columns); public Optional<Long> stepAtColumn(int column, int columns)
 }
+// Kapitel 8: Filter, Adapter, Prüfwerkzeuge
+ScrollStepAccumulator.add(delta) -> Schritte;  ConnectSpikeGate.arm()/filter(x,y)   // 3 Frames verworfen
+DancePadProfile(4|8).update(Set<Panel>);  StickSwap(mask).route(buttons,left,right) -> Routed(move,look)
+GyroRollYawMix(mix).horizontal(yaw,roll);  TremorFilter.filter(degPerSec,dt)
+RemoteStickPredictor.receive(tick,x,y)/predict(tick);  LockstepValidator.compare(a,b) -> Optional<Mismatch>
+ProceduralHapticSynth(seed).sample(texture,t,gain,out[2]);  InputJitterSimulator.nextFrameSeconds()
+RetroAdapterPreset.trigger(raw,click);  StrumFretMapper.strum(up,down,ms)/frets(..)/whammy/starPower
+GazeScrollMenu.select(mode)/scrollDelta(gazeY,top,height,dt);  InputFuzzer(input,seed).run(ticks,system) -> Report
+TwoFingerTapBack, SprintLatch, ZoomAnchor, DriftDetector, CalligraphyNib, CoinCredit, GazeAwayPause, PasteSanitizer,
+RumbleBandGain, ShiftTapHint, QuickTurn, StickAcceleration, ChoiceArcLayout, TapCadenceCheck, BinaryScanner,
+TwoStageTrigger, WheelMenuNavigator, OctagonGuide, GazeDensityGrid, MidiNoteMapper, OscAxisInput, StaminaTriggerLink
+DwellClickController.setRestZone(rect)
 ```

@@ -1,8 +1,168 @@
-# `de.swfdtf.graphics`: Skeletal2DAdapter bis StochasticAlphaPass.GlPass
+# `de.swfdtf.graphics`: SimulatedDebugUtils bis SteeringBehaviors.Pursuit
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SimulatedDebugUtils`
+
+```text
+final class SimulatedDebugUtils implements DebugUtilsBackend
+```
+
+Headless-Referenz von `VK_EXT_debug_utils` (`#4646`): hält Objektnamen und baut aus Begin/End-Labels die Pass-Hierarchie auf, wie sie ein RenderDoc-Capture anzeigen würde. Kein echtes Vulkan, kein echter Capture.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SimulatedDebugUtils()` | Erzeugt das leere Backend. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setObjectName(VulkanObjectType type, long handle, String name)` | – | `type`<br>`handle`<br>`name` | – | – |
+| `void beginLabel(String name)` | – | `name` | – | – |
+| `void endLabel()` | – | – | – | – |
+| `String nameOf(long handle)` | Liefert den Namen eines Objekts (`TYP:Name`). | `handle`: Handle | Name oder `null`, wenn unbenannt | – |
+| `int namedObjectCount()` | Liefert die Zahl benannter Objekte. | – | Anzahl | – |
+| `List<SimulatedDebugUtils.LabelNode> roots()` | Liefert die Top-Level-Labels. | – | Wurzel-Kinder | – |
+| `boolean isBalanced()` | Prüft, ob alle Labels geschlossen wurden und nie ein `End` ohne `Begin` kam. | – | `true` bei korrekter Verschachtelung | – |
+
+## `SimulatedDebugUtils.LabelNode`
+
+```text
+static final class SimulatedDebugUtils.LabelNode
+```
+
+Knoten der Label-Hierarchie.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String name()` | Liefert den Label-Namen. | – | Name | – |
+| `List<SimulatedDebugUtils.LabelNode> children()` | Liefert die verschachtelten Labels. | – | Kindknoten in Aufrufreihenfolge | – |
+| `String shape()` | Liefert die Struktur als Klammerausdruck, z. B. `Frame(Shadow(Cascade0),GBuffer)`. | – | Kurzschreibweise | – |
+
+## `SimulatedPipelineCompiler`
+
+```text
+final class SimulatedPipelineCompiler implements PipelineLibraryBackend
+```
+
+Headless Referenz-Implementierung von `PipelineLibraryBackend` (`#4628`, `#4629`). Ersetzt den Treiber-Shader-Compiler durch echte, aber synthetische CPU-Arbeit (Mischrunden einer Hash-Funktion): ein neu kompilierter Teil kostet Rechenzeit proportional zu seinem Anteil, ein Cache-Treffer und ein Link nur einen Bruchteil. Der Cache-Inhalt ist ein serialisiertes `Schlüssel → Binärblob`-Verzeichnis. Es wird keine GPU angesprochen; die Zeiten belegen das Zusammenspiel von Cache und Linker, nicht die Leistung eines echten Treibers.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_COMPILE_ROUNDS` | `long` | `400000` | Mischrunden einer vollständigen Pipeline-Kompilierung. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SimulatedPipelineCompiler(String gpuUuid, String driverVersion, boolean librarySupport, long compileRounds)` | Erzeugt einen Compiler. | `gpuUuid`: 32 Hex-Zeichen Geräte-UUID<br>`driverVersion`: Treiberversion<br>`librarySupport`: ob `VK_EXT_graphics_pipeline_library` verfügbar ist<br>`compileRounds`: Mischrunden je vollständiger Kompilierung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SimulatedPipelineCompiler create(String gpuUuid, String driverVersion)` | Erzeugt einen Compiler mit Library-Unterstützung und `DEFAULT_COMPILE_ROUNDS`. | `gpuUuid`: 32 Hex-Zeichen Geräte-UUID<br>`driverVersion`: Treiberversion | Compiler | – |
+| `String gpuUuid()` | – | – | – | – |
+| `String driverVersion()` | – | – | – | – |
+| `void loadCache(byte[] data)` | – | `data` | – | – |
+| `byte[] cacheData()` | – | – | – | – |
+| `long createPipeline(String key)` | – | `key` | – | – |
+| `void destroyPipeline(long handle)` | – | `handle` | – | – |
+| `boolean supportsGraphicsPipelineLibrary()` | – | – | – | – |
+| `long compilePart(PipelineLibraryBackend.Part part, String key)` | – | `part`<br>`key` | – | – |
+| `long link(long[] parts)` | – | `parts` | – | – |
+| `int compiledCount()` | Anzahl tatsächlich kompilierter Objekte (Cache-Fehlschläge). | – | Anzahl | – |
+| `int cacheHitCount()` | Anzahl der aus dem Cache bedienten Erzeugungen. | – | Anzahl | – |
+| `int linkCount()` | Anzahl durchgeführter Link-Vorgänge. | – | Anzahl | – |
+| `int liveCount()` | Anzahl lebender Pipelines und Libraries (Leck-Prüfung). | – | Anzahl | – |
+
+## `SimulatedSpirvCompiler`
+
+```text
+final class SimulatedSpirvCompiler implements SpecConstantVariantSet.ModuleCompiler
+```
+
+Headless-Referenz eines SPIR-V-Compilers (`#4641`): validiert nur die GLSL-Kopfzeile und zählt Module. Es wird kein echtes SPIR-V erzeugt (kein `glslang`/`shaderc` im Build).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SimulatedSpirvCompiler()` | Erzeugt den Compiler. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long compile(String shaderName, String glslSource)` | – | `shaderName`<br>`glslSource` | – | – |
+| `int moduleCount()` | Liefert die Zahl kompilierter Module. | – | Anzahl der `compile`-Aufrufe | – |
+| `String source(long module)` | Liefert die Quelle eines Moduls. | `module`: Handle aus `compile` | GLSL-Quelle | – |
+
+## `SimulatedSwapchainDriver`
+
+```text
+final class SimulatedSwapchainDriver implements SwapchainDriver
+```
+
+Headless Referenz-Implementierung von `SwapchainDriver` (`#4632`). Bildet die für einen Resize-Sturm relevanten Treiberregeln nach: Die Surface hat eine veränderliche Fenstergröße (`setSurfaceExtent`); eine Swapchain mit abweichender Größe liefert beim Acquire/Present `OUT_OF_DATE`, bei `setSuboptimalOnPresent` `SUBOPTIMAL`; `0×0` ist beim Erzeugen ungültig, und ein Acquire mit unendlichem Timeout auf einer minimierten Surface würde für immer blockieren — das Referenzgerät wirft dafür `IllegalStateException`, statt zu hängen; mit endlicher Frist meldet es `TIMEOUT`. Gebucht werden lebende Swapchains, Images und deren Bytes.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SimulatedSwapchainDriver(List<SwapchainDriver.SurfaceFormat> formats, Set<SwapchainDriver.PresentMode> modes, int width, int height)` | Erzeugt eine Surface. | `formats`: unterstützte Formate<br>`modes`: unterstützte Present-Modi<br>`width`: Anfangsbreite<br>`height`: Anfangshöhe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SimulatedSwapchainDriver desktop(int width, int height)` | Typische Desktop-Surface mit SDR, HDR10, scRGB und allen drei Present-Modi. | `width`: Anfangsbreite<br>`height`: Anfangshöhe | Treiber | – |
+| `void setSurfaceExtent(int width, int height)` | Setzt die Fenstergröße der Surface (Fenstersystem). `0×0` entspricht einem minimierten Fenster. | `width`: Breite<br>`height`: Höhe | – | – |
+| `void setSuboptimalOnPresent(boolean value)` | Legt fest, dass `present` `SUBOPTIMAL` statt `SUCCESS` meldet. | `value`: `true` für `SUBOPTIMAL` | – | – |
+| `List<SwapchainDriver.SurfaceFormat> surfaceFormats()` | – | – | – | – |
+| `Set<SwapchainDriver.PresentMode> presentModes()` | – | – | – | – |
+| `SwapchainDriver.SurfaceCapabilities capabilities()` | – | – | – | – |
+| `long createSwapchain(SwapchainDriver.SwapchainCreateInfo info)` | – | `info` | – | – |
+| `SwapchainDriver.Acquired acquire(long swapchain, long timeoutNanos)` | – | `swapchain`<br>`timeoutNanos` | – | – |
+| `SwapchainDriver.Result present(long swapchain, int imageIndex)` | – | `swapchain`<br>`imageIndex` | – | – |
+| `void destroySwapchain(long swapchain)` | – | `swapchain` | – | – |
+| `void deviceWaitIdle()` | – | – | – | – |
+| `int liveSwapchains()` | Anzahl lebender Swapchains. | – | Anzahl | – |
+| `int liveImages()` | Anzahl lebender Swapchain-Images. | – | Anzahl | – |
+| `long liveBytes()` | Bytes aller lebenden Swapchain-Images. | – | Bytes | – |
+| `long peakBytes()` | Höchststand der gebuchten Bytes. | – | Bytes | – |
+| `int timeoutCount()` | Anzahl der Acquire-Aufrufe, die auf einer minimierten Surface in die Frist gelaufen sind. | – | Anzahl | – |
+| `int createdCount()` | Anzahl insgesamt erzeugter Swapchains. | – | Anzahl | – |
+| `int destroyedCount()` | Anzahl insgesamt zerstörter Swapchains. | – | Anzahl | – |
+
+## `SimulatedValidationLayer`
+
+```text
+final class SimulatedValidationLayer
+```
+
+Headless Nachbildung der Image-Layout-Prüfung der Khronos-Validation-Layer (`#4631`): verfolgt je Image das zuletzt per Barrier gesetzte Layout und meldet eine fehlerhafte Barrier (`oldLayout` passt nicht zum tatsächlichen Layout) wie `VUID-VkImageMemoryBarrier-oldLayout-01197` über den `VkDebugMessenger`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SimulatedValidationLayer(VkDebugMessenger messenger)` | Erzeugt die Prüfschicht. | `messenger`: Ziel der Meldungen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void cmdImageBarrier(long image, DynamicRenderingEncoder.ImageLayout oldLayout, DynamicRenderingEncoder.ImageLayout newLayout)` | Zeichnet eine Image-Barrier auf (`vkCmdPipelineBarrier2`) und prüft `oldLayout`. | `image`: Image-Handle<br>`oldLayout`: in der Barrier angegebenes altes Layout<br>`newLayout`: neues Layout | – | – |
 
 ## `Skeletal2DAdapter`
 
@@ -2683,122 +2843,3 @@ Fängt ein bewegtes Ziel durch Seek auf dessen vorhergesagte Position ab.
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `Vec2f steer(SteeringBehaviors.Agent self, float dt)` | – | `self`<br>`dt` | – | – |
-
-## `SteeringBehaviors.Seek`
-
-```text
-static final class SteeringBehaviors.Seek implements SteeringBehaviors.Behavior
-```
-
-Läuft mit voller Geschwindigkeit auf das Ziel zu.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Seek(Supplier<Vec2f> target, float responseTime)` | Erzeugt das Verhalten. | `target`: liefert die aktuelle Zielposition<br>`responseTime`: Zeitkonstante der Geschwindigkeitsangleichung in Sekunden (positiv) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Vec2f steer(SteeringBehaviors.Agent self, float dt)` | – | `self`<br>`dt` | – | – |
-
-## `StencilSilhouettePass`
-
-```text
-final class StencilSilhouettePass
-```
-
-Stencil-Zustände für Röntgen-Silhouetten (`#1693`); Raumfenster übernehmen `PortalStencilPass` und `PortalRenderPass`. Ablauf: Verdecker mit `markOccluder` zeichnen (schreibt die Referenz), dann die Figur im Silhouettenzustand vor ihrem normalen Draw zeichnen. Farbe entsteht nur, wo der Tiefentest fehlschlägt (`GL_GREATER`, ohne Tiefenschreiben) und die Referenz übereinstimmt. Genutzt wird nur `MASK`, damit die Portal-Zähler in den unteren Bits unberührt bleiben.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MASK` | `int` | `240` | Stencil-Bits der Silhouettenmasken (obere vier). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void markOccluder(int stencilRef)` | Zustand für Verdecker: Tiefe normal, Referenz in die Silhouettenbits. | `stencilRef`: Referenz in den Bits von `MASK` | – | – |
-| `static void drawSilhouette(int stencilRef)` | Zustand für die Silhouette: nur verdeckte Fragmente über passenden Verdeckern. | `stencilRef`: gesuchte Referenz | – | – |
-| `static void end()` | Stellt den Normalzustand wieder her (Stencil aus, `GL_LESS`, Tiefe schreibbar). | – | – | – |
-
-## `StereoSbsExport`
-
-```text
-final record StereoSbsExport
-```
-
-Stereoskopischer Side-by-Side-Export (`#1774`, CPU-Modell): Konvergenz über einen asymmetrischen Frustum-Versatz, sodass Punkte in der Konvergenzebene ohne Disparität erscheinen, und das Zusammensetzen zweier Augenbilder nebeneinander.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `interpupillaryDistance` | `double` | Augenabstand in Welteinheiten (`> 0`) |
-| `convergenceDistance` | `double` | Abstand der Konvergenzebene in Welteinheiten (`> 0`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StereoSbsExport(double interpupillaryDistance, double convergenceDistance)` | Prüft die Konvergenzparameter. | `interpupillaryDistance`<br>`convergenceDistance` | `IllegalArgumentException`: wenn ein Wert nicht endlich oder nicht positiv ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double eyeOffset(boolean right)` | Liefert die Augenposition relativ zur Mitte. | `right`: `true` für das rechte Auge | `+ipd/2` für rechts, `-ipd/2` für links | – |
-| `double projectX(double worldX, double worldZ, double focal, boolean right)` | Projiziert einen Weltpunkt auf die Bildebene des gewählten Auges mit asymmetrischem Frustum-Versatz. | `worldX`: Weltkoordinate X<br>`worldZ`: Tiefe des Punktes (`> 0`)<br>`focal`: Brennweite in Pixeln<br>`right`: `true` für das rechte Auge | Bildkoordinate X in Pixeln | `IllegalArgumentException`: wenn `worldZ` nicht positiv ist |
-| `double disparity(double worldX, double worldZ, double focal)` | Berechnet die Disparität zwischen rechtem und linkem Bild eines Punktes in Pixeln. | `worldX`: Weltkoordinate X<br>`worldZ`: Tiefe des Punktes (`> 0`)<br>`focal`: Brennweite in Pixeln | Disparität `xRechts - xLinks`; genau `0` in der Konvergenzebene | – |
-| `static int[] sideBySide(int[] left, int[] right, int width, int height)` | Setzt zwei Augenbilder nebeneinander zu einem Bild mit doppelter Breite zusammen; links steht das linke Auge. | `left`: ARGB-Pixel des linken Auges, Zeile für Zeile<br>`right`: ARGB-Pixel des rechten Auges, Zeile für Zeile<br>`width`: Breite eines Augenbildes in Pixeln (`> 0`)<br>`height`: Höhe in Pixeln (`> 0`) | ARGB-Pixel des Side-by-Side-Bildes mit der Breite `2 * width` | `IllegalArgumentException`: wenn Größen nicht passen |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double interpupillaryDistance()` | – | – | – | – |
-| `double convergenceDistance()` | – | – | – | – |
-
-## `StochasticAlphaPass`
-
-```text
-final class StochasticAlphaPass
-```
-
-Stochastische Transparenz für Schattenwerfer und Laub (`#1543`): Fragmente werden gegen eine je Bild wechselnde Schwelle verworfen, sodass der Tiefentest ohne Sortierung stimmt; `TemporalAntiAliasing` mittelt das Muster zu glatten Verläufen. Im Raum liegen neun Stufen gekachelt, sodass jedes 3×3-Fenster alle enthält (das Varianz-Clipping des TAA sieht dann beide Werte), in der Zeit läuft eine Goldene-Schnitt-Folge. Die Rechnung ist ganzzahlig und damit auf CPU und GPU bitgleich. Nahe Deckung `0` und `1` (unter `1/9`) bleibt durch das Clipping eine kleine Verschiebung.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `FRAGMENT_SHADER_GLSL` | `String` | `"#version 330 core uniform sampler2D uAlpha; uniform int uFrame; out vec4 fragColor; void main() { uvec2 p = uvec2(gl_FragCoord.xy); uint h = (p.x % 3u + 3u * (p.y % 3u)) * 477218588u + uint(uFrame) * 2654435769u; if (texelFetch(uAlpha, ivec2(p), 0).r <= float(h >> 8u) / 16777216.0) { discard; } fragColor = vec4(1.0); } "` | Fragment-Shader des Werfers: Deckung aus dem Rotkanal, verworfene Fragmente schreiben keine Tiefe. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static float threshold(int x, int y, int frame)` | Schwelle eines Pixels. | `x`: Spalte<br>`y`: Zeile<br>`frame`: Bildnummer | Schwelle in `[0, 1)` | – |
-| `static boolean covers(float alpha, int x, int y, int frame)` | Deckungstest. | `alpha`: Deckung<br>`x`: Spalte<br>`y`: Zeile<br>`frame`: Bildnummer | ob das Fragment geschrieben wird | – |
-
-## `StochasticAlphaPass.GlPass`
-
-```text
-static final class StochasticAlphaPass.GlPass implements AutoCloseable
-```
-
-GPU-Ausführung.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlPass()` | Legt das Programm an (verlangt einen aktuellen GL-Kontext). | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void render(int alphaTexture, int frame, int targetFbo, int width, int height)` | Zeichnet die geditherte Deckung weiß auf den vorhandenen Zielinhalt. | `alphaTexture`: Deckung<br>`frame`: Bildnummer<br>`targetFbo`: Ziel<br>`width`: Breite<br>`height`: Höhe | – | – |
-| `void close()` | – | – | – | – |

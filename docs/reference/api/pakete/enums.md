@@ -531,6 +531,18 @@ Paket `de.swfdtf.audio`. OpenAL context/source/buffer shutdown stage order (`#04
 | `CONTEXT` | Clear current context and destroy ALC context. |
 | `DEVICE` | Close physical ALC device last. |
 
+## `CabinetSimulator.Cabinet`
+
+Paket `de.swfdtf.audio`. Eingebaute Boxen mit unterschiedlicher Mittenresonanz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `COMBO` | Kleine Combo, Resonanz bei 1,8 kHz. |
+| `STACK` | 4x12-Stack, Resonanz bei 700 Hz. |
+| `RADIO` | Kofferradio, Resonanz bei 3 kHz. |
+
 ## `ClosedCaptionQueue.CaptionCategory`
 
 Paket `de.swfdtf.audio`. Accessibility caption category distinguishing spoken dialogue, sound effects, and music cues.
@@ -555,6 +567,30 @@ Paket `de.swfdtf.audio`. Accessibility caption priority tier preventing ambient 
 | `STORY` | Standard story dialogue or SFX caption. |
 | `CRITICAL` | High-priority warning or critical alert kept at front of queue. |
 
+## `CueContainer.Mode`
+
+Paket `de.swfdtf.audio`. Auswahlverfahren.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SHUFFLE_NO_REPEAT` | Jede Variante einmal, bevor sich eine wiederholt. |
+| `WEIGHTED_RANDOM` | Zufall nach Gewichten. |
+| `STEP_SEQUENCE` | Der Reihe nach. |
+| `SWITCH_BY_VARIABLE` | Die Variante, deren Schlüssel dem Wert der Variablen entspricht. |
+
+## `Lfo.Shape`
+
+Paket `de.swfdtf.audio`. Wellenform.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SINE` | Sinus. |
+| `SAMPLE_AND_HOLD` | Zufallswert je Periode (Sample &amp; Hold). |
+
 ## `LipSyncAnalyzer.MouthShape`
 
 Paket `de.swfdtf.audio`. Discrete mouth animation state driven by smoothed voice openness.
@@ -566,6 +602,44 @@ Paket `de.swfdtf.audio`. Discrete mouth animation state driven by smoothed voice
 | `CLOSED` | Mouth closed (below half-open threshold). |
 | `HALF_OPEN` | Mouth partially open. |
 | `OPEN` | Mouth fully open. |
+
+## `LipSyncLanguagePack`
+
+Paket `de.swfdtf.audio`. Sprachprofil fürs Lip-Sync (`#2183`): Silbentrennung und Visem-Gewichte je Sprache. Japanisch trennt Moren aus Kana oder Romaji; `FV` kommt dort nicht vor.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `GERMAN` | Deutsch. |
+| `ENGLISH` | Englisch. |
+| `JAPANESE` | Japanisch. |
+| `SPANISH` | Spanisch. |
+
+## `MediumAcoustics.Medium`
+
+Paket `de.swfdtf.audio`. Medium mit Grenzfrequenz, Resonanz, Schallgeschwindigkeit und Pegel.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `AIR` | Luft, unverändert. |
+| `WATER` | Unterwasser mit Resonanz. |
+| `FOG` | Nebel dämpft Höhen leicht. |
+| `VACUUM` | Vakuum trägt keinen Schall. |
+
+## `ModulationEffect.Mode`
+
+Paket `de.swfdtf.audio`. Effektart mit Grundverzögerung bzw. Grundfrequenz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CHORUS` | Drei modulierte Verzögerungen um 15 ms. |
+| `FLANGER` | Kurze modulierte Verzögerung um 1 ms mit Rückkopplung. |
+| `PHASER` | Sechs Allpässe erster Ordnung um 1 kHz. |
 
 ## `MusicTransitionScheduler.Quantize`
 
@@ -641,6 +715,18 @@ Paket `de.swfdtf.audio`. Lautklasse.
 | `STOP` | Stimmloser Verschlusslaut. |
 | `VOICED_STOP` | Stimmhafter Verschlusslaut. |
 
+## `PlaybackProfile`
+
+Paket `de.swfdtf.audio`. Ausgabeprofile für typische Wiedergabegeräte (`#2127`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HEADPHONES` | Kopfhörer: Übersprechen zwischen den Ohren. |
+| `TV` | Fernseher: Hochpass bei 60 Hz und sanfte Verdichtung lauter Spitzen. |
+| `HANDHELD_SPEAKER` | Handheld-Lautsprecher: virtueller Bass und Hochpass bei 110 Hz. |
+
 ## `PolyBlepSynth.FilterMode`
 
 Paket `de.swfdtf.audio`. Filtermodus eines SVF.
@@ -695,6 +781,32 @@ Paket `de.swfdtf.audio`. Ereignisart.
 | `LOOP_START` | Loop-Beginn. |
 | `LOOP_END` | Loop-Ende. |
 
+## `SoundscapeCycle.Layer`
+
+Paket `de.swfdtf.audio`. Schichten mit Mittelpunkt und halber Breite in Stunden.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SONGBIRDS` | Singvögel am Morgen. |
+| `CICADAS` | Zikaden am Nachmittag. |
+| `CRICKETS` | Grillen am Abend. |
+| `OWLS` | Eulen in der Nacht. |
+
+## `SoundscapeCycle.Season`
+
+Paket `de.swfdtf.audio`. Jahreszeit.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SPRING` | Frühling. |
+| `SUMMER` | Sommer. |
+| `AUTUMN` | Herbst. |
+| `WINTER` | Winter: keine Insekten, weniger Vögel. |
+
 ## `StateVariableFilter.Mode`
 
 Paket `de.swfdtf.audio`. Filtercharakteristik.
@@ -723,6 +835,18 @@ Paket `de.swfdtf.audio`. Flankensteilheit; entspricht der Anzahl kaskadierter Zw
 | `DB_24` | 24 dB/Oktave (zwei Stufen). |
 | `DB_48` | 48 dB/Oktave (vier Stufen). |
 
+## `TapeDelay.Division`
+
+Paket `de.swfdtf.audio`. Notenwert der Verzögerung in Viertelschlägen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `QUARTER` | Viertel. |
+| `DOTTED_EIGHTH` | Punktierte Achtel. |
+| `SIXTEENTH_TRIPLET` | Sechzehntel-Triole. |
+
 ## `TempoMap.GridKind`
 
 Paket `de.swfdtf.audio`. Art eines Raster-Ereignisses.
@@ -733,6 +857,18 @@ Paket `de.swfdtf.audio`. Art eines Raster-Ereignisses.
 | :--- | :--- |
 | `BAR` | Taktanfang (`on_bar`). |
 | `BEAT` | Schlag (`on_beat`). |
+
+## `VirtualVoiceSystem.Stealing`
+
+Paket `de.swfdtf.audio`. Welche Stimme eine volle Gruppe verliert.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OLDEST` | Die am längsten läuft. |
+| `QUIETEST` | Die am leisesten beim Hörer ankommt. |
+| `FURTHEST` | Die am weitesten entfernt ist. |
 
 ## `Viseme`
 
@@ -752,6 +888,55 @@ Paket `de.swfdtf.audio`. Mundformen nach Preston Blair (`#2043`).
 | `WQ` | Gespitzte Lippen, enger Spalt (w, q). |
 | `ETC` | Sonstige Konsonanten (s, t, d, k, g, n, r, sch). |
 | `REST` | Ruhestellung. |
+
+## `VoiceChangerPreset`
+
+Paket `de.swfdtf.audio`. Abrufbare Stimmverfremdungen (`#2135`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `RADIO` | Funkgerät: auf 400 Hz bis 3 kHz begrenzt. |
+| `HELMET` | Helm: kurzer Kammfilter. |
+| `DEMON` | Dämon: 5 Halbtöne tiefere Zweitstimme und leises, rückwärts anschwellendes Echo 40 ms voraus. |
+| `HOLO` | Holo: Ringmodulation mit 60 Hz. |
+
+## `VoiceChatMixer.Channel`
+
+Paket `de.swfdtf.audio`. Ziel eines Spielers.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `PROXIMITY` | Räumlich in der Nähe. |
+| `TEAM_RADIO` | Team-Funk. |
+
+## `VoicePriorityDucker.Role`
+
+Paket `de.swfdtf.audio`. Rollen, die wichtigste zuerst.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `PROTAGONIST` | Hauptfigur. |
+| `NARRATOR` | Erzählstimme. |
+| `NPC` | Nebenfigur. |
+| `RADIO` | Funk und Hintergrundgerede. |
+
+## `Waveshaper.Curve`
+
+Paket `de.swfdtf.audio`. Kennlinie.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `TANH` | Symmetrische `tanh`-Sättigung. |
+| `TRIODE` | Asymmetrischer Trioden-Clip (negative Halbwelle begrenzt früher). |
+| `WAVEFOLDER` | Sinus-Wavefolder. |
 
 ## `AccessibilityInputBus.Phase`
 
@@ -874,6 +1059,30 @@ Paket `de.swfdtf.core`. Lebenszyklus-Zustand eines geforkten Ladejobs.
 | `FAILED` | Mit Ausnahme fehlgeschlagen. |
 | `CANCELLED` | Durch Scope-Abbruch oder Thread-Interrupt beendet. |
 
+## `BindingConflictDialogModel.Choice`
+
+Paket `de.swfdtf.core`. Auswahl im Dialog.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SWAP` | Tauschen: die andere Aktion bekommt die bisherige Belegung. |
+| `DUPLICATE` | Doppelt belegen. |
+| `CANCEL` | Abbrechen. |
+
+## `BlenderViewportPreset.Action`
+
+Paket `de.swfdtf.core`. Auslösbare Viewport-Aktion.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Keine. |
+| `ORBIT` | Kamera umkreisen. |
+| `PAN` | Ansicht verschieben. |
+
 ## `ChordResolver.Kind`
 
 Paket `de.swfdtf.core`. Ereignisart.
@@ -907,6 +1116,23 @@ Paket `de.swfdtf.core`. Art einer Eingabequelle.
 | `GAMEPAD` | Physischer oder virtueller Gamepad-Slot im `InputManager`. |
 | `KEYBOARD` | Tastaturprofil über `InputManager`-Tastenstatus. |
 
+## `DancePadProfile.Panel`
+
+Paket `de.swfdtf.core`. Trittfelder.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LEFT` | Links. |
+| `RIGHT` | Rechts. |
+| `DOWN` | Unten. |
+| `UP` | Oben. |
+| `UP_LEFT` | Oben links. |
+| `UP_RIGHT` | Oben rechts. |
+| `DOWN_LEFT` | Unten links. |
+| `DOWN_RIGHT` | Unten rechts. |
+
 ## `DeviceTierClassifier.Tier`
 
 Paket `de.swfdtf.core`. Leistungsklassen eines Geräts, von schwach nach stark.
@@ -918,6 +1144,19 @@ Paket `de.swfdtf.core`. Leistungsklassen eines Geräts, von schwach nach stark.
 | `LOW` | Schwaches Gerät: integrierte Grafik, wenig Speicher oder langsame CPU. |
 | `MID` | Mittleres Gerät. |
 | `HIGH` | Starkes Gerät: dedizierte oder moderne Unified-Memory-Grafik, viel Speicher, schnelle CPU. |
+
+## `DualSenseTouchpadMapper.Swipe`
+
+Paket `de.swfdtf.core`. Wischrichtung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `UP` | Nach oben. |
+| `DOWN` | Nach unten. |
+| `LEFT` | Nach links. |
+| `RIGHT` | Nach rechts. |
 
 ## `DwellClickController.ClickKind`
 
@@ -980,6 +1219,18 @@ Paket `de.swfdtf.core`. Execution mode of the KAGAYAKI runtime.
 | `STUDIO_DUAL_WINDOW` | Development and authoring mode presenting both the Studio tool window (Window A) and the live game execution window (Window B). |
 | `STANDALONE_GAME` | Exported or standalone runtime mode presenting only the game window (Window B) without Studio authoring overhead. |
 
+## `FovSensitivity.Mode`
+
+Paket `de.swfdtf.core`. Kameramodus.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HIP_FIRE` | Ohne Zoom. |
+| `AIM_DOWN_SIGHTS` | Gezoomt zielen. |
+| `FREE_CAMERA` | Freie Kamera. |
+
 ## `FrameLinearArena.Mode`
 
 Paket `de.swfdtf.core`. Thread-Modell der Arena.
@@ -1016,6 +1267,19 @@ Paket `de.swfdtf.core`. Discrete UI navigation events emitted by `GamepadNavigat
 | `RIGHT` | Navigate right. |
 | `CONFIRM` | Confirm selection. |
 | `CANCEL` | Cancel or go back. |
+
+## `GazeScrollMenu.Mode`
+
+Paket `de.swfdtf.core`. Wählbare Aktionen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LEFT_CLICK` | Linksklick. |
+| `RIGHT_CLICK` | Rechtsklick. |
+| `DOUBLE_CLICK` | Doppelklick. |
+| `SCROLL` | Blickgesteuertes Scrollen. |
 
 ## `GcProfileSelector.Collector`
 
@@ -1131,6 +1395,17 @@ Paket `de.swfdtf.core`. Unterstützte physische Auslösequellen.
 | `CAPACITIVE_TOUCHPAD` | Kapazitive Berührung auf dem DualSense-/Steam-Deck-Touchpad. |
 | `TRIGGER_HALF_PULL` | Analoger Trigger-Halbzug ab Schwellwert mit Hysterese. |
 
+## `HybridAimRouter.Tool`
+
+Paket `de.swfdtf.core`. Art des Zeigers.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `TOUCH` | Finger. |
+| `STYLUS` | Stift. |
+
 ## `InputDeviceAndAccessibilityServices.ControllerGlyphStyle`
 
 Paket `de.swfdtf.core`. Controller family glyph sets auto-detected from USB VID/PID or device names (`#0672`).
@@ -1194,6 +1469,7 @@ Paket `de.swfdtf.core`. Art eines aufgezeichneten Ereignisses.
 | `INPUT` | Spieler-Input; Wert = `(action << 32) \| (value & 0xFFFFFFFF)`. |
 | `CHOICE` | Gewählter Choice-Index. |
 | `RANDOM` | Vom deterministischen PRNG gelieferter 64-Bit-Wert. |
+| `RULESET` | Fingerabdruck des Turnier-Regelsatzes (`#2510`). |
 
 ## `InputWorkflowAndMacroServices.EscapeAction`
 
@@ -1424,6 +1700,32 @@ Paket `de.swfdtf.core`. Energiequelle.
 | `BATTERY` | Akku. |
 | `UNKNOWN` | Unbekannt (wird wie Netzbetrieb behandelt). |
 
+## `ProceduralHapticSynth.Texture`
+
+Paket `de.swfdtf.core`. Fertige Texturen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `RAIN` | Prasselnder Regen. |
+| `HEARTBEAT` | Herzschlag mit Doppelpuls. |
+| `ENGINE` | Motorendröhnen. |
+| `GRAVEL` | Schritte auf Kies. |
+
+## `QteAssist`
+
+Paket `de.swfdtf.core`. Barrierefreiheits-Regler für Quick-Time-Events (`#2478`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NORMAL` | Normales Zeitlimit. |
+| `HALF_SPEED` | Halbes Tempo. |
+| `QUARTER_SPEED` | Viertel-Tempo. |
+| `AUTO_PASS` | Kein Fehlschlag: bei Zeitablauf gilt das Ereignis als bestanden. |
+
 ## `RenderBlendMode`
 
 Paket `de.swfdtf.core`. Mischmodus für Zeichenbefehle eines `RenderCommandBuffer` (`#5423`). Alle Farben gelten als vormultipliziert (Premultiplied Alpha), passend zu `RenderPipeline2D`.
@@ -1458,6 +1760,19 @@ Paket `de.swfdtf.core`. Pixelformat eines `RenderTarget` (`#5423`, `#5425`).
 | :--- | :--- |
 | `RGBA8` | 8 Bit je Kanal, normalisiert auf `[0, 1]`. |
 | `RGBA16F` | 16-Bit-Gleitkomma je Kanal (HDR), nicht auf `[0, 1]` begrenzt. |
+
+## `RetroAdapterPreset`
+
+Paket `de.swfdtf.core`. Voreinstellungen für gängige USB-Retro-Adapter (`#2563`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `GAMECUBE` | GameCube: analoge L/R mit End-Klick, achteckige Stick-Führung, C-Stick als rechter Stick. |
+| `SNES` | SNES: nur digitale Tasten. |
+| `N64` | N64: achteckige Stick-Führung, C-Tasten als rechter Stick. |
+| `SATURN` | Sega Saturn mit sechs Fronttasten. |
 
 ## `RuntimeWatchdog.TriggerKind`
 
@@ -1558,6 +1873,33 @@ Paket `de.swfdtf.core`. Auswahl für Bewegungsreduktion.
 | `ON` | Immer nur Cross-Fade. |
 | `OFF` | Immer volle Bewegung. |
 
+## `StickCurveProfile.Type`
+
+Paket `de.swfdtf.core`. Kurvenart.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LINEAR` | `x`. |
+| `QUADRATIC` | `x^2`. |
+| `CUBIC` | `x^3`. |
+| `S_CURVE` | Weiche S-Kurve `3x^2 - 2x^3`. |
+| `EXPONENTIAL` | Exponentiell `(e^(3x) - 1) / (e^3 - 1)`. |
+| `SPLINE` | Fünf Stützpunkte, dazwischen monoton kubisch. |
+
+## `StickDeadzone.Shape`
+
+Paket `de.swfdtf.core`. Form der Totzone.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `RADIAL` | Kreisförmig: Betrag unter der Schwelle ergibt null, darüber bleibt der Wert erhalten. |
+| `AXIAL` | Kreuzförmig: jede Achse wird für sich abgeschnitten. |
+| `HYBRID` | Erst radial, dann je Achse. |
+
 ## `StreamControlBackchannel.EventKind`
 
 Paket `de.swfdtf.core`. Art eines Bedienereignisses.
@@ -1585,6 +1927,18 @@ Paket `de.swfdtf.core`. Lebenszyklus-Zustand eines Sektors.
 | `LOADING` | CPU-Daten werden asynchron geladen. |
 | `PENDING_UPLOAD` | CPU-Daten liegen bereit, Upload wartet auf Budget. |
 | `RESIDENT` | Im VRAM. |
+
+## `StrumFretMapper.Strum`
+
+Paket `de.swfdtf.core`. Anschlagrichtung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Kein neuer Anschlag. |
+| `UP` | Aufschlag. |
+| `DOWN` | Abschlag. |
 
 ## `SwitchScanEngine.ScanMode`
 
@@ -1709,6 +2063,28 @@ Paket `de.swfdtf.core`. Richtung eines Drei-Finger-Swipes.
 | `DOWN` | Nach unten. |
 | `LEFT` | Nach links. |
 | `RIGHT` | Nach rechts. |
+
+## `TwoStageTrigger.Stage`
+
+Paket `de.swfdtf.core`. Ergebnis eines Abtastwerts.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `IDLE` | Nichts. |
+| `FOCUS` | Fokussieren. |
+| `SNAP_FIRE` | Auslösen, nur im Moment der Überschreitung. |
+
+## `VerticalSlashDetector.MotionGesture`
+
+Paket `de.swfdtf.core`. Erkannte Geste.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `VERTICAL_SLASH` | Schlag von oben nach unten. |
 
 ## `VirtualActionSource.Kind`
 
@@ -2235,6 +2611,32 @@ Paket `de.swfdtf.gameplay`. Status einer Quest.
 | `COMPLETED` | Erfolgreich abgeschlossen. |
 | `FAILED` | Gescheitert. |
 
+## `RpgTurnBattleSystem.ActionKind`
+
+Paket `de.swfdtf.gameplay`. Aktionsart einer Kampfrunde.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ATTACK` | Physischer oder waffenbasierter Angriff. |
+| `MAGIC` | Elementarer Zauber gegen MP-Kosten. |
+| `ITEM` | Einsatz eines Verbrauchsgegenstands. |
+| `FLEE` | Fluchtversuch aus dem Kampf. |
+
+## `RpgTurnBattleSystem.BattleOutcome`
+
+Paket `de.swfdtf.gameplay`. Ausgangszustand des Kampfes.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ONGOING` | Kampf läuft noch. |
+| `VICTORY` | Alle Gegner wurden besiegt. |
+| `DEFEAT` | Held wurde besiegt. |
+| `FLED` | Held ist erfolgreich geflohen. |
+
 ## `StackPolicy`
 
 Paket `de.swfdtf.gameplay`. Regel, wie sich eine erneute Anwendung desselben Buffs verhält (`#4033`).
@@ -2260,6 +2662,44 @@ Paket `de.swfdtf.gameplay`. Konkrete Kampfzustände (`#4037`).
 | `STUN` | Betäubung: überspringt die nächste Aktion. |
 | `SLEEP` | Schlaf: überspringt Aktionen, bricht bei Schaden sofort ab. |
 | `SILENCE` | Schweigen: verhindert Skills, Grundangriffe bleiben erlaubt. |
+
+## `TacticalLineOfSight.CoverType`
+
+Paket `de.swfdtf.gameplay`. Deckungstyp einer Rasterkachel.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Keine Deckung, freie Sicht. |
+| `HALF` | Halbe Deckung (niedriges Hindernis, blockiert keine Sichtlinie). |
+| `FULL` | Volle Deckung (hohes Hindernis, blockiert Sichtlinien). |
+
+## `TacticalLineOfSight.Facing`
+
+Paket `de.swfdtf.gameplay`. Blickrichtung einer Einheit zur Flankenbestimmung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NORTH` | Blick nach Norden (abnehmendes y). |
+| `EAST` | Blick nach Osten (zunehmendes x). |
+| `SOUTH` | Blick nach Süden (zunehmendes y). |
+| `WEST` | Blick nach Westen (abnehmendes x). |
+
+## `TacticalUtilityAi.PlanAction`
+
+Paket `de.swfdtf.gameplay`. Gewählte Folgeaktion am Zielort.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ATTACK` | Ziel angreifen. |
+| `HEAL` | Sich selbst oder einen Verbündeten heilen. |
+| `MOVE_ONLY` | Nur bewegen (z. B. Annäherung oder Deckung). |
+| `WAIT` | Auf dem aktuellen Feld warten. |
 
 ## `TalentTree.Requirement`
 
@@ -2299,6 +2739,19 @@ Paket `de.swfdtf.gameplay`. Geometrische Form der Auswahl.
 | `CIRCLE` | Alle Einheiten innerhalb des Radius um den Ursprung. |
 | `CONE` | Alle Einheiten innerhalb von Radius und Öffnungswinkel. |
 | `LINE_PIERCE` | Alle Einheiten entlang einer Linie der Länge `radius` und Breite `width`. |
+
+## `WorldInteractableMap.InteractableKind`
+
+Paket `de.swfdtf.gameplay`. Art eines interaktiven Welt-Objekts.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CHEST` | Schatztruhe (einmalig öffnend, bleibt dauerhaft geleert). |
+| `LEVER` | Hebel (schaltbar zwischen aktiv und inaktiv, Zustand bleibt erhalten). |
+| `MINIBOSS` | Miniboss (einmalig besiegbar, erscheint nach Sieg nicht erneut). |
+| `TILE_TRIGGER` | Kachel-Auslöser (einmalig oder wiederholbar). |
 
 ## `GitDiffViewer.ItemKind`
 
@@ -3555,6 +4008,19 @@ Paket `de.swfdtf.graphics`. Decoration categories generated or applied by `Style
 | `STRIKETHROUGH` | Strikethrough option. |
 | `DROP_SHADOW` | Drop Shadow option. |
 | `OUTLINE` | Outline option. |
+| `WAVY_UNDERLINE` | Wellenförmige Unterstreichung (`#2722`). |
+
+## `StyledTextLayout.TypewriterController.RevealUnit`
+
+Paket `de.swfdtf.graphics`. Was der Schreibmaschinen-Effekt auf einmal zeigt.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CHARACTER` | Zeichen für Zeichen. |
+| `WORD` | Ganze Wörter; verbundene Schriften wie Arabisch brechen so nicht auf. |
+| `LINE` | Ganze Zeilen bis zum Umbruch im Text. |
 
 ## `SwapchainDriver.ColorSpace`
 
@@ -4850,6 +5316,7 @@ Paket `de.swfdtf.parser`. Abgeleiteter Argumenttyp.
 | `NUMBER` | Zahl (`plural`, `selectordinal`, `number`). |
 | `DATE` | Datum/Zeit (`date`, `time`). |
 | `SELECT` | Auswahlschlüssel (`select`). |
+| `LIST` | Aufzählung (`list`). |
 
 ## `IcuMessageExtractor.Kind`
 
@@ -5968,6 +6435,17 @@ Paket `de.swfdtf.platform`. Synchronisationsfähigkeit eines Displays.
 | `FIXED` | Feste Bildwiederholrate. |
 | `UNKNOWN` | Fähigkeit nicht ermittelt. |
 
+## `AutoCipherSelector.CipherId`
+
+Paket `de.swfdtf.state`. Supported ciphers; the ordinal is the header id.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `AES_256_GCM` | AES-256 in GCM mode. |
+| `XCHACHA20_POLY1305` | XChaCha20-Poly1305. |
+
 ## `CloudSyncManifestLog.EntryKind`
 
 Paket `de.swfdtf.state`. Art des synchronisierten Objekts.
@@ -6124,6 +6602,19 @@ Paket `de.swfdtf.state`. Kompatibilitätsmodus eines Snapshots.
 | `FORWARD` | Alter Code liest neue Spielstände. |
 | `FULL` | Beides. |
 
+## `SealedSaveEnvelope.Failure`
+
+Paket `de.swfdtf.state`. Why a save could not be opened.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HEADER_CORRUPT` | Preamble damaged or foreign. |
+| `AEAD_TAG_MISMATCH` | Content or metadata changed. |
+| `TRUNCATED_STREAM` | File ends early. |
+| `WRONG_KEY_ID` | Sealed with another key. |
+
 ## `SkipModeController.SkipMode`
 
 Paket `de.swfdtf.state`. Dialogue skip strategy modes.
@@ -6252,6 +6743,18 @@ Paket `de.swfdtf.state`. Art eines Uhr-Ereignisses; die Ordinalzahl bestimmt die
 | `DAY_PART_CHANGED` | Der Tagesabschnitt wechselt. |
 | `WINDOW_ENTERED` | Ein Zeitfenster beginnt. |
 | `WINDOW_EXITED` | Ein Zeitfenster endet. |
+
+## `ActionPlatformerStarter.EnemyType`
+
+Paket `de.swfdtf.tools`. Die drei Gegnertypen des Side-Scrolling-Levels.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `PATROL_SLIME` | Bodenpatrouille. |
+| `FLYING_BAT` | Fliegender Luftgegner. |
+| `GUARD_KNIGHT` | Gepanzerter Wächter vor dem Endgegner-Tor. |
 
 ## `AnimGraphDocument.Kind`
 
@@ -6453,6 +6956,17 @@ Paket `de.swfdtf.tools`. Tageszeiten in Kreisreihenfolge.
 | `EVENING` | Abend. |
 | `NIGHT` | Nacht. |
 
+## `CoopGateStarter.Mode`
+
+Paket `de.swfdtf.tools`. Spielmodus des Zwei-Spieler-Koop-Levels.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LOCAL_SPLITSCREEN` | Lokaler Splitscreen mit getrennten Kameras und Eingabeprofilen. |
+| `LOOPBACK_ONLINE` | Loopback-Netzwerk-Session mit Lobby und zwei virtuellen Clients. |
+
 ## `DependencyAuditor.Kind`
 
 Paket `de.swfdtf.tools`. Art eines Befunds.
@@ -6622,6 +7136,7 @@ Paket `de.swfdtf.tools`. Art eines Befunds.
 | :--- | :--- |
 | `FORBIDDEN_SYNONYM` | Verbotene Benennung. |
 | `WRONG_INFLECTION` | Falsch gebeugte Fachbenennung. |
+| `SPELLING_VARIANT` | Abweichende Umschrift eines Namens, z. B. `Kagajaki` (`#2741`). |
 
 ## `HotReloadChangeSet.Kind`
 
@@ -6749,6 +7264,33 @@ Paket `de.swfdtf.tools`. Ereignisart.
 | `MOUSE` | Maus; `a` = x, `b` = y, `c` = Aktion (1 = Klick). |
 | `CHOICE` | Menüwahl; `a` = Optionsindex. |
 
+## `LocalizationAudit.IssueKind`
+
+Paket `de.swfdtf.tools`. Art eines Audit-Befunds.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MISSING_KEY` | Schlüssel aus der Basis-Locale fehlt oder ist leer. |
+| `ORPHAN_KEY` | Eintrag in der Zielsprache existiert nicht in der Basis-Locale. |
+| `PLACEHOLDER_MISSING` | Platzhalter aus der Quelle fehlt in der Übersetzung. |
+| `PLACEHOLDER_EXTRA` | Übersetzung enthält einen zusätzlichen Platzhalter ohne Quelle. |
+| `PLACEHOLDER_TYPE_MISMATCH` | Format- oder ICU-Typ eines Platzhalters weicht von der Quelle ab. |
+| `ICU_ERROR` | Ungültige ICU-Syntax in der Übersetzung. |
+
+## `LocalizationWorkspace.Status`
+
+Paket `de.swfdtf.tools`. Bearbeitungsstand einer Zeile.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OPEN` | Noch ohne Übersetzung. |
+| `DRAFT` | Übernommen oder geändert, noch zu prüfen. |
+| `DONE` | Aus den Projektdateien. |
+
 ## `LqaAuditRunner.Category`
 
 Paket `de.swfdtf.tools`. MQM-Kategorie.
@@ -6808,6 +7350,18 @@ Paket `de.swfdtf.tools`. Ergebnis einer Aktualisierung.
 | :--- | :--- |
 | `RECOMPILED` | Struktur geändert oder erste Übersetzung: neues Programm nötig. |
 | `UNIFORMS_ONLY` | Nur Konstantenwerte geändert: Uniform-Update genügt. |
+
+## `ModLocLayering.Kind`
+
+Paket `de.swfdtf.tools`. Art einer Lage.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `BASE` | Das Spiel. |
+| `DLC` | Offizielle Erweiterung. |
+| `MOD` | Mod der Community. |
 
 ## `MutationTestingGate.Operator`
 
@@ -6981,6 +7535,12 @@ Paket `de.swfdtf.tools`. Available project scaffolding templates offered in Stud
 | `TUTORIAL_5_MIN` | Five-minute interactive walkthrough covering say, menu, show, move, WASD, collide &amp; Java (#0869). |
 | `SANDBOX_2D_LAB` | Open 2D WASD + physics playground laboratory for rapid DSL prototyping (#0900). |
 | `TOP_DOWN_RPG` | Walkable top-down RPG: layered tilemap, village NPCs, quest log, inventory, dungeon portal (#3028). |
+| `TURN_TACTICS` | Turn-based 12x12 tactics battle with 3 hero classes, terrain heights, AP, and enemy AI (#3030). |
+| `DETECTIVE_BOARD` | Detective mystery with crime-scene hotspots, 10 clues, interrogations, and pinboard (#3032). |
+| `ACTION_PLATFORMER_2D` | Side-scrolling 2D platformer with 3 enemy types, checkpoints, moving platforms, and boss (#3034). |
+| `COOP_LOCAL_ONLINE` | Two-player co-op switch puzzle playable in local splitscreen or loopback online session (#3036). |
+| `CARD_DECKBUILDER` | Card deckbuilder with 18 starter cards, 3 encounters, path map, card shop, and boss (#3038). |
+| `FARMING_LIFE_SIM` | Farming life sim with 24 plots, 3 seed types, watering can, shipping box, and 2 NPC schedules (#3040). |
 
 ## `PseudoLocEngine.Profile`
 
@@ -7005,6 +7565,17 @@ Paket `de.swfdtf.tools`. Interpolationsart.
 | :--- | :--- |
 | `CATMULL_ROM` | Zentripetaler Catmull-Rom-Spline. |
 | `HERMITE` | Kubischer Hermite-Spline mit (optional) eigenen Tangenten. |
+
+## `SavegameFuzzCorpus.Format`
+
+Paket `de.swfdtf.tools`. Format eines Testfalls.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `KSAV` | GZIP-komprimiertes JSON (`.ksav`). |
+| `KSTATE_V2` | Binäres `KST2`-Containerformat. |
 
 ## `ScenePacingDashboard.Column`
 
@@ -7313,6 +7884,18 @@ Paket `de.swfdtf.tools`. Pinselart.
 | `RAMP` | Mischt gegen eine geneigte Ebene durch die Pinselmitte. |
 | `NOISE` | Addiert deterministisches Wertrauschen. |
 
+## `TokenDiff.Kind`
+
+Paket `de.swfdtf.tools`. Art eines Stücks.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SAME` | In beiden Texten. |
+| `ADDED` | Nur im neuen. |
+| `REMOVED` | Nur im alten. |
+
 ## `TranslationExportService.ExportFormat`
 
 Paket `de.swfdtf.tools`. Supported localization interchange file formats.
@@ -7338,6 +7921,32 @@ Paket `de.swfdtf.tools`. Match-Stufe eines Vorschlags.
 | `FUZZY` | 75 bis 99 %. |
 | `NO_MATCH` | Unter 75 %. |
 
+## `TranslationStatusStore.Status`
+
+Paket `de.swfdtf.tools`. Bearbeitungsstand.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DRAFT` | Entwurf. |
+| `TRANSLATED` | Übersetzt. |
+| `LQA_CHECKED` | Geprüft. |
+| `LOCKED` | Gesperrt. |
+
+## `TranslationWordCounter.Category`
+
+Paket `de.swfdtf.tools`. Kategorie nach bester TM-Übereinstimmung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `EXACT` | 100 % und besser. |
+| `HIGH` | 95 bis 99 %. |
+| `FUZZY` | 75 bis 94 %. |
+| `NEW` | Unter 75 %. |
+
 ## `TurnTacticsStarter.HeroClass`
 
 Paket `de.swfdtf.tools`. Heldenklasse mit Basiswerten.
@@ -7360,6 +7969,22 @@ Paket `de.swfdtf.tools`. Seite einer Einheit.
 | :--- | :--- |
 | `HERO` | Spielerseite. |
 | `ENEMY` | Gegnerseite. |
+
+## `VisemeMapper.Viseme`
+
+Paket `de.swfdtf.tools`. Mundstellungen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `A` | wie in „Vater“. |
+| `E` | wie in „See“, auch ä. |
+| `I` | wie in „nie“, auch y. |
+| `O` | wie in „Ofen“, auch ö. |
+| `U` | wie in „Uhr“, auch ü und w im Englischen. |
+| `M` | geschlossene Lippen: m, b, p. |
+| `REST` | Ruhe und übrige Konsonanten. |
 
 ## `VisemeTrackEditor.Mouth`
 
@@ -7593,6 +8218,18 @@ Paket `de.swfdtf.ui`. Darstellung.
 | `BARS` | Balken vom unteren Rand. |
 | `WAVEFORM` | Symmetrisch um die Mittellinie (Sprachausgabe). |
 
+## `CalibrationWizardScreen.Step`
+
+Paket `de.swfdtf.ui`. Schritte des Assistenten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `REST` | Controller ruht. |
+| `SWEEP` | Volle Kreise. |
+| `TUNE` | Nachstellen und speichern. |
+
 ## `CameraRail.Kind`
 
 Paket `de.swfdtf.ui`. Kurventyp.
@@ -7728,6 +8365,7 @@ Paket `de.swfdtf.ui`. Geräuschart.
 | `ALARM` | Alarm (Icon: Ausrufezeichen). |
 | `DOOR` | Tür (Icon: Rahmen). |
 | `SPEECH` | Sprache (Icon: drei Balken). |
+| `EXPLOSION` | Explosion (Icon: Stern). |
 
 ## `DockLayoutEngine.DockSide`
 
@@ -7889,6 +8527,18 @@ Paket `de.swfdtf.ui`. `flex-wrap`.
 | `WRAP` | Mehrzeilig, Zeilen in Querrichtung vorwärts. |
 | `WRAP_REVERSE` | Mehrzeilig, Zeilen in Querrichtung rückwärts. |
 
+## `FontPairingTester.Level`
+
+Paket `de.swfdtf.ui`. WCAG-Stufe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FAIL` | Nicht erreicht. |
+| `AA` | AA. |
+| `AAA` | AAA. |
+
 ## `GamepadChordHintBar.Modifier`
 
 Paket `de.swfdtf.ui`. Modifikatortaste.
@@ -7936,6 +8586,18 @@ Paket `de.swfdtf.ui`. Kopplungsart.
 | :--- | :--- |
 | `LINE` | Fester Abstand der Zeilennummern. |
 | `ANCHOR` | Übereinstimmende Anker. |
+
+## `LoudnessAuditPanel.Column`
+
+Paket `de.swfdtf.ui`. Sortierspalte.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FILE` | Dateiname. |
+| `LUFS` | Lautheit. |
+| `PEAK` | True Peak. |
 
 ## `MotionSensitivityMatrix.Effect`
 
@@ -8107,6 +8769,18 @@ Paket `de.swfdtf.ui`. Symbolart.
 | `SCREEN` | `screen`. |
 | `TRANSFORM` | `transform`. |
 | `ASSET` | `image`/`layeredimage`-Alias oder Asset-Datei. |
+
+## `PseudoLocPreview.Mode`
+
+Paket `de.swfdtf.ui`. Anzeigearten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OFF` | Originaltext. |
+| `EXPANDED` | Akzente und 40 % länger. |
+| `RTL` | Rechts-nach-links erzwungen. |
 
 ## `QuakeStyleDevConsole.Level`
 

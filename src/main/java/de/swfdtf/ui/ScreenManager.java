@@ -555,6 +555,9 @@ public final class ScreenManager {
             }
         }
         enforceFocusTrap();
+        if (input != null && focusedNode instanceof HoldDeleteButton hold) {
+            hold.releaseUnlessKeyDown(input);
+        }
         if (input != null) {
             if (input.isCursorCaptured()) {
                 tooltips.reset();
@@ -1518,7 +1521,7 @@ public final class ScreenManager {
         return isModalActive() || interactiveAt(lx, ly) != null;
     }
 
-    private UiNode interactiveAt(float lx, float ly) {
+    UiNode interactiveAt(float lx, float ly) {
         for (Screen s : getInputEligibleScreensTopDown()) {
             UiNode hit = s.getRoot() == null ? null : interactiveAt(s.getRoot(), s.localX(lx), s.localY(ly));
             if (hit != null || s.isModal()) {

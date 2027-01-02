@@ -25,4 +25,8 @@ public final class GLFW {
     public static void glfwSetClipboardString(long window, CharSequence text) {
         
     }
+
+    public static String glfwGetKeyName(int key, int scancode) {
+        return null;
+    }
 }

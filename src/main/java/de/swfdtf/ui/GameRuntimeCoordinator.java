@@ -109,6 +109,7 @@ public final class GameRuntimeCoordinator implements GameHost {
 
     private de.swfdtf.graphics.stage3d.render.Stage3DBackdrop stageBackdrop;
     private Stage3DScriptWatch scriptWatch3d;
+    private Runnable fontWatch;
     private GameDrawing gameDraw;
     private final Stage3DControls stageControls = new Stage3DControls();
 
@@ -119,6 +120,7 @@ public final class GameRuntimeCoordinator implements GameHost {
     private NvlDialogueScreen nvlScreen;
     private BubbleDialogueScreen bubbleScreen;
     private QuickMenuScreen quickMenuScreen;
+    private ActionPillScreen actionPill;
     private ChoiceMenuScreen choiceMenuScreen;
     private InputOverlayScreen inputOverlayScreen;
     private MainMenuScreen mainMenuScreen;
@@ -305,6 +307,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             startHotPatch();
             if (Files.isDirectory(projectRoot)) {
                 scriptWatch3d = new Stage3DScriptWatch(projectRoot);
+                fontWatch = createFontWatch(projectRoot);
             }
         }
 
@@ -421,6 +424,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         this.nvlScreen = new NvlDialogueScreen(session);
         this.bubbleScreen = new BubbleDialogueScreen(session);
         this.quickMenuScreen = new QuickMenuScreen(session, screenManager);
+        this.actionPill = new ActionPillScreen(session, screenManager);
         this.choiceMenuScreen = new ChoiceMenuScreen(session);
         this.choiceMenuScreen.bindStatHintPreference(session.getPreferencesState());
         this.inputOverlayScreen = new InputOverlayScreen(session);
@@ -442,6 +446,24 @@ public final class GameRuntimeCoordinator implements GameHost {
         this.codexScreen = new CodexScreen(codexGlossaryManager, screenManager);
         this.codexScreen.bindViewState(
                 new de.swfdtf.state.UiViewStateSerializer(session.getSaveManager().getSavesDir(), null));
+        // #2797: assets/audio/codex/<sprache>/<eintrag>.ogg
+        this.codexScreen.setPronunciation(id -> {
+            String clip = "assets/audio/codex/" + session.getPreferencesState().getLanguage() + "/" + id + ".ogg";
+            return java.nio.file.Files.isRegularFile(api.getConfig().projectDir().resolve(clip)) ? clip : null;
+        }, audioEngine::voice);
+        // #2754: Begriff und Zieleintrag je Sprache über codex.<id>.title und codex.<id>.target.
+        this.advScreen.setGlossary(() -> {
+            if (!Boolean.parseBoolean(session.getRuntime().getProjectAst().configValues().get("glossaryLinks"))) {
+                return java.util.List.of();
+            }
+            var localization = session.getLocalizationManager();
+            return codexGlossaryManager.listAll().stream()
+                    .filter(entry -> codexGlossaryManager.isUnlocked(entry.id()))
+                    .map(entry -> new InlineGlossaryLink.Term(
+                            localization.translateUi("codex." + entry.id() + ".title", entry.title()),
+                            localization.translateUi("codex." + entry.id() + ".target", entry.id())))
+                    .toList();
+        });
         this.chapterSelectScreen = new ChapterSelectScreen(chapterRegistry, session, screenManager);
         this.relationshipOverviewScreen = new RelationshipOverviewScreen(relationshipTracker, screenManager);
         this.quoteBookScreen = new QuoteBookScreen(quoteBook, screenManager);
@@ -455,6 +477,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         registerHidden(nvlScreen);
         registerHidden(bubbleScreen.keepUnscaled());
         registerHidden(quickMenuScreen);
+        registerHidden(actionPill);
         registerHidden(choiceMenuScreen);
         registerHidden(inputOverlayScreen);
         registerHidden(mainMenuScreen);
@@ -580,6 +603,36 @@ public final class GameRuntimeCoordinator implements GameHost {
         journal = new PlayerJournalScratchpad(session, screenManager);
         registerHidden(journal);
         java.util.Map<String, String> config = session.getRuntime().getProjectAst().configValues();
+        fontManager.setLineBreakRules("keep-all".equalsIgnoreCase(configText(config, "ko.wordBreak")),
+                "loose".equalsIgnoreCase(configText(config, "kinsoku")));
+        fontManager.setParagraphLayout("optimal".equalsIgnoreCase(configText(config, "textWrap")),
+                "justify".equalsIgnoreCase(configText(config, "textAlign")));
+        fontManager.setOpticalMarginAlignment("true".equalsIgnoreCase(configText(config, "opticalMarginAlignment")));
+        // #2664: config opticalFamily.<Name> = "klein.ttf, text.ttf, titel.ttf"
+        for (String key : config.keySet()) {
+            if (key.startsWith("opticalFamily.")) {
+                String[] cuts = configText(config, key).split(",");
+                if (cuts.length == 3) {
+                    fontManager.registerOpticalFamily(key.substring("opticalFamily.".length()),
+                            cuts[0], cuts[1], cuts[2]);
+                }
+            }
+        }
+        fontManager.setScriptTypographyProfile(de.swfdtf.graphics.ScriptTypographyProfile.parse(
+                configText(config, "scriptLineHeight"), configText(config, "scriptTracking")));
+        de.swfdtf.graphics.StyledTextLayout.TypewriterController.setPauseSource(() -> {
+            String own = configText(config,
+                    "typewriterPunctuationPauses." + session.getPreferencesState().getLanguage());
+            return de.swfdtf.graphics.StyledTextLayout.PunctuationPauses.parse(
+                    own.isEmpty() ? configText(config, "typewriterPunctuationPauses") : own);
+        });
+        de.swfdtf.graphics.StyledTextLayout.TypewriterController.setRevealUnitSource(() -> {
+            String own = configText(config, "typewriterReveal." + session.getPreferencesState().getLanguage());
+            String unit = (own.isEmpty() ? configText(config, "typewriterReveal") : own).toLowerCase(Locale.ROOT);
+            var units = de.swfdtf.graphics.StyledTextLayout.TypewriterController.RevealUnit.values();
+            return java.util.Arrays.stream(units).filter(u -> u.name().toLowerCase(Locale.ROOT).equals(unit))
+                    .findFirst().orElse(units[0]);
+        });
         if (api.getConfig().isStudioMode() || "true".equalsIgnoreCase(configText(config, "dev_console"))) {
             if (devConsole == null) {
                 devConsole = new QuakeStyleDevConsole(screenManager, () -> session.getStateStore(), api.getLogger());
@@ -722,7 +775,29 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
     }
 
+    // #2795: per Reflexion, weil Standalone-Spiele die Werkzeuge weglassen dürfen.
+    private Runnable createFontWatch(Path projectRoot) {
+        try {
+            return (Runnable) Class.forName("de.swfdtf.tools.HotFontWatcher")
+                    .getConstructor(Path.class, FontManager.class).newInstance(projectRoot, fontManager);
+        } catch (ReflectiveOperationException ex) {
+            return null;
+        }
+    }
+
     private void attachStudioToolsIfPresent() {
+        for (String tool : List.of("de.swfdtf.tools.LocReviewWorkspace", "de.swfdtf.tools.VJavaEditorScreen")) {
+            try {
+                Object screen = Class.forName(tool)
+                        .getConstructor(ScriptSession.class, ScreenManager.class).newInstance(session, screenManager);
+                if (screen instanceof Screen s) {
+                    registerHidden(s);
+                }
+            } catch (ReflectiveOperationException ignored) {
+                // Standalone build excludes tools if desired
+            }
+        }
+
         try {
             Class<?> directorClass = Class.forName(LIVE_DIRECTOR_CLASS);
             Object directorObj = directorClass.getConstructor(ScriptSession.class, ScreenManager.class)
@@ -972,6 +1047,9 @@ public final class GameRuntimeCoordinator implements GameHost {
     private void updateFrame(double dt, InputManager input) {
         applyStylePatches();
         applyDisplaySettings(input);
+        if (fontWatch != null) {
+            fontWatch.run();
+        }
         if (scriptWatch3d != null && scriptWatch3d.poll(dt)) {
             api.requestLiveReload();
         }
@@ -1201,11 +1279,11 @@ public final class GameRuntimeCoordinator implements GameHost {
             }
             return;
         }
-        if (justPressed(input, GLFW.GLFW_KEY_F6)) {
+        if (justPressed(input, GLFW.GLFW_KEY_F6) && !shift) {
             PreferencesState prefs = session.getPreferencesState();
             prefs.setStreamerMode(!prefs.isStreamerMode());
         }
-        if (justPressed(input, GLFW.GLFW_KEY_F10)) {
+        if (justPressed(input, GLFW.GLFW_KEY_F10) && !shift) {
             screenManager.toggleScreen(TelemetryCornerHud.SCREEN_NAME);
         }
 
@@ -1233,6 +1311,24 @@ public final class GameRuntimeCoordinator implements GameHost {
             }
         }
 
+        // #2747: Übersetzungs-Ansicht, nur im Studio.
+        if (shift && justPressed(input, GLFW.GLFW_KEY_F4) && api.getConfig().isStudioMode()
+                && screenManager.getScreen("loc_review") != null && !screenManager.isModalActive()) {
+            screenManager.showScreen("loc_review");
+            return;
+        }
+        // #2752: Pseudo-Lokalisierung der Vorschau, nur im Studio.
+        if (shift && justPressed(input, GLFW.GLFW_KEY_F9) && api.getConfig().isStudioMode()) {
+            PseudoLocPreview.cycle();
+            toastOverlay.pushToast("Studio", "Pseudo-Loc: " + PseudoLocPreview.mode());
+        }
+        // #2786, #2775: Skript-Editor, nur im Studio.
+        if (shift && justPressed(input, GLFW.GLFW_KEY_F6) && api.getConfig().isStudioMode()
+                && screenManager.getScreen("vjava_editor") != null && !screenManager.isModalActive()) {
+            screenManager.showScreen("vjava_editor");
+            return;
+        }
+
         if (shift && justPressed(input, GLFW.GLFW_KEY_B) && bubbleScreen != null) {
             bubbleScreen.toggleEditorMode();
         }
@@ -1255,7 +1351,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (safeAreaChord && justPressed(input, GLFW.GLFW_KEY_F7)) {
             screenManager.toggleScreen(SafeAreaMaskScreen.SCREEN_NAME);
         }
-        if (justPressed(input, GLFW.GLFW_KEY_F9)) {
+        if (justPressed(input, GLFW.GLFW_KEY_F9) && !shift) {
             collisionDebugOverlayEnabled = !collisionDebugOverlayEnabled;
             api.setProperty("collisionDebugOverlay", collisionDebugOverlayEnabled);
             syncCollisionDebugOverlay();
@@ -1539,6 +1635,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             nvlScreen.setVisible(false);
             bubbleScreen.setVisible(false);
             quickMenuScreen.setVisible(false);
+            actionPill.setVisible(false);
             choiceMenuScreen.setVisible(false);
             inputOverlayScreen.setVisible(false);
             return;
@@ -1573,8 +1670,15 @@ public final class GameRuntimeCoordinator implements GameHost {
             }
         }
 
-        quickMenuScreen.setVisible(showDialogue
-                && session.getStateStore().getBoolean(QuickMenuScreen.VISIBLE_VARIABLE, true));
+        boolean quickMenu = showDialogue
+                && session.getStateStore().getBoolean(QuickMenuScreen.VISIBLE_VARIABLE, true);
+        String actionBar = session.getPreferencesState().getActionBar();
+        boolean pill = quickMenu && !ActionPillScreen.OFF.equals(actionBar);
+        if (pill) {
+            actionPill.apply(actionBar);
+        }
+        actionPill.setVisible(pill);
+        quickMenuScreen.setVisible(quickMenu && !pill);
         if (status == ScriptRuntime.Status.WAITING_MENU) {
             choiceMenuScreen.setVisible(true);
             choiceMenuScreen.syncFromRuntime(false);
@@ -1682,6 +1786,7 @@ public final class GameRuntimeCoordinator implements GameHost {
 
     private void applyPreferencesToSubsystems(PreferencesState prefs) {
         fontManager.setGlobalTextScale(prefs.getUiTextScale());
+        fontManager.setBionicReading(prefs.isBionicReading());
         if (prefs.isHighContrastDyslexiaFont()) {
             DyslexiaTypographyProfile.DEFAULT.activate(fontManager, screenManager);
         } else {
@@ -1690,6 +1795,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         ttsService.setEnabled(prefs.isSelfVoicing());
         InputTimingAccessibilityPanel.apply(prefs);
         api.getInput().setGamepadDeadzone(prefs.getGamepadDeadzone());
+        api.getInput().setStickOuterThreshold(prefs.getStickOuterThreshold());
         screenManager.getGamepadRouter().setDeadzone(prefs.getGamepadDeadzone());
         colorBlindnessFilter.setMode(prefs.isHighContrastDyslexiaFont()
                 ? ColorBlindnessFilter.AccessibilityMode.HIGH_CONTRAST

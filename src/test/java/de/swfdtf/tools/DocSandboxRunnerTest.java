@@ -1,5 +1,7 @@
 package de.swfdtf.tools;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 
@@ -12,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -78,6 +81,64 @@ class DocSandboxRunnerTest {
                     .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8)).build();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             assertEquals(413, response.statusCode());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void interactiveHtmlPageSnippetsAndDeterministicPngPreviewWork() throws IOException, InterruptedException {
+        Path docs = docsDir();
+        HttpServer server = DocSandboxRunner.startWorker(docs, 0);
+        try {
+            HttpClient client = HttpClient.newBuilder().connectTimeout(HTTP_TIMEOUT).build();
+            int port = server.getAddress().getPort();
+
+            HttpResponse<String> htmlResp = client.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/"))
+                            .timeout(HTTP_TIMEOUT).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, htmlResp.statusCode());
+            assertTrue(htmlResp.headers().firstValue("Content-Type").orElse("").contains("text/html"));
+            assertTrue(htmlResp.body().contains("vJava Live-Sandbox-Handbuch"));
+            assertTrue(htmlResp.body().contains("/preview"));
+
+            HttpResponse<String> snippetsResp = client.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/snippets"))
+                            .timeout(HTTP_TIMEOUT).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, snippetsResp.statusCode());
+            JsonArray arr = JsonParser.parseString(snippetsResp.body()).getAsJsonArray();
+            assertTrue(arr.size() >= REQUIRED_MIN_SNIPPETS, "zu wenige Snippets: " + arr.size());
+
+            URI previewUri = URI.create("http://127.0.0.1:" + port + "/preview");
+            String sample = "define hero = Character(\"Lena\", color=\"#58a6ff\")\n"
+                    + "label start:\n"
+                    + "    scene bg_night\n"
+                    + "    show hero\n"
+                    + "    hero \"Hallo!\"\n"
+                    + "    return\n";
+            byte[] png1 = client.send(
+                    HttpRequest.newBuilder(previewUri).timeout(HTTP_TIMEOUT)
+                            .POST(HttpRequest.BodyPublishers.ofString(sample, StandardCharsets.UTF_8)).build(),
+                    HttpResponse.BodyHandlers.ofByteArray()).body();
+            byte[] png2 = client.send(
+                    HttpRequest.newBuilder(previewUri).timeout(HTTP_TIMEOUT)
+                            .POST(HttpRequest.BodyPublishers.ofString(sample, StandardCharsets.UTF_8)).build(),
+                    HttpResponse.BodyHandlers.ofByteArray()).body();
+            assertTrue(png1.length > 8);
+            assertEquals((byte) 0x89, png1[0]);
+            assertEquals((byte) 'P', png1[1]);
+            assertEquals((byte) 'N', png1[2]);
+            assertEquals((byte) 'G', png1[3]);
+            assertTrue(Arrays.equals(png1, png2), "PNG-Vorschau muss deterministisch sein");
+
+            // Prüft PNG-Determinismus für alle eingebetteten Snippets
+            for (DocSandboxRunner.Block block : DocSandboxRunner.vjavaBlocks(docs)) {
+                byte[] a = DocSandboxRunner.previewPng(block.source());
+                byte[] b = DocSandboxRunner.previewPng(block.source());
+                assertTrue(Arrays.equals(a, b), "Vorschau weicht ab bei " + block.location());
+            }
         } finally {
             server.stop(0);
         }

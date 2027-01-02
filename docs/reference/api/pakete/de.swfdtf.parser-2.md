@@ -1,8 +1,128 @@
-# `de.swfdtf.parser`: ProjectScanner bis VJavaAst.JavaBlockStatement
+# `de.swfdtf.parser`: PrecompiledGame bis VJavaAst.HitboxStatement
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PrecompiledGame`
+
+```text
+final record PrecompiledGame
+```
+
+Die beim Export uebersetzten eigenen Klassen samt `@->{ ... }<<`-Bloecken eines Projekts, so wie sie in `game.vpak` und `game.jar` liegen. Damit laeuft ein exportiertes Spiel ohne JDK und ohne Quelltext.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `GameBytecode` | eigene Klassen |
+| `libraries` | `List<String>` | Dateinamen aus `lib/`, die neben dem Spiel liegen (nur mit `fullAccess`) |
+| `blocks` | `JavaBlockCompiler.CompiledBytecodePackage` | Java-Bloecke oder `null`, wenn das Archiv sie selbst mitbringt |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ENTRY` | `String` | `"bytecode/kagayaki-java.bin"` | Eintrag im Archiv. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PrecompiledGame(GameBytecode code, List<String> libraries, JavaBlockCompiler.CompiledBytecodePackage blocks)` | Kopiert die Liste. | `code`<br>`libraries`<br>`blocks` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Optional<PrecompiledGame> compile(Path project)` | Uebersetzt ein Projekt fuer den Export. | `project`: Projektordner | leer, wenn kein Skript `@Java import` benutzt | `VJavaCompileException`: bei Fehlern in den Dateien oder verbotenen Aufrufen |
+| `static boolean developmentOnly(String path)` | Ob eine Datei des Projektordners nur dem Entwickeln dient und in kein exportiertes Spiel gehoert: Quelltext (auch die Tests in `test/`) und die Gradle-Dateien, die `setupIde` im Projektordner anlegt. | `path`: Pfad relativ zum Projektordner, mit `/` | ob ausschliessen | – |
+| `void copyLibraries(Path project, Path output)` | Legt die Bibliotheken neben das exportierte Spiel. | `project`: Projektordner<br>`output`: Exportordner | – | `IOException`: bei Kopierfehlern |
+| `static void install(ScriptRuntime runtime, ResourceProvider archive)` | Setzt Klassen und Bloecke aus dem Archiv, falls es welche enthaelt. Ohne Archiv (vom Streaming-Installer ausgepackter Ordner) zaehlt die Datei `ENTRY` im Spielordner. | `runtime`: Laufzeit<br>`archive`: Archiv des exportierten Spiels oder `null` | – | `VJavaCompileException`: bei verbotenen oder unladbaren Klassen |
+| `GameCode load(VJavaAst.ProjectAst project, Path root)` | Laedt die eigenen Klassen. | `project`: Projekt (`@Java import` und Freischaltung)<br>`root`: Ordner, unter dem `lib/` liegt | Klassen fuer `ScriptRuntime#setGameCode` | `VJavaCompileException`: bei verbotenen oder unladbaren Klassen |
+| `byte[] write()` | Zum Speichern im Archiv. | – | Bytes | – |
+| `static PrecompiledGame read(byte[] data)` | Gegenstueck zu `write`. | `data`: Bytes | gelesener Stand | `IOException`: bei beschaedigten Daten |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `GameBytecode code()` | – | – | – | – |
+| `List<String> libraries()` | – | – | – | – |
+| `JavaBlockCompiler.CompiledBytecodePackage blocks()` | – | – | – | – |
+
+## `ProjectionalEditorModel`
+
+```text
+final class ProjectionalEditorModel
+```
+
+Projektionale Ansicht eines `.vjava`-Skripts (`#5411`): Dialogzeilen als Formulare (`Dialogue`), Anweisungen mit eingerücktem Rumpf als Blöcke (`Logic`) und alles Übrige als unveränderter Text (`Text`). Jedes Zeichen der Quelle steckt in genau einem Block; ohne Bearbeitung liefert `toText()` die Quelle zeichengenau zurück. Dialoge werden am CST (`VJavaCstParser`) erkannt, gespeichert wird nur, wenn `VJavaParser` das Ergebnis annimmt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ProjectionalEditorModel of(String source)` | Baut die projektionale Ansicht einer Quelle. | `source`: Skripttext, auch fehlerhaft | Ansicht | – |
+| `List<ProjectionalEditorModel.Block> blocks()` | Liefert die obersten Blöcke. | – | veränderbare Liste | – |
+| `List<ProjectionalEditorModel.Dialogue> dialogues()` | Liefert alle Dialogformulare in Dokumentreihenfolge. | – | Dialoge | – |
+| `String toText()` | Schreibt die Ansicht als Text. | – | `.vjava`-Quelle | – |
+| `void save(Path file)` | Speichert die Ansicht als UTF-8-Datei, sofern der Parser das Ergebnis annimmt. | `file`: Zieldatei | – | `IOException`: bei Schreibfehlern<br>`VJavaParseException`: wenn die Bearbeitung ungültigen Code erzeugt hat |
+
+## `ProjectionalEditorModel.Block`
+
+```text
+abstract static sealed class ProjectionalEditorModel.Block
+```
+
+Ein Block der Ansicht.
+
+## `ProjectionalEditorModel.Dialogue`
+
+```text
+static final class ProjectionalEditorModel.Dialogue extends ProjectionalEditorModel.Block
+```
+
+Dialogzeile als Formular mit den Feldern Sprecher und Text.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String speaker()` | Liefert den Sprecher. | – | Sprecherkürzel, leer für Erzählzeilen | – |
+| `String text()` | Liefert den Dialogtext ohne Anführungszeichen und Escapes. | – | Text | – |
+| `void setSpeaker(String newSpeaker)` | Setzt den Sprecher. | `newSpeaker`: Kürzel oder leer | – | `IllegalArgumentException`: wenn das Kürzel kein Bezeichner ist |
+| `void setText(String newText)` | Setzt den Dialogtext; Anführungszeichen und Backslashes werden maskiert. | `newText`: Text ohne Zeilenumbruch | – | `IllegalArgumentException`: bei Zeilenumbrüchen |
+
+## `ProjectionalEditorModel.Logic`
+
+```text
+static final class ProjectionalEditorModel.Logic extends ProjectionalEditorModel.Block
+```
+
+Anweisung mit eingerücktem Rumpf (Label, Bedingung, Menü, Auswahl).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String header()` | Liefert die Kopfzeile ohne Einrückung und Zeilenende. | – | Kopfzeile | – |
+| `void setHeader(String newHeader)` | Ersetzt die Kopfzeile; Einrückung und Zeilenende bleiben. | `newHeader`: neue Anweisung ohne Zeilenumbruch | – | `IllegalArgumentException`: bei Zeilenumbrüchen |
+| `List<ProjectionalEditorModel.Block> children()` | Liefert die Unterblöcke; die Liste darf umgeordnet werden. | – | veränderbare Liste | – |
+| `ProjectionalEditorModel.Dialogue insertDialogue(int index, String speaker, String text)` | Fügt eine Dialogzeile mit der Einrückung der vorhandenen Geschwister ein. | `index`: Position in `children()`<br>`speaker`: Sprecherkürzel oder leer<br>`text`: Dialogtext | neue Dialogzeile | – |
+
+## `ProjectionalEditorModel.Text`
+
+```text
+static final class ProjectionalEditorModel.Text extends ProjectionalEditorModel.Block
+```
+
+Unveränderter Quelltext (Leerzeile, Kommentar, Befehl, Java-Block).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String raw()` | Liefert den Quelltext. | – | Text samt Zeilenende | – |
 
 ## `ProjectScanner`
 
@@ -667,6 +787,7 @@ Non-blocking state-machine interpreter executing a compiled `VJavaAst.ProjectAst
 | `ScriptRuntime.AudioBridge getAudioBridge()` | Returns the currently attached `AudioBridge`, or `null`. | – | attached `AudioBridge`, or `null` | – |
 | `void setLocalizationManager(LocalizationManager localizationManager)` | Attaches a `LocalizationManager` for live dialogue and choice text translation. | `localizationManager`: localization manager (nullable) | – | – |
 | `LocalizationManager getLocalizationManager()` | Returns the attached or service-registered `LocalizationManager`. | – | attached `LocalizationManager` or service-registered fallback, if any | – |
+| `String dialogueTextIn(String language, ScriptRuntime.DialoguePrompt prompt)` | The line of a dialogue prompt in another language, for dual subtitles (`#2080`). | `language`: language name, or `original` for the script text<br>`prompt`: active prompt | interpolated text; the script text if no translation exists | – |
 | `void setLabelListener(Consumer<String> labelListener)` | Setzt einen Beobachter, der jedes betretene Label meldet, auch solche ohne Interaktionspunkt. | `labelListener`: Beobachter oder `null` | – | – |
 | `void setCheckpointListener(Runnable checkpointListener)` | Sets a listener invoked immediately upon entering each interaction point (`WAITING_DIALOGUE`, `WAITING_MENU`, `WAITING_INPUT`) so M4 `RevertableStateStore` can record deterministic rollback checkpoints. | `checkpointListener`: checkpoint callback (nullable) | – | – |
 | `JavaBlockCompiler.CompiledProjectBlocks getCompiledBlocks()` | Returns the compiled block registry. | – | compiled block registry, or `null` if `compile()` has not run yet | – |
@@ -697,11 +818,13 @@ Decoupled audio hook invoked when `play`, `queue`, `stop`, or `voice` statements
 | `void stop(String ch, double fadeOut)` | Stops playback on an audio channel. | `ch`: channel name<br>`fadeOut`: fade-out duration in seconds | – | – |
 | `void voice(String path)` | Triggers voice playback for the next dialogue line. | `path`: voice audio asset path | – | – |
 | `void play(String ch, String path, boolean loop, double fadeIn, double vol, double loopStartSeconds)` | Starts playback on an audio channel with a seamless `loop_start_sec` offset. | `ch`: channel name<br>`path`: audio asset path<br>`loop`: whether playback loops<br>`fadeIn`: fade-in duration in seconds<br>`vol`: target volume multiplier<br>`loopStartSeconds`: loop restart offset in seconds | – | – |
+| `void playShaped(String ch, String path, boolean loop, double fadeIn, double vol, double loopStartSeconds, double pitch, double lowPassHz)` | Starts playback with a pitch factor and a low-pass filter (`#2197`). | `ch`: channel name<br>`path`: audio asset path<br>`loop`: whether playback loops<br>`fadeIn`: fade-in duration in seconds<br>`vol`: target volume multiplier<br>`loopStartSeconds`: loop restart offset in seconds<br>`pitch`: pitch factor<br>`lowPassHz`: cutoff in Hz, `0` for none | – | – |
 | `String getActiveVoiceAssetPath()` | Returns the active voice track asset path if voice playback is currently active. | – | active voice asset path, or `null` | – |
 | `double getActiveVoicePlaybackSeconds()` | Returns the active voice track playback position in seconds. | – | active voice playback offset in seconds | – |
 | `void resumeVoiceAt(String assetPath, double offsetSeconds)` | Resumes voice playback at `offsetSeconds` after loading a saved bookmark. | `assetPath`: voice asset path<br>`offsetSeconds`: target playback position in seconds | – | – |
 | `Object captureAudioSnapshot()` | Captures an opaque snapshot of active audio channels for deterministic rollback. | – | opaque channel snapshot object, or `null` | – |
 | `void restoreAudioSnapshot(Object snapshot)` | Restores previously captured audio channel state after a rollback or snapshot restore. | `snapshot`: opaque channel snapshot produced by `captureAudioSnapshot()` | – | – |
+| `void applySnapshot(Map<String, Double> gainsDb, double seconds)` | Blendet die Bus-Lautstärken eines `audio_snapshot` ein (`#2105`). Busse, die nicht genannt sind, kehren auf 0 dB zurück. | `gainsDb`: Bus (Kanalname oder `master`) → Pegel in dB<br>`seconds`: Überblendzeit | – | – |
 
 ## `ScriptRuntime.AudioEvent`
 
@@ -1845,6 +1968,41 @@ Maps `idle`/`walk`/`jump` attribute states onto a stage sprite.
 | `String sourceFile()` | – | – | – | – |
 | `int lineNumber()` | – | – | – | – |
 
+## `VJavaAst.ApplySnapshotStatement`
+
+```text
+static final record VJavaAst.ApplySnapshotStatement implements VJavaAst.Statement
+```
+
+Blendet auf einen `audio_snapshot` über (`#2105`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Snapshot-Name |
+| `overSeconds` | `double` | Überblendzeit in Sekunden |
+| `sourceFile` | `String` | source script path |
+| `lineNumber` | `int` | 1-based line number |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ApplySnapshotStatement(String name, double overSeconds, String sourceFile, int lineNumber)` | – | `name`<br>`overSeconds`<br>`sourceFile`<br>`lineNumber` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `double overSeconds()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
+
 ## `VJavaAst.AtlStep`
 
 ```text
@@ -2798,292 +2956,5 @@ Configures an explicit circular or rectangular collision hitbox for a sprite tag
 | `String shape()` | – | – | – | – |
 | `double param1()` | – | – | – | – |
 | `double param2()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
-
-## `VJavaAst.HostCommandStatement`
-
-```text
-static final record VJavaAst.HostCommandStatement implements VJavaAst.Statement
-```
-
-Befehl an eine vom Host registrierte Schnittstelle, z. B. `vfx.play("spark", at = hero.hand_r)` (`#4848`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `namespace` | `String` | Namensraum vor dem Punkt (z. B. `vfx`) |
-| `command` | `String` | Befehlsname |
-| `arguments` | `List<String>` | unausgewertete Argumenttexte in Reihenfolge (benannte als `name = wert`) |
-| `sourceFile` | `String` | source script path |
-| `lineNumber` | `int` | 1-based line number |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HostCommandStatement(String namespace, String command, List<String> arguments, String sourceFile, int lineNumber)` | Copies the argument list. | `namespace`<br>`command`<br>`arguments`<br>`sourceFile`<br>`lineNumber` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String namespace()` | – | – | – | – |
-| `String command()` | – | – | – | – |
-| `List<String> arguments()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
-
-## `VJavaAst.IfBranch`
-
-```text
-static final record VJavaAst.IfBranch
-```
-
-Conditional branch (`if`/`elif`/`else`) inside `IfStatement`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `conditionExpr` | `String` | condition expression (`null` for `else`) |
-| `body` | `List<VJavaAst.Statement>` | branch body statements |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IfBranch(String conditionExpr, List<VJavaAst.Statement> body)` | Copies body statements list defensively. | `conditionExpr`<br>`body` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String conditionExpr()` | – | – | – | – |
-| `List<VJavaAst.Statement> body()` | – | – | – | – |
-
-## `VJavaAst.IfStatement`
-
-```text
-static final record VJavaAst.IfStatement implements VJavaAst.Statement
-```
-
-Conditional control-flow block (`if ... elif ... else ...`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `branches` | `List<VJavaAst.IfBranch>` | ordered conditional branches |
-| `sourceFile` | `String` | source script path |
-| `lineNumber` | `int` | 1-based line number |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IfStatement(List<VJavaAst.IfBranch> branches, String sourceFile, int lineNumber)` | Copies branches list defensively. | `branches`<br>`sourceFile`<br>`lineNumber` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<VJavaAst.IfBranch> branches()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
-
-## `VJavaAst.ImageDef`
-
-```text
-static final record VJavaAst.ImageDef
-```
-
-Standalone image declaration (`image bg_akademie = "assets/images/bg/akademie.png"`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `tag` | `String` | base image tag |
-| `attributes` | `List<String>` | optional attribute qualifiers |
-| `assetPath` | `String` | image asset path |
-| `sourceFile` | `String` | source script path |
-| `lineNumber` | `int` | 1-based line number |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ImageDef(String tag, List<String> attributes, String assetPath, String sourceFile, int lineNumber)` | Validates tag and asset path and copies attributes list. | `tag`<br>`attributes`<br>`assetPath`<br>`sourceFile`<br>`lineNumber` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String fullKey()` | Returns the space-joined full image key combining tag and attributes. | – | full image key | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String tag()` | – | – | – | – |
-| `List<String> attributes()` | – | – | – | – |
-| `String assetPath()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
-
-## `VJavaAst.ImpulseStatement`
-
-```text
-static final record VJavaAst.ImpulseStatement implements VJavaAst.Statement
-```
-
-Applies an instantaneous physics/velocity impulse (`impulse <tag> vx <x> vy <y>`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `tag` | `String` | sprite tag |
-| `vx` | `double` | horizontal impulse velocity |
-| `vy` | `double` | vertical impulse velocity |
-| `sourceFile` | `String` | source script path |
-| `lineNumber` | `int` | 1-based line number |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ImpulseStatement(String tag, double vx, double vy, String sourceFile, int lineNumber)` | – | `tag`<br>`vx`<br>`vy`<br>`sourceFile`<br>`lineNumber` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String tag()` | – | – | – | – |
-| `double vx()` | – | – | – | – |
-| `double vy()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
-
-## `VJavaAst.InputStatement`
-
-```text
-static final record VJavaAst.InputStatement implements VJavaAst.Statement
-```
-
-Prompts the player for text input stored into a state variable.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `targetVar` | `String` | target state variable name |
-| `prompt` | `String` | prompt text |
-| `defaultValue` | `String` | default input text |
-| `allowChars` | `String` | optional allowed-character filter |
-| `maxLength` | `int` | maximum input length |
-| `sourceFile` | `String` | source script path |
-| `lineNumber` | `int` | 1-based line number |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `InputStatement(String targetVar, String prompt, String defaultValue, String allowChars, int maxLength, String sourceFile, int lineNumber)` | – | `targetVar`<br>`prompt`<br>`defaultValue`<br>`allowChars`<br>`maxLength`<br>`sourceFile`<br>`lineNumber` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String targetVar()` | – | – | – | – |
-| `String prompt()` | – | – | – | – |
-| `String defaultValue()` | – | – | – | – |
-| `String allowChars()` | – | – | – | – |
-| `int maxLength()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
-
-## `VJavaAst.JavaBlockNode`
-
-```text
-static final record VJavaAst.JavaBlockNode
-```
-
-Embedded native Java block (`@->{ ... }<<`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | generated or explicit block identifier |
-| `description` | `String` | optional block description text |
-| `code` | `String` | raw Java source inside the block |
-| `sourceFile` | `String` | source script path |
-| `lineNumber` | `int` | 1-based starting line number |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `JavaBlockNode(String id, String description, String code, String sourceFile, int lineNumber)` | Validates ID and normalizes optional strings. | `id`<br>`description`<br>`code`<br>`sourceFile`<br>`lineNumber` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String description()` | – | – | – | – |
-| `String code()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
-
-## `VJavaAst.JavaBlockStatement`
-
-```text
-static final record VJavaAst.JavaBlockStatement implements VJavaAst.Statement
-```
-
-Statement executing an embedded native Java block.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `block` | `VJavaAst.JavaBlockNode` | compiled Java block AST node |
-| `sourceFile` | `String` | source script path |
-| `lineNumber` | `int` | 1-based line number |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `JavaBlockStatement(VJavaAst.JavaBlockNode block, String sourceFile, int lineNumber)` | – | `block`<br>`sourceFile`<br>`lineNumber` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `VJavaAst.JavaBlockNode block()` | – | – | – | – |
 | `String sourceFile()` | – | – | – | – |
 | `int lineNumber()` | – | – | – | – |

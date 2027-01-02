@@ -143,11 +143,13 @@ public class NvlDialogueScreen extends Screen {
         lastDisplayedLines = List.copyOf(targetLines);
         rebuildParagraphs(targetLines);
 
-        if (promptChanged && activeDialogue != null && session.getPreferencesState().isSelfVoicing()) {
+        if (promptChanged && activeDialogue != null) {
             TextToSpeechService tts = UiMediaSupport.findTtsService(session);
-            if (tts != null) {
+            if (tts != null && session.getPreferencesState().isSelfVoicing()) {
                 tts.setEnabled(true);
                 tts.speak(activeDialogue.interpolatedText());
+            } else if (tts != null) {
+                tts.publish(activeDialogue.interpolatedText());
             }
         }
     }

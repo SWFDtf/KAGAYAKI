@@ -34,7 +34,10 @@ import java.util.stream.Stream;
  * <p>Projekt-Konfiguration {@value #CONFIG_FILE} (alle Felder optional): {@code threshold} (98.0),
  * {@code maxLengthRatio} (1.3), {@code glossary} (TBX-Pfad im Projekt), {@code language} (Glossarsprache),
  * {@code weights} (Kategorie → Faktor). Fuzzy-Status kommt aus {@code #, fuzzy}-Einträgen der {@code .po}-Dateien
- * des Projekts. {@link StandaloneBuilder} bricht einen Release-Build unter der Schwelle ab, sobald die Datei
+ * des Projekts. {@code backTranslations} nennt eine JSON-Datei
+ * {@code {"Übersetzung": "Rückübersetzung"}};
+ * Abweichungen bei Zahlen, Einheiten und Verneinungen sind kritisch ({@code #2684}). {@link StandaloneBuilder}
+ * bricht einen Release-Build unter der Schwelle ab, sobald die Datei
  * existiert.</p>
  */
 public final class LqaAuditRunner {
@@ -300,11 +303,48 @@ public final class LqaAuditRunner {
                             source, Objects.requireNonNullElse(entry.translatedText(), ""), fuzzy.contains(source)));
                 }
             }
-            return runner.audit(segments);
+            return runner.withBackTranslations(runner.audit(segments), segments, backTranslations(root, config));
         } catch (JsonParseException | IllegalStateException | IllegalArgumentException
                 | UnsupportedOperationException ex) {
             throw new IOException("LQA-Audit fehlgeschlagen: " + ex.getMessage(), ex);
         }
+    }
+
+    private static Map<String, String> backTranslations(Path root, JsonObject config) throws IOException {
+        Map<String, String> result = new java.util.HashMap<>();
+        if (config.has("backTranslations")) {
+            Path file = root.resolve(config.get("backTranslations").getAsString()).normalize();
+            if (!file.startsWith(root)) {
+                throw new IOException("Rückübersetzungen außerhalb des Projekts: " + file);
+            }
+            JsonParser.parseString(readLimited(file)).getAsJsonObject().entrySet()
+                    .forEach(e -> result.put(e.getKey(), e.getValue().getAsString()));
+        }
+        return result;
+    }
+
+    /** Sinnabweichungen laut Rückübersetzung ({@code #2684}) zählen als kritisch. */
+    private Report withBackTranslations(Report report, List<Segment> segments, Map<String, String> back) {
+        List<Issue> issues = new ArrayList<>(report.issues());
+        for (Segment segment : segments) {
+            String translated = back.get(segment.target());
+            if (translated != null) {
+                BackTranslationAudit.audit(segment.id(), segment.source(), segment.target(), ignored -> translated)
+                        .forEach(f -> issues.add(new Issue(segment.id(), Category.ACCURACY, Severity.CRITICAL,
+                                f.code(), f.message())));
+            }
+        }
+        if (issues.size() == report.issues().size()) {
+            return report;
+        }
+        Map<Category, Double> penalties = new EnumMap<>(report.penalties());
+        for (Issue issue : issues.subList(report.issues().size(), issues.size())) {
+            penalties.merge(issue.category(),
+                    issue.severity().penalty * weights.getOrDefault(issue.category(), 1.0), Double::sum);
+        }
+        double total = penalties.values().stream().mapToDouble(Double::doubleValue).sum();
+        double score = Math.max(0.0, 100.0 - 100.0 * total / Math.max(1, report.words()));
+        return new Report(score, threshold, report.words(), penalties, List.copyOf(issues));
     }
 
     private static Set<String> fuzzySources(Path root) throws IOException {
