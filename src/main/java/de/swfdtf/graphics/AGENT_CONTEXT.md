@@ -466,6 +466,15 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `AnimSetSelector` (+ `Variant`) | `final class` | Kapitel 20 (`#4911`): Gameplay-Tag-basierte Auswahl und Überblendung von Clip-Varianten ohne Graph-Duplikation. |
 | `PlayRateWarp` (+ `Result`) | `final class` | Kapitel 20 (`#4912`): Geklemmte Playrate-Skalierung kombiniert mit `StrideWarper` gegen Fußrutschen. |
 | `TurnInPlaceController` (+ `TurnDirection`, `RootRotationCurve`) | `final class` | Kapitel 20 (`#4913`): Standdrehung bei Winkeldifferenz über Schwelle entlang einer Root-Rotation-Kurve. |
+| `PairedAnimationAligner` (+ `Transform`, `AlignmentResult`) | `final class` | Kapitel 20 (`#4917`): Richtet zwei Charaktere an gemeinsamen Kontakt-Bones auf den Kontaktframe aus. |
+| `MuscleDeformer` (+ `MuscleSpec`, `MuscleState`) | `final class` | Kapitel 20 (`#4920`): Volumenerhaltende Ellipsoid-Muskel-Simulation mit Kontraktion und Jiggle-Feder. |
+| `SoftTissueJiggle` | `final class` | Kapitel 20 (`#4921`): Shape-Matching-Weichteilcluster mit konfigurierbarer Abklingzeit und Dämpfungsmaß. |
+| `CrowdAnimInstancer` (+ `InstanceState`) | `final class` | Kapitel 20 (`#4926`): Hash-basierte Varianten- und Phasenwahl mit Nachbarschafts-Entzerrung für Crowds. |
+| `ClipStreamer` | `final class` | Kapitel 20 (`#4928`): Segmentbasiertes Disk-Streaming (`KCTS`) langer Clips mit begrenztem LRU-Cache (Standard 8 MiB). |
+| `SwingTwistLimit` | `final class` | Kapitel 20 (`#4929`): Ellipsenförmige Swing-Kegel- und Twist-Gelenkgrenze für lokale Quaternionen. |
+| `FootRollPlanter` (+ `HeightQuery`, `Placement`) | `final class` | Kapitel 20 (`#4930`): Fersen-/Zehen-Bodenanpassung für Schrägen und Treppenkanten ohne Durchdringung. |
+| `PoseSearchTransition` (+ `SearchResult`) | `final class` | Kapitel 20 (`#4931`): Sucht den Frame mit geringster Pose-Distanz im Ziel-Clip als Übergangspunkt. |
+| `PoseDeltaEncoder` (+ `ParamRange`, `AnimState`) | `final class` | Kapitel 20 (`#4932`): Kompakte Netzwerk-Kodierung von Zustands-ID und 16-Bit-quantisierten Parameter-Deltas. |
 | `NurbsCurve2D` | `final class` | #1132: rationale B-Spline-Kurven, exakte Kreise/Ellipsen/Parabeln. |
 | `ClothoidTransition2D` | `final class` | #1133: Gerade–Klothoide–Bogen mit stetiger Krümmung. |
 | `OffsetSpline2D` | `final class` | #1134: Parallelkurven mit Schleifenbereinigung. |

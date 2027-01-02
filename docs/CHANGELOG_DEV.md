@@ -4,6 +4,26 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 20, Block 5] Interaktions-Ausrichtung, Weichteil/Muskel, Crowd, Streaming & Pose-Werkzeuge
+
+- Implementiert & mit JUnit-Tests belegt (noch nicht lokal kompiliert/getestet, da in dieser Umgebung keine
+  Befehle ausgeführt wurden): `#4917` (`PairedAnimationAligner` / `PairedAnimationAlignerTest`), `#4920`
+  (`MuscleDeformer` / `MuscleDeformerTest`), `#4921` (`SoftTissueJiggle` / `SoftTissueJiggleTest`), `#4926`
+  (`CrowdAnimInstancer` / `CrowdAnimInstancerTest`), `#4928` (`ClipStreamer` / `ClipStreamerTest`), `#4929`
+  (`SwingTwistLimit` / `SwingTwistLimitTest`), `#4930` (`FootRollPlanter` / `FootRollPlanterTest`), `#4931`
+  (`PoseSearchTransition` / `PoseSearchTransitionTest`), `#4932` (`PoseDeltaEncoder` / `PoseDeltaEncoderTest`),
+  `#4935` (`RigPoseLibrary` / `RigPoseLibraryTest`).
+- Grenzen: Reine Java-Bausteine ohne Verdrahtung in `FullBodyIkSolver`, `StudioWindowController` oder die
+  Multiplayer-Transportschicht. `#4926` verhindert synchrone Nachbarn durch Varianten-Trennung und
+  Phasenversatz (reines Zustandsmodell ohne GPU-Instancing). `#4928` nutzt ein eigenes unkomprimiertes
+  `KCTS`-Segmentformat.
+- Offen: `#4914` (neuronale Kompression/Blindtest), `#4915` (PFNN `< 0.3 ms` CPU), `#4916` (physikalischer
+  Balance-Controller), `#4918` (Raycast-Wandkontakt), `#4919` (5-Finger-Kollisionssuche), `#4922`–`#4925`
+  (GPU-Haare/VAT/Studio-Panel), `#4927` (B-Spline-Knoten-Optimierung), `#4933` (Physik-Ragdoll), `#4934`
+  (Retarget-UI), sowie weiterhin die offenen Ziele aus Block 1–4.
+
+---
+
 ## [Kapitel 20, Block 4] Control-Rig, Kompressionsvorschau, VFX-Laufzeit & Lokomotions-Steuerung
 
 - Implementiert & mit JUnit-Tests belegt (noch nicht lokal kompiliert/getestet, da in dieser Umgebung keine
