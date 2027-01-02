@@ -1,8 +1,286 @@
-# `de.swfdtf.core`: ResponseSpring bis TextureBudgetPolicy.Decision
+# `de.swfdtf.core`: RenderSnapshotBuffer bis SwitchScanEngine.FocusGraph
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `RenderSnapshotBuffer`
+
+```text
+final class RenderSnapshotBuffer
+```
+
+Double-Buffered Übergabe unveränderlicher `RenderSnapshot`s von der Simulation an den Render-Thread (`#1623`). Zwei vorab allokierte Snapshots (je eine eigene `FrameLinearArena`) wechseln sich ab. Der gesamte Übergabezustand steckt in einem einzigen `AtomicInteger`: zuletzt veröffentlichter Slot und vom Render-Thread gehaltener Slot. Daraus folgen die Garantien: • Die Simulation schreibt immer den Slot, der nicht zuletzt veröffentlicht wurde; hält der Render-Thread genau diesen Slot noch, wartet `beginWrite(long)`, bis er ihn freigibt (höchstens ein Render-Frame). Ein gelesener Snapshot wird also nie gleichzeitig beschrieben. • Der Render-Thread erhält mit `acquire()` stets den neuesten vollständigen Snapshot; die Veröffentlichung per CAS stellt die Happens-Before-Beziehung zu allen Schreibzugriffen her. • `acquire()`, `release(RenderSnapshot)` und alle Getter des Snapshots allozieren nichts auf dem Heap. Protokoll: genau ein Simulations-Thread (`beginWrite → Writer → publish`) und genau ein Render-Thread (`acquire → lesen → release`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RenderSnapshotBuffer(int maxInstances)` | Erzeugt einen Puffer mit zwei Snapshots. | `maxInstances`: maximale Instanzzahl je Snapshot | `IllegalArgumentException`: wenn `maxInstances <= 0` |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `RenderSnapshot.Writer beginWrite(long simulationTick)` | Beginnt die Extraktion eines neuen Frames (Simulations-Thread). Wartet, falls der Render-Thread den Zielslot noch hält. | `simulationTick`: Simulations-Tick, aus dem extrahiert wird | Schreibzugang des Zielsnapshots | `IllegalStateException`: wenn bereits ein Frame in Arbeit ist |
+| `void publish()` | Veröffentlicht den beschriebenen Snapshot; er ist danach unveränderlich. | – | – | `IllegalStateException`: ohne vorheriges `beginWrite(long)` |
+| `RenderSnapshot acquire()` | Übernimmt den neuesten veröffentlichten Snapshot (Render-Thread); allokationsfrei. | – | Snapshot oder `null`, solange noch keiner veröffentlicht wurde | `IllegalStateException`: wenn der Render-Thread noch einen Snapshot hält |
+| `void release(RenderSnapshot snapshot)` | Gibt einen mit `acquire()` übernommenen Snapshot frei (Render-Thread); allokationsfrei. | `snapshot`: freizugebender Snapshot | – | `IllegalStateException`: wenn `snapshot` nicht der gehaltene ist |
+| `long writerWaits()` | Liefert die Anzahl der Fälle, in denen `beginWrite(long)` auf den Render-Thread warten musste. | – | Wartefälle (nur vom Simulations-Thread zu lesen) | – |
+| `long framesWritten()` | Liefert die Anzahl bisher begonnener Frames. | – | Frames (nur vom Simulations-Thread zu lesen) | – |
+
+## `RenderSortKey`
+
+```text
+final class RenderSortKey
+```
+
+Kodiert Render-Befehle in 64-Bit-Sortierschlüssel (`#1751`), damit ein `RadixSorter` sie nach Zustandswechseln ordnet. Opake Befehle (`opaque`) sortieren nach Layer, Shader, Material und danach Tiefe von vorn nach hinten: \[63..56\] layer | \[55\] 0 | \[54..39\] shader | \[38..23\] material | \[22..0\] tiefe Transparente Befehle (`transparent`) sortieren nach Layer, Tiefe von hinten nach vorn, dann Shader und Material: \[63..56\] layer | \[55\] 1 | \[54..32\] (2²³−1 − tiefe) | \[31..16\] shader | \[15..0\] material Die Tiefe ist ein Wert in `[0, 1]` und wird auf 23 Bit quantisiert. Shader- und Material-IDs müssen in 16 Bit passen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_DEPTH` | `int` | `8388607` | Größter quantisierter Tiefenwert (23 Bit). |
+| `MAX_ID` | `int` | `65535` | Größte Shader- und Material-ID (16 Bit). |
+| `MAX_LAYER` | `int` | `255` | Größter Layer (8 Bit). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static long opaque(int layer, int shader, int material, float depth)` | Kodiert einen opaken Befehl. | `layer`: Render-Layer (0 bis 255)<br>`shader`: Shader-ID (0 bis 65535)<br>`material`: Material-ID (0 bis 65535)<br>`depth`: Tiefe in `[0, 1]` (0 = vorn) | Sortierschlüssel | `IllegalArgumentException`: wenn eine ID oder der Layer außerhalb des Bereichs liegt |
+| `static long transparent(int layer, int shader, int material, float depth)` | Kodiert einen transparenten Befehl (hinten zuerst). | `layer`: Render-Layer (0 bis 255)<br>`shader`: Shader-ID (0 bis 65535)<br>`material`: Material-ID (0 bis 65535)<br>`depth`: Tiefe in `[0, 1]` (0 = vorn) | Sortierschlüssel | `IllegalArgumentException`: wenn eine ID oder der Layer außerhalb des Bereichs liegt |
+| `static int layer(long key)` | Liefert den Layer eines Schlüssels. | `key`: Sortierschlüssel | Layer | – |
+| `static int shader(long key)` | Liefert die Shader-ID eines Schlüssels. | `key`: Sortierschlüssel | Shader-ID | – |
+| `static boolean isTransparent(long key)` | Liefert, ob der Schlüssel einen transparenten Befehl beschreibt. | `key`: Sortierschlüssel | `true` bei transparent | – |
+
+## `RenderTarget`
+
+```text
+final class RenderTarget
+```
+
+Farbziel eines `RenderDevice` mit Pixelursprung unten links (OpenGL-Konvention) (`#5423`). Die Pixel werden als vormultiplizierte RGBA-Gleitkommawerte gehalten und beim Schreiben auf die Genauigkeit des `RenderTargetFormat` quantisiert (8 Bit bzw. FP16).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int width()` | Breite in Pixeln. | – | Breite | – |
+| `int height()` | Höhe in Pixeln. | – | Höhe | – |
+| `RenderTargetFormat format()` | Pixelformat. | – | Format | – |
+| `float channel(int x, int y, int channel)` | Liest einen Kanal eines Pixels. | `x`: Spalte (`0` = links)<br>`y`: Zeile (`0` = unten)<br>`channel`: Kanal `0..3` (R, G, B, A) | Kanalwert im Format des Targets | – |
+| `float[] pixels()` | Kopie aller Pixel als RGBA-Gleitkommawerte, zeilenweise von unten nach oben. | – | Pixelkopie | – |
+| `byte[] toRgba8()` | Liest das Target als RGBA8 aus (geklemmt auf `[0, 1]`, gerundet), wie `glReadPixels`. | – | `width · height · 4` Bytes, Zeile 0 = unten | – |
+| `void upload(byte[] rgba)` | Übernimmt von einem GPU-Backend ausgelesene Pixel (Gegenstück zu `toRgba8()`). | `rgba`: `width · height · 4` Bytes, Zeile 0 = unten | – | `IllegalArgumentException`: bei abweichender Länge |
+
+## `RenderTargetFormat`
+
+```text
+final enum RenderTargetFormat
+```
+
+Pixelformat eines `RenderTarget` (`#5423`, `#5425`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `RGBA8` | 8 Bit je Kanal, normalisiert auf `[0, 1]`. |
+| `RGBA16F` | 16-Bit-Gleitkomma je Kanal (HDR), nicht auf `[0, 1]` begrenzt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static RenderTargetFormat[] values()` | – | – | – | – |
+| `static RenderTargetFormat valueOf(String name)` | – | `name` | – | – |
+
+## `ReplayRecorder`
+
+```text
+final class ReplayRecorder
+```
+
+Run-Length-kodierter Replay-Rekorder für `InputFramePacket`s (`#2244`). Jeder Logik-Frame liefert ein Paket mit Tastatur-, Maus-, Gamepad- und Choice-Zustand. Der Rekorder schreibt nur Frame-Deltas in einen wachsenden Byte-Ringpuffer (FIFO, per `drainTo(OutputStream)` leerbar): • unveränderte Frames werden zu einem Leerlauf-Lauf zusammengefasst (`tag 0` + Varint-Länge), • geänderte Frames tragen ein Feld-Bitmaske-Tag und nur die geänderten Felder (XOR- bzw. ZigZag-Varint-Deltas). Dateiformat `.vreplay` (unverschlüsselt): Magic `VRPL`, Version, Tickrate (Varint), Frame-Anzahl (Varint), Delta-Strom, End-Tag `0xFF`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAGIC` | `byte[]` | – | Datei-Magic `VRPL`. |
+| `VERSION` | `int` | `1` | Formatversion. |
+| `AXES` | `int` | `6` | Anzahl der aufgezeichneten Gamepad-Achsen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReplayRecorder(int tickRate, int initialCapacity)` | Erzeugt einen Rekorder. | `tickRate`: Logik-Tickrate (z. B. 60)<br>`initialCapacity`: Startkapazität des Ringpuffers in Bytes | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void record(ReplayRecorder.InputFramePacket packet)` | Zeichnet den Eingabezustand des nächsten Frames auf. | `packet`: Frame-Zustand | – | – |
+| `long frameCount()` | Liefert die Anzahl aufgezeichneter Frames. | – | Frame-Anzahl | – |
+| `int bufferedBytes()` | Liefert die aktuell im Ringpuffer liegenden Bytes (ohne offenen Leerlauf-Lauf). | – | gepufferte Bytes | – |
+| `int drainTo(OutputStream out)` | Schließt einen offenen Leerlauf-Lauf ab und verschiebt alle gepufferten Delta-Bytes in `out`. | `out`: Ziel (z. B. Hintergrund-Writer) | Anzahl geschriebener Bytes | `IOException`: bei Schreibfehlern |
+| `void writeVreplay(OutputStream out)` | Schreibt die komplette Aufnahme als `.vreplay`. Setzt voraus, dass noch nichts per `drainTo(OutputStream)` entnommen wurde. | `out`: Ziel-Stream | – | `IOException`: bei Schreibfehlern |
+| `static List<ReplayRecorder.InputFramePacket> readVreplay(InputStream in)` | Liest eine `.vreplay`-Datei und rekonstruiert alle Frames. | `in`: Quell-Stream | Frame-Pakete in Aufnahmereihenfolge | `IOException`: bei ungültigem Format |
+
+## `ReplayRecorder.InputFramePacket`
+
+```text
+static final record ReplayRecorder.InputFramePacket
+```
+
+Eingabezustand eines Logik-Frames.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `keys` | `long` | Bitmaske der gehaltenen logischen Tasten (bis 64) |
+| `mouseX` | `int` | logische Maus-X-Koordinate |
+| `mouseY` | `int` | logische Maus-Y-Koordinate |
+| `mouseButtons` | `int` | Bitmaske der Maustasten |
+| `padButtons` | `int` | Bitmaske der Gamepad-Tasten |
+| `axes` | `short[]` | `{@value #AXES}` quantisierte Gamepad-Achsen |
+| `choice` | `int` | in diesem Frame gewählte Choice (`-1` = keine) |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `IDLE` | `ReplayRecorder.InputFramePacket` | – | Leerer Ruhezustand. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `InputFramePacket(long keys, int mouseX, int mouseY, int mouseButtons, int padButtons, short[] axes, int choice)` | Prüft und kopiert die Achsen. | `keys`<br>`mouseX`<br>`mouseY`<br>`mouseButtons`<br>`padButtons`<br>`axes`<br>`choice` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `short[] axes()` | Liefert eine Kopie der Achsen. | – | Achsenwerte | – |
+| `boolean equals(Object o)` | – | `o` | – | – |
+| `int hashCode()` | – | – | – | – |
+| `String toString()` | – | – | – | – |
+| `long keys()` | – | – | – | – |
+| `int mouseX()` | – | – | – | – |
+| `int mouseY()` | – | – | – | – |
+| `int mouseButtons()` | – | – | – | – |
+| `int padButtons()` | – | – | – | – |
+| `int choice()` | – | – | – | – |
+
+## `ReplayScrubber`
+
+```text
+final class ReplayScrubber
+```
+
+Rekonstruiert die an einem Tick gehaltenen Aktionen und Stick-Werte einer Aufzeichnung (`#2543`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReplayScrubber(InputReplayStream stream)` | Erzeugt die Instanz. | `stream`: Aufzeichnung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Map<Integer, Integer> stateAt(long tick)` | Liefert den Zustand nach allen Eingaben bis einschließlich `tick`. | `tick`: Ziel, vorwärts oder rückwärts | Aktionen mit Wert ungleich `0` | – |
+
+## `ReplayTrack`
+
+```text
+final class ReplayTrack
+```
+
+Frame-genauer Replay-Track für Kamera-Posen, Blend-Gewichte und Licht-Zustände (`#1706`). Jeder Frame besteht aus einer Kamerapose (16 Floats, spaltenweise 4×4), `blendChannels` Blend-Gewichten und `lightFloats` Floats Licht-Zustand. Alle Werte werden als rohe IEEE-754-Bits gespeichert, daher sind Checksummen über Speichern und Laden hinweg stabil. `checksum(int)` hasht die Zustandsbits eines Frames (XXH3-64); `pixelChecksum(int, int, int)` rasterisiert den Frame headless über `SoftwareRasterizer` und hasht die Pixel. Nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `POSE_FLOATS` | `int` | `16` | Floats der Kamerapose je Frame. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReplayTrack(int blendChannels, int lightFloats)` | Erzeugt einen leeren Track. | `blendChannels`: Anzahl Blend-Gewichte je Frame<br>`lightFloats`: Floats Licht-Zustand je Frame | `IllegalArgumentException`: wenn ein Wert negativ ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void record(float[] pose, float[] blend, float[] lights)` | Hängt einen Frame an. | `pose`: Kamerapose (16 Floats)<br>`blend`: Blend-Gewichte (`blendChannels` Floats)<br>`lights`: Licht-Zustand (`lightFloats` Floats) | – | `NullPointerException`: wenn ein Argument `null` ist<br>`IllegalArgumentException`: wenn eine Länge nicht passt |
+| `int frameCount()` | Liefert die Anzahl Frames. | – | Frame-Anzahl | – |
+| `ReplayTrack.Frame frame(int index)` | Liefert einen Frame als Kopie. | `index`: Frame-Index | Frame | `IndexOutOfBoundsException`: wenn `index` außerhalb liegt |
+| `long checksum(int index)` | Berechnet die Zustands-Checksumme eines Frames über die rohen Float-Bits. | `index`: Frame-Index | XXH3-64 | `IndexOutOfBoundsException`: wenn `index` außerhalb liegt |
+| `long[] playChecksums()` | Spielt den gesamten Track ab und liefert die Zustands-Checksumme jedes Frames. | – | Checksummen in Frame-Reihenfolge | – |
+| `long pixelChecksum(int index, int width, int height)` | Rasterisiert einen Frame headless und liefert die Checksumme der RGBA8-Pixel. Die Kamerapose projiziert ein Einheitsquadrat in den Clip-Raum; Blend-Gewichte 0 bis 2 färben es. | `index`: Frame-Index<br>`width`: Bildbreite in Pixeln<br>`height`: Bildhöhe in Pixeln | XXH3-64 über die Pixel | `IndexOutOfBoundsException`: wenn `index` außerhalb liegt |
+| `byte[] toBytes()` | Serialisiert den Track im portablen Binärformat (rohe Float-Bits). | – | Binärdaten | – |
+| `static ReplayTrack fromBytes(byte[] bytes)` | Liest einen Track aus Binärdaten. | `bytes`: Binärdaten aus `toBytes()` | Track | `SaveCorruptionException`: wenn das Schema, der Header oder die Länge nicht passt |
+
+## `ReplayTrack.Frame`
+
+```text
+static final record ReplayTrack.Frame
+```
+
+Ein aufgelöster Frame mit Kopien aller Werte.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `pose` | `float[]` | Kamerapose (16 Floats) |
+| `blend` | `float[]` | Blend-Gewichte |
+| `lights` | `float[]` | Licht-Zustand |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Frame(float[] pose, float[] blend, float[] lights)` | Kopiert die Arrays. | `pose`: Kamerapose<br>`blend`: Blend-Gewichte<br>`lights`: Licht-Zustand | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float[] pose()` | Liefert eine Kopie der Kamerapose. | – | Pose (16 Floats) | – |
+| `float[] blend()` | Liefert eine Kopie der Blend-Gewichte. | – | Blend-Gewichte | – |
+| `float[] lights()` | Liefert eine Kopie des Licht-Zustands. | – | Licht-Zustand | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+
+## `ResourceProvider`
+
+```text
+interface ResourceProvider extends AutoCloseable
+```
+
+Abstraction for read-only access to packed or filesystem-backed project resources (`project.vjava.json`, `.vjava` scripts, textures, audio, and translations).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean contains(String relativePath)` | Checks whether a resource exists at `relativePath`. | `relativePath`: relative Unix-style path inside the project root or archive | `true` if the resource is present | – |
+| `byte[] readBytes(String relativePath)` | Reads and returns all bytes of the resource at `relativePath`. | `relativePath`: relative Unix-style path inside the project root or archive | decoded resource payload bytes | `IOException`: if the resource is missing, cannot be decrypted, or fails integrity verification |
+| `List<String> listPaths()` | Returns an immutable list of all normalized relative resource paths known to this provider. | – | immutable list of resource paths | – |
+| `String getSourceDescription()` | Returns a short human-readable description of the backing source (e.g. `"game.vpak"`). | – | backing source label | – |
+| `void verifyIntegrity()` | Performs full integrity verification across all entries supplied by this provider. | – | – | `IOException`: if any entry is corrupt or fails cryptographic/checksum validation |
+| `void close()` | – | – | – | `IOException` |
 
 ## `ResponseSpring`
 
@@ -2660,387 +2938,3 @@ Strukturierter UI-Fokus-Graph für die Switch-Steuerung.
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `List<SwitchScanEngine.ScanRow> rows()` | – | – | – | – |
-
-## `SwitchScanEngine.PositionedTarget`
-
-```text
-static final record SwitchScanEngine.PositionedTarget
-```
-
-Positioniertes UI-Element zum automatischen Aufbau einer Zeilen-Spalten-Matrix.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | Ziel-ID |
-| `label` | `String` | Anzeigename |
-| `x` | `float` | logische X-Position |
-| `y` | `float` | logische Y-Position |
-| `enabled` | `boolean` | ob aktivierbar |
-| `onActivate` | `Runnable` | Callback bei Aktivierung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PositionedTarget(String id, String label, float x, float y, boolean enabled, Runnable onActivate)` | Validiert die ID. | `id`: Ziel-ID<br>`label`: Anzeigename<br>`x`: X-Koordinate<br>`y`: Y-Koordinate<br>`enabled`: aktiviert<br>`onActivate`: Callback | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String label()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `boolean enabled()` | – | – | – | – |
-| `Runnable onActivate()` | – | – | – | – |
-
-## `SwitchScanEngine.ScanMode`
-
-```text
-static final enum SwitchScanEngine.ScanMode
-```
-
-Bedienmodus der Switch-Steuerung.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SINGLE_SWITCH_AUTO` | Ein binärer Taster: automatisches Weiterwandern per Timer, Taster löst Auswahl aus. |
-| `TWO_SWITCH_STEP_SELECT` | Zwei binäre Taster: Step bewegt den Fokus weiter, Select löst Auswahl aus. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SwitchScanEngine.ScanMode[] values()` | – | – | – | – |
-| `static SwitchScanEngine.ScanMode valueOf(String name)` | – | `name` | – | – |
-
-## `SwitchScanEngine.ScanRow`
-
-```text
-static final record SwitchScanEngine.ScanRow
-```
-
-Eine Zeile fokussierbarer Ziele im Matrix-Graphen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | Zeilen-ID |
-| `items` | `List<SwitchScanEngine.ScanTarget>` | enthaltene Ziele |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScanRow(String id, List<SwitchScanEngine.ScanTarget> items)` | Kopiert die Ziele unveränderlich. | `id`: Zeilen-ID<br>`items`: Ziele | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `List<SwitchScanEngine.ScanTarget> items()` | – | – | – | – |
-
-## `SwitchScanEngine.ScanStepResult`
-
-```text
-static final record SwitchScanEngine.ScanStepResult
-```
-
-Momentaufnahme nach einem Update-/Steuerungsschritt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `state` | `SwitchScanEngine.State` | aktueller Zustand |
-| `onPauseSlot` | `boolean` | ob der Fokus aktuell auf dem Pause-/Zurück-Slot steht |
-| `highlightedRow` | `SwitchScanEngine.ScanRow` | hervorgehobene Zeile oder `null` |
-| `highlightedTarget` | `SwitchScanEngine.ScanTarget` | hervorgehobenes Einzelziel oder `null` |
-| `activatedTarget` | `SwitchScanEngine.ScanTarget` | in diesem Schritt aktiviertes Ziel oder `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScanStepResult(SwitchScanEngine.State state, boolean onPauseSlot, SwitchScanEngine.ScanRow highlightedRow, SwitchScanEngine.ScanTarget highlightedTarget, SwitchScanEngine.ScanTarget activatedTarget)` | – | `state`<br>`onPauseSlot`<br>`highlightedRow`<br>`highlightedTarget`<br>`activatedTarget` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `SwitchScanEngine.State state()` | – | – | – | – |
-| `boolean onPauseSlot()` | – | – | – | – |
-| `SwitchScanEngine.ScanRow highlightedRow()` | – | – | – | – |
-| `SwitchScanEngine.ScanTarget highlightedTarget()` | – | – | – | – |
-| `SwitchScanEngine.ScanTarget activatedTarget()` | – | – | – | – |
-
-## `SwitchScanEngine.ScanStrategy`
-
-```text
-static final enum SwitchScanEngine.ScanStrategy
-```
-
-Traversierungsstrategie über den fokussierbaren UI-Graphen.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `LINEAR` | Flaches, zeilenweises Durchlaufen aller aktivierten Ziele. |
-| `ROW_COLUMN_MATRIX` | Hierarchisches Zeilen-Spalten-Matrix-Scanning. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SwitchScanEngine.ScanStrategy[] values()` | – | – | – | – |
-| `static SwitchScanEngine.ScanStrategy valueOf(String name)` | – | `name` | – | – |
-
-## `SwitchScanEngine.ScanTarget`
-
-```text
-static final record SwitchScanEngine.ScanTarget
-```
-
-Ein fokussierbares Ziel innerhalb des UI-Graphen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | eindeutige Ziel-ID |
-| `label` | `String` | Anzeigename |
-| `row` | `int` | Zeilenindex |
-| `column` | `int` | Spaltenindex |
-| `enabled` | `boolean` | ob das Ziel aktivierbar ist (deaktivierte Ziele werden übersprungen) |
-| `onActivate` | `Runnable` | Callback bei Aktivierung (kann `null` sein) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScanTarget(String id, String label, int row, int column, boolean enabled, Runnable onActivate)` | Validiert ID und Indizes. | `id`: Ziel-ID<br>`label`: Anzeigename<br>`row`: Zeile<br>`column`: Spalte<br>`enabled`: aktiviert<br>`onActivate`: Callback | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String label()` | – | – | – | – |
-| `int row()` | – | – | – | – |
-| `int column()` | – | – | – | – |
-| `boolean enabled()` | – | – | – | – |
-| `Runnable onActivate()` | – | – | – | – |
-
-## `SwitchScanEngine.State`
-
-```text
-static final enum SwitchScanEngine.State
-```
-
-Aktueller Zustand der Scanning-Maschine.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `IDLE` | Kein Graph gesetzt oder Loop-Limit auf oberster Ebene erreicht (Ruhezustand). |
-| `SCANNING_ROWS` | Auto-/Step-Scan über Zeilen im Matrix-Modus. |
-| `SCANNING_ITEMS` | Auto-/Step-Scan über Elemente einer ausgewählten Zeile (bzw. lineare Liste). |
-| `PAUSED` | Durch den Pause-Slot pausiert; ein Tastendruck setzt den Scan fort. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SwitchScanEngine.State[] values()` | – | – | – | – |
-| `static SwitchScanEngine.State valueOf(String name)` | – | `name` | – | – |
-
-## `SystemGlyphSource`
-
-```text
-interface SystemGlyphSource
-```
-
-Liefert eine Systemschrift für Glyphen, die keine Projektschrift abdeckt (`#5503`). Die Implementierung liegt in `de.swfdtf.platform` und wird beim Start einmal per `install(SystemGlyphSource)` registriert; `graphics` fragt sie nur ab.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Optional<Path> fontFor(int codepoint)` | Sucht eine Systemschrift mit sichtbarem Glyph. | `codepoint`: Unicode-Codepoint | Schriftdatei oder leer | – |
-| `static void install(SystemGlyphSource source)` | Registriert die prozessweite Quelle. | `source`: Quelle oder `null` zum Entfernen | – | – |
-| `static Optional<SystemGlyphSource> installed()` | Liefert die registrierte Quelle. | – | Quelle oder leer | – |
-
-## `SystemGlyphSource.Holder`
-
-```text
-static final class SystemGlyphSource.Holder
-```
-
-Ablage der registrierten Quelle.
-
-## `TapCadenceCheck`
-
-```text
-final class TapCadenceCheck
-```
-
-Erkennt maschinell gleichmäßige Tipp-Folgen (`#2597`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static boolean isSuspicious(double[] tapMillis)` | Prüft die Abstände zwischen Tipps. | `tapMillis`: Zeitpunkte in Millisekunden, aufsteigend | ob die Standardabweichung der Abstände unter 2 ms liegt; zu kurze Folgen gelten als unauffällig | – |
-
-## `TaskScheduler`
-
-```text
-final class TaskScheduler implements AutoCloseable
-```
-
-Aufgabenplaner mit Single-Thread-Rückfall (`#5450`). Im Modus `Mode#WORKER_THREADS` laufen Aufgaben auf einem Pool von Worker-Threads. Steht keine echte Nebenläufigkeit zur Verfügung (Browser ohne `SharedArrayBuffer`, siehe `detectMode(boolean, int)`), arbeitet der Planer im Modus `Mode#SINGLE_THREAD_COOPERATIVE`: Aufgaben landen in einer Warteschlange und werden vom Hauptthread in `runFrameSlice()` kooperativ in Zeitscheiben abgearbeitet. Eine Scheibe beginnt einen weiteren Schritt nur, wenn er nach der laufenden Schrittdauer-Schätzung noch ins Frame-Budget passt (der erste Schritt einer Scheibe läuft immer, damit jede Aufgabe vorankommt); lange Aufgaben werden als `SlicedTask` in kleine Schritte zerlegt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_SLICE_BUDGET_NANOS` | `long` | `4000000` | Standardbudget einer Zeitscheibe pro Frame (4 ms). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TaskScheduler(TaskScheduler.Mode mode, int workerCount)` | Erzeugt einen Planer mit Standardbudget und `System#nanoTime()`. | `mode`: Ausführungsmodus<br>`workerCount`: Anzahl Worker-Threads (nur `Mode#WORKER_THREADS`, mindestens 1) | – |
-| `TaskScheduler(TaskScheduler.Mode mode, int workerCount, long sliceBudgetNanos, LongSupplier clock)` | Erzeugt einen Planer. | `mode`: Ausführungsmodus<br>`workerCount`: Anzahl Worker-Threads (nur `Mode#WORKER_THREADS`, mindestens 1)<br>`sliceBudgetNanos`: Zeitbudget einer kooperativen Scheibe in Nanosekunden (`> 0`)<br>`clock`: monotone Uhr in Nanosekunden | `IllegalArgumentException`: bei ungültigem Budget oder Worker-Anzahl |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TaskScheduler.Mode detectMode(boolean sharedArrayBufferAvailable, int processors)` | Wählt den Modus anhand der Laufzeitumgebung: ohne `SharedArrayBuffer` (Browser ohne Cross-Origin- Isolation) oder mit nur einem Prozessor gibt es keine echten Worker-Threads. | `sharedArrayBufferAvailable`: ob geteilter Speicher zwischen Threads verfügbar ist (Desktop: `true`)<br>`processors`: Anzahl verfügbarer Prozessoren | passender Modus | – |
-| `TaskScheduler.Mode mode()` | Liefert den Ausführungsmodus. | – | Modus | – |
-| `<T> CompletableFuture<T> submit(Callable<T> task)` | Reicht eine unteilbare Aufgabe ein. | `task`: Aufgabe | Zukunft des Ergebnisses | `IllegalStateException`: nach `close()` |
-| `CompletableFuture<Void> submitSliced(TaskScheduler.SlicedTask task)` | Reicht eine in Schritte zerlegte Aufgabe ein. Im Worker-Modus laufen alle Schritte am Stück auf einem Worker. | `task`: Aufgabe | Zukunft, die nach dem letzten Schritt erfüllt wird | `IllegalStateException`: nach `close()` |
-| `int runFrameSlice()` | Arbeitet im kooperativen Modus Aufgaben ab, bis das Budget verbraucht oder die Warteschlange leer ist. Muss einmal pro Frame vom Hauptthread aufgerufen werden; im Worker-Modus kehrt die Methode sofort zurück. | – | Anzahl in dieser Scheibe ausgeführter Schritte | – |
-| `int pendingTasks()` | Liefert die Anzahl wartender kooperativer Aufgaben. | – | Warteschlangenlänge (im Worker-Modus `0`) | – |
-| `long lastSliceNanos()` | Liefert die Dauer der letzten Zeitscheibe. | – | Nanosekunden | – |
-| `long maxSliceNanos()` | Liefert die längste bisher gemessene Zeitscheibe. | – | Nanosekunden | – |
-| `void close()` | Beendet die Worker und bricht wartende kooperative Aufgaben ab. | – | – | – |
-
-## `TaskScheduler.Mode`
-
-```text
-static final enum TaskScheduler.Mode
-```
-
-Ausführungsmodus.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `WORKER_THREADS` | Aufgaben laufen parallel auf Worker-Threads. |
-| `SINGLE_THREAD_COOPERATIVE` | Aufgaben laufen kooperativ in Zeitscheiben auf dem Hauptthread. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TaskScheduler.Mode[] values()` | – | – | – | – |
-| `static TaskScheduler.Mode valueOf(String name)` | – | `name` | – | – |
-
-## `TaskScheduler.SlicedTask`
-
-```text
-static interface TaskScheduler.SlicedTask
-```
-
-In Schritte zerlegbare Aufgabe für kooperatives Scheduling.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean step()` | Führt den nächsten kurzen Arbeitsschritt aus. | – | `true`, wenn die Aufgabe vollständig erledigt ist | `Exception`: bei Fehlern; die Aufgabe gilt dann als gescheitert |
-
-## `TextureBudgetPolicy`
-
-```text
-final class TextureBudgetPolicy
-```
-
-Texturbudget-Richtlinie (`#5483`): Wählt pro Textur die Mip-Stufe, damit die größere Kantenlänge das Geräte-Limit nicht überschreitet. Verkleinerungen werden protokolliert (`downscaledAssets()`). Die Richtlinie lädt keine Pixel; sie berechnet nur Zielgrößen. Der Aufrufer wendet die Mip-Stufe beim Laden an.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TextureBudgetPolicy(int maxDimension)` | Erzeugt eine Richtlinie für ein Geräte-Limit. | `maxDimension`: größte zulässige Kantenlänge in Pixeln, mindestens `1` | `IllegalArgumentException`: wenn `maxDimension` kleiner als `1` ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TextureBudgetPolicy.Decision plan(String assetId, int width, int height)` | Berechnet die Zielgröße einer Textur und protokolliert Verkleinerungen. | `assetId`: Asset-Kennung für das Protokoll<br>`width`: Quellbreite in Pixeln, mindestens `1`<br>`height`: Quellhöhe in Pixeln, mindestens `1` | Entscheidung mit Zielgröße und Mip-Stufe | `IllegalArgumentException`: bei Größen unterhalb von `1` |
-| `List<TextureBudgetPolicy.Decision> downscaledAssets()` | Liefert alle bisher verkleinerten Assets in Aufrufreihenfolge. | – | unveränderliche Protokollliste | – |
-
-## `TextureBudgetPolicy.Decision`
-
-```text
-static final record TextureBudgetPolicy.Decision
-```
-
-Ergebnis einer Budgetprüfung für eine Textur.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `assetId` | `String` | Asset-Kennung |
-| `sourceWidth` | `int` | Quellbreite |
-| `sourceHeight` | `int` | Quellhöhe |
-| `targetWidth` | `int` | Zielbreite nach Mip-Auswahl |
-| `targetHeight` | `int` | Zielhöhe nach Mip-Auswahl |
-| `mipSkip` | `int` | Anzahl übersprungener Mip-Stufen, `0` wenn unverändert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Decision(String assetId, int sourceWidth, int sourceHeight, int targetWidth, int targetHeight, int mipSkip)` | – | `assetId`<br>`sourceWidth`<br>`sourceHeight`<br>`targetWidth`<br>`targetHeight`<br>`mipSkip` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean downscaled()` | Gibt an, ob die Textur verkleinert wurde. | – | `true` bei `mipSkip > 0` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String assetId()` | – | – | – | – |
-| `int sourceWidth()` | – | – | – | – |
-| `int sourceHeight()` | – | – | – | – |
-| `int targetWidth()` | – | – | – | – |
-| `int targetHeight()` | – | – | – | – |
-| `int mipSkip()` | – | – | – | – |

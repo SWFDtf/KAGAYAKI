@@ -288,10 +288,10 @@ public class AdvDialogueScreen extends Screen {
         float textHeight = Math.max(152.0f, h - 98.0f);
         boolean above = prefs().isSecondSubtitleAbove();
         textHeight -= secondHeight;
-        this.rootContainer.addChildAt(this.dialogueText, x + 144.0f, y + 26.0f + (above ? secondHeight : 0),
+        this.rootContainer.addChildAt(this.dialogueText, x + 144.0f, y + 42.0f + (above ? secondHeight : 0),
                 w - 180.0f, textHeight);
         if (secondHeight > 0) {
-            this.rootContainer.addChildAt(this.secondText, x + 144.0f, y + 26.0f + (above ? 0 : textHeight),
+            this.rootContainer.addChildAt(this.secondText, x + 144.0f, y + 42.0f + (above ? 0 : textHeight),
                     w - 180.0f, secondHeight);
         }
         this.rootContainer.addChildAt(this.statusBadge, x + w - 240.0f, y + 12.0f, 210.0f, 28.0f);

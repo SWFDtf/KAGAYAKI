@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: ClipPreviewViewport bis DubTimingRiskChecker
+# `de.swfdtf.tools`: ClipPreviewViewport bis DslFuzzer.FeatureSink
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -144,6 +144,71 @@ Strukturierter JSON-Bericht eines CLI-Unterkommandos.
 | `String outputPath()` | – | – | – | – |
 | `List<CliReportSchema.Finding> findings()` | – | – | – | – |
 | `Map<String, Object> metrics()` | – | – | – | – |
+
+## `ColdBootTimerGate`
+
+```text
+final class ColdBootTimerGate
+```
+
+Cold-Boot- und Time-to-First-Frame-Timer-Gate (`#3260`). Startet eine frische Kind-JVM, misst die reale Gesamtstartzeit ab Prozessstart über `EngineApplication#initialize()` bis zum ersten abgeschlossenen Frame des Titelbildschirms (`EngineApplication#stepOnce(double)`) und prüft sie gegen das Budget (Standard: `< 1.200 ms`). Hinweis: Im Headless-Modus werden Engine, Skriptlaufzeit, `GameRuntimeCoordinator` und das logische Titelbild-Frame ohne natives GLFW-/OpenGL-Fenster initialisiert.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_BUDGET_MS` | `long` | `1200` | Standardbudget für den Cold-Boot in Millisekunden. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ColdBootTimerGate.Report measureColdBoot(Path projectDir, long budgetMs)` | Startet eine frische Kind-JVM für `projectDir` und misst den realen Cold-Boot. | `projectDir`: Projektverzeichnis mit `project.vjava.json`<br>`budgetMs`: maximale erlaubte Gesamtstartzeit in ms (`> 0`) | `Report` | `IOException`: wenn der Kindprozess nicht gestartet werden kann<br>`InterruptedException`: wenn das Warten unterbrochen wird |
+| `static int runProbe(Path projectDir, PrintStream out)` | In-Prozess-Probe für die Kind-JVM: initialisiert die Engine im Standalone-Modus und rendert den ersten Titelbild-Frame. | `projectDir`: Projektverzeichnis<br>`out`: Ausgabestrom für strukturierte Zeitmarken | `0` bei Erfolg, sonst `1` | – |
+| `static int runCli(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `[--probe <dir>]` oder `[--project <dir>] [--budget-ms N]`<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | `0` bestanden, `1` Budget überschritten/Fehler, `2` falscher Aufruf | – |
+| `static void main(String[] args)` | Startpunkt für den Gradle-Task `coldBootGate` und Kindprozesse. | `args`: CLI-Argumente | – | – |
+
+## `ColdBootTimerGate.Report`
+
+```text
+static final record ColdBootTimerGate.Report
+```
+
+Messbericht eines Cold-Boot-Durchlaufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `projectDir` | `Path` | geprüftes Projektverzeichnis |
+| `totalColdBootMs` | `double` | gesamte Zeit vom JVM-Prozessstart bis zum Ende des ersten Frames in ms |
+| `engineInitMs` | `double` | Dauer von `EngineApplication#initialize()` in ms |
+| `firstFrameMs` | `double` | Dauer des ersten `EngineApplication#stepOnce(double)`-Aufrufs in ms |
+| `budgetMs` | `long` | erlaubtes Gesamtbudget in ms |
+| `exitCode` | `int` | Exit-Code des Kindprozesses |
+| `passed` | `boolean` | `true`, wenn `exitCode == 0 && totalColdBootMs < budgetMs` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(Path projectDir, double totalColdBootMs, double engineInitMs, double firstFrameMs, long budgetMs, int exitCode, boolean passed)` | – | `projectDir`<br>`totalColdBootMs`<br>`engineInitMs`<br>`firstFrameMs`<br>`budgetMs`<br>`exitCode`<br>`passed` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String formatSummary()` | Formatiert eine kompakte Ergebniszeile. | – | lesbare Kennzahlenzeile | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path projectDir()` | – | – | – | – |
+| `double totalColdBootMs()` | – | – | – | – |
+| `double engineInitMs()` | – | – | – | – |
+| `double firstFrameMs()` | – | – | – | – |
+| `long budgetMs()` | – | – | – | – |
+| `int exitCode()` | – | – | – | – |
+| `boolean passed()` | – | – | – | – |
 
 ## `CompilerPluginHost`
 
@@ -2825,6 +2890,77 @@ Ergebnis eines Laufs.
 | `int examples()` | – | – | – | – |
 | `List<DocTestRunner.Failure> failures()` | – | – | – | – |
 
+## `DrawCallBatchBenchmark`
+
+```text
+final class DrawCallBatchBenchmark
+```
+
+Draw-Call-Batching-Effizienz-Benchmark für gemischte Sprites, Partikel und Text-Glyphen (`#3254`). Speist `{@value #DEFAULT_ITEM_COUNT}` gemischte, verschachtelt eingereichte Renderelemente (Sprites, Partikel und Glyphen) in den produktiven `MultiDrawIndirectBatcher` samt `MultiDrawIndirectBatcher.TextureArrayIndirection` und prüft, dass identische Material-Layer auf höchstens `{@value #DEFAULT_MAX_DRAW_CALLS}` Draw-Calls zusammengefasst werden. Zusätzlich misst `DynamicTextureAtlas#computeBatchStats(List)` die Textur-Bind-Reduktion.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_ITEM_COUNT` | `int` | `1000` | Standardanzahl gemischter Elemente pro Frame. |
+| `DEFAULT_MAX_DRAW_CALLS` | `int` | `12` | Standard-Obergrenze für Draw-Calls pro Frame. |
+| `DEFAULT_FRAMES` | `int` | `100` | Standard-Anzahl gemessener Frames. |
+| `DEFAULT_WARMUP` | `int` | `20` | Standard-Anzahl Warmup-Frames. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DrawCallBatchBenchmark.Report runDefault()` | Führt den Standard-Benchmark mit 1.000 gemischten Sprites (500), Partikeln (300) und Glyphen (200) über 8 Material-Layer aus (Limit: `{@value #DEFAULT_MAX_DRAW_CALLS}` Draw-Calls). | – | `Report` | – |
+| `static DrawCallBatchBenchmark.Report run(int itemCount, int spriteMaterials, int particleMaterials, int glyphMaterials, int maxAllowedDrawCalls, int frames, int warmup)` | Führt den Batching-Benchmark mit konfigurierbarer Material- und Elementverteilung aus. | `itemCount`: Gesamtanzahl Elemente pro Frame (`> 0`)<br>`spriteMaterials`: Anzahl Sprite-Material-Buckets (`>= 1`)<br>`particleMaterials`: Anzahl Partikel-Material-Buckets (`>= 0`)<br>`glyphMaterials`: Anzahl Text-Glyphen-Material-Buckets (`>= 0`)<br>`maxAllowedDrawCalls`: erlaubtes Draw-Call-Limit (`>= 1`)<br>`frames`: gemessene Frames (`>= 1`)<br>`warmup`: Warmup-Frames (`>= 0`) | `Report` | – |
+| `static int runCli(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `[--max-draw-calls N]`<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | `0` bestanden, `1` Limit überschritten, `2` falscher Aufruf | – |
+| `static void main(String[] args)` | Startpunkt für den Gradle-Task `drawCallBenchmark`. | `args`: CLI-Argumente | – | – |
+
+## `DrawCallBatchBenchmark.Report`
+
+```text
+static final record DrawCallBatchBenchmark.Report
+```
+
+Messbericht des Batching-Benchmarks.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `itemsPerFrame` | `int` | Anzahl eingereichter Sprites/Partikel/Glyphen pro Frame |
+| `distinctMaterials` | `int` | Anzahl genutzter Material-Buckets |
+| `unbatchedDrawCalls` | `int` | Draw-Calls ohne Batching (= `itemsPerFrame`) |
+| `batchedDrawCalls` | `int` | Draw-Calls mit `MultiDrawIndirectBatcher` |
+| `materialStateChanges` | `int` | Anzahl `bindMaterial`-Zustandswechsel pro Frame |
+| `maxAllowedDrawCalls` | `int` | konfiguriertes Draw-Call-Limit |
+| `atlasBindReduction` | `double` | Bind-Reduktion laut `DynamicTextureAtlas` in `[0, 1]` |
+| `avgFrameMicros` | `double` | durchschnittliche CPU-Zeit pro Batch-Frame in Mikrosekunden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(int itemsPerFrame, int distinctMaterials, int unbatchedDrawCalls, int batchedDrawCalls, int materialStateChanges, int maxAllowedDrawCalls, double atlasBindReduction, double avgFrameMicros)` | – | `itemsPerFrame`<br>`distinctMaterials`<br>`unbatchedDrawCalls`<br>`batchedDrawCalls`<br>`materialStateChanges`<br>`maxAllowedDrawCalls`<br>`atlasBindReduction`<br>`avgFrameMicros` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean passed()` | Prüft, ob Draw-Calls und State-Changes das Limit einhalten. | – | `true` bei `batchedDrawCalls <= maxAllowedDrawCalls` | – |
+| `String formatSummary()` | Formatiert eine kompakte Ergebniszeile. | – | formatierte Kennzahlenzeile | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int itemsPerFrame()` | – | – | – | – |
+| `int distinctMaterials()` | – | – | – | – |
+| `int unbatchedDrawCalls()` | – | – | – | – |
+| `int batchedDrawCalls()` | – | – | – | – |
+| `int materialStateChanges()` | – | – | – | – |
+| `int maxAllowedDrawCalls()` | – | – | – | – |
+| `double atlasBindReduction()` | – | – | – | – |
+| `double avgFrameMicros()` | – | – | – | – |
+
 ## `DrawCallInspector`
 
 ```text
@@ -2926,181 +3062,3 @@ Empfängt Abdeckungsmerkmale einer Ausführung.
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `void hit(String feature)` | Meldet ein Merkmal. | `feature`: Merkmal (beliebiger stabiler Text) | – | – |
-
-## `DslFuzzer.Finding`
-
-```text
-static final record DslFuzzer.Finding
-```
-
-Ein Fund.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `target` | `String` | Zielname |
-| `kind` | `DslFuzzer.FindingKind` | Art |
-| `signature` | `String` | Ausnahmeklasse und oberster Stack-Frame |
-| `minimizedInput` | `String` | minimierte Eingabe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(String target, DslFuzzer.FindingKind kind, String signature, String minimizedInput)` | – | `target`<br>`kind`<br>`signature`<br>`minimizedInput` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String target()` | – | – | – | – |
-| `DslFuzzer.FindingKind kind()` | – | – | – | – |
-| `String signature()` | – | – | – | – |
-| `String minimizedInput()` | – | – | – | – |
-
-## `DslFuzzer.FindingKind`
-
-```text
-static final enum DslFuzzer.FindingKind
-```
-
-Art eines Fundes.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CRASH` | Unbehandelte Ausnahme oder `Error`. |
-| `TIMEOUT` | Zeitlimit je Eingabe überschritten. |
-| `OOM` | `OutOfMemoryError`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static DslFuzzer.FindingKind[] values()` | – | – | – | – |
-| `static DslFuzzer.FindingKind valueOf(String name)` | – | `name` | – | – |
-
-## `DslFuzzer.FuzzTarget`
-
-```text
-static interface DslFuzzer.FuzzTarget
-```
-
-Ein Fuzzing-Ziel.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String name()` | Name des Ziels. | – | Name | – |
-| `void execute(String input, DslFuzzer.FeatureSink sink)` | Führt das Ziel mit einer Eingabe aus. | `input`: Eingabe<br>`sink`: Abdeckungsmerkmale | – | `Exception`: wenn das Ziel eine Ausnahme wirft |
-| `boolean expected(Throwable failure)` | Gibt an, ob eine Ausnahme dokumentiert und damit behandelt ist. | `failure`: aufgetretene Ausnahme | `true`, wenn erwartet | – |
-| `List<String> seeds()` | Start-Korpus. | – | Saat-Eingaben | – |
-
-## `DslFuzzer.Options`
-
-```text
-static final record DslFuzzer.Options
-```
-
-Laufparameter.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `seed` | `long` | Zufallssaat (Läufe sind bei gleicher Saat und Ausführungszahl reproduzierbar) |
-| `budget` | `Duration` | Zeitbudget je Ziel |
-| `maxExecutions` | `long` | Höchstzahl Ausführungen je Ziel |
-| `inputTimeout` | `Duration` | Zeitlimit je Eingabe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Options(long seed, Duration budget, long maxExecutions, Duration inputTimeout)` | Validiert die Parameter. | `seed`: Saat<br>`budget`: Zeitbudget<br>`maxExecutions`: Höchstzahl Ausführungen<br>`inputTimeout`: Zeitlimit je Eingabe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long seed()` | – | – | – | – |
-| `Duration budget()` | – | – | – | – |
-| `long maxExecutions()` | – | – | – | – |
-| `Duration inputTimeout()` | – | – | – | – |
-
-## `DslFuzzer.Report`
-
-```text
-static final record DslFuzzer.Report
-```
-
-Ergebnis eines Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `target` | `String` | Zielname |
-| `executions` | `long` | Anzahl Ausführungen |
-| `features` | `int` | Anzahl unterschiedlicher Merkmale |
-| `corpusSize` | `int` | Korpusgröße vor der Minimierung |
-| `minimizedCorpus` | `List<String>` | merkmalserhaltend minimierter Korpus |
-| `findings` | `List<DslFuzzer.Finding>` | Funde (leer = sauber) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(String target, long executions, int features, int corpusSize, List<String> minimizedCorpus, List<DslFuzzer.Finding> findings)` | Kopiert die Listen unveränderlich. | `target`: Zielname<br>`executions`: Ausführungen<br>`features`: Merkmale<br>`corpusSize`: Korpusgröße<br>`minimizedCorpus`: minimierter Korpus<br>`findings`: Funde | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String target()` | – | – | – | – |
-| `long executions()` | – | – | – | – |
-| `int features()` | – | – | – | – |
-| `int corpusSize()` | – | – | – | – |
-| `List<String> minimizedCorpus()` | – | – | – | – |
-| `List<DslFuzzer.Finding> findings()` | – | – | – | – |
-
-## `DubTimingRiskChecker`
-
-```text
-final class DubTimingRiskChecker
-```
-
-Zielsprachabhängige Lip-Flap- und Voice-Budget-Prüfung (`#2642`). Schätzt die Sprechdauer einer Übersetzung aus Silben pro Sekunde je Zielsprache und setzt sie ins Verhältnis zur Referenz-Audiodauer der Quellsprache. Jede Zeile erhält ein Duration-Ratio (`geschätzt / Referenz`); Zeilen mit einem Ratio über `RISK_RATIO` (1,25) werden als `CODE_RISK` markiert. Die Silbenzahl ist eine Näherung über Vokalgruppen je Wort bzw. für Japanisch über Schriftzeichen; die Silben-pro-Sekunde-Werte sind feste Richtwerte je Sprache. CLI: `run(args, out, err)` liest eine TSV-Datei mit den Spalten `id`, `lang`, `referenzSekunden`, `text` (eine Kopfzeile ist optional) und gibt einen Bericht aus. Rückgabe `0` ohne Risiko, `1` bei mindestens einem Risiko, `2` bei Nutzungs- oder Lesefehlern.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `RISK_RATIO` | `double` | `1.25` | Schwelle des Duration-Ratio, ab der eine Zeile riskant ist (exklusiv). |
-| `CODE_RISK` | `String` | `"DUB_TIMING_RISK"` | Diagnosecode für riskante Zeilen. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DubTimingRiskChecker()` | Erstellt einen `DubTimingRiskChecker`; die Klasse besitzt nur statische Methoden. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static DubTimingRiskChecker.Row evaluate(String lineId, String language, String translatedText, double referenceSeconds)` | Bewertet eine einzelne Übersetzungszeile. | `lineId`: Zeilen-ID<br>`language`: Zielsprache (z. B. `de`, `ru`; unbekannte Sprachen nutzen 4,5 Silben/s)<br>`translatedText`: übersetzter Text<br>`referenceSeconds`: Referenz-Audiodauer der Quellsprache in Sekunden (muss `> 0` sein) | bewertete Zeile | `NullPointerException`: wenn ein Textargument `null` ist<br>`IllegalArgumentException`: wenn die Referenzdauer nicht positiv ist |
-| `static String formatReport(List<DubTimingRiskChecker.Row> rows)` | Formatiert Bewertungszeilen als Text-Tabelle mit Duration-Ratio je Zeile. | `rows`: bewertete Zeilen | Bericht mit einer Zeile je Eintrag und Zusammenfassung | `NullPointerException`: wenn `rows` `null` ist |
-| `static int run(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg: liest eine TSV-Datei und schreibt den Bericht auf `out`. | `args`: `<datei.tsv>` mit Spalten `id`, `lang`, `referenzSekunden`, `text`<br>`out`: Ausgabe für den Bericht<br>`err`: Ausgabe für Fehlermeldungen | `0` ohne Risiko, `1` mit Risiko, `2` bei Nutzungs- oder Lesefehlern | `NullPointerException`: wenn ein Argument `null` ist |

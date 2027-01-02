@@ -1,8 +1,378 @@
-# `de.swfdtf.tools`: ShaderHotReloader bis StudioAuthoringToolkit.VoiceMatchProposal
+# `de.swfdtf.tools`: ScriptWordCountAnalyzer.SpeakerStats bis Studio3DInspectorService.PropDragResult
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ScriptWordCountAnalyzer.SpeakerStats`
+
+```text
+static final record ScriptWordCountAnalyzer.SpeakerStats
+```
+
+Aggregated dialogue statistics for a single speaker.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `speakerId` | `String` | speaker identifier (or `{@value #NARRATOR_SPEAKER_ID}` for narration) |
+| `lineCount` | `int` | number of spoken dialogue lines |
+| `wordCount` | `int` | total number of words across all lines |
+| `charCount` | `int` | total number of characters across all tag-stripped lines |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SpeakerStats(String speakerId, int lineCount, int wordCount, int charCount)` | Validates speaker identifier and non-negative counters. | `speakerId`<br>`lineCount`<br>`wordCount`<br>`charCount` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String speakerId()` | – | – | – | – |
+| `int lineCount()` | – | – | – | – |
+| `int wordCount()` | – | – | – | – |
+| `int charCount()` | – | – | – | – |
+
+## `ScrubInputMapper`
+
+```text
+final class ScrubInputMapper
+```
+
+Abbildung von MIDI-CC- und Gamepad-Achsenwerten auf Timeline-Scrubbing (`#1365`). Eingehende Werte überschreiben einen einzigen Zielwert (`offer(double)`), damit sich bei schnellen Drehgebern keine Ereignisschlange staut; der Renderthread holt den jeweils neuesten Wert über `drain()` ab. Die Geräteanbindung (javax.sound.midi, SDL-Gamepad) liegt außerhalb dieser Klasse.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScrubInputMapper()` | Erzeugt einen Mapper ohne ausstehenden Zielwert. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double normalizeCc(int cc)` | Normalisiert einen MIDI-Controller-Wert. | `cc`: Controller-Wert 0–127 | Wert im Bereich 0 bis 1 | `IllegalArgumentException`: wenn `cc` außerhalb von 0–127 liegt |
+| `static double applyDeadZone(double axis, double dead)` | Wendet eine Totzone auf eine Achse im Bereich −1 bis 1 an. Innerhalb der Totzone ist das Ergebnis 0, außerhalb wird der Ausschlag auf −1 bis 1 gestreckt. | `axis`: Achsenwert −1 bis 1<br>`dead`: Totzone 0 bis 1 (exklusiv) | bereinigter Achsenwert | – |
+| `static long playheadMicros(double normalized, long durationMicros)` | Playhead-Position zu einem normalisierten Wert. | `normalized`: Wert 0 bis 1<br>`durationMicros`: Länge der Timeline in Mikrosekunden | Position in Mikrosekunden | – |
+| `void offer(double normalized)` | Übernimmt den neuesten Zielwert; ältere, noch nicht abgeholte Werte werden verworfen. | `normalized`: Wert 0 bis 1, wird auf den Bereich geklemmt | – | – |
+| `Optional<Double> drain()` | Holt den neuesten Zielwert seit dem letzten Abholen. | – | Zielwert, oder leer wenn seit dem letzten Abholen keiner eingegangen ist | – |
+
+## `SecretScanner`
+
+```text
+final class SecretScanner
+```
+
+Durchsucht Text (Repository-Diffs, Ressourcen-Dateien) nach privaten Schlüsseln, Cloud- und Plattform-Tokens sowie offensichtlich hartcodierten Zugangsdaten (#3238). Aufruf: `SecretScanner [--stdin] [Datei ...]`. Der Prozess endet mit Exit-Code 1, sobald mindestens ein Fund existiert, sonst mit 0. Die Klasse hat keine Abhängigkeiten und läuft auch als Single-File-Programm (`java SecretScanner.java`), damit der Pre-Push-Hook keinen Gradle-Lauf benötigt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `EXIT_FINDINGS` | `int` | `1` | Exit-Code, wenn mindestens ein Fund gemeldet wurde. |
+| `EXIT_CLEAN` | `int` | `0` | Exit-Code, wenn kein Fund vorliegt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<SecretScanner.Finding> scan(String source, String text)` | Sucht alle Funde in einem Text. | `source`: Quelle für die Ausgabe<br>`text`: zu durchsuchender Text | Funde in Zeilenreihenfolge, nie `null` | – |
+| `static int run(String[] args, InputStream stdin, PrintStream out)` | Führt den Scan für Dateien oder stdin aus und schreibt Funde nach `out`. | `args`: Kommandozeilenargumente: `--stdin` und/oder Dateipfade<br>`stdin`: Eingabestrom für `--stdin`<br>`out`: Ausgabe für Funde | `EXIT_FINDINGS` bei Funden, sonst `EXIT_CLEAN` | `IOException`: wenn eine Datei nicht gelesen werden kann |
+| `static void main(String[] args)` | Einstiegspunkt für Hook und CLI. | `args`: Argumente, siehe `run(String[], InputStream, PrintStream)` | – | `IOException`: bei Lesefehlern |
+
+## `SecretScanner.Finding`
+
+```text
+static final record SecretScanner.Finding
+```
+
+Ein einzelner Fund.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `source` | `String` | Quelle (Dateiname oder `stdin`) |
+| `line` | `int` | Zeilennummer, beginnend bei 1 |
+| `rule` | `String` | menschenlesbare Regel, die angeschlagen hat |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(String source, int line, String rule)` | – | `source`<br>`line`<br>`rule` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String source()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String rule()` | – | – | – | – |
+
+## `SemVer`
+
+```text
+final class SemVer
+```
+
+SemVer-2.0.0-Versionen und -Bereiche für den Mod-/Plugin-Resolver (`#2825`). Bereichssyntax (npm-kompatible Teilmenge): `*`/`x`, exakte Versionen (`1.2.3`, `=1.2.3`), Vergleiche (`>`, `>=`, `<`, `<=`), `^1.2.3`, `~1.2.3`, Teilversionen (`1`, `1.2`, `1.x`), Bindestrich-Bereiche (`1.0.0 - 2.0.0`), Leerzeichen = UND, `||` = ODER. Vorabversionen (`1.0.0-beta`) erfüllen einen Bereich nur, wenn ein Vergleich desselben UND-Blocks eine Vorabversion mit gleichem `major.minor.patch` nennt (npm-Regel).
+
+## `SemVer.Range`
+
+```text
+static final class SemVer.Range
+```
+
+Ein SemVer-Bereich (ODER über UND-Blöcke von Vergleichen); unveränderlich, Gleichheit über den Quelltext.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SemVer.Range parse(String text)` | Parst einen Bereich. | `text`: Bereichstext, z. B. `^1.2.0 \|\| >=2.1.0 <3.0.0` | Bereich | `IllegalArgumentException`: bei ungültiger Syntax |
+| `boolean contains(SemVer.Version version)` | Prüft, ob eine Version im Bereich liegt. | `version`: Version | `true`, wenn mindestens ein UND-Block erfüllt ist | – |
+| `String source()` | Liefert den Originaltext. | – | Bereichstext | – |
+| `String toString()` | – | – | – | – |
+| `boolean equals(Object other)` | – | `other` | – | – |
+| `int hashCode()` | – | – | – | – |
+
+## `SemVer.Version`
+
+```text
+static final record SemVer.Version implements Comparable<SemVer.Version>
+```
+
+Eine SemVer-2.0.0-Version. Die Ordnung folgt der SemVer-Präzedenz (§11); Build-Metadaten haben dort keine Präzedenz und dienen hier nur als letzter, deterministischer Gleichstandsbrecher.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `major` | `int` | Hauptversion |
+| `minor` | `int` | Nebenversion |
+| `patch` | `int` | Patch-Version |
+| `prerelease` | `List<String>` | Vorabkennungen (leer = Release) |
+| `build` | `String` | Build-Metadaten (leer = keine) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Version(int major, int minor, int patch, List<String> prerelease, String build)` | Validiert und kopiert die Felder. | `major`: Hauptversion<br>`minor`: Nebenversion<br>`patch`: Patch-Version<br>`prerelease`: Vorabkennungen<br>`build`: Build-Metadaten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SemVer.Version parse(String text)` | Parst eine vollständige SemVer-Version (optional mit führendem `v`). | `text`: Versionstext, z. B. `1.4.0-rc.1+build.7` | Version | `IllegalArgumentException`: wenn der Text keine gültige SemVer-Version ist |
+| `boolean isPrerelease()` | Liefert, ob es sich um eine Vorabversion handelt. | – | `true` bei Vorabkennungen | – |
+| `int compareTo(SemVer.Version o)` | – | `o` | – | – |
+| `int comparePrecedence(SemVer.Version o)` | Vergleicht nach SemVer-Präzedenz ohne Build-Metadaten. | `o`: andere Version | Vergleichsergebnis | – |
+| `String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int major()` | – | – | – | – |
+| `int minor()` | – | – | – | – |
+| `int patch()` | – | – | – | – |
+| `List<String> prerelease()` | – | – | – | – |
+| `String build()` | – | – | – | – |
+
+## `ServerRuntimeBundler`
+
+```text
+final class ServerRuntimeBundler
+```
+
+Erzeugt per `jlink` eine minimale Java-Laufzeit für den Language-Server (`#5296`). Für fremde Plattformen wird das `jmods`-Verzeichnis eines JDK der Zielplattform (gleiche Java-Version) übergeben; ohne Angabe wird die Laufzeit für die Host-Plattform gebaut. Die Engine-Jars liegen nicht in der Laufzeit, sondern werden beim Start per Klassenpfad angegeben.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SERVER_MODULES` | `List<String>` | – | Module des Language-Servers: `java.base`, der Java-Compiler für eingebettete Java-Blöcke und das Zip-Dateisystem, das der Compiler zum Lesen von Jars braucht. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ServerRuntimeBundler.ServerRuntime bundle(Path output)` | Baut die Laufzeit mit `SERVER_MODULES` für die Host-Plattform. | `output`: noch nicht vorhandenes Zielverzeichnis | Laufzeit | `IOException`: wenn `jlink` fehlt oder fehlschlägt |
+| `static ServerRuntimeBundler.ServerRuntime bundle(Path output, Path targetJmods)` | Baut die Laufzeit mit `SERVER_MODULES`. | `output`: noch nicht vorhandenes Zielverzeichnis<br>`targetJmods`: `jmods` der Zielplattform oder `null` für den Host | Laufzeit | `IOException`: wenn `jlink` fehlt oder fehlschlägt |
+
+## `ServerRuntimeBundler.ServerRuntime`
+
+```text
+static final record ServerRuntimeBundler.ServerRuntime
+```
+
+Fertige Laufzeit.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `home` | `Path` | Wurzel der Laufzeit |
+| `java` | `Path` | Startprogramm |
+| `sizeBytes` | `long` | Größe aller Dateien |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ServerRuntime(Path home, Path java, long sizeBytes)` | – | `home`<br>`java`<br>`sizeBytes` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path home()` | – | – | – | – |
+| `Path java()` | – | – | – | – |
+| `long sizeBytes()` | – | – | – | – |
+
+## `ShaderGraphDocument`
+
+```text
+final class ShaderGraphDocument
+```
+
+Datenmodell des Shader-Graph-Editors (`#4636`): Knoten mit typisierten Ports, Verbindungen, Zyklen- und Typprüfung sowie kanonische JSON-Serialisierung als `.kagshader`. Ports sind typisiert (`PortType`): `float1`–`float4`, `Texture2D` und `Sampler`. Eine Verbindung `(from, to, input)` führt den Ausgang von `from` an den Eingang `input` von `to`. Typ-Unverträglichkeiten, doppelte Eingänge, unbekannte Knoten und Zyklen werden beim Verbinden und beim Laden abgewiesen. Die Serialisierung ist kanonisch: feste Schlüsselreihenfolge, Knoten nach ID, Verbindungen nach `(to, input)`, Floats über `Float#toString(float)`, LF-Zeilenenden und abschließender Zeilenumbruch. Dadurch ist `toBytes(fromBytes(x)) == x` für jede kanonische Datei. Das Laden akzeptiert nur Dateien bis `MAX_BYTES` mit höchstens `MAX_NODES` Knoten und `MAX_LINKS` Verbindungen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FORMAT` | `String` | `"kagshader"` | Formatkennung im Dateikopf. |
+| `VERSION` | `int` | `1` | Formatversion. |
+| `MAX_BYTES` | `int` | `1048576` | Größenlimit beim Laden in Byte. |
+| `MAX_NODES` | `int` | `4096` | Höchstzahl der Knoten je Graph. |
+| `MAX_LINKS` | `int` | `16384` | Höchstzahl der Verbindungen je Graph. |
+| `MAX_VALUES` | `int` | `16` | Höchstzahl der Werte je Knoten. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ShaderGraphDocument()` | Leerer Graph. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int addNode(String kind, ShaderGraphDocument.PortType output, List<ShaderGraphDocument.PortType> inputs, List<Float> values)` | Fügt einen Knoten hinzu und vergibt die nächste freie ID. | `kind`: Knotentyp<br>`output`: Ausgangstyp<br>`inputs`: Eingangstypen<br>`values`: Konstantenwerte | die vergebene ID | `IllegalStateException`: wenn `MAX_NODES` erreicht ist |
+| `void setValues(int id, List<Float> values)` | Ersetzt die Konstantenwerte eines Knotens; Struktur, Typen und Verbindungen bleiben unverändert. | `id`: Knoten-ID<br>`values`: neue Werte (endlich, höchstens `MAX_VALUES`) | – | `IllegalArgumentException`: bei unbekanntem Knoten oder ungültigen Werten |
+| `void connect(int from, int to, int input)` | Verbindet einen Ausgang mit einem freien Eingang. | `from`: erzeugender Knoten<br>`to`: verbrauchender Knoten<br>`input`: Eingangsindex | – | `IllegalArgumentException`: bei unbekannten Knoten, ungültigem Index, Typkonflikt, belegtem Eingang oder Zyklus<br>`IllegalStateException`: wenn `MAX_LINKS` erreicht ist |
+| `List<ShaderGraphDocument.Node> nodes()` | Liefert die Knoten nach ID. | – | unveränderliche Liste | – |
+| `List<ShaderGraphDocument.Link> links()` | Liefert die Verbindungen nach `(to, input)`. | – | unveränderliche Liste | – |
+| `byte[] toBytes()` | Serialisiert den Graphen kanonisch als `.kagshader`. | – | UTF-8-Bytes | – |
+| `static ShaderGraphDocument fromBytes(byte[] data)` | Lädt einen Graphen aus `.kagshader`-Bytes und prüft Format, Limits, Typen, Zyklen und Verbindungen. | `data`: UTF-8-Bytes der Datei | geladener Graph | `IllegalArgumentException`: bei Formatfehlern, Limitverletzungen oder ungültigen Verbindungen |
+
+## `ShaderGraphDocument.Link`
+
+```text
+static final record ShaderGraphDocument.Link
+```
+
+Eine Verbindung vom Ausgang eines Knotens an einen Eingang eines anderen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `from` | `int` | ID des erzeugenden Knotens |
+| `to` | `int` | ID des verbrauchenden Knotens |
+| `input` | `int` | Eingangsindex am verbrauchenden Knoten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Link(int from, int to, int input)` | – | `from`<br>`to`<br>`input` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int from()` | – | – | – | – |
+| `int to()` | – | – | – | – |
+| `int input()` | – | – | – | – |
+
+## `ShaderGraphDocument.Node`
+
+```text
+static final record ShaderGraphDocument.Node
+```
+
+Ein Knoten.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `int` | eindeutige ID, vergeben in Einfügereihenfolge und nie wiederverwendet |
+| `kind` | `String` | Art des Knotens, z. B. `constant`, `mix` |
+| `output` | `ShaderGraphDocument.PortType` | Ausgangstyp |
+| `inputs` | `List<ShaderGraphDocument.PortType>` | Eingangstypen in Portreihenfolge |
+| `values` | `List<Float>` | Konstantenwerte (endlich, höchstens `MAX_VALUES`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Node(int id, String kind, ShaderGraphDocument.PortType output, List<ShaderGraphDocument.PortType> inputs, List<Float> values)` | Prüft die Komponenten und kopiert Listen defensiv. | `id`<br>`kind`<br>`output`<br>`inputs`<br>`values` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int id()` | – | – | – | – |
+| `String kind()` | – | – | – | – |
+| `ShaderGraphDocument.PortType output()` | – | – | – | – |
+| `List<ShaderGraphDocument.PortType> inputs()` | – | – | – | – |
+| `List<Float> values()` | – | – | – | – |
+
+## `ShaderGraphDocument.PortType`
+
+```text
+static final enum ShaderGraphDocument.PortType
+```
+
+Typ eines Ports.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FLOAT1` | Skalar. |
+| `FLOAT2` | Zweikomponentiger Vektor. |
+| `FLOAT3` | Dreikomponentiger Vektor. |
+| `FLOAT4` | Vierkomponentiger Vektor. |
+| `TEXTURE2D` | 2D-Textur. |
+| `SAMPLER` | Texturabtaster. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ShaderGraphDocument.PortType[] values()` | – | – | – | – |
+| `static ShaderGraphDocument.PortType valueOf(String name)` | – | `name` | – | – |
 
 ## `ShaderHotReloader`
 
@@ -2554,350 +2924,3 @@ Result of dragging a 3D scene node along a gizmo axis (`#0324`).
 | `float y()` | – | – | – | – |
 | `float z()` | – | – | – | – |
 | `String vjavaSnippet()` | – | – | – | – |
-
-## `StudioAuthoringToolkit`
-
-```text
-final class StudioAuthoringToolkit
-```
-
-Authoring utilities for KAGAYAKI Studio covering LayeredImage preview &amp; snippet building (`#0113`), keyframe timeline scrubbing (`#0114`), aspect-ratio Screen simulation (`#0123`), WCAG AA character contrast validation (`#0124`), form-based `project.vjava.json` editing (`#0134`), voice auto-matching (`#0137`), LipSync calibration (`#0142`), Transform presets (`#0143`), pixel screenshot diff (`#0152`), audio clipping diagnostics (`#0160`), and Character/Codex Markdown export (`#0167`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StudioAuthoringToolkit()` | Creates a new `StudioAuthoringToolkit`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Map.Entry<List<String>, String> buildLayeredPreviewAndSnippet(VJavaAst.LayeredImageDef def, List<String> attributes, String position)` | Resolves LayeredImage asset layer paths and builds the matching `show` command (`#0113`). | `def`: parsed `VJavaAst.LayeredImageDef`<br>`attributes`: selected attribute list<br>`position`: optional position name (nullable) | resolved layer asset list plus formatted `show` snippet | – |
-| `List<StudioAuthoringToolkit.TimelineCue> buildTimelineCues(VJavaAst.LabelNode label)` | Extracts keyframe cues from a script label into a linear timeline (`#0114`). | `label`: source script label node | immutable list of `TimelineCue` entries | – |
-| `float[] sampleStageAt(List<StudioAuthoringToolkit.TimelineCue> cues, String targetTag, double timeSeconds, float originX, float originY)` | Deterministically samples a sprite's interpolated X/Y position along timeline `move` cues at `timeSeconds` (`#0114`). | `cues`: timeline cue list<br>`targetTag`: sprite tag<br>`timeSeconds`: scrub timestamp in seconds<br>`originX`: initial sprite X<br>`originY`: initial sprite Y | interpolated `[x, y]` array | – |
-| `List<StudioAuthoringToolkit.ScreenAspectSimulation> simulateScreenAspects()` | Simulates letterbox viewport and anchor coordinates across all `ScreenAspectPreset` ratios (`#0123`). | – | list of aspect ratio simulations | – |
-| `StudioAuthoringToolkit.CharacterColorCheck checkCharacterContrast(String characterId, String colorHex, String backgroundHex)` | Checks character display color against `backgroundHex` for WCAG 2.1 AA contrast compliance (`#0124`). | `characterId`: character identifier<br>`colorHex`: foreground color hex<br>`backgroundHex`: panel background hex (defaults to `ThemePalette#PANEL_SURFACE`) | `CharacterColorCheck` result | – |
-| `List<StudioAuthoringToolkit.VoiceMatchProposal> matchVoiceFiles(VJavaAst.ProjectAst project)` | Matches numbered voice files under `assets/audio/voice/` sequentially against project dialogue lines (`#0137`). | `project`: scanned project AST | ordered list of `VoiceMatchProposal` entries | – |
-| `StudioAuthoringToolkit.LipSyncCalibration calibrateLipSync(Path audioFile)` | Computes an RMS curve and recommends optimal `closed`, `half_open`, and `open` mouth animation thresholds from a voice WAV/OGG asset (`#0142`). | `audioFile`: path to WAV/OGG file | `LipSyncCalibration` profile | `IOException`: if decoding fails |
-| `String buildTransformPresetBlock(String presetName, float xalign, float yalign, float zoom)` | Generates a valid `transform <name>:` DSL block for built-in or custom positions (`#0143`). | `presetName`: transform identifier<br>`xalign`: horizontal align fraction<br>`yalign`: vertical align fraction<br>`zoom`: sprite zoom factor | valid parser-ready `.vjava` transform block | – |
-| `StudioAuthoringToolkit.ScreenshotDiffResult diffRgbaImages(int width, int height, byte[] reference, byte[] candidate, int tolerance)` | Compares two equal-sized RGBA buffers pixel-by-pixel and returns high-contrast visual diff data (`#0152`). | `width`: image width<br>`height`: image height<br>`reference`: reference RGBA bytes<br>`candidate`: candidate RGBA bytes<br>`tolerance`: per-channel delta tolerance (`>= 0`) | `ScreenshotDiffResult` | – |
-| `List<StudioAuthoringToolkit.AudioPeakDiagnostic> checkAudioClipping(Path projectDir)` | Checks all WAV/OGG audio files in `projectDir` for PCM clipping (`> 0.99f` FS) and returns structured `AUDIO_CLIPPING` diagnostics (`#0160`). | `projectDir`: project root directory | immutable list of audio diagnostics across discovered audio assets | `IOException`: if scanning or decoding fails |
-| `String exportCharacterAndCodexMarkdown(VJavaAst.ProjectAst project, Map<String, String> codexEntries)` | Generates a Markdown character sheet &amp; Codex glossary export from AST and Codex entries (`#0167`). | `project`: parsed project AST<br>`codexEntries`: optional map of codex entry ID to description | formatted Markdown overview | – |
-
-## `StudioAuthoringToolkit.AudioPeakDiagnostic`
-
-```text
-static final record StudioAuthoringToolkit.AudioPeakDiagnostic
-```
-
-Audio clipping / peak diagnostic entry emitted when a WAV sample exceeds `0.99f` FS (`#0160`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `assetPath` | `String` | relative asset path |
-| `code` | `String` | diagnostic code (`"AUDIO_CLIPPING"` or `"OK"`) |
-| `peakLevel` | `float` | peak absolute normalized sample amplitude |
-| `rmsLevel` | `float` | overall RMS amplitude |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `AudioPeakDiagnostic(String assetPath, String code, float peakLevel, float rmsLevel)` | – | `assetPath`<br>`code`<br>`peakLevel`<br>`rmsLevel` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String assetPath()` | – | – | – | – |
-| `String code()` | – | – | – | – |
-| `float peakLevel()` | – | – | – | – |
-| `float rmsLevel()` | – | – | – | – |
-
-## `StudioAuthoringToolkit.CharacterColorCheck`
-
-```text
-static final record StudioAuthoringToolkit.CharacterColorCheck
-```
-
-WCAG AA character color check result (`#0124`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `characterId` | `String` | character identifier |
-| `colorHex` | `String` | configured display color hex |
-| `contrastRatio` | `double` | contrast against `backgroundHex` |
-| `wcagAaPassed` | `boolean` | `true` if `contrastRatio >= 4.5` |
-| `warningText` | `String` | human-readable warning when failing WCAG AA, else empty |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CharacterColorCheck(String characterId, String colorHex, double contrastRatio, boolean wcagAaPassed, String warningText)` | – | `characterId`<br>`colorHex`<br>`contrastRatio`<br>`wcagAaPassed`<br>`warningText` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String characterId()` | – | – | – | – |
-| `String colorHex()` | – | – | – | – |
-| `double contrastRatio()` | – | – | – | – |
-| `boolean wcagAaPassed()` | – | – | – | – |
-| `String warningText()` | – | – | – | – |
-
-## `StudioAuthoringToolkit.LipSyncCalibration`
-
-```text
-static final record StudioAuthoringToolkit.LipSyncCalibration
-```
-
-Lip-sync RMS curve &amp; recommended thresholds calibrated from a WAV sample (`#0142`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `rmsCurve` | `List<Float>` | sampled RMS envelope windows |
-| `peakRms` | `float` | maximum measured RMS |
-| `recommendedClosedMax` | `float` | suggested noise floor (`closed`) threshold |
-| `recommendedHalfOpen` | `float` | suggested `half_open` threshold |
-| `recommendedOpen` | `float` | suggested `open` threshold |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LipSyncCalibration(List<Float> rmsCurve, float peakRms, float recommendedClosedMax, float recommendedHalfOpen, float recommendedOpen)` | – | `rmsCurve`<br>`peakRms`<br>`recommendedClosedMax`<br>`recommendedHalfOpen`<br>`recommendedOpen` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<Float> rmsCurve()` | – | – | – | – |
-| `float peakRms()` | – | – | – | – |
-| `float recommendedClosedMax()` | – | – | – | – |
-| `float recommendedHalfOpen()` | – | – | – | – |
-| `float recommendedOpen()` | – | – | – | – |
-
-## `StudioAuthoringToolkit.ProjectDescriptorFormModel`
-
-```text
-static final class StudioAuthoringToolkit.ProjectDescriptorFormModel
-```
-
-Form-backed editable model for `project.vjava.json` avoiding raw JSON typos (`#0134`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ProjectDescriptorFormModel(ProjectDescriptor descriptor)` | Initializes a form model from an existing `ProjectDescriptor`. | `descriptor`: source descriptor | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `StudioAuthoringToolkit.ProjectDescriptorFormModel setTitle(String title)` | Sets the project display title. | `title`: updated title | `this` for fluent chaining | – |
-| `StudioAuthoringToolkit.ProjectDescriptorFormModel setVersion(String version)` | Sets the semantic project version string. | `version`: updated version string | `this` for fluent chaining | – |
-| `StudioAuthoringToolkit.ProjectDescriptorFormModel setAuthor(String author)` | Sets the author or studio name. | `author`: updated author | `this` for fluent chaining | – |
-| `StudioAuthoringToolkit.ProjectDescriptorFormModel setEntryLabel(String entryLabel)` | Sets the initial entry script label. | `entryLabel`: updated entry label | `this` for fluent chaining | – |
-| `StudioAuthoringToolkit.ProjectDescriptorFormModel setResolution(int logicalWidth, int logicalHeight)` | Updates target logical canvas dimensions. | `logicalWidth`: width in pixels (`> 0`)<br>`logicalHeight`: height in pixels (`> 0`) | `this` | – |
-| `StudioAuthoringToolkit.ProjectDescriptorFormModel setIconPath(String iconPath)` | Sets the relative window icon asset path. | `iconPath`: relative icon path | `this` for fluent chaining | – |
-| `StudioAuthoringToolkit.ProjectDescriptorFormModel setRenderMode(String renderMode)` | Sets the target render mode (`"2D"` or `"3D"`). | `renderMode`: `"2D"` or `"3D"` | `this` for fluent chaining | – |
-| `ProjectDescriptor applyAndSave(Path projectDir)` | Validates fields and persists normalized `project.vjava.json` into `projectDir`. | `projectDir`: target project root directory | normalized `ProjectDescriptor` saved to disk | `IOException`: if validation or saving fails |
-
-## `StudioAuthoringToolkit.ScreenAspectPreset`
-
-```text
-static final enum StudioAuthoringToolkit.ScreenAspectPreset
-```
-
-Target aspect ratio presets supported by the Studio Screen preview simulator (`#0123`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `RATIO_16_9` | Standard 16:9 widescreen (`1920x1080`). |
-| `RATIO_16_10` | Tall 16:10 laptop/tablet viewport (`1920x1200`). |
-| `RATIO_4_3` | Classic 4:3 viewport (`1600x1200`). |
-| `RATIO_21_9` | Ultrawide 21:9 cinema viewport (`2560x1080`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StudioAuthoringToolkit.ScreenAspectPreset[] values()` | – | – | – | – |
-| `static StudioAuthoringToolkit.ScreenAspectPreset valueOf(String name)` | – | `name` | – | – |
-| `String label()` | Returns the human-readable aspect ratio label. | – | aspect ratio label | – |
-| `int width()` | Returns the simulated viewport width in pixels. | – | simulated viewport width in pixels | – |
-| `int height()` | Returns the simulated viewport height in pixels. | – | simulated viewport height in pixels | – |
-
-## `StudioAuthoringToolkit.ScreenAspectSimulation`
-
-```text
-static final record StudioAuthoringToolkit.ScreenAspectSimulation
-```
-
-Computed letterbox viewport &amp; anchor simulation result (`#0123`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `preset` | `StudioAuthoringToolkit.ScreenAspectPreset` | tested aspect preset |
-| `letterboxViewport` | `Rect2f` | letterboxed stage rectangle inside simulated screen |
-| `hasLetterboxBars` | `boolean` | `true` when vertical or horizontal pillarbox/letterbox bars appear |
-| `centerAnchorX` | `float` | center anchor X in screen pixels |
-| `centerAnchorY` | `float` | center anchor Y in screen pixels |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScreenAspectSimulation(StudioAuthoringToolkit.ScreenAspectPreset preset, Rect2f letterboxViewport, boolean hasLetterboxBars, float centerAnchorX, float centerAnchorY)` | – | `preset`<br>`letterboxViewport`<br>`hasLetterboxBars`<br>`centerAnchorX`<br>`centerAnchorY` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `StudioAuthoringToolkit.ScreenAspectPreset preset()` | – | – | – | – |
-| `Rect2f letterboxViewport()` | – | – | – | – |
-| `boolean hasLetterboxBars()` | – | – | – | – |
-| `float centerAnchorX()` | – | – | – | – |
-| `float centerAnchorY()` | – | – | – | – |
-
-## `StudioAuthoringToolkit.ScreenshotDiffResult`
-
-```text
-static final record StudioAuthoringToolkit.ScreenshotDiffResult
-```
-
-Pixel-level screenshot comparison report with RGBA diff visualization buffer (`#0152`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `width` | `int` | image width in pixels |
-| `height` | `int` | image height in pixels |
-| `differedPixels` | `int` | number of pixels exceeding channel tolerance |
-| `diffPercentage` | `double` | percentage of differing pixels in `[0, 100]` |
-| `diffRgba` | `byte[]` | high-contrast highlight RGBA image buffer |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScreenshotDiffResult(int width, int height, int differedPixels, double diffPercentage, byte[] diffRgba)` | – | `width`<br>`height`<br>`differedPixels`<br>`diffPercentage`<br>`diffRgba` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `int differedPixels()` | – | – | – | – |
-| `double diffPercentage()` | – | – | – | – |
-| `byte[] diffRgba()` | – | – | – | – |
-
-## `StudioAuthoringToolkit.TimelineCue`
-
-```text
-static final record StudioAuthoringToolkit.TimelineCue
-```
-
-Single keyframe cue item on the Studio timeline scrubber (`#0114`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `String` | cue category (`move`, `audio`, `say`) |
-| `target` | `String` | sprite tag, channel, or speaker |
-| `startSeconds` | `double` | cue start time on label timeline |
-| `durationSeconds` | `double` | cue duration in seconds |
-| `startX` | `Double` | optional start X for motion cues |
-| `startY` | `Double` | optional start Y for motion cues |
-| `endX` | `Double` | optional end X for motion cues |
-| `endY` | `Double` | optional end Y for motion cues |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TimelineCue(String kind, String target, double startSeconds, double durationSeconds, Double startX, Double startY, Double endX, Double endY)` | – | `kind`<br>`target`<br>`startSeconds`<br>`durationSeconds`<br>`startX`<br>`startY`<br>`endX`<br>`endY` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String kind()` | – | – | – | – |
-| `String target()` | – | – | – | – |
-| `double startSeconds()` | – | – | – | – |
-| `double durationSeconds()` | – | – | – | – |
-| `Double startX()` | – | – | – | – |
-| `Double startY()` | – | – | – | – |
-| `Double endX()` | – | – | – | – |
-| `Double endY()` | – | – | – | – |
-
-## `StudioAuthoringToolkit.VoiceMatchProposal`
-
-```text
-static final record StudioAuthoringToolkit.VoiceMatchProposal
-```
-
-Automatic voice-to-dialogue pairing proposal (`#0137`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `sourceFile` | `String` | script file containing the dialogue |
-| `lineNumber` | `int` | 1-based line number of dialogue |
-| `speaker` | `String` | speaker ID (nullable for narrator) |
-| `dialogueText` | `String` | line text |
-| `matchedVoice` | `String` | matched voice file relative path, or `null` if missing |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VoiceMatchProposal(String sourceFile, int lineNumber, String speaker, String dialogueText, String matchedVoice)` | – | `sourceFile`<br>`lineNumber`<br>`speaker`<br>`dialogueText`<br>`matchedVoice` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
-| `String speaker()` | – | – | – | – |
-| `String dialogueText()` | – | – | – | – |
-| `String matchedVoice()` | – | – | – | – |

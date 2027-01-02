@@ -1,8 +1,262 @@
-# `de.swfdtf.tools`: IrExplorerView bis MemoryMonitor
+# `de.swfdtf.tools`: ImportProtocolModel.Row bis LqaAuditRunner
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ImportProtocolModel.Row`
+
+```text
+static final record ImportProtocolModel.Row
+```
+
+Zeile der Ansicht.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `path` | `String` | relativer Quellpfad |
+| `severity` | `ImportProtocolModel.Severity` | Schweregrad |
+| `message` | `String` | Befundtext (leer bei `Severity#OK`) |
+| `durationNanos` | `long` | Importdauer des Assets in Nanosekunden |
+| `artifactBytes` | `long` | Artefaktgröße des Assets in Bytes |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Row(String path, ImportProtocolModel.Severity severity, String message, long durationNanos, long artifactBytes)` | – | `path`<br>`severity`<br>`message`<br>`durationNanos`<br>`artifactBytes` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String path()` | – | – | – | – |
+| `ImportProtocolModel.Severity severity()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+| `long durationNanos()` | – | – | – | – |
+| `long artifactBytes()` | – | – | – | – |
+
+## `ImportProtocolModel.Severity`
+
+```text
+static final enum ImportProtocolModel.Severity
+```
+
+Schweregrad einer Protokollzeile.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OK` | Asset ohne Befunde. |
+| `WARNING` | Warnung. |
+| `ERROR` | Fehler. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ImportProtocolModel.Severity[] values()` | – | – | – | – |
+| `static ImportProtocolModel.Severity valueOf(String name)` | – | `name` | – | – |
+
+## `ImportProtocolPanel`
+
+```text
+final class ImportProtocolPanel extends UiNode
+```
+
+Studio-Panel „Import-Protokoll“ (`#5641`): zeigt je sichtbarer Zeile des `ImportProtocolModel` ein `TextWidget` mit Schweregrad, Pfad, Importdauer, Artefaktgröße und Befund. Ein Doppelklick (zwei linke Klicks auf dieselbe Zeile innerhalb von `DOUBLE_CLICK_MILLIS`) auf eine Warnungs- oder Fehlerzeile sendet eine `ImportProtocolModel.InspectorRequest` an den Asset-Inspector. Das Panel ist noch nicht in das `StudioWindowController`-Layout eingehängt; der Aufrufer muss die Inspector-Anbindung übergeben und `refresh()` nach neuen Importen aufrufen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DOUBLE_CLICK_MILLIS` | `long` | `400` | Maximaler Abstand zweier Klicks eines Doppelklicks in Millisekunden. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ImportProtocolPanel(ImportProtocolModel model, Consumer<ImportProtocolModel.InspectorRequest> inspector)` | Erzeugt das Panel und baut die Zeilen aus dem aktuellen Modellzustand auf. | `model`: Protokollmodell<br>`inspector`: Empfänger der Inspector-Anfragen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void refresh()` | Baut die Zeilen-Widgets nach dem aktuellen Stand des Modells neu auf. | – | – | – |
+| `int rowCount()` | Liefert die Anzahl der aktuell angezeigten Zeilen. | – | Zeilenanzahl | – |
+| `String rowText(int index)` | Liefert den Quelltext einer angezeigten Zeile. | `index`: Zeilenindex | Text der Zeile | `IndexOutOfBoundsException`: bei ungültigem Index |
+| `Optional<ImportProtocolModel.InspectorRequest> activateRow(int index)` | Aktiviert eine Zeile: Warnungs- und Fehlerzeilen öffnen die betroffene Datei im Asset-Inspector. | `index`: Zeilenindex | die gesendete Anfrage oder leer | `IndexOutOfBoundsException`: bei ungültigem Index |
+
+## `InfiniteScriptLoopDetector`
+
+```text
+final class InfiniteScriptLoopDetector
+```
+
+Statische Endlosschleifen-Prüfung des Label-Kontrollflusses (`#1360`). Ein Zyklus aus `jump`-Kanten ist verdächtig, wenn kein Label darauf einen Wartepunkt (`Say`, `menu`, `pause`) oder eine Abbruchbedingungs-Mutation trägt und keine Kante den Zyklus verlässt. Solche Zyklen werden als `INFINITE_SCRIPT_LOOP` gemeldet. Die Anbindung an den VJavaLinter liegt außerhalb dieser Klasse.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CODE` | `String` | `"INFINITE_SCRIPT_LOOP"` | Fehlerkennung für Endlosschleifen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<InfiniteScriptLoopDetector.Finding> analyze(List<InfiniteScriptLoopDetector.LabelBlock> blocks)` | Sucht ungebremste Zyklen über die stark zusammenhängenden Komponenten des Sprunggraphen. | `blocks`: Labels mit Sprungzielen | Befunde je Zyklus, leer wenn jeder Zyklus gebremst oder verlassbar ist | – |
+
+## `InfiniteScriptLoopDetector.Finding`
+
+```text
+static final record InfiniteScriptLoopDetector.Finding
+```
+
+Ein gefundener Zyklus.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `labels` | `Set<String>` | Labels des Zyklus, sortiert |
+| `code` | `String` | Fehlerkennung, immer `CODE` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(Set<String> labels, String code)` | – | `labels`<br>`code` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Set<String> labels()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+
+## `InfiniteScriptLoopDetector.LabelBlock`
+
+```text
+static final record InfiniteScriptLoopDetector.LabelBlock
+```
+
+Ein Label mit seinen Sprungzielen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `label` | `String` | Labelname |
+| `jumpTargets` | `List<String>` | Ziele der `jump`-Anweisungen |
+| `hasYield` | `boolean` | `true`, wenn das Label `Say`, `menu` oder `pause` enthält oder eine Abbruchbedingung verändert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LabelBlock(String label, List<String> jumpTargets, boolean hasYield)` | Kopiert die Sprungziele. | `label`<br>`jumpTargets`<br>`hasYield` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String label()` | – | – | – | – |
+| `List<String> jumpTargets()` | – | – | – | – |
+| `boolean hasYield()` | – | – | – | – |
+
+## `IosProjectGenerator`
+
+```text
+final class IosProjectGenerator
+```
+
+Erzeugt aus dem Web-Build ein Xcode-Projekt, das das Spiel in einer `WKWebView` zeigt (Task `buildIos`). Name und Version stammen aus `project.vjava.json`; `kagayaki.toml` kann `orientation` (`landscape`, Standard, oder `portrait`), `audio_session` (`playback`, Standard, oder `ambient`; `#5475`) und `[ios] application_id` setzen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Befehlszeile: `<web-build> <vjava-projekt> <ausgabeordner>` oder `--plist <vorlage> <vjava-projekt> <Info.plist>` (nativer Bau, Task `buildIosNative`). | `args`: die Argumente | – | `IOException`: bei Dateifehlern oder ungültiger Konfiguration |
+| `static void generate(Path web, Path project, Path out)` | Schreibt `KagayakiGame.xcodeproj`, Swift-Quelle, `Info.plist` und den Ordner `web`. | `web`: Ergebnisordner des Web-Builds (mit `index.html`)<br>`project`: vJava-Projektordner<br>`out`: Zielordner; der Unterordner `web` wird ersetzt | – | `IOException`: bei Dateifehlern oder ungültiger Konfiguration |
+
+## `IrAnalysis`
+
+```text
+final record IrAnalysis<R>
+```
+
+Benannte, cachebare Analyse einer KIR-Funktion (`#5304`). Gleichheit ist die Objektidentität der Berechnung plus Name; Analysen werden deshalb als Konstanten angelegt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | eindeutiger Name |
+| `compute` | `Function<KagayakiIr.Function, R>` | Berechnung aus der Funktion; das Ergebnis darf nicht verändert werden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `IrAnalysis(String name, Function<KagayakiIr.Function, R> compute)` | Prüft die Komponenten. | `name`: Name<br>`compute`: Berechnung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `Function<KagayakiIr.Function, R> compute()` | – | – | – | – |
+
+## `IrBinaryFormat`
+
+```text
+final class IrBinaryFormat
+```
+
+Binärformat für KIR-Module (`#5342`): Kopf `"KIRB"` plus Versionsbyte, danach Deflate-komprimierte Nutzdaten mit Stringtabelle, Varint-Zahlen, relativen Wertreferenzen und Zeilendeltas. Struktur, Operanden und Positionen liegen in getrennten Teilströmen, das komprimiert deutlich besser. Der Round-Trip ist verlustfrei: `decode(encode(m)).equals(m)`. Für inkrementelle Builds und Remote-Caches: eine fremde Version oder beschädigte Daten werfen `IrFormatException`, der Aufrufer baut dann neu.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `VERSION` | `int` | `1` | Formatversion im Kopf. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] encode(KagayakiIr.Module module)` | Kodiert ein Modul. | `module`: Modul | Binärdaten | `IllegalArgumentException`: wenn eine Instruktion ohne `call`/`builtin` einen Namen trägt |
+| `static KagayakiIr.Module decode(byte[] data)` | Dekodiert ein Modul. | `data`: Binärdaten aus `encode` | Modul | `IrFormatException`: bei falschem Kopf, fremder Version oder beschädigten Daten |
+
+## `IrBinaryFormat.IrFormatException`
+
+```text
+static final class IrBinaryFormat.IrFormatException extends RuntimeException
+```
+
+Ungültige oder inkompatible Binärdaten.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `IrFormatException(String message)` | Erzeugt die Ausnahme. | `message`: Beschreibung | – |
 
 ## `IrExplorerView`
 
@@ -639,6 +893,102 @@ Ein Popup-Eintrag.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `String simpleName()` | – | – | – | – |
 | `String qualifiedName()` | – | – | – | – |
+
+## `JfrAllocationProfilerGate`
+
+```text
+final class JfrAllocationProfilerGate
+```
+
+JFR-Allocation-Profiler-Gate für den Render-Loop (`#3252`). Zeichnet während einer definierten Frame-Sequenz Objektallokationen via Java Flight Recorder (`jdk.ObjectAllocationSample`, `jdk.ObjectAllocationInNewTLAB`, `jdk.ObjectAllocationOutsideTLAB`) sowie exakt pro Thread über `com.sun.management.ThreadMXBean#getCurrentThreadAllocatedBytes()` auf und erzwingt Zero-Allocation-Disziplin im Hot-Path (Standardgrenze: `< 1.024 Bytes/Frame` über `1.000` Frames).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_FRAMES` | `int` | `1000` | Standardanzahl gemessener Frames. |
+| `DEFAULT_WARMUP` | `int` | `200` | Standardanzahl Warmup-Frames vor Beginn der Aufzeichnung. |
+| `DEFAULT_MAX_BYTES_PER_FRAME` | `long` | `1024` | Strenge Standardgrenze in Bytes pro Frame (`< 1 KB/Frame`). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static JfrAllocationProfilerGate.Report profileStandardRenderLoop()` | Profiliert die Standard-Render-Loop-Last über `{@value #DEFAULT_FRAMES}` Frames. | – | `Report` | `IOException`: bei Fehlern beim Schreiben/Lesen der temporären JFR-Datei |
+| `static JfrAllocationProfilerGate.Report profileStandardRenderLoop(int frames, int warmup, long maxBytesPerFrame)` | Profiliert die Standard-Render-Loop-Last (`SceneGraph#update(float)`, `RenderPipeline2D#prepareZeroAllocationBatch(int)`, `FrameProfiler`) via JFR. | `frames`: Anzahl gemessener Frames (`> 0`)<br>`warmup`: Anzahl Warmup-Frames (`>= 0`)<br>`maxBytesPerFrame`: strikte Obergrenze in Bytes/Frame (`> 0`) | `Report` | `IOException`: bei JFR-E/A-Fehlern |
+| `static JfrAllocationProfilerGate.Report profile(int frames, int warmup, long maxBytesPerFrame, IntConsumer frameAction)` | Profiliert eine beliebige Frame-Aktion per Java Flight Recorder und `ThreadMXBean`. | `frames`: Anzahl gemessener Frames (`> 0`)<br>`warmup`: Anzahl Warmup-Frames (`>= 0`)<br>`maxBytesPerFrame`: strikte Obergrenze in Bytes/Frame (`> 0`)<br>`frameAction`: auszuführender Render-Loop-Schritt (erhält 0-basierten Frame-Index) | `Report` | `IOException`: bei JFR-E/A-Fehlern |
+| `static int runCli(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `[--frames N] [--warmup N] [--max-bytes-per-frame B]`<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | `0` bestanden, `1` Budget verletzt, `2` falscher Aufruf | – |
+| `static void main(String[] args)` | Startpunkt für den Gradle-Task `jfrAllocGate`. | `args`: CLI-Argumente | – | – |
+
+## `JfrAllocationProfilerGate.AllocGateBoundary`
+
+```text
+static final class JfrAllocationProfilerGate.AllocGateBoundary extends Event
+```
+
+JFR-Grenzmarke zur exakten Begrenzung des gemessenen Frame-Fensters, damit Aufwärmphasen und JFR-eigene Start-/Stop-Instrumentierung (z. B. ASM-`MethodNode`) nicht in den Messwert einfließen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `end` | `boolean` | – | `false` für den Beginn, `true` für das Ende des Messfensters. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AllocGateBoundary()` | Erzeugt eine neue Grenzmarke. | – | – |
+
+## `JfrAllocationProfilerGate.Report`
+
+```text
+static final record JfrAllocationProfilerGate.Report
+```
+
+Ergebnisbericht eines JFR-Allokations-Laufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `frames` | `int` | gemessene Frame-Anzahl |
+| `maxBytesPerFrame` | `long` | strenge Obergrenze in Bytes/Frame (`effective < maxBytesPerFrame`) |
+| `jfrSampledBytes` | `long` | Summe der `jdk.ObjectAllocationSample`-Gewichte auf dem Messthread |
+| `jfrTlabBytes` | `long` | Summe der `jdk.ObjectAllocationInNewTLAB`-Größen auf dem Messthread |
+| `jfrOutsideTlabBytes` | `long` | Summe der `jdk.ObjectAllocationOutsideTLAB`-Größen auf dem Messthread |
+| `threadAllocatedBytes` | `long` | exakter `ThreadMXBean`-Allokationszuwachs (`-1` falls nicht unterstützt) |
+| `jfrEventCount` | `int` | Anzahl ausgewerteter JFR-Allokationsevents |
+| `profilerScopeEvents` | `int` | Anzahl erfasster `de.swfdtf.ProfilerScope`-Events |
+| `topAllocationSites` | `List<String>` | häufigste Allokationsorte laut JFR-Stacktraces |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(int frames, long maxBytesPerFrame, long jfrSampledBytes, long jfrTlabBytes, long jfrOutsideTlabBytes, long threadAllocatedBytes, int jfrEventCount, int profilerScopeEvents, List<String> topAllocationSites)` | Defensiv kopierter Listenkonstruktor. | `frames`<br>`maxBytesPerFrame`<br>`jfrSampledBytes`<br>`jfrTlabBytes`<br>`jfrOutsideTlabBytes`<br>`threadAllocatedBytes`<br>`jfrEventCount`<br>`profilerScopeEvents`<br>`topAllocationSites` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double jfrBytesPerFrame()` | Durchschnittliche per JFR gemeldete Allokation pro Frame (Maximum aus Sample- und TLAB-Summe). | – | Bytes pro Frame | – |
+| `double threadBytesPerFrame()` | Exakte durchschnittliche Thread-Allokation pro Frame (`0.0`, falls nicht messbar). | – | Bytes pro Frame | – |
+| `double effectiveBytesPerFrame()` | Konservatives Maß: Maximum aus JFR-Schätzung und exakter Thread-Messung. | – | maßgebliche Bytes pro Frame | – |
+| `boolean passed()` | Prüft, ob die Allokation strikt unterhalb `maxBytesPerFrame()` bleibt. | – | `true` bei bestandenem Gate | – |
+| `String formatSummary()` | Formatiert eine kompakte Zusammenfassung. | – | formatierte Berichtzeile | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int frames()` | – | – | – | – |
+| `long maxBytesPerFrame()` | – | – | – | – |
+| `long jfrSampledBytes()` | – | – | – | – |
+| `long jfrTlabBytes()` | – | – | – | – |
+| `long jfrOutsideTlabBytes()` | – | – | – | – |
+| `long threadAllocatedBytes()` | – | – | – | – |
+| `int jfrEventCount()` | – | – | – | – |
+| `int profilerScopeEvents()` | – | – | – | – |
+| `List<String> topAllocationSites()` | – | – | – | – |
 
 ## `JsonSchemaValidator`
 
@@ -2852,387 +3202,3 @@ LQA-Audit nach MQM/DQF mit gewichtetem Release-Score (`#2650`). Automatische Che
 | `LqaAuditRunner.Report audit(List<LqaAuditRunner.Segment> segments)` | Prüft Segmente. | `segments`: Übersetzungen | Bericht | – |
 | `static LqaAuditRunner.Report auditProject(Path projectDir)` | Prüft die Übersetzungsblöcke eines Projekts mit dessen `{@value #CONFIG_FILE}`. | `projectDir`: Projektwurzel | Bericht | `IOException`: bei unlesbarer oder ungültiger Konfiguration |
 | `static LqaAuditRunner.Report enforceReleaseGate(Path projectDir, Path reportDir)` | Release-Gate: schreibt `lqa-report.json` und `lqa-report.html` und bricht unter der Schwelle ab. | `projectDir`: Projektwurzel<br>`reportDir`: Zielverzeichnis der Berichte | Bericht | `IOException`: bei Lese- oder Schreibfehlern<br>`IllegalStateException`: wenn der Score unter der Schwelle liegt |
-
-## `LqaAuditRunner.Category`
-
-```text
-static final enum LqaAuditRunner.Category
-```
-
-MQM-Kategorie.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ACCURACY` | Inhaltliche Treue. |
-| `FLUENCY` | Sprachfluss. |
-| `TERMINOLOGY` | Fachbegriffe. |
-| `DESIGN` | Markup und Layout. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static LqaAuditRunner.Category[] values()` | – | – | – | – |
-| `static LqaAuditRunner.Category valueOf(String name)` | – | `name` | – | – |
-
-## `LqaAuditRunner.Issue`
-
-```text
-static final record LqaAuditRunner.Issue
-```
-
-Ein Befund.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `segment` | `String` | Fundstelle |
-| `category` | `LqaAuditRunner.Category` | MQM-Kategorie |
-| `severity` | `LqaAuditRunner.Severity` | Schweregrad |
-| `check` | `String` | Kennung des Checks |
-| `message` | `String` | Beschreibung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Issue(String segment, LqaAuditRunner.Category category, LqaAuditRunner.Severity severity, String check, String message)` | – | `segment`<br>`category`<br>`severity`<br>`check`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String segment()` | – | – | – | – |
-| `LqaAuditRunner.Category category()` | – | – | – | – |
-| `LqaAuditRunner.Severity severity()` | – | – | – | – |
-| `String check()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `LqaAuditRunner.Report`
-
-```text
-static final record LqaAuditRunner.Report
-```
-
-Ergebnis eines Audits.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `score` | `double` | Release-Score 0..100 |
-| `threshold` | `double` | geforderte Mindestpunktzahl |
-| `words` | `int` | Quellwörter |
-| `penalties` | `Map<LqaAuditRunner.Category, Double>` | gewichtete Strafpunkte je Kategorie |
-| `issues` | `List<LqaAuditRunner.Issue>` | Befunde |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(double score, double threshold, int words, Map<LqaAuditRunner.Category, Double> penalties, List<LqaAuditRunner.Issue> issues)` | – | `score`<br>`threshold`<br>`words`<br>`penalties`<br>`issues` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean passed()` | Prüft die Schwelle. | – | `true`, wenn der Score die Schwelle erreicht | – |
-| `String toJson()` | Serialisiert den Bericht maschinenlesbar. | – | Bericht als JSON | – |
-| `String toHtml()` | Erzeugt den lesbaren Bericht; alle Texte sind maskiert. | – | eigenständiger HTML-Bericht | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double score()` | – | – | – | – |
-| `double threshold()` | – | – | – | – |
-| `int words()` | – | – | – | – |
-| `Map<LqaAuditRunner.Category, Double> penalties()` | – | – | – | – |
-| `List<LqaAuditRunner.Issue> issues()` | – | – | – | – |
-
-## `LqaAuditRunner.Segment`
-
-```text
-static final record LqaAuditRunner.Segment
-```
-
-Eine zu prüfende Übersetzung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | Fundstelle |
-| `source` | `String` | Quelltext |
-| `target` | `String` | Übersetzung |
-| `fuzzyUnreviewed` | `boolean` | Fuzzy-Treffer ohne Prüfung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Segment(String id, String source, String target, boolean fuzzyUnreviewed)` | – | `id`<br>`source`<br>`target`<br>`fuzzyUnreviewed` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String source()` | – | – | – | – |
-| `String target()` | – | – | – | – |
-| `boolean fuzzyUnreviewed()` | – | – | – | – |
-
-## `LqaAuditRunner.Severity`
-
-```text
-static final enum LqaAuditRunner.Severity
-```
-
-MQM-Schweregrad.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `MINOR` | Geringfügig. |
-| `MAJOR` | Erheblich. |
-| `CRITICAL` | Kritisch. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static LqaAuditRunner.Severity[] values()` | – | – | – | – |
-| `static LqaAuditRunner.Severity valueOf(String name)` | – | `name` | – | – |
-
-## `MacNotarizationPipeline`
-
-```text
-final class MacNotarizationPipeline
-```
-
-Codesign-, Notarisierungs- und Staple-Pipeline für macOS-`.app`-Bundles (`#2831`). Reihenfolge von innen nach außen: `.dylib`/`.jnilib`-Einträge in JARs (LWJGL-Natives) signieren und zurückschreiben, lose Mach-O-Dateien und eingebettete Bundles signieren, zuletzt das `.app` selbst (Hardened Runtime + JVM-Entitlements), verifizieren, per `notarytool submit --wait` einreichen, Ticket stapeln und mit `spctl --assess` prüfen. Zugangsdaten liegen ausschließlich im Schlüsselbund (`notarytool store-credentials`); übergeben wird nur der Profilname. Aufruf: `./gradlew notarizeMac` mit `{@value #IDENTITY_ENV}` und `{@value #PROFILE_ENV}`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `IDENTITY_ENV` | `String` | `"KAGAYAKI_SIGN_IDENTITY"` | Umgebungsvariable mit der „Developer ID Application“-Identität. |
-| `PROFILE_ENV` | `String` | `"KAGAYAKI_NOTARY_PROFILE"` | Umgebungsvariable mit dem `notarytool`-Schlüsselbundprofil. |
-| `ENTITLEMENTS` | `String` | `"<?xml version="1.0" encoding="UTF-8"?> <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"> <plist version="1.0"> <dict> <key>com.apple.security.cs.allow-jit</key><true/> <key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/> <key>com.apple.security.cs.disable-library-validation</key><true/> </dict> </plist> "` | Entitlements, die eine JVM unter Hardened Runtime benötigt. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MacNotarizationPipeline(MacNotarizationPipeline.CommandRunner runner, String identity)` | Erzeugt die Pipeline. | `runner`: Kommando-Ausführung, z. B. `processRunner()`<br>`identity`: Signier-Identität; `"-"` signiert ad hoc (nur für Tests, nicht notarisierbar) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static MacNotarizationPipeline.CommandRunner processRunner()` | Liefert die Standard-Ausführung über `ProcessBuilder` (Zeitlimit 60 Minuten). | – | Runner | – |
-| `void sign(Path app)` | Signiert das Bundle rekursiv und verifiziert die Signatur. | `app`: `.app`-Verzeichnis | – | `IOException`: wenn ein Schritt fehlschlägt |
-| `String notarize(Path app, String keychainProfile)` | Reicht das signierte Bundle zur Notarisierung ein, stapelt das Ticket und prüft es mit Gatekeeper. | `app`: signiertes `.app`<br>`keychainProfile`: Profilname aus `notarytool store-credentials` | Ausgabe von `spctl` | `IOException`: wenn Apple die Einreichung nicht akzeptiert oder ein Schritt fehlschlägt |
-| `static void main(String[] args)` | Kommandozeile: `<App.app>`; Identität und Profil aus der Umgebung. | `args`: Pfad zum Bundle | – | `IOException`: wenn ein Schritt fehlschlägt |
-
-## `MacNotarizationPipeline.CommandRunner`
-
-```text
-static interface MacNotarizationPipeline.CommandRunner
-```
-
-Führt externe Kommandos aus.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `MacNotarizationPipeline.Result run(List<String> command)` | Führt ein Kommando aus. | `command`: Programm und Argumente | Ergebnis | `IOException`: wenn das Programm nicht startet oder nicht rechtzeitig endet |
-
-## `MacNotarizationPipeline.Result`
-
-```text
-static final record MacNotarizationPipeline.Result
-```
-
-Ergebnis eines Kommandos.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `exitCode` | `int` | Exit-Code |
-| `output` | `String` | Ausgabe (stdout und stderr) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(int exitCode, String output)` | – | `exitCode`<br>`output` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int exitCode()` | – | – | – | – |
-| `String output()` | – | – | – | – |
-
-## `MaterialPreviewModel`
-
-```text
-final class MaterialPreviewModel
-```
-
-Headless-Kern der Material-Vorschau (`#4639`) ohne GL-Kontext. Entscheidet bei jeder Änderung eines `ShaderGraphDocument`, ob nur Konstantenwerte geändert wurden (dann genügt ein Uniform-Update, kein neues Programm) oder die Struktur (Knoten, Typen, Verbindungen) sich geändert hat (dann wird neu übersetzt). Erzeugt den Fragment-Quelltext des Graphen. Unterstützte Knotenarten: `uv` (FLOAT2, Varying), `constant` (FLOAT1 oder FLOAT4, als Uniform), `scale` (FLOAT4 × FLOAT1), `mix` (FLOAT4, FLOAT4, FLOAT1) und `output` (FLOAT4). Texturen und Sampler gehören nicht zur Vorschau; andere Knotenarten werden mit einer Fehlermeldung abgewiesen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MaterialPreviewModel()` | Startzustand: Kugel, Studioumgebung, noch kein Graph übersetzt. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `MaterialPreviewModel.Shape shape()` | Liefert die Vorschauform. | – | Form | – |
-| `void setShape(MaterialPreviewModel.Shape shape)` | Wählt die Vorschauform. | `shape`: Form | – | – |
-| `MaterialPreviewModel.Environment environment()` | Liefert die gewählte Umgebung. | – | Umgebung | – |
-| `void setEnvironment(MaterialPreviewModel.Environment environment)` | Wählt die Umgebung. | `environment`: Umgebung | – | – |
-| `MaterialPreviewModel.Update update(ShaderGraphDocument doc)` | Prüft den Graphen gegen den zuletzt übersetzten Stand. | `doc`: aktueller Graph | `Update#RECOMPILED` bei Strukturänderung oder erster Übersetzung, sonst `Update#UNIFORMS_ONLY` | `IllegalArgumentException`: wenn der Graph nicht in der Vorschau darstellbar ist |
-| `int recompileCount()` | Anzahl der Übersetzungen seit Erstellung. | – | Zähler | – |
-| `int uniformUpdateCount()` | Anzahl der reinen Wertaktualisierungen seit Erstellung. | – | Zähler | – |
-| `Map<String, float[]> uniformValues(ShaderGraphDocument doc)` | Liefert die Uniform-Werte des Graphen (je konstantem Knoten `u_<id>`) und die Umgebungstönung `u_env`. | `doc`: Graph | Uniform-Name auf Werte, in Knotenreihenfolge | – |
-| `static String fragmentSource(ShaderGraphDocument doc)` | Erzeugt den Fragment-Quelltext des Graphen. | `doc`: Graph mit genau einem Ausgangsknoten `output` | GLSL-330-Fragment-Quelltext | `IllegalArgumentException`: bei nicht unterstützten Knoten, fehlendem oder unverbundenem Ausgang |
-
-## `MaterialPreviewModel.Environment`
-
-```text
-static final enum MaterialPreviewModel.Environment
-```
-
-Prozedurale Umgebungsvorgaben. Echte HDRI-Dateien liegen im Repository nicht vor; diese Vorgaben ersetzen sie als Farbtönung der Beleuchtung.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `STUDIO` | Neutrale Studiobeleuchtung. |
-| `DUSK` | Warmes Abendlicht. |
-| `NIGHT` | Kühles Nachtlicht. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static MaterialPreviewModel.Environment[] values()` | – | – | – | – |
-| `static MaterialPreviewModel.Environment valueOf(String name)` | – | `name` | – | – |
-| `float[] tint()` | Farbtönung der Umgebung als RGB-Werte. | – | Kopie der Werte | – |
-
-## `MaterialPreviewModel.Shape`
-
-```text
-static final enum MaterialPreviewModel.Shape
-```
-
-Vorschauform.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SPHERE` | UV-Kugel. |
-| `CUBE` | Würfel. |
-| `SPRITE_QUAD` | Quad in Bildschirmkoordinaten (ohne Projektion). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static MaterialPreviewModel.Shape[] values()` | – | – | – | – |
-| `static MaterialPreviewModel.Shape valueOf(String name)` | – | `name` | – | – |
-
-## `MaterialPreviewModel.Update`
-
-```text
-static final enum MaterialPreviewModel.Update
-```
-
-Ergebnis einer Aktualisierung.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `RECOMPILED` | Struktur geändert oder erste Übersetzung: neues Programm nötig. |
-| `UNIFORMS_ONLY` | Nur Konstantenwerte geändert: Uniform-Update genügt. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static MaterialPreviewModel.Update[] values()` | – | – | – | – |
-| `static MaterialPreviewModel.Update valueOf(String name)` | – | `name` | – | – |
-
-## `MaterialPreviewViewport`
-
-```text
-final class MaterialPreviewViewport implements AutoCloseable
-```
-
-OpenGL-Vorschau eines Materials (`#4639`): zeigt den `ShaderGraphDocument` auf Kugel, Würfel oder Sprite-Quad. Konstantenänderungen laufen über `glUniform*` auf dem bestehenden Programm; nur Strukturänderungen (siehe `MaterialPreviewModel#update(ShaderGraphDocument)`) übersetzen und linken neu. Diese Klasse braucht einen aktuellen OpenGL-3.3-Core-Kontext; die Entscheidungslogik ist im Headless-Kern getestet. Nicht eingebaut: Die Vorschau ist nicht in `StudioWindowController` verdrahtet, und es gibt keine echten HDRI-Dateien; die Umgebung ist eine prozedurale Farbtönung.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MaterialPreviewViewport(MaterialPreviewModel.Shape shape)` | Erzeugt die Vorschau mit Geometrie und Vertex-Shader. Benötigt einen aktuellen GL-Kontext. | `shape`: Vorschauform | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `MaterialPreviewModel.Shape shape()` | Form der Vorschau. | – | Form | – |
-| `void setEnvironment(MaterialPreviewModel.Environment environment)` | Wählt die Umgebung (nur Uniform-Update). | `environment`: Umgebung | – | – |
-| `MaterialPreviewModel.Update setDocument(ShaderGraphDocument doc)` | Übernimmt den Graphen. Bei Strukturänderung wird neu übersetzt, sonst nur die Uniforms aktualisiert. | `doc`: Graph; die Werte werden beim nächsten Aufruf erneut gelesen | Art der Aktualisierung | `IllegalArgumentException`: wenn der Graph nicht darstellbar ist<br>`IllegalStateException`: wenn Shader oder Programm nicht übersetzt oder gelinkt werden können |
-| `void render(int width, int height)` | Zeichnet die Vorschau in den Standard-Framebuffer. | `width`: Breite in Pixeln<br>`height`: Höhe in Pixeln | – | – |
-| `float[] centerPixel(int width, int height)` | Liest die Farbe des Bildmittelpunkts nach dem letzten `render(int, int)` aus. | `width`: Breite in Pixeln<br>`height`: Höhe in Pixeln | RGBA-Werte im Bereich 0 bis 1 | – |
-| `int programHandle()` | Name des aktuellen GL-Programms; bleibt bei reinen Wertänderungen unverändert. | – | Programm-Handle | – |
-| `int linkCount()` | Anzahl der Programm-Links seit Erstellung. | – | Zähler | – |
-| `int recompileCount()` | Anzahl der Übersetzungen des Headless-Kerns. | – | Zähler | – |
-| `void close()` | Gibt alle GL-Ressourcen frei. | – | – | – |
-
-## `MemoryMonitor`
-
-```text
-final class MemoryMonitor implements AutoCloseable
-```
-
-Live-Monitor für Heap-Pools, Allokationsrate, GC-Pausen (JMX) und Textur-/Puffer-VRAM (`VramTracker`) als Zeitreihe (`#1246`). Der Sampler läuft in einem Daemon-Thread und ruft nie OpenGL auf. Thread-sicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MemoryMonitor(VramTracker tracker, int capacity)` | Erzeugt einen Monitor. | `tracker`: VRAM-Buchführung<br>`capacity`: maximale Länge der Zeitreihe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void addListener(Consumer<MemoryMonitor.Sample> listener)` | Meldet jeden neuen Messpunkt (auf dem Sampler-Thread). | `listener`: Empfänger | – | – |
-| `void start(long periodMillis)` | Startet das periodische Sampling. | `periodMillis`: Abstand in Millisekunden, mindestens 10 | – | – |
-| `MemoryMonitor.Sample sample()` | Nimmt sofort einen Messpunkt auf. | – | Messpunkt | – |
-| `List<MemoryMonitor.Sample> series()` | Liefert die Zeitreihe. | – | Kopie, ältester Punkt zuerst | – |
-| `void close()` | – | – | – | – |

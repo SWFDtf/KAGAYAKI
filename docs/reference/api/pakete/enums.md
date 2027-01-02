@@ -1281,6 +1281,20 @@ Paket `de.swfdtf.core`. Wählbare Aktionen.
 | `DOUBLE_CLICK` | Doppelklick. |
 | `SCROLL` | Blickgesteuertes Scrollen. |
 
+## `GcPauseBudgetRunner.Collector`
+
+Paket `de.swfdtf.core`. Erkannter oder angeforderter Garbage Collector.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ZGC` | ZGC (unter Java 21/22 mit `-XX:+ZGenerational`). |
+| `G1` | Garbage-First (G1GC). |
+| `SERIAL` | Serial GC. |
+| `PARALLEL` | Parallel GC. |
+| `OTHER` | Sonstiger Collector. |
+
 ## `GcProfileSelector.Collector`
 
 Paket `de.swfdtf.core`. Garbage Collector.
@@ -7997,6 +8011,17 @@ Paket `de.swfdtf.tools`. Seite einer Einheit.
 | :--- | :--- |
 | `HERO` | Spielerseite. |
 | `ENEMY` | Gegnerseite. |
+
+## `UiLayoutAuditGate.FindingKind`
+
+Paket `de.swfdtf.tools`. Art eines Layout-Befunds.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `WIDGET_OVERLAP` | Zwei sichtbare Geschwister-Widgets überlappen sich. |
+| `LABEL_TRUNCATION` | Ein Label-Text überschreitet die Innenfläche seines Widgets. |
 
 ## `VisemeMapper.Viseme`
 

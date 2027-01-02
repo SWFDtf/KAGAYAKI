@@ -2358,8 +2358,23 @@ public final class RenderPipeline2D implements IRenderPipeline {
             cmd.height = 16.0f;
         }
         this.scratchBatchCount = n;
-        scratchBatchQueue.subList(0, n).sort(Comparator.comparingInt((ScratchQuadCommand c) -> c.zOrder)
-                .thenComparingInt(c -> c.textureId));
+        // Allokationsfreies In-Place-Shell-Sort statt subList().sort(Comparator), ohne Heap-Müll im Hot-Path.
+        for (int gap = n >>> 1; gap > 0; gap >>>= 1) {
+            for (int i = gap; i < n; i++) {
+                ScratchQuadCommand current = scratchBatchQueue.get(i);
+                int j = i;
+                while (j >= gap) {
+                    ScratchQuadCommand prev = scratchBatchQueue.get(j - gap);
+                    if (prev.zOrder < current.zOrder
+                            || (prev.zOrder == current.zOrder && prev.textureId <= current.textureId)) {
+                        break;
+                    }
+                    scratchBatchQueue.set(j, prev);
+                    j -= gap;
+                }
+                scratchBatchQueue.set(j, current);
+            }
+        }
         return scratchBatchCount;
     }
 

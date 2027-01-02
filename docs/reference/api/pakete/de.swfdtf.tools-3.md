@@ -1,8 +1,186 @@
-# `de.swfdtf.tools`: DubTimingRiskChecker.Row bis IrBinaryFormat.IrFormatException
+# `de.swfdtf.tools`: DslFuzzer.Finding bis ImportProtocolModel.InspectorRequest
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `DslFuzzer.Finding`
+
+```text
+static final record DslFuzzer.Finding
+```
+
+Ein Fund.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `target` | `String` | Zielname |
+| `kind` | `DslFuzzer.FindingKind` | Art |
+| `signature` | `String` | Ausnahmeklasse und oberster Stack-Frame |
+| `minimizedInput` | `String` | minimierte Eingabe |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(String target, DslFuzzer.FindingKind kind, String signature, String minimizedInput)` | – | `target`<br>`kind`<br>`signature`<br>`minimizedInput` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String target()` | – | – | – | – |
+| `DslFuzzer.FindingKind kind()` | – | – | – | – |
+| `String signature()` | – | – | – | – |
+| `String minimizedInput()` | – | – | – | – |
+
+## `DslFuzzer.FindingKind`
+
+```text
+static final enum DslFuzzer.FindingKind
+```
+
+Art eines Fundes.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CRASH` | Unbehandelte Ausnahme oder `Error`. |
+| `TIMEOUT` | Zeitlimit je Eingabe überschritten. |
+| `OOM` | `OutOfMemoryError`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DslFuzzer.FindingKind[] values()` | – | – | – | – |
+| `static DslFuzzer.FindingKind valueOf(String name)` | – | `name` | – | – |
+
+## `DslFuzzer.FuzzTarget`
+
+```text
+static interface DslFuzzer.FuzzTarget
+```
+
+Ein Fuzzing-Ziel.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String name()` | Name des Ziels. | – | Name | – |
+| `void execute(String input, DslFuzzer.FeatureSink sink)` | Führt das Ziel mit einer Eingabe aus. | `input`: Eingabe<br>`sink`: Abdeckungsmerkmale | – | `Exception`: wenn das Ziel eine Ausnahme wirft |
+| `boolean expected(Throwable failure)` | Gibt an, ob eine Ausnahme dokumentiert und damit behandelt ist. | `failure`: aufgetretene Ausnahme | `true`, wenn erwartet | – |
+| `List<String> seeds()` | Start-Korpus. | – | Saat-Eingaben | – |
+
+## `DslFuzzer.Options`
+
+```text
+static final record DslFuzzer.Options
+```
+
+Laufparameter.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `seed` | `long` | Zufallssaat (Läufe sind bei gleicher Saat und Ausführungszahl reproduzierbar) |
+| `budget` | `Duration` | Zeitbudget je Ziel |
+| `maxExecutions` | `long` | Höchstzahl Ausführungen je Ziel |
+| `inputTimeout` | `Duration` | Zeitlimit je Eingabe |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Options(long seed, Duration budget, long maxExecutions, Duration inputTimeout)` | Validiert die Parameter. | `seed`: Saat<br>`budget`: Zeitbudget<br>`maxExecutions`: Höchstzahl Ausführungen<br>`inputTimeout`: Zeitlimit je Eingabe | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long seed()` | – | – | – | – |
+| `Duration budget()` | – | – | – | – |
+| `long maxExecutions()` | – | – | – | – |
+| `Duration inputTimeout()` | – | – | – | – |
+
+## `DslFuzzer.Report`
+
+```text
+static final record DslFuzzer.Report
+```
+
+Ergebnis eines Laufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `target` | `String` | Zielname |
+| `executions` | `long` | Anzahl Ausführungen |
+| `features` | `int` | Anzahl unterschiedlicher Merkmale |
+| `corpusSize` | `int` | Korpusgröße vor der Minimierung |
+| `minimizedCorpus` | `List<String>` | merkmalserhaltend minimierter Korpus |
+| `findings` | `List<DslFuzzer.Finding>` | Funde (leer = sauber) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(String target, long executions, int features, int corpusSize, List<String> minimizedCorpus, List<DslFuzzer.Finding> findings)` | Kopiert die Listen unveränderlich. | `target`: Zielname<br>`executions`: Ausführungen<br>`features`: Merkmale<br>`corpusSize`: Korpusgröße<br>`minimizedCorpus`: minimierter Korpus<br>`findings`: Funde | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String target()` | – | – | – | – |
+| `long executions()` | – | – | – | – |
+| `int features()` | – | – | – | – |
+| `int corpusSize()` | – | – | – | – |
+| `List<String> minimizedCorpus()` | – | – | – | – |
+| `List<DslFuzzer.Finding> findings()` | – | – | – | – |
+
+## `DubTimingRiskChecker`
+
+```text
+final class DubTimingRiskChecker
+```
+
+Zielsprachabhängige Lip-Flap- und Voice-Budget-Prüfung (`#2642`). Schätzt die Sprechdauer einer Übersetzung aus Silben pro Sekunde je Zielsprache und setzt sie ins Verhältnis zur Referenz-Audiodauer der Quellsprache. Jede Zeile erhält ein Duration-Ratio (`geschätzt / Referenz`); Zeilen mit einem Ratio über `RISK_RATIO` (1,25) werden als `CODE_RISK` markiert. Die Silbenzahl ist eine Näherung über Vokalgruppen je Wort bzw. für Japanisch über Schriftzeichen; die Silben-pro-Sekunde-Werte sind feste Richtwerte je Sprache. CLI: `run(args, out, err)` liest eine TSV-Datei mit den Spalten `id`, `lang`, `referenzSekunden`, `text` (eine Kopfzeile ist optional) und gibt einen Bericht aus. Rückgabe `0` ohne Risiko, `1` bei mindestens einem Risiko, `2` bei Nutzungs- oder Lesefehlern.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `RISK_RATIO` | `double` | `1.25` | Schwelle des Duration-Ratio, ab der eine Zeile riskant ist (exklusiv). |
+| `CODE_RISK` | `String` | `"DUB_TIMING_RISK"` | Diagnosecode für riskante Zeilen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DubTimingRiskChecker()` | Erstellt einen `DubTimingRiskChecker`; die Klasse besitzt nur statische Methoden. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DubTimingRiskChecker.Row evaluate(String lineId, String language, String translatedText, double referenceSeconds)` | Bewertet eine einzelne Übersetzungszeile. | `lineId`: Zeilen-ID<br>`language`: Zielsprache (z. B. `de`, `ru`; unbekannte Sprachen nutzen 4,5 Silben/s)<br>`translatedText`: übersetzter Text<br>`referenceSeconds`: Referenz-Audiodauer der Quellsprache in Sekunden (muss `> 0` sein) | bewertete Zeile | `NullPointerException`: wenn ein Textargument `null` ist<br>`IllegalArgumentException`: wenn die Referenzdauer nicht positiv ist |
+| `static String formatReport(List<DubTimingRiskChecker.Row> rows)` | Formatiert Bewertungszeilen als Text-Tabelle mit Duration-Ratio je Zeile. | `rows`: bewertete Zeilen | Bericht mit einer Zeile je Eintrag und Zusammenfassung | `NullPointerException`: wenn `rows` `null` ist |
+| `static int run(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg: liest eine TSV-Datei und schreibt den Bericht auf `out`. | `args`: `<datei.tsv>` mit Spalten `id`, `lang`, `referenzSekunden`, `text`<br>`out`: Ausgabe für den Bericht<br>`err`: Ausgabe für Fehlermeldungen | `0` ohne Risiko, `1` mit Risiko, `2` bei Nutzungs- oder Lesefehlern | `NullPointerException`: wenn ein Argument `null` ist |
 
 ## `DubTimingRiskChecker.Row`
 
@@ -1120,6 +1298,87 @@ Farbstufe.
 | `static FlowCoverageGraph.Shade[] values()` | – | – | – | – |
 | `static FlowCoverageGraph.Shade valueOf(String name)` | – | `name` | – | – |
 | `String hex()` | Liefert die Farbe. | – | Hex-Farbe | – |
+
+## `FontAtlasBenchmark`
+
+```text
+final class FontAtlasBenchmark
+```
+
+Font-Atlas-Glyph-Cache-Benchmark unter Multi-Script-Last (`#3255`). Misst Initial-Packzeit, Cache-Trefferrate und Atlas-Wachstum von `FontAtlas` mit gemischten lateinischen, deutschen, japanischen, kyrillischen und Emoji-Dialogtexten und prüft, dass die Trefferrate nach dem Warmup über `{@value #DEFAULT_MIN_HIT_RATE_PERCENT}` % ohne Atlas-Thrashing liegt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_MIN_HIT_RATE_PERCENT` | `double` | `98.0` | Geforderte Mindest-Cache-Trefferrate nach Warmup in Prozent. |
+| `DEFAULT_STEADY_ITERATIONS` | `int` | `200` | Standard-Durchläufe nach dem Warmup. |
+| `DEFAULT_FONT_SIZE` | `float` | `24.0` | Standard-Schriftgröße in Pixeln. |
+| `DEFAULT_CORPUS` | `List<String>` | – | Repräsentativer Multi-Script-Dialogkorpus (Latein, Japanisch, Kyrillisch, Emoji). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FontAtlasBenchmark.Report runDefault()` | Führt den Multi-Script-Benchmark mit dem Standardkorpus aus. | – | `Report` | – |
+| `static FontAtlasBenchmark.Report run(List<String> corpus, float fontSizePx, int steadyIterations, double minHitRatePercent)` | Führt den Multi-Script-Benchmark auf einem `FontAtlas` aus. | `corpus`: Dialogzeilen (nicht leer)<br>`fontSizePx`: Schriftgröße (`> 0`)<br>`steadyIterations`: Anzahl Steady-State-Durchläufe (`> 0`)<br>`minHitRatePercent`: geforderte Mindest-Trefferrate in Prozent (`[0, 100]`) | `Report` | – |
+| `static int runCli(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `[--min-hit-rate P] [--iterations N]`<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | `0` bestanden, `1` unter Schwelle oder Atlas-Thrashing, `2` falscher Aufruf | – |
+| `static void main(String[] args)` | Startpunkt für den Gradle-Task `fontAtlasBenchmark`. | `args`: CLI-Argumente | – | – |
+
+## `FontAtlasBenchmark.Report`
+
+```text
+static final record FontAtlasBenchmark.Report
+```
+
+Ergebnisbericht des Font-Atlas-Benchmarks.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `baseSizePx` | `float` | Schriftgröße des Atlas in px |
+| `warmupPackMs` | `double` | Initial-Packzeit im Warmup in ms |
+| `warmupMisses` | `long` | neu gebackene Glyphen im Warmup |
+| `warmupGrows` | `int` | Atlas-Vergrößerungen während des Warmups |
+| `steadyIterations` | `int` | Anzahl Wiederholungen über den Korpus nach Warmup |
+| `steadyHits` | `long` | Cache-Treffer nach Warmup |
+| `steadyMisses` | `long` | Cache-Fehltreffer nach Warmup |
+| `steadyGrows` | `int` | Atlas-Vergrößerungen nach Warmup (`0` = kein Thrashing) |
+| `hitRatePercent` | `double` | Trefferrate nach Warmup in Prozent |
+| `minHitRatePercent` | `double` | geforderte Mindest-Trefferrate in Prozent |
+| `steadyElapsedMs` | `double` | Laufzeit der Steady-State-Phase in ms |
+| `finalAtlasWidth` | `int` | endgültige Atlasbreite in px |
+| `finalAtlasHeight` | `int` | endgültige Atlashöhe in px |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(float baseSizePx, double warmupPackMs, long warmupMisses, int warmupGrows, int steadyIterations, long steadyHits, long steadyMisses, int steadyGrows, double hitRatePercent, double minHitRatePercent, double steadyElapsedMs, int finalAtlasWidth, int finalAtlasHeight)` | – | `baseSizePx`<br>`warmupPackMs`<br>`warmupMisses`<br>`warmupGrows`<br>`steadyIterations`<br>`steadyHits`<br>`steadyMisses`<br>`steadyGrows`<br>`hitRatePercent`<br>`minHitRatePercent`<br>`steadyElapsedMs`<br>`finalAtlasWidth`<br>`finalAtlasHeight` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean passed()` | Prüft, ob die Trefferrate über der Schwelle liegt und kein Atlas-Thrashing auftrat. | – | `true` bei bestandenem Benchmark | – |
+| `String formatSummary()` | Formatiert eine kompakte Ergebniszeile. | – | lesbare Kennzahlenzeile | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float baseSizePx()` | – | – | – | – |
+| `double warmupPackMs()` | – | – | – | – |
+| `long warmupMisses()` | – | – | – | – |
+| `int warmupGrows()` | – | – | – | – |
+| `int steadyIterations()` | – | – | – | – |
+| `long steadyHits()` | – | – | – | – |
+| `long steadyMisses()` | – | – | – | – |
+| `int steadyGrows()` | – | – | – | – |
+| `double hitRatePercent()` | – | – | – | – |
+| `double minHitRatePercent()` | – | – | – | – |
+| `double steadyElapsedMs()` | – | – | – | – |
+| `int finalAtlasWidth()` | – | – | – | – |
+| `int finalAtlasHeight()` | – | – | – | – |
 
 ## `FontCoverage`
 
@@ -2928,257 +3187,3 @@ Anfrage an den Asset-Inspector, die betroffene Datei zu öffnen.
 | `String path()` | – | – | – | – |
 | `ImportProtocolModel.Severity severity()` | – | – | – | – |
 | `String message()` | – | – | – | – |
-
-## `ImportProtocolModel.Row`
-
-```text
-static final record ImportProtocolModel.Row
-```
-
-Zeile der Ansicht.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `path` | `String` | relativer Quellpfad |
-| `severity` | `ImportProtocolModel.Severity` | Schweregrad |
-| `message` | `String` | Befundtext (leer bei `Severity#OK`) |
-| `durationNanos` | `long` | Importdauer des Assets in Nanosekunden |
-| `artifactBytes` | `long` | Artefaktgröße des Assets in Bytes |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Row(String path, ImportProtocolModel.Severity severity, String message, long durationNanos, long artifactBytes)` | – | `path`<br>`severity`<br>`message`<br>`durationNanos`<br>`artifactBytes` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String path()` | – | – | – | – |
-| `ImportProtocolModel.Severity severity()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-| `long durationNanos()` | – | – | – | – |
-| `long artifactBytes()` | – | – | – | – |
-
-## `ImportProtocolModel.Severity`
-
-```text
-static final enum ImportProtocolModel.Severity
-```
-
-Schweregrad einer Protokollzeile.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `OK` | Asset ohne Befunde. |
-| `WARNING` | Warnung. |
-| `ERROR` | Fehler. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ImportProtocolModel.Severity[] values()` | – | – | – | – |
-| `static ImportProtocolModel.Severity valueOf(String name)` | – | `name` | – | – |
-
-## `ImportProtocolPanel`
-
-```text
-final class ImportProtocolPanel extends UiNode
-```
-
-Studio-Panel „Import-Protokoll“ (`#5641`): zeigt je sichtbarer Zeile des `ImportProtocolModel` ein `TextWidget` mit Schweregrad, Pfad, Importdauer, Artefaktgröße und Befund. Ein Doppelklick (zwei linke Klicks auf dieselbe Zeile innerhalb von `DOUBLE_CLICK_MILLIS`) auf eine Warnungs- oder Fehlerzeile sendet eine `ImportProtocolModel.InspectorRequest` an den Asset-Inspector. Das Panel ist noch nicht in das `StudioWindowController`-Layout eingehängt; der Aufrufer muss die Inspector-Anbindung übergeben und `refresh()` nach neuen Importen aufrufen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DOUBLE_CLICK_MILLIS` | `long` | `400` | Maximaler Abstand zweier Klicks eines Doppelklicks in Millisekunden. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ImportProtocolPanel(ImportProtocolModel model, Consumer<ImportProtocolModel.InspectorRequest> inspector)` | Erzeugt das Panel und baut die Zeilen aus dem aktuellen Modellzustand auf. | `model`: Protokollmodell<br>`inspector`: Empfänger der Inspector-Anfragen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void refresh()` | Baut die Zeilen-Widgets nach dem aktuellen Stand des Modells neu auf. | – | – | – |
-| `int rowCount()` | Liefert die Anzahl der aktuell angezeigten Zeilen. | – | Zeilenanzahl | – |
-| `String rowText(int index)` | Liefert den Quelltext einer angezeigten Zeile. | `index`: Zeilenindex | Text der Zeile | `IndexOutOfBoundsException`: bei ungültigem Index |
-| `Optional<ImportProtocolModel.InspectorRequest> activateRow(int index)` | Aktiviert eine Zeile: Warnungs- und Fehlerzeilen öffnen die betroffene Datei im Asset-Inspector. | `index`: Zeilenindex | die gesendete Anfrage oder leer | `IndexOutOfBoundsException`: bei ungültigem Index |
-
-## `InfiniteScriptLoopDetector`
-
-```text
-final class InfiniteScriptLoopDetector
-```
-
-Statische Endlosschleifen-Prüfung des Label-Kontrollflusses (`#1360`). Ein Zyklus aus `jump`-Kanten ist verdächtig, wenn kein Label darauf einen Wartepunkt (`Say`, `menu`, `pause`) oder eine Abbruchbedingungs-Mutation trägt und keine Kante den Zyklus verlässt. Solche Zyklen werden als `INFINITE_SCRIPT_LOOP` gemeldet. Die Anbindung an den VJavaLinter liegt außerhalb dieser Klasse.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CODE` | `String` | `"INFINITE_SCRIPT_LOOP"` | Fehlerkennung für Endlosschleifen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<InfiniteScriptLoopDetector.Finding> analyze(List<InfiniteScriptLoopDetector.LabelBlock> blocks)` | Sucht ungebremste Zyklen über die stark zusammenhängenden Komponenten des Sprunggraphen. | `blocks`: Labels mit Sprungzielen | Befunde je Zyklus, leer wenn jeder Zyklus gebremst oder verlassbar ist | – |
-
-## `InfiniteScriptLoopDetector.Finding`
-
-```text
-static final record InfiniteScriptLoopDetector.Finding
-```
-
-Ein gefundener Zyklus.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `labels` | `Set<String>` | Labels des Zyklus, sortiert |
-| `code` | `String` | Fehlerkennung, immer `CODE` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(Set<String> labels, String code)` | – | `labels`<br>`code` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Set<String> labels()` | – | – | – | – |
-| `String code()` | – | – | – | – |
-
-## `InfiniteScriptLoopDetector.LabelBlock`
-
-```text
-static final record InfiniteScriptLoopDetector.LabelBlock
-```
-
-Ein Label mit seinen Sprungzielen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `label` | `String` | Labelname |
-| `jumpTargets` | `List<String>` | Ziele der `jump`-Anweisungen |
-| `hasYield` | `boolean` | `true`, wenn das Label `Say`, `menu` oder `pause` enthält oder eine Abbruchbedingung verändert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LabelBlock(String label, List<String> jumpTargets, boolean hasYield)` | Kopiert die Sprungziele. | `label`<br>`jumpTargets`<br>`hasYield` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String label()` | – | – | – | – |
-| `List<String> jumpTargets()` | – | – | – | – |
-| `boolean hasYield()` | – | – | – | – |
-
-## `IosProjectGenerator`
-
-```text
-final class IosProjectGenerator
-```
-
-Erzeugt aus dem Web-Build ein Xcode-Projekt, das das Spiel in einer `WKWebView` zeigt (Task `buildIos`). Name und Version stammen aus `project.vjava.json`; `kagayaki.toml` kann `orientation` (`landscape`, Standard, oder `portrait`), `audio_session` (`playback`, Standard, oder `ambient`; `#5475`) und `[ios] application_id` setzen.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void main(String[] args)` | Befehlszeile: `<web-build> <vjava-projekt> <ausgabeordner>` oder `--plist <vorlage> <vjava-projekt> <Info.plist>` (nativer Bau, Task `buildIosNative`). | `args`: die Argumente | – | `IOException`: bei Dateifehlern oder ungültiger Konfiguration |
-| `static void generate(Path web, Path project, Path out)` | Schreibt `KagayakiGame.xcodeproj`, Swift-Quelle, `Info.plist` und den Ordner `web`. | `web`: Ergebnisordner des Web-Builds (mit `index.html`)<br>`project`: vJava-Projektordner<br>`out`: Zielordner; der Unterordner `web` wird ersetzt | – | `IOException`: bei Dateifehlern oder ungültiger Konfiguration |
-
-## `IrAnalysis`
-
-```text
-final record IrAnalysis<R>
-```
-
-Benannte, cachebare Analyse einer KIR-Funktion (`#5304`). Gleichheit ist die Objektidentität der Berechnung plus Name; Analysen werden deshalb als Konstanten angelegt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | eindeutiger Name |
-| `compute` | `Function<KagayakiIr.Function, R>` | Berechnung aus der Funktion; das Ergebnis darf nicht verändert werden |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IrAnalysis(String name, Function<KagayakiIr.Function, R> compute)` | Prüft die Komponenten. | `name`: Name<br>`compute`: Berechnung | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `Function<KagayakiIr.Function, R> compute()` | – | – | – | – |
-
-## `IrBinaryFormat`
-
-```text
-final class IrBinaryFormat
-```
-
-Binärformat für KIR-Module (`#5342`): Kopf `"KIRB"` plus Versionsbyte, danach Deflate-komprimierte Nutzdaten mit Stringtabelle, Varint-Zahlen, relativen Wertreferenzen und Zeilendeltas. Struktur, Operanden und Positionen liegen in getrennten Teilströmen, das komprimiert deutlich besser. Der Round-Trip ist verlustfrei: `decode(encode(m)).equals(m)`. Für inkrementelle Builds und Remote-Caches: eine fremde Version oder beschädigte Daten werfen `IrFormatException`, der Aufrufer baut dann neu.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `VERSION` | `int` | `1` | Formatversion im Kopf. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] encode(KagayakiIr.Module module)` | Kodiert ein Modul. | `module`: Modul | Binärdaten | `IllegalArgumentException`: wenn eine Instruktion ohne `call`/`builtin` einen Namen trägt |
-| `static KagayakiIr.Module decode(byte[] data)` | Dekodiert ein Modul. | `data`: Binärdaten aus `encode` | Modul | `IrFormatException`: bei falschem Kopf, fremder Version oder beschädigten Daten |
-
-## `IrBinaryFormat.IrFormatException`
-
-```text
-static final class IrBinaryFormat.IrFormatException extends RuntimeException
-```
-
-Ungültige oder inkompatible Binärdaten.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IrFormatException(String message)` | Erzeugt die Ausnahme. | `message`: Beschreibung | – |

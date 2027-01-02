@@ -1,4 +1,4 @@
-# `de.swfdtf.graphics`: DiffShaderOptimizer bis FrameGraph3D.Compiled
+# `de.swfdtf.graphics`: DiffShaderOptimizer bis FrameGraph3D
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1474,6 +1474,11 @@ Dynamic RGBA8 premultiplied glyph texture atlas backed by LWJGL `STBTruetype` fo
 | `static FontAtlas fromTrueTypeFile(Path fontPath, float baseSize, boolean uploadGl)` | Loads and bakes a `FontAtlas` from a `.ttf` or `.otf` file on disk. | `fontPath`: path to font file<br>`baseSize`: target pixel height (`> 0`)<br>`uploadGl`: whether to upload immediately to OpenGL | initialized `FontAtlas` | `IOException`: if the file cannot be read |
 | `void uploadToOpenGl()` | Uploads or refreshes the CPU-side premultiplied RGBA8 atlas into an OpenGL 2D texture. Must only be called when a current OpenGL context exists on the calling thread. | – | – | – |
 | `FontAtlas.GlyphMetrics getGlyph(int codepoint)` | Returns metrics for `codepoint`, dynamically baking it into the atlas if it has not yet been rasterized. | `codepoint`: Unicode codepoint | non-null `GlyphMetrics` | – |
+| `long getCacheHits()` | Anzahl bisheriger Glyphen-Cache-Treffer seit Erstellung oder letztem `resetCacheStats()`. | – | Cache-Treffer | – |
+| `long getCacheMisses()` | Anzahl bisheriger Glyphen-Cache-Fehltreffer seit Erstellung oder letztem `resetCacheStats()`. | – | Cache-Fehltreffer | – |
+| `double getCacheHitRate()` | Cache-Trefferrate in `[0.0, 1.0]`; ohne Zugriffe wird `1.0` geliefert. | – | Trefferrate | – |
+| `int getAtlasGrowCount()` | Wie oft der Texturatlas vergrößert wurde seit Erstellung oder letztem `resetCacheStats()`. | – | Anzahl Atlas-Vergrößerungen | – |
+| `void resetCacheStats()` | Setzt Cache-Treffer-, Fehltreffer- und Atlas-Wachstumszähler auf `0` zurück. | – | – | – |
 | `void ensureCodepoints(String text)` | Ensures every codepoint in `text` is baked into the atlas and refreshes the OpenGL texture if it was already uploaded and modified. | `text`: text string to prepare (may be `null`) | – | – |
 | `float getKerning(int cp1, int cp2, float fontSize)` | Computes horizontal pixel kerning adjustment between `cp1` and `cp2` scaled to `fontSize`. | `cp1`: left Unicode codepoint<br>`cp2`: right Unicode codepoint<br>`fontSize`: target pixel size | horizontal kerning offset in pixels | – |
 | `float measureTextWidth(String text, float fontSize, float extraKerning)` | Measures the rendered horizontal advance width of `text` at `fontSize` with optional `extraKerning` added between adjacent codepoints. | `text`: text string to measure<br>`fontSize`: target pixel font size<br>`extraKerning`: additional inter-glyph horizontal spacing in pixels | measured width in pixels (`>= 0`) | – |
@@ -2786,26 +2791,3 @@ Deklarativer Render-Graph für 3D-Render-Pässe (`#1622`). Baut auf `FrameGraph2
 | `FrameGraph2D.ResourceHandle importTarget(String name, int width, int height, GpuTextureFormat format)` | Importiert ein extern verwaltetes Target (Backbuffer, History-Puffer); es wird nie aliasiert. | `name`: Name<br>`width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`format`: festes Format | Handle | – |
 | `FrameGraph3D.Pass addPass(String name, FrameGraph3D.PassKind kind, FrameGraph2D.PassExecutor executor)` | Deklariert einen Pass. | `name`: eindeutiger Name<br>`kind`: Kategorie<br>`executor`: Callback | Pass zur Deklaration der Zugriffe | `IllegalArgumentException`: bei doppeltem Namen |
 | `FrameGraph3D.Compiled compile(Set<GpuTextureFormat> supportedFormats)` | Kompiliert den Graphen (siehe `FrameGraph2D#compile(Set)`). | `supportedFormats`: vom Gerät unterstützte Formate (Color und Depth) | kompilierter Plan | `FrameGraph2D.FrameGraphCycleException`: bei zirkulären Abhängigkeiten<br>`IllegalStateException`: bei SSA-Verletzungen oder unlösbarer Formataushandlung |
-
-## `FrameGraph3D.Compiled`
-
-```text
-final class FrameGraph3D.Compiled
-```
-
-Kompilierter 3D-Ausführungsplan.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `FrameGraph2D.Compiled plan()` | Liefert den zugrunde liegenden Plan (Lebensdauern, Barrieren, Formate). | – | 2D-Plan | – |
-| `List<String> passOrder()` | Liefert die Ausführungsreihenfolge. | – | Pass-Namen | – |
-| `FrameGraph3D.PassKind passKind(String passName)` | Liefert die Kategorie eines Passes. | `passName`: Pass-Name | Kategorie | `IllegalArgumentException`: bei unbekanntem Pass |
-| `List<FrameGraph2D.ResourceHandle> colorAttachments(String passName)` | Liefert die Color-Attachments eines Passes in Deklarationsreihenfolge. | `passName`: Pass-Name | Targets (leer für reine Depth-Pässe) | – |
-| `FrameGraph2D.ResourceHandle depthAttachment(String passName)` | Liefert das Depth-Attachment eines Passes. | `passName`: Pass-Name | Target oder `null` | – |
-| `int physicalHandle(FrameGraph2D.ResourceHandle handle)` | Liefert das physische Textur-Handle eines transienten Targets. | `handle`: virtuelles Target | physischer Index, `-1` für importierte oder entfernte Targets | – |
-| `long vramBytesWithoutAliasing()` | Liefert den VRAM-Bedarf, wenn jedes genutzte transiente Target eine eigene Textur bekäme. | – | Bytes | – |
-| `long vramBytesWithAliasing()` | Liefert den VRAM-Bedarf der physischen Texturen nach Aliasing. | – | Bytes | – |
-| `double vramSavings()` | Liefert die relative VRAM-Einsparung durch Aliasing. | – | Anteil `0..1` | – |
-| `void execute()` | Führt alle Pässe in Reihenfolge aus. | – | – | – |

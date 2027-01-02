@@ -193,6 +193,9 @@ public final class EngineApplication implements AutoCloseable {
         if (!api.hasService(InputLatencyTracker.class)) {
             api.registerService(InputLatencyTracker.class, new InputLatencyTracker());
         }
+        if (!api.hasService(FrameTimePercentileTracker.class)) {
+            api.registerService(FrameTimePercentileTracker.class, new FrameTimePercentileTracker());
+        }
 
         reportStartupProgress(1.0f);
         if (startupOverlay != null) {
@@ -319,6 +322,7 @@ public final class EngineApplication implements AutoCloseable {
             initialize();
         }
 
+        long frameStartNanos = System.nanoTime();
         InputLatencyTracker latencyTracker = api.getService(InputLatencyTracker.class);
         if (latencyTracker != null) {
             latencyTracker.beginPoll();
@@ -396,6 +400,10 @@ public final class EngineApplication implements AutoCloseable {
             input.endFrame();
         } else {
             input.holdFrame();
+        }
+        FrameTimePercentileTracker frameTimeTracker = api.getService(FrameTimePercentileTracker.class);
+        if (frameTimeTracker != null) {
+            frameTimeTracker.recordFrameDuration(frameStartNanos, System.nanoTime());
         }
     }
 

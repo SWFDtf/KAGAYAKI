@@ -4,6 +4,15 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 12] Gates für Draw-Calls, Font-Atlas und UI-Layout
+
+- Abgehakt: #3254, #3255, #3261. Beleg: `DrawCallBatchBenchmarkTest`, `FontAtlasBenchmarkTest`,
+  `UiLayoutAuditGateTest`.
+- Behoben: abgeschnittene oder überlappende Beschriftungen in Dialog, Speichern/Laden, Einstellungen, Galerie und
+  Schnellmenü.
+- Gebaut, aber offen: #3252 und #3253 messen ohne echtes Rendern, #3260 misst den Start ohne Fenster,
+  #3256 überschreitet auf der Cloud-Maschine die 2 ms (3,9 ms).
+
 ## [Kapitel 7] Speicherprofil, Routen-Poster und Kosmetik-Felder
 
 - Abgehakt: #2317, #2324, #2366. Beleg: `ProfilerPosterVisualTest`.

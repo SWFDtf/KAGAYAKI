@@ -264,6 +264,8 @@ Zentrales Laufzeit-Fundament von KAGAYAKI: Ausführungsmodi (`STUDIO_DUAL_WINDOW
 | `RenderBudgetProfile` | `enum` | `#1791` (teilweise, ohne GPU-Messung): `HANDHELD`, `LAPTOP`, `DESKTOP_ULTRA` mit Cluster-Gitter, Volumetric-Samples, Shadow-Cascades, LOD-Bias und Pass-Auflösungsfaktor. |
 | `RenderBudgetSwitcher` (+ `PassTarget`, `TargetAllocator`) | `final class` | `#1791` (teilweise): wendet ein Profil gebündelt auf alle Pass-Ziele an, erzeugt nur geänderte Ziele neu und gibt bei Fehlern das alte Profil mit den Zielen frei. |
 | `SceneSeedPropagator` | `final class` | `#1792` (teilweise, nur macOS geprüft): leitet Teil-Seeds per `Xxh3` ab und platziert Bäume bitgenau reproduzierbar, ohne `Math`-Trigonometrie. |
+| `FrameTimePercentileTracker` (+ `Stats`) | `final class` / `record` | Kapitel 12 (`#3253`): allokationsfreier HDR-Histogramm-Tracker für Frame-Dauern (`P50`, `P95`, `P99`, `P99.9`). |
+| `GcPauseBudgetRunner` (+ `Collector`, `Config`, `Report`) | `final class` / `enum` / `record`s | Kapitel 12 (`#3256`): GC-Pause- und Safepoint-Latenz-Budget-Runner für ZGC/G1GC (Gradle-Task `gcPauseBudgetTest`, nicht in `check`). |
 
 ## Öffentliche API-Signaturen
 
@@ -1497,3 +1499,7 @@ RumbleBandGain, ShiftTapHint, QuickTurn, StickAcceleration, ChoiceArcLayout, Tap
 TwoStageTrigger, WheelMenuNavigator, OctagonGuide, GazeDensityGrid, MidiNoteMapper, OscAxisInput, StaminaTriggerLink
 DwellClickController.setRestZone(rect)
 ```
+
+### Kapitel 12 (#3253, #3256)
+- `FrameTimePercentileTracker` (`#3253`): allokationsfreies HDR-Histogramm (0 ns bis ca. 34,36 s, `< 0,8 %` Fehler) für `P50`, `P95`, `P99` und `P99.9` (`Stats`, `TARGET_60FPS_FRAME_MS = 16.6`); in `EngineApplication` als Dienst registriert und in `stepOnce(...)` gemessen.
+- `GcPauseBudgetRunner` (`#3256`): misst reale Stop-the-World-GC-Pausen (getrennt von nebenläufigen Zyklen) per JMX (`GarbageCollectionNotificationInfo`) und JFR (`jdk.GCPhasePause`, `jdk.SafepointBegin`) unter ZGC/G1GC (`runInChildJvm`, CLI und Gradle-Task `gcPauseBudgetTest`).

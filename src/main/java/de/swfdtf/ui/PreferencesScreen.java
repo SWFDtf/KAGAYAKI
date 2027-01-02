@@ -98,7 +98,7 @@ public class PreferencesScreen extends Screen {
         header.setSpacing(20.0f);
         header.setAlignCenterY(true);
         this.headerTitle = UiMediaSupport.createTitleText("Preferences", 34.0f);
-        this.saveAndCloseButton = UiMediaSupport.createActionButton("Save & Close", 180.0f, 40.0f, this::saveAndClose);
+        this.saveAndCloseButton = UiMediaSupport.createActionButton("Save & Close", 300.0f, 40.0f, this::saveAndClose);
         header.addChild(headerTitle);
         header.addChild(saveAndCloseButton);
 
@@ -281,8 +281,8 @@ public class PreferencesScreen extends Screen {
                     }
                 });
 
-        gamepadDeadzoneSlider.setPreferredSize(160.0f, 34.0f);
-        TextButton calibrate = UiMediaSupport.createActionButton("Kalibrieren", 340.0f, 38.0f,
+        gamepadDeadzoneSlider.setPreferredSize(100.0f, 34.0f);
+        TextButton calibrate = UiMediaSupport.createActionButton("Kalibrieren", 300.0f, 38.0f,
                 this::openCalibration);
         gamepadDeadzoneSlider.getParent().addChild(calibrate);
 
@@ -336,7 +336,7 @@ public class PreferencesScreen extends Screen {
         row.setSpacing(14.0f);
         row.setAlignCenterY(true);
         TextWidget label = UiMediaSupport.createTitleText(labelText, 19.0f);
-        label.setPreferredSize(240.0f, 34.0f);
+        label.setPreferredSize(320.0f, 34.0f);
         slider.setPreferredSize(420.0f, 34.0f);
         row.addChild(label);
         row.addChild(slider);

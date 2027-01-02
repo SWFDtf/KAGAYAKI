@@ -1,8 +1,28 @@
-# `de.swfdtf.graphics`: GraphicsQualityAndFramingServices.ViewportSanitizer bis LayeredImage.LayerRenderInfo
+# `de.swfdtf.graphics`: GraphicsQualityAndFramingServices.TransitionConvergenceVerifier bis LayeredImage.LayerRenderInfo
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `GraphicsQualityAndFramingServices.TransitionConvergenceVerifier`
+
+```text
+static final class GraphicsQualityAndFramingServices.TransitionConvergenceVerifier
+```
+
+Simulates `Transition` duration convergence independently of display refresh rate (e.g. 60 Hz vs 144 Hz) (`#0998`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TransitionConvergenceVerifier()` | Creates a `TransitionConvergenceVerifier`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double simulateAtRate(Transition transition, int hz)` | Steps `transition` using fixed steps of `1.0 / hz` until completion (`#0998`). | `transition`: descriptor under test (must not be `null`)<br>`hz`: simulated refresh rate in Hz (`> 0`) | measured elapsed seconds until `!isActive()` | – |
 
 ## `GraphicsQualityAndFramingServices.ViewportSanitizer`
 
