@@ -582,6 +582,8 @@ Im Quellordner `src/web` liegen weitere Klassen mit `main`. Der Browser startet 
 | `de.swfdtf.tools.DocSnippetVerifier` | `[Ordner]` | prüft Doku-Beispiele; Default `docs` | `0`, `1` Fehlschlag |
 | `de.swfdtf.parser.VJavaGrammarCodegen` | `[Repository] [--check]` | erzeugt Grammatikdateien; `--check` vergleicht nur und braucht den Ordner davor | `0`, `1` Abweichung |
 | `de.swfdtf.tools.GrammarRailroadDocs` | `[Repository]` | Syntaxdiagramme; Default `.` | `0`, `1` Fehler |
+| `de.swfdtf.tools.ContextCardBuilder` | `<Projekt> <Paket> <Quelle> <Ziel>` | XLIFF mit Kontextbild je Label | `0`, `1` Fehler |
+| `de.swfdtf.tools.TitleCardBatch` | `<Projekt> <Vorlage.svg> <Ziel> <Sprache>...` | Titelkarten je Sprache | `0`, `1` Fehler |
 | `de.swfdtf.tools.FontPackBaker` | `<Projekt>` | backt `assets/fonts/prebaked.msdfpack` | `0`, `1` Fehler |
 | `de.swfdtf.tools.ShikiVJavaTheme` | `[Repository]` | Farbschemas und Doku-Seiten; Default `.` | `0`, `1` Fehler |
 | `de.swfdtf.tools.PerformanceBudgetGate` | `compare <Profil> <Baseline> [--strict]`, `update <Profil> <Baseline>` oder `variance <Profil>` | Leistungsvergleich; auf einem anderen Rechner überspringt `compare` ohne `--strict` | `0`, `1` falscher Aufruf, `2` Verschlechterung |

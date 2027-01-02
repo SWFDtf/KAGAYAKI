@@ -1,8 +1,39 @@
-# `de.swfdtf.tools`: IrPassManager.Step bis MtDraftAdapter
+# `de.swfdtf.tools`: IrPassManager.Result bis ModularSocketSnapper.Socket
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `IrPassManager.Result`
+
+```text
+static final record IrPassManager.Result
+```
+
+Ergebnis eines Laufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `module` | `KagayakiIr.Module` | optimiertes Modul |
+| `steps` | `List<IrPassManager.Step>` | alle Pass-Anwendungen in Ausführungsreihenfolge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(KagayakiIr.Module module, List<IrPassManager.Step> steps)` | Kopiert die Liste. | `module`: Modul<br>`steps`: Schritte | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `KagayakiIr.Module module()` | – | – | – | – |
+| `List<IrPassManager.Step> steps()` | – | – | – | – |
 
 ## `IrPassManager.Step`
 
@@ -3298,24 +3329,3 @@ Anschlussstelle eines Prefabs in lokalen Koordinaten.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `String id()` | – | – | – | – |
 | `ModularSocketSnapper.Point local()` | – | – | – | – |
-
-## `MtDraftAdapter`
-
-```text
-final class MtDraftAdapter
-```
-
-Vorübersetzung über ein OpenAI-kompatibles Backend (`#2733`). Glossarbegriffe gehen mit der Anfrage mit; jede Antwort ist ein ungeprüfter Entwurf. Gesendet wird nur an die ausdrücklich angegebene Adresse.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MtDraftAdapter(URI endpoint, String model, String apiKey, TbxGlossary glossary)` | Erzeugt den Adapter. | `endpoint`: Chat-Completions-Adresse, lokal oder beim Anbieter<br>`model`: Modellname<br>`apiKey`: Schlüssel oder `null` für lokale Backends; er erscheint in keiner Meldung<br>`glossary`: Glossar oder `null` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `MtDraftAdapter.Draft draft(String text, String from, String to)` | Übersetzt eine Zeile als Entwurf. | `text`: Quelltext<br>`from`: Quellsprache, z. B. `de`<br>`to`: Zielsprache, z. B. `en` | Entwurf mit Prüfhinweisen | `IOException`: bei Netzfehlern oder unbrauchbarer Antwort |
-| `static String toVjava(String language, List<MtDraftAdapter.Draft> drafts)` | Vorlage für `tl/`: jeder Eintrag ist als `# mt-draft unreviewed` markiert. | `language`: Name des `translate`-Blocks<br>`drafts`: Entwürfe | vJava-Quelltext | – |

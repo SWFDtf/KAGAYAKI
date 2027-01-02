@@ -1,8 +1,36 @@
-# `de.swfdtf.tools`: TranslationFuzzyIndex.Suggestion bis VpakStreamInstaller
+# `de.swfdtf.tools`: TranslationFuzzyIndex bis VpakSeekableChannel
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `TranslationFuzzyIndex`
+
+```text
+final class TranslationFuzzyIndex
+```
+
+Trigramm-indizierter Levenshtein-Fuzzy-Matcher über bestehende Übersetzungen mit Match-Stufen und Inline-Diff (`#2639`). Stufen: `101` (Quelltext und Kontext identisch), `100` (Quelltext identisch), `75..99` (Fuzzy, `floor(100 * (L - d) / L)` mit Editierdistanz `d` und größerer Länge `L`), darunter No-Match. Die Suche ist verlustfrei gegenüber einem Brute-Force-Vergleich: Der Trigramm-Filter nutzt nur die untere Schranke „jeder Editierschritt zerstört höchstens drei Trigramme“; Einträge und Anfragen, für die diese Schranke nichts aussagt (sehr kurz oder stark repetitiv), werden direkt geprüft. Nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FUZZY_MINIMUM` | `int` | `75` | Kleinste Prozentzahl, die noch als Fuzzy-Treffer gilt. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TranslationFuzzyIndex()` | Erzeugt einen leeren Index. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void add(String source, String translation, String context)` | Nimmt eine Übersetzung auf. | `source`: Quelltext<br>`translation`: Übersetzung<br>`context`: Kontext (z. B. Label und Sprecher) oder `null` | – | – |
+| `int size()` | Liefert die Zahl der Einträge. | – | Größe | – |
+| `List<TranslationFuzzyIndex.Suggestion> suggest(String query, String context, int limit)` | Sucht die besten Vorschläge ab 75 %; eine leere Liste bedeutet No-Match. | `query`: Quelltext der neuen Zeile<br>`context`: Kontext der neuen Zeile oder `null`<br>`limit`: maximale Zahl der Vorschläge (z. B. 3) | Vorschläge, bester zuerst | – |
 
 ## `TranslationFuzzyIndex.Suggestion`
 
@@ -3034,27 +3062,3 @@ Wahlfreier Lesezugriff auf einen frameweise komprimierten `.vpak`-v3-Eintrag (`#
 | `SeekableByteChannel truncate(long newSize)` | – | `newSize` | – | – |
 | `boolean isOpen()` | – | – | – | – |
 | `void close()` | Schließt nur diesen Kanal; der Dateikanal des Archivs bleibt offen. | – | – | – |
-
-## `VpakStreamInstaller`
-
-```text
-final class VpakStreamInstaller implements AutoCloseable
-```
-
-Lädt Chunk-Gruppen eines `VpakStreamManifest` on demand in ein Installationsverzeichnis (`#2851`). Erlaubt sind `https` sowie `http` nur auf Loopback; Größe und SHA-256 werden vor dem Entpacken geprüft, Archivpfade dürfen das Zielverzeichnis nicht verlassen. Nicht thread-sicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VpakStreamInstaller(VpakStreamManifest manifest, Path installDir)` | Erzeugt einen Installer. | `manifest`: geprüftes Manifest<br>`installDir`: Zielverzeichnis des Spiels | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void installBootstrap()` | Installiert die Bootstrap-Gruppe. | – | – | `IOException`: bei Download-, Prüf- oder Schreibfehlern |
-| `boolean ensureLabel(String label)` | Stellt sicher, dass die Gruppe installiert ist, die das Label definiert. | `label`: Label-Name | `true`, wenn dafür jetzt heruntergeladen wurde | `IOException`: bei Download-, Prüf- oder Schreibfehlern<br>`IllegalArgumentException`: wenn keine Gruppe das Label kennt |
-| `Set<String> installedGroups()` | Installierte Gruppen dieser Instanz. | – | Gruppen-IDs in Installationsreihenfolge | – |
-| `static VpakStreamManifest readManifest(Path file)` | Liest ein Manifest aus einer Datei. | `file`: Manifest-Datei | geprüftes Manifest | `IOException`: bei Lesefehlern oder Überschreiten der Größengrenze |
-| `void close()` | – | – | – | – |

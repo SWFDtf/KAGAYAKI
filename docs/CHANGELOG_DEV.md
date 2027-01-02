@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Bilder für die Übersetzung
+
+- `ContextCardBuilder` baut einen Übersetzer-Ordner: XLIFF 2.1 mit einem Kontextbild je Label.
+- `TitleCardBatch` rendert Titelkarten je Sprache aus einer SVG-Vorlage (`rect`, `text`), Arabisch geformt, zu lange
+  Texte verkleinert. Fehlende Zeichen brechen mit Meldung ab.
+
 ## [Kapitel 9] Vorgebackene Schriften
 
 - `./gradlew bakeFontPack -PkagayakiProject=<Ordner>` legt `assets/fonts/prebaked.msdfpack` an; beim Start wird

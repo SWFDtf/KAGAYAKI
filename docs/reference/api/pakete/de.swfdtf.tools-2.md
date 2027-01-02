@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: CompilerPluginHost.Registry bis EffectAnalyzer.Effect
+# `de.swfdtf.tools`: CompilerPluginHost.Registry bis EffectAnalyzer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -98,6 +98,21 @@ Die erzeugte Geschichte in drei Sprachen.
 | `String renpy()` | – | – | – | – |
 | `String ink()` | – | – | – | – |
 | `int dialogues()` | – | – | – | – |
+
+## `ContextCardBuilder`
+
+```text
+final class ContextCardBuilder
+```
+
+Kontextbilder für Übersetzer (`#2732`): je Label ein JPEG mit Hintergrund, Dialogkasten und erster Zeile, im XLIFF als `mda:metadata` an jeder Einheit verlinkt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Einstieg: `<Projekt> <Paketordner> <Quellsprache> <Zielsprache>`. | `args`: Argumente | – | `IOException`: wenn Lesen oder Schreiben scheitert |
+| `static Map<String, String> exportPackage(Path projectRoot, Path target, String sourceLanguage, String targetLanguage)` | Baut den Übersetzer-Ordner: `cards/<label>.jpg` und `<ziel>.xlf`. | `projectRoot`: Projektverzeichnis<br>`target`: Paketordner<br>`sourceLanguage`: Ausgangssprache<br>`targetLanguage`: Zielsprache | Label und Bildpfad relativ zum Paket | `IOException`: wenn Lesen oder Schreiben scheitert |
 
 ## `ContextualMtPipeline`
 
@@ -3133,27 +3148,3 @@ Escape- und Effektanalyse (`#5339`): klassifiziert Funktionen nach Seiteneffekte
 | `static Map<String, Set<EffectAnalyzer.Effect>> analyze(KagayakiIr.Module module)` | Klassifiziert KIR-Funktionen; Host-Builtins außer den rein rechnenden gelten als I/O. | `module`: KIR-Modul | Effekte je Funktion | – |
 | `static EffectAnalyzer.Report analyzeSource(String sourceFile, String source)` | Prüft Typen und analysiert eine Kernsprachen-Quelle. | `sourceFile`: Dateiname für Positionen<br>`source`: vJava-Quelltext | Effekte und Meldungen | `IllegalArgumentException`: bei Typfehlern |
 | `static EffectAnalyzer.Report analyze(VJavaCoreAst.ModuleUnit unit)` | Analysiert ein geparstes Modul. | `unit`: Modul | Effekte und Meldungen | – |
-
-## `EffectAnalyzer.Effect`
-
-```text
-static final enum EffectAnalyzer.Effect
-```
-
-Seiteneffekt; eine Funktion ohne Effekte ist rein.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `READS_STATE` | Liest State. |
-| `WRITES_STATE` | Schreibt State oder verändert ein von außen sichtbares Objekt. |
-| `IO` | Ein-/Ausgabe, Kanäle, Tasks, Zeit. |
-| `UNKNOWN` | Aufruf, dessen Ziel nicht bekannt ist. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static EffectAnalyzer.Effect[] values()` | – | – | – | – |
-| `static EffectAnalyzer.Effect valueOf(String name)` | – | `name` | – | – |

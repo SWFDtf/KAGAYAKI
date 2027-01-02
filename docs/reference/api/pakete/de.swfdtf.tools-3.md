@@ -1,8 +1,32 @@
-# `de.swfdtf.tools`: EffectAnalyzer.Report bis IrPassManager.Result
+# `de.swfdtf.tools`: EffectAnalyzer.Effect bis IrPassManager.Analyses
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `EffectAnalyzer.Effect`
+
+```text
+static final enum EffectAnalyzer.Effect
+```
+
+Seiteneffekt; eine Funktion ohne Effekte ist rein.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `READS_STATE` | Liest State. |
+| `WRITES_STATE` | Schreibt State oder verändert ein von außen sichtbares Objekt. |
+| `IO` | Ein-/Ausgabe, Kanäle, Tasks, Zeit. |
+| `UNKNOWN` | Aufruf, dessen Ziel nicht bekannt ist. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static EffectAnalyzer.Effect[] values()` | – | – | – | – |
+| `static EffectAnalyzer.Effect valueOf(String name)` | – | `name` | – | – |
 
 ## `EffectAnalyzer.Report`
 
@@ -3083,34 +3107,3 @@ Zugriff der Passes auf gecachte Analysen.
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `<R> R get(KagayakiIr.Function function, IrAnalysis<R> analysis)` | Liefert das Analyse-Ergebnis, bei Bedarf neu berechnet. | `function`: Funktion<br>`analysis`: Analyse | Ergebnis | – |
-
-## `IrPassManager.Result`
-
-```text
-static final record IrPassManager.Result
-```
-
-Ergebnis eines Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `module` | `KagayakiIr.Module` | optimiertes Modul |
-| `steps` | `List<IrPassManager.Step>` | alle Pass-Anwendungen in Ausführungsreihenfolge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(KagayakiIr.Module module, List<IrPassManager.Step> steps)` | Kopiert die Liste. | `module`: Modul<br>`steps`: Schritte | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `KagayakiIr.Module module()` | – | – | – | – |
-| `List<IrPassManager.Step> steps()` | – | – | – | – |
