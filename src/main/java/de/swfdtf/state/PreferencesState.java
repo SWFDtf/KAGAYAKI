@@ -52,6 +52,8 @@ public final class PreferencesState {
     private String colorVision = "none";
     private float uiTextScale = 1.0f;
     private float gamepadDeadzone = 0.15f;
+    private float stickOuterThreshold = 1.0f;
+    private String actionBar = "off";
     private float textboxOpacity = 0.88f;
     private boolean reduceMotion = false;
     private int safezoneMarginPx = 0;
@@ -106,6 +108,8 @@ public final class PreferencesState {
     private float captionScale = 1.0f;
     private float captionOpacity = -1.0f;
     private boolean captionSpeakerPrefix = true;
+    private boolean verticalReading = false;
+    private boolean voiceSubtitles = true;
     private String secondSubtitleLanguage = "";
     private float secondSubtitleSize = 22.0f;
     private String secondSubtitleColor = "#a9c7ff";
@@ -214,6 +218,8 @@ public final class PreferencesState {
         } else if (gamepadDeadzone > 0.95f) {
             gamepadDeadzone = 0.95f;
         }
+        stickOuterThreshold = stickOuterThreshold > 0.0f ? Math.clamp(stickOuterThreshold, 0.7f, 1.0f) : 1.0f;
+        actionBar = "pill".equals(actionBar) || "one_hand".equals(actionBar) ? actionBar : "off";
         textboxOpacity = clampVolume(textboxOpacity, 0.88f);
         uiScale = Float.isFinite(uiScale) && uiScale > 0.0f ? Math.clamp(uiScale, 0.75f, 1.75f) : 1.0f;
         dwellClickSeconds = dwellClickSeconds > 0.0 ? Math.clamp(dwellClickSeconds, 0.3, 2.0) : 0.0;
@@ -301,6 +307,8 @@ public final class PreferencesState {
         colorVision = source.colorVision;
         uiTextScale = source.uiTextScale;
         gamepadDeadzone = source.gamepadDeadzone;
+        stickOuterThreshold = source.stickOuterThreshold;
+        actionBar = source.actionBar;
         textboxOpacity = source.textboxOpacity;
         reduceMotion = source.reduceMotion;
         safezoneMarginPx = source.safezoneMarginPx;
@@ -354,6 +362,8 @@ public final class PreferencesState {
         captionScale = source.captionScale;
         captionOpacity = source.captionOpacity;
         captionSpeakerPrefix = source.captionSpeakerPrefix;
+        verticalReading = source.verticalReading;
+        voiceSubtitles = source.voiceSubtitles;
         secondSubtitleLanguage = source.secondSubtitleLanguage;
         secondSubtitleSize = source.secondSubtitleSize;
         secondSubtitleColor = source.secondSubtitleColor;
@@ -729,6 +739,60 @@ public final class PreferencesState {
         } else {
             this.gamepadDeadzone = Math.min(0.95f, gamepadDeadzone);
         }
+    }
+
+    /**
+     * Aktionsleiste ({@code #2489}).
+     *
+     * @return {@code off}, {@code pill} oder {@code one_hand}
+     */
+    public synchronized String getActionBar() {
+        return actionBar;
+    }
+
+    /**
+     * Wählt die Aktionsleiste; Unbekanntes schaltet sie ab.
+     *
+     * @param value {@code off}, {@code pill} oder {@code one_hand}
+     */
+    public synchronized void setActionBar(String value) {
+        this.actionBar = "pill".equals(value) || "one_hand".equals(value) ? value : "off";
+    }
+
+    /**
+     * Innere Totzone je Stick-Achse ({@code #2458}); derselbe Wert wie {@link #getGamepadDeadzone()}.
+     *
+     * @return Schwelle
+     */
+    public synchronized float getAxialDeadzone() {
+        return gamepadDeadzone;
+    }
+
+    /**
+     * Setzt die innere Totzone je Stick-Achse.
+     *
+     * @param value Schwelle in {@code [0.0, 0.95]}
+     */
+    public synchronized void setAxialDeadzone(float value) {
+        setGamepadDeadzone(value);
+    }
+
+    /**
+     * Ausschlag, ab dem ein Stick als voll ausgelenkt gilt ({@code #2458}).
+     *
+     * @return {@code [0.7, 1.0]}
+     */
+    public synchronized float getStickOuterThreshold() {
+        return stickOuterThreshold;
+    }
+
+    /**
+     * Setzt den äußeren Anschlag der Sticks.
+     *
+     * @param value Ausschlag, wird auf {@code [0.7, 1.0]} begrenzt
+     */
+    public synchronized void setStickOuterThreshold(float value) {
+        this.stickOuterThreshold = Float.isFinite(value) ? Math.clamp(value, 0.7f, 1.0f) : 1.0f;
     }
 
     /**
@@ -1464,6 +1528,8 @@ public final class PreferencesState {
                 && getColorVision().equals(other.getColorVision())
                 && Float.compare(uiTextScale, other.uiTextScale) == 0
                 && Float.compare(gamepadDeadzone, other.gamepadDeadzone) == 0
+                && Float.compare(stickOuterThreshold, other.stickOuterThreshold) == 0
+                && actionBar.equals(other.actionBar)
                 && Float.compare(textboxOpacity, other.textboxOpacity) == 0
                 && reduceMotion == other.reduceMotion
                 && flashProtection == other.flashProtection
@@ -1518,6 +1584,7 @@ public final class PreferencesState {
                 textSpeedCps, autoForwardDelaySeconds, skipUnread, skipAfterChoices,
                 fullscreen, renderMode, language, dialogueMode,
                 selfVoicing, highContrastDyslexiaFont, getColorVision(), uiTextScale, gamepadDeadzone,
+                stickOuterThreshold, actionBar,
                 textboxOpacity, reduceMotion, flashProtection, uiScale, dwellClickSeconds, wireframeSkin, deviceProfile,
                 safezoneMarginPx,
                 accessibilityCursorStyle, textBackdropMode,
@@ -1802,6 +1869,63 @@ public final class PreferencesState {
      */
     public synchronized void setCaptionSpeakerPrefix(boolean value) {
         this.captionSpeakerPrefix = value;
+    }
+
+    /**
+     * Lesemodus Tategaki statt Yokogaki ({@code #2750}).
+     *
+     * @return Vorgabe des Spielers
+     */
+    public synchronized boolean isVerticalReading() {
+        return verticalReading;
+    }
+
+    /**
+     * Wählt Tategaki oder Yokogaki.
+     *
+     * @param value senkrecht
+     */
+    public synchronized void setVerticalReading(boolean value) {
+        this.verticalReading = value;
+    }
+
+    /**
+     * Ob jetzt senkrecht gesetzt wird: gewählt und Japanisch oder Chinesisch aktiv.
+     *
+     * @return senkrecht
+     */
+    public synchronized boolean isVerticalTextActive() {
+        return verticalReading && supportsVerticalText(getLanguage());
+    }
+
+    /**
+     * Ob die Sprache senkrecht geschrieben werden kann.
+     *
+     * @param language Sprachname oder Kürzel
+     * @return Japanisch oder Chinesisch
+     */
+    public static boolean supportsVerticalText(String language) {
+        String name = language == null ? "" : language.toLowerCase(java.util.Locale.ROOT);
+        return name.startsWith("ja") || name.startsWith("zh") || name.startsWith("chin") || name.equals("日本語")
+                || name.startsWith("中");
+    }
+
+    /**
+     * Ob vertonte Zeilen auch als Text erscheinen ({@code #2691}).
+     *
+     * @return Vorgabe des Spielers
+     */
+    public synchronized boolean isVoiceSubtitles() {
+        return voiceSubtitles;
+    }
+
+    /**
+     * Schaltet den Text vertonter Zeilen.
+     *
+     * @param value anzeigen
+     */
+    public synchronized void setVoiceSubtitles(boolean value) {
+        this.voiceSubtitles = value;
     }
 
     /**

@@ -4010,6 +4010,19 @@ Paket `de.swfdtf.graphics`. Decoration categories generated or applied by `Style
 | `OUTLINE` | Outline option. |
 | `WAVY_UNDERLINE` | Wellenförmige Unterstreichung (`#2722`). |
 
+## `StyledTextLayout.RevealEffect`
+
+Paket `de.swfdtf.graphics`. Wie neu erscheinende Zeichen einblenden (`#2781`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `NONE` | Sofort da. |
+| `INK` | Tinte, die in die Form zieht. |
+| `STAMP` | Anschlag einer Schreibmaschine. |
+| `SPARKS` | Davonstiebende Funken. |
+
 ## `StyledTextLayout.TypewriterController.RevealUnit`
 
 Paket `de.swfdtf.graphics`. Was der Schreibmaschinen-Effekt auf einmal zeigt.
@@ -4407,6 +4420,21 @@ Paket `de.swfdtf.graphics`. Darstellungsart einer Zelle.
 | `ROTATED` | Um 90 Grad im Uhrzeigersinn gedreht. |
 | `VERTICAL_FORM` | Aufrecht mit der `vert`-Glyphe. |
 | `TATECHUYOKO` | Tatechuyoko: mehrere Zeichen nebeneinander in einer Zelle. |
+
+## `VerticalTextRenderer.Role`
+
+Paket `de.swfdtf.graphics`. Rolle eines Zeichens.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `BASE` | Grundtext. |
+| `OVER` | Lesehilfe rechts. |
+| `UNDER` | Lesehilfe links. |
+| `ZHUYIN` | Zhuyin-Zeichen. |
+| `TONE` | Zhuyin-Ton neben der Zhuyin-Spalte. |
+| `KUNTEN` | Lesemarke. |
 
 ## `VideoPlayer.State`
 
@@ -8217,6 +8245,18 @@ Paket `de.swfdtf.ui`. Darstellung.
 | :--- | :--- |
 | `BARS` | Balken vom unteren Rand. |
 | `WAVEFORM` | Symmetrisch um die Mittellinie (Sprachausgabe). |
+
+## `CalibrationWizardScreen.Step`
+
+Paket `de.swfdtf.ui`. Schritte des Assistenten.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `REST` | Controller ruht. |
+| `SWEEP` | Volle Kreise. |
+| `TUNE` | Nachstellen und speichern. |
 
 ## `CameraRail.Kind`
 

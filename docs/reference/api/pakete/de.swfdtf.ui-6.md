@@ -1,8 +1,162 @@
-# `de.swfdtf.ui`: StudioPerspectiveManager.WindowGeometry bis UiShaderEffectNode
+# `de.swfdtf.ui`: StudioKeymap bis UiPolishAndServices.WasdArenaHudGuide
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `StudioKeymap`
+
+```text
+final class StudioKeymap
+```
+
+Tastenbelegung der Studio-Aktionen mit Mehrfach-Chords (`#1290`), z. B. `Ctrl+K Ctrl+C`. Kollisionen (gleiche Folge oder Präfix) werden gemeldet; `keybindings.json` ist die Persistenz.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioKeymap()` | Erzeugt eine leere Belegung. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StudioKeymap studioDefaults()` | Erzeugt die Vorgabebelegung der Studio-Aktionen. | – | Keymap | – |
+| `static List<StudioKeymap.Stroke> parse(String chord)` | Zerlegt eine Folge wie `"Ctrl+K Ctrl+C"`. | `chord`: Text | Anschläge | – |
+| `static String displayChord(String chord, Locale locale, IntFunction<String> keyName)` | Beschriftet eine Folge so, wie die Tasten auf dem Layout des Nutzers heißen (`#2704`). | `chord`: Folge wie `"Ctrl+Z"`<br>`locale`: Sprache der Oberfläche<br>`keyName`: Tastenname zum GLFW-Code, sonst `null`; im Spiel `glfwGetKeyName` | Beschriftung, z. B. `"Strg+Y"` unter deutschem Layout | – |
+| `List<StudioKeymap.Conflict> bind(String action, String chord)` | Belegt eine Aktion neu. Die Belegung gilt auch bei Kollision; die Warnung steht im Ergebnis. | `action`: Aktion<br>`chord`: Folge | Kollisionen dieser Belegung | – |
+| `List<StudioKeymap.Conflict> conflicts()` | Liefert alle Kollisionen. | – | Paare mit gleicher Folge oder Präfixbeziehung | – |
+| `Optional<String> chordOf(String action)` | Liefert die Folge einer Aktion. | `action`: Aktion | Text oder leer | – |
+| `Optional<String> press(int key, int mods)` | Verarbeitet einen Tastendruck. | `key`: GLFW-Taste<br>`mods`: GLFW-Modifikatoren | ausgelöste Aktion; leer bei Teilfolge oder unbelegter Taste | – |
+| `boolean isChordPending()` | Prüft, ob eine Teilfolge aussteht. | – | `true` nach dem ersten Anschlag eines Chords | – |
+| `void export(Path file)` | Exportiert die Belegung. | `file`: Zieldatei `keybindings.json` | – | `IOException`: bei Schreibfehlern |
+| `void load(Path file)` | Lädt eine exportierte Belegung über die vorhandene. | `file`: Quelldatei | – | `IOException`: bei Lesefehlern |
+
+## `StudioKeymap.Conflict`
+
+```text
+static final record StudioKeymap.Conflict
+```
+
+Kollision zweier Belegungen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `action` | `String` | Aktion |
+| `other` | `String` | kollidierende Aktion |
+| `chord` | `String` | Folge der kollidierenden Aktion |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Conflict(String action, String other, String chord)` | – | `action`<br>`other`<br>`chord` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String action()` | – | – | – | – |
+| `String other()` | – | – | – | – |
+| `String chord()` | – | – | – | – |
+
+## `StudioKeymap.Stroke`
+
+```text
+static final record StudioKeymap.Stroke
+```
+
+Ein Anschlag.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `key` | `int` | GLFW-Taste |
+| `mods` | `int` | GLFW-Modifikatoren (Ctrl, Shift, Alt, Super) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Stroke(int key, int mods)` | – | `key`<br>`mods` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int key()` | – | – | – | – |
+| `int mods()` | – | – | – | – |
+
+## `StudioPerspectiveManager`
+
+```text
+final class StudioPerspectiveManager extends UiNode
+```
+
+Perspektiven-Umschalter des Studios mit Toolbar, Kurzbefehlen und je Perspektive gemerktem Docking-Layout (`#1231`). Jede Perspektive behält ihren `DockLayoutEngine`-Baum, ihre Seitenleisten, ihre Werkzeugpalette und (falls Fenster-Zugriff gesetzt ist) ihre Fenstergeometrie. Umschalten per Toolbar-Button oder `Ctrl/Cmd+1` bis `Ctrl/Cmd+4`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TOOLBAR_HEIGHT` | `float` | `30.0` | Höhe der Toolbar. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioPerspectiveManager()` | Erzeugt den Umschalter mit den vier Standard-Layouts; aktiv ist `STORY`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `DockWorkspace workspace()` | Liefert die Docking-Fläche. | – | Fläche | – |
+| `StudioPerspectiveManager.Perspective current()` | Liefert die aktive Perspektive. | – | Perspektive | – |
+| `List<String> activeSidebars()` | Liefert die Seitenleisten der aktiven Perspektive. | – | Panel-IDs | – |
+| `List<String> toolPalette()` | Liefert die Werkzeugpalette der aktiven Perspektive. | – | Werkzeug-IDs | – |
+| `void configure(List<String> sidebars, List<String> tools)` | Ändert Seitenleisten und Werkzeugpalette der aktiven Perspektive. | `sidebars`: Seitenleisten<br>`tools`: Werkzeuge | – | – |
+| `void setWindowAccess(Supplier<StudioPerspectiveManager.WindowGeometry> reader, Consumer<StudioPerspectiveManager.WindowGeometry> writer)` | Setzt den Zugriff auf das Studio-Fenster. | `reader`: liest die aktuelle Geometrie<br>`writer`: stellt eine Geometrie her | – | – |
+| `TextButton button(StudioPerspectiveManager.Perspective perspective)` | Liefert den Toolbar-Button einer Perspektive. | `perspective`: Perspektive | Button | – |
+| `void switchTo(StudioPerspectiveManager.Perspective perspective)` | Wechselt die Perspektive und stellt ihre zuletzt genutzte Geometrie wieder her. | `perspective`: Ziel | – | – |
+| `String toJson()` | Serialisiert alle Perspektiven (über Neustarts hinweg). | – | JSON | – |
+| `void restore(String json)` | Stellt den Zustand aus `toJson()` wieder her. | `json`: JSON | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+| `boolean dispatchKeyPressed(int key, int mods)` | – | `key`<br>`mods` | – | – |
+
+## `StudioPerspectiveManager.Perspective`
+
+```text
+static final enum StudioPerspectiveManager.Perspective
+```
+
+Die vier Perspektiven; die Reihenfolge entspricht den Kurzbefehlen 1 bis 4.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `STORY` | Schreiben. |
+| `DIRECTOR` | Inszenieren. |
+| `DEBUGGER` | Fehlersuche. |
+| `PROFILER` | Leistungsmessung. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StudioPerspectiveManager.Perspective[] values()` | – | – | – | – |
+| `static StudioPerspectiveManager.Perspective valueOf(String name)` | – | `name` | – | – |
 
 ## `StudioPerspectiveManager.WindowGeometry`
 
@@ -1063,6 +1217,10 @@ Rich-text UI widget powered by `TextTagParser` and `StyledTextLayout`, supportin
 | `TextWidget setTypewriterCps(float cps)` | Configures progressive typewriter reveal speed in characters per second (`<= 0` disables). | `cps`: reveal speed in characters per second | `this` | – |
 | `float getTypewriterCps()` | Returns configured typewriter CPS (`0` when disabled). | – | configured typewriter CPS (`0` when disabled) | – |
 | `TextWidget setFontManager(FontManager fontManager)` | Sets an explicit `FontManager` for layout and rendering (optional). | `fontManager`: font manager (nullable) | `this` | – |
+| `TextWidget setStylePreset(TextStylePreset preset)` | Textstil aus einem `textstyle`-Block (`#2671`). | `preset`: Stil oder `null` | `this` | – |
+| `TextStylePreset getStylePreset()` | Aktiver Textstil. | – | Stil oder `null` | – |
+| `TextWidget setRevealEffect(StyledTextLayout.RevealEffect effect)` | Einblende-Effekt der Schreibmaschine (`#2781`). | `effect`: Effekt | `this` | – |
+| `StyledTextLayout.RevealEffect getRevealEffect()` | Aktiver Einblende-Effekt. | – | Effekt | – |
 | `StyledTextLayout.TypewriterController getTypewriter()` | Returns active `StyledTextLayout.TypewriterController`, or `null` if disabled. | – | active `StyledTextLayout.TypewriterController`, or `null` if disabled | – |
 | `StyledTextLayout getLayout()` | Returns the computed `StyledTextLayout`, building it lazily with headless fallback if needed. | – | computed `StyledTextLayout` | – |
 | `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
@@ -1070,6 +1228,8 @@ Rich-text UI widget powered by `TextTagParser` and `StyledTextLayout`, supportin
 | `void shiftReveal(double seconds)` | Shifts the typewriter reveal of the current text against its audio (`#2109`). | `seconds`: positive holds the reveal back, negative starts it that much ahead | – | – |
 | `void alignToVoice(List<ForcedAlignment.Word> words)` | Koppelt den Typewriter an Wort-Zeitstempel der Sprachausgabe (`#2689`). Nach `setText` und `setTypewriterCps` aufrufen. | `words`: Zeitstempel; passen sie nicht zum Text, bleibt es beim Tempo in Zeichen je Sekunde | – | – |
 | `void update(double dt)` | – | `dt` | – | – |
+| `TextWidget setVertical(boolean value)` | Senkrechter Satz (Tategaki, `#2700`): Spalten laufen im Inhaltsfeld von rechts nach links. | `value`: senkrecht | `this` | – |
+| `boolean isVertical()` | Ob senkrecht gesetzt wird. | – | senkrecht | – |
 | `TextWidget setOverflowFade(boolean enabled)` | Zeigt den Text einzeilig und blendet Überlänge am Leseende aus, bei Rechts-nach-links-Text also links (`#2708`). | `enabled`: einschalten | `this` | – |
 | `TextWidget setMarquee(boolean enabled)` | Laufschrift für überlange einzeilige Titel (`#2783`): Lesepause, dann rollt der Text in Leserichtung bis zum Ende, Pause, von vorn. Rechts-nach-links-Text beginnt rechtsbündig. | `enabled`: einschalten | `this` | – |
 
@@ -2844,156 +3004,3 @@ Walkable arena control hint banner tied to `wasd_init` / `wasd_stop` (`#0394`).
 | :--- | :--- | :--- | :--- | :--- |
 | `void syncFromWasdState(boolean wasdActive)` | Updates guide visibility from active exploration state. | `wasdActive`: `true` when `wasd_init` is active | – | – |
 | `boolean isVisible()` | Returns whether the WASD HUD guide is visible. | – | `true` if active | – |
-
-## `UiRange`
-
-```text
-@interface UiRange
-```
-
-Zulässiger Zahlenbereich einer Record-Komponente für `RecordSchemaFormBuilder` (`#1932`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double min()` | Untergrenze. | – | Minimum | – |
-| `double max()` | Obergrenze. | – | Maximum | – |
-
-## `UiResponsive`
-
-```text
-final class UiResponsive
-```
-
-Responsive `@media`- und `@container`-Layout-Queries (`#1846`): schalten Flex-/Grid-Richtung, Schriftgrößen, Sichtbarkeit und Maße von Widgets anhand von Viewport-Aspect oder Breite des Elterncontainers um. In `.vjava` stehen die Regeln als Block innerhalb eines Widgets: flexbox direction=row: &#64;media (orientation: portrait): direction column &#64;container (max-width: 700): font\_size 18 Bedingungen sind `(feature: wert)`-Gruppen, mit `and` verknüpft. Features: `orientation` (`portrait`, `landscape`, `square`), `aspect`/`min-aspect`/`max-aspect` (Breite durch Höhe, geschrieben `9:16`, `9/16` oder als Dezimalzahl) sowie `min-width`, `max-width`, `min-height`, `max-height` in logischen Pixeln. `@media` wertet den Viewport aus, `@container` die Inhaltsfläche des Elternknotens. Überschreibbare Eigenschaften: `direction`, `wrap`, `gap` (Flexbox), `cols` (GridBox), `spacing` (VBox/HBox), `font_size` (Text, Button), `visible`, `alpha`, `width`, `height` (Pixel oder `%` des Elternknotens) sowie `xalign`/`yalign` (Kinder von `Fixed` mit Ausrichtung). Greift keine Regel mehr, kehrt der Knoten zu seinen ursprünglichen Werten zurück.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_PASSES` | `int` | `4` | Maximale Anzahl Layout-Durchläufe, bis die Regeln stabil sind. |
-| `PROPERTIES` | `Set<String>` | – | Eigenschaften, die Regeln überschreiben dürfen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String encodeKey(UiResponsive.Kind kind, String condition, String property)` | Kodiert eine Regel-Eigenschaft als Schlüssel der `ScreenItem`-Eigenschaften, z. B. `@media (orientation: portrait)\|direction`. | `kind`: Art<br>`condition`: Bedingung<br>`property`: Eigenschaft | Schlüssel | – |
-| `static boolean isRuleKey(String key)` | Liefert, ob der Schlüssel eine Regel kodiert. | `key`: Eigenschaftsschlüssel | `true` bei `@media`/`@container` | – |
-| `static Map<String, String> plainProperties(Map<String, String> properties)` | Entfernt alle Regel-Schlüssel aus einer Eigenschaftszuordnung. | `properties`: Widget-Eigenschaften | Zuordnung ohne Regeln | – |
-| `static List<UiResponsive.Rule> rulesOf(Map<String, String> properties)` | Dekodiert die Regeln aus Widget-Eigenschaften. | `properties`: Widget-Eigenschaften | Regeln in Reihenfolge der Bedingungen | `IllegalArgumentException`: bei ungültiger Bedingung oder Eigenschaft |
-| `static List<String> check(Map<String, String> properties)` | Prüft die Regeln eines Widgets ohne Aufbau (für den Linter). | `properties`: Widget-Eigenschaften | Fehlermeldungen; leer, wenn alles gültig ist | – |
-| `static boolean apply(UiNode root, float viewportWidth, float viewportHeight)` | Wertet die Regeln aller Knoten unterhalb von `root` aus und schreibt geänderte Eigenschaften. | `root`: Wurzel<br>`viewportWidth`: Viewport-Breite<br>`viewportHeight`: Viewport-Höhe | `true`, wenn sich mindestens eine Eigenschaft geändert hat (neues Layout nötig) | – |
-
-## `UiResponsive.Kind`
-
-```text
-static final enum UiResponsive.Kind
-```
-
-Art der Abfrage.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `MEDIA` | Viewport-Abfrage. |
-| `CONTAINER` | Abfrage der Elterncontainer-Fläche. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiResponsive.Kind[] values()` | – | – | – | – |
-| `static UiResponsive.Kind valueOf(String name)` | – | `name` | – | – |
-| `String keyword()` | Liefert das `.vjava`-Schlüsselwort. | – | `@media` oder `@container` | – |
-
-## `UiResponsive.Rule`
-
-```text
-static final record UiResponsive.Rule
-```
-
-Eine Abfrage samt Überschreibungen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `UiResponsive.Kind` | `Kind#MEDIA` oder `Kind#CONTAINER` |
-| `condition` | `String` | Bedingung, z. B. `(orientation: portrait)` |
-| `properties` | `Map<String, String>` | Eigenschaft zu Wert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Rule(UiResponsive.Kind kind, String condition, Map<String, String> properties)` | Prüft Bedingung und Eigenschaften und kopiert die Zuordnung. | `kind`<br>`condition`<br>`properties` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiResponsive.Rule media(String condition, Map<String, String> properties)` | Erzeugt eine `@media`-Regel. | `condition`: Bedingung<br>`properties`: Überschreibungen | Regel | – |
-| `static UiResponsive.Rule container(String condition, Map<String, String> properties)` | Erzeugt eine `@container`-Regel. | `condition`: Bedingung<br>`properties`: Überschreibungen | Regel | – |
-| `boolean matches(UiResponsive.Size size)` | Prüft die Bedingung. | `size`: Viewport bzw. Containerfläche, je nach `kind()` | `true`, wenn alle Gruppen zutreffen | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `UiResponsive.Kind kind()` | – | – | – | – |
-| `String condition()` | – | – | – | – |
-| `Map<String, String> properties()` | – | – | – | – |
-
-## `UiResponsive.Size`
-
-```text
-static final record UiResponsive.Size
-```
-
-Messgrößen, gegen die eine Bedingung geprüft wird.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `width` | `float` | Breite in logischen Pixeln |
-| `height` | `float` | Höhe in logischen Pixeln |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Size(float width, float height)` | – | `width`<br>`height` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float width()` | – | – | – | – |
-| `float height()` | – | – | – | – |
-
-## `UiShaderEffectNode`
-
-```text
-class UiShaderEffectNode extends UiNode implements AutoCloseable
-```
-
-Container, der auf seinen Teilbaum einen Post-Effekt legt (`#1922`). Bei reduzierten Effekten werden die Kinder direkt gezeichnet; das Layout ist in beiden Fällen dasselbe.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UiShaderEffectNode(UiLayerPass.Effect effect, BooleanSupplier reducedEffects)` | Erzeugt den Effekt-Container. | `effect`: Effekt<br>`reducedEffects`: live gelesen, z. B. `preferences::isReduceMotion` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `UiShaderEffectNode add(UiNode child)` | Fügt ein Kind hinzu. | `child`: Kind | `this` | – |
-| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
-| `void close()` | – | – | – | – |

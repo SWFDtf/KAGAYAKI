@@ -120,6 +120,7 @@ public final class GameRuntimeCoordinator implements GameHost {
     private NvlDialogueScreen nvlScreen;
     private BubbleDialogueScreen bubbleScreen;
     private QuickMenuScreen quickMenuScreen;
+    private ActionPillScreen actionPill;
     private ChoiceMenuScreen choiceMenuScreen;
     private InputOverlayScreen inputOverlayScreen;
     private MainMenuScreen mainMenuScreen;
@@ -286,6 +287,8 @@ public final class GameRuntimeCoordinator implements GameHost {
         if (lowMemory != null) {
             audioEngine.setDecodedCacheBudgetBytes(lowMemory.audioCacheBytes());
         }
+        this.audioEngine.setOriginalVoiceLanguage(
+                session.getRuntime().getProjectAst().configValues().get("voiceLanguage"));
         this.audioEngine.init();
         this.session.getRuntime().setAudioBridge(this.audioEngine.createScriptAudioBridge());
         this.session.getRuntime().setGameErrorListener(this::showGameError);
@@ -423,7 +426,9 @@ public final class GameRuntimeCoordinator implements GameHost {
         this.nvlScreen = new NvlDialogueScreen(session);
         this.bubbleScreen = new BubbleDialogueScreen(session);
         this.quickMenuScreen = new QuickMenuScreen(session, screenManager);
+        this.actionPill = new ActionPillScreen(session, screenManager);
         this.choiceMenuScreen = new ChoiceMenuScreen(session);
+        this.choiceMenuScreen.setFontManager(fontManager);
         this.choiceMenuScreen.bindStatHintPreference(session.getPreferencesState());
         this.inputOverlayScreen = new InputOverlayScreen(session);
         this.mainMenuScreen = new MainMenuScreen(session, screenManager);
@@ -475,6 +480,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         registerHidden(nvlScreen);
         registerHidden(bubbleScreen.keepUnscaled());
         registerHidden(quickMenuScreen);
+        registerHidden(actionPill);
         registerHidden(choiceMenuScreen);
         registerHidden(inputOverlayScreen);
         registerHidden(mainMenuScreen);
@@ -1260,6 +1266,40 @@ public final class GameRuntimeCoordinator implements GameHost {
         return new ObjectMotionController.MotionInput(up, down, left, right, jump, 0.0f, 0.0f, false, interact);
     }
 
+    void toggleLocaleCurtain() {
+        if (screenManager.getScreen(LocaleSplitCurtain.SCREEN_NAME) instanceof LocaleSplitCurtain open
+                && open.isVisible()) {
+            screenManager.hideScreen(LocaleSplitCurtain.SCREEN_NAME);
+            return;
+        }
+        var localization = session.getLocalizationManager();
+        String target = localization.getAvailableLanguages().stream()
+                .filter(language -> !language.equalsIgnoreCase(localization.getCurrentLanguage())
+                        && !language.equalsIgnoreCase(localization.getDefaultLanguage()))
+                .sorted().findFirst().orElse(localization.getDefaultLanguage());
+        screenManager.registerScreen(new LocaleSplitCurtain(screenManager::getVisibleScreensSorted, text -> {
+            var prompt = session.getRuntime().getActiveDialogue();
+            String lineId = prompt != null && text.equals(prompt.interpolatedText()) ? prompt.lineId() : null;
+            return localization.translateDialogueTo(target, lineId, text);
+        }));
+        screenManager.showScreen(LocaleSplitCurtain.SCREEN_NAME);
+    }
+
+    void toggleLqaInspector() {
+        if (screenManager.getScreen(LqaInspectorOverlay.SCREEN_NAME) instanceof LqaInspectorOverlay open
+                && open.isVisible()) {
+            screenManager.hideScreen(LqaInspectorOverlay.SCREEN_NAME);
+            return;
+        }
+        LqaInspectorOverlay overlay =
+                new LqaInspectorOverlay(api.getConfig().projectDir().toAbsolutePath().normalize());
+        List<Screen> shown = screenManager.getVisibleScreensSorted();
+        screenManager.registerScreen(overlay);
+        overlay.inspect(shown, session.getLocalizationManager().getCurrentLanguage(),
+                session.getLocalizationManager().getDefaultLanguage(), fontManager);
+        screenManager.showScreen(overlay);
+    }
+
     private void handleGlobalShortcuts(InputManager input) {
         boolean shift = input.isShiftDown();
         boolean ctrl = input.isCtrlDown();
@@ -1361,6 +1401,16 @@ public final class GameRuntimeCoordinator implements GameHost {
         }
 
         handleStage3dDebug(input);
+        // Shift+F8: Übersetzungs-Prüfung in der Live-Vorschau (#2698).
+        if (api.getConfig().isStudioMode() && shift && justPressed(input, GLFW.GLFW_KEY_F8)) {
+            toggleLqaInspector();
+            return;
+        }
+        // Shift+F7: Quell- und Zielsprache nebeneinander (#2801).
+        if (api.getConfig().isStudioMode() && shift && justPressed(input, GLFW.GLFW_KEY_F7)) {
+            toggleLocaleCurtain();
+            return;
+        }
         if (devConsole != null && comfort.developerShortcuts(shift, key -> justPressed(input, key))) {
             return;
         }
@@ -1632,6 +1682,7 @@ public final class GameRuntimeCoordinator implements GameHost {
             nvlScreen.setVisible(false);
             bubbleScreen.setVisible(false);
             quickMenuScreen.setVisible(false);
+            actionPill.setVisible(false);
             choiceMenuScreen.setVisible(false);
             inputOverlayScreen.setVisible(false);
             return;
@@ -1666,8 +1717,15 @@ public final class GameRuntimeCoordinator implements GameHost {
             }
         }
 
-        quickMenuScreen.setVisible(showDialogue
-                && session.getStateStore().getBoolean(QuickMenuScreen.VISIBLE_VARIABLE, true));
+        boolean quickMenu = showDialogue
+                && session.getStateStore().getBoolean(QuickMenuScreen.VISIBLE_VARIABLE, true);
+        String actionBar = session.getPreferencesState().getActionBar();
+        boolean pill = quickMenu && !ActionPillScreen.OFF.equals(actionBar);
+        if (pill) {
+            actionPill.apply(actionBar);
+        }
+        actionPill.setVisible(pill);
+        quickMenuScreen.setVisible(quickMenu && !pill);
         if (status == ScriptRuntime.Status.WAITING_MENU) {
             choiceMenuScreen.setVisible(true);
             choiceMenuScreen.syncFromRuntime(false);
@@ -1784,6 +1842,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         ttsService.setEnabled(prefs.isSelfVoicing());
         InputTimingAccessibilityPanel.apply(prefs);
         api.getInput().setGamepadDeadzone(prefs.getGamepadDeadzone());
+        api.getInput().setStickOuterThreshold(prefs.getStickOuterThreshold());
         screenManager.getGamepadRouter().setDeadzone(prefs.getGamepadDeadzone());
         colorBlindnessFilter.setMode(prefs.isHighContrastDyslexiaFont()
                 ? ColorBlindnessFilter.AccessibilityMode.HIGH_CONTRAST

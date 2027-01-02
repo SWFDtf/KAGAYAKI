@@ -1,8 +1,75 @@
-# `de.swfdtf.ui`: GalleryScreen bis MotionSensitivityMatrix.Effect
+# `de.swfdtf.ui`: FrameBudgetGraph.FrameSample bis ModalElevationShadowPass
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `FrameBudgetGraph.FrameSample`
+
+```text
+static final record FrameBudgetGraph.FrameSample
+```
+
+Ein Frame der Historie.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `index` | `long` | fortlaufende Frame-Nummer |
+| `durationNanos` | `long` | Frame-Dauer |
+| `zones` | `List<FrameBudgetGraph.Zone>` | Wurzelzonen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FrameSample(long index, long durationNanos, List<FrameBudgetGraph.Zone> zones)` | Kopiert die Zonenliste. | `index`<br>`durationNanos`<br>`zones` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long index()` | – | – | – | – |
+| `long durationNanos()` | – | – | – | – |
+| `List<FrameBudgetGraph.Zone> zones()` | – | – | – | – |
+
+## `FrameBudgetGraph.Zone`
+
+```text
+static final record FrameBudgetGraph.Zone
+```
+
+Eine gemessene Zone.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Subsystem-/Zonenname |
+| `durationNanos` | `long` | Dauer inklusive Kindzonen |
+| `children` | `List<FrameBudgetGraph.Zone>` | Kindzonen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Zone(String name, long durationNanos, List<FrameBudgetGraph.Zone> children)` | Kopiert die Kindliste. | `name`<br>`durationNanos`<br>`children` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long selfNanos()` | Eigenzeit ohne Kindzonen. | – | Nanosekunden | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `long durationNanos()` | – | – | – | – |
+| `List<FrameBudgetGraph.Zone> children()` | – | – | – | – |
 
 ## `GalleryScreen`
 
@@ -2285,6 +2352,33 @@ Schriftfaktor je Sprache (`#1980`). CJK-Zeichen füllen das Geviert und wirken g
 | `void set(String language, float factor)` | Setzt den Faktor einer Sprache. | `language`: Sprachname oder Kürzel<br>`factor`: Faktor (`> 0`) | – | – |
 | `float factorFor(String language)` | Faktor einer Sprache. | `language`: Sprachname oder Kürzel | Faktor, `1` für nicht genannte Sprachen | – |
 
+## `LocaleSplitCurtain`
+
+```text
+final class LocaleSplitCurtain extends Screen
+```
+
+Sprachvergleich in der Live-Vorschau (`#2801`, `Shift+F7`): Links vom verschiebbaren Vorhang steht die Quellsprache, rechts davon liegen dieselben Textfelder in der Zielsprache. Es gibt nur einen Spielzustand; die rechte Seite wird in jedem Bild aus den sichtbaren Feldern neu abgeleitet.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"locale_split_curtain"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LocaleSplitCurtain(Supplier<List<Screen>> screens, UnaryOperator<String> translate)` | Vorhang über die gegebenen Screens. | `screens`: aktuell sichtbare Screens<br>`translate`: Text der Quellsprache in die Zielsprache | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float curtain()` | Lage des Vorhangs. | – | x in logischen Pixeln | – |
+| `List<TextWidget> translated()` | Felder der Zielsprache, passend zum jetzigen Spielzustand. | – | Texte in Zeichenreihenfolge | – |
+
 ## `LockScrollLink`
 
 ```text
@@ -2540,6 +2634,81 @@ Messwerte am Ende eines 100-ms-Schritts.
 | `double integrated()` | – | – | – | – |
 | `double range()` | – | – | – | – |
 | `double truePeakDbtp()` | – | – | – | – |
+
+## `LqaInspectorOverlay`
+
+```text
+final class LqaInspectorOverlay extends Screen
+```
+
+Prüf-Overlay für Übersetzungen (`#2698`, `Shift+F8`): Über jedem Textfeld stehen Fundstelle, Status, Auslastung und Schrift. Ein Klick hinterlegt die Zeile, das Studio springt dorthin (`JUMP_FILE`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"lqa_inspector"` | Screen-Name. |
+| `JUMP_FILE` | `String` | `".kagayaki/studio-goto"` | Sprungauftrag ans Studio, relativ zum Projekt: `Datei:Zeile`. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LqaInspectorOverlay(Path projectRoot)` | Overlay für ein Projekt. | `projectRoot`: Projektverzeichnis | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void inspect(List<Screen> screens, String language, String source, FontManager fonts)` | Liest alle sichtbaren Textfelder der übrigen Screens ein. | `screens`: sichtbare Screens<br>`language`: aktive Sprache<br>`source`: Ausgangssprache<br>`fonts`: Schriften | – | – |
+| `List<LqaInspectorOverlay.Hit> hits()` | Ergebnis der letzten Prüfung. | – | geprüfte Textfelder | – |
+| `boolean jumpAt(float x, float y)` | Schreibt den Sprungauftrag für das Feld unter dem Punkt. | `x`: x<br>`y`: y | `true`, wenn dort ein Feld mit Fundstelle liegt | – |
+
+## `LqaInspectorOverlay.Hit`
+
+```text
+static final record LqaInspectorOverlay.Hit
+```
+
+Ein geprüftes Textfeld.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `float` | linke Kante |
+| `y` | `float` | obere Kante |
+| `width` | `float` | Breite |
+| `height` | `float` | Höhe |
+| `file` | `String` | Fundstelle relativ zum Projekt oder `null` |
+| `line` | `int` | Zeile ab 1 |
+| `status` | `String` | `übersetzt`, `fehlt` oder `Quelle` |
+| `fill` | `int` | Textbreite in Prozent der Innenbreite |
+| `font` | `String` | aktive Schrift |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Hit(float x, float y, float width, float height, String file, int line, String status, int fill, String font)` | – | `x`<br>`y`<br>`width`<br>`height`<br>`file`<br>`line`<br>`status`<br>`fill`<br>`font` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String label()` | Beschriftung im Overlay. | – | die Zeile über dem Feld | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+| `String file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String status()` | – | – | – | – |
+| `int fill()` | – | – | – | – |
+| `String font()` | – | – | – | – |
 
 ## `MainMenuScreen`
 
@@ -3017,158 +3186,3 @@ Weiche Schlagschatten nach Höhenstufe 1 bis 5 (`#1994`): Breite, Versatz und De
 | :--- | :--- | :--- | :--- | :--- |
 | `static ModalElevationShadowPass.Shadow shadow(int elevation)` | Schatten einer Stufe. | `elevation`: Stufe `1..5` | Form | – |
 | `static void draw(RenderPipeline2D pipeline, Rect2f bounds, float radius, int elevation, float alpha)` | Zeichnet den Schatten unter eine Fläche. | `pipeline`: 2D-Pipeline<br>`bounds`: Fläche<br>`radius`: Eckenradius der Fläche<br>`elevation`: Stufe<br>`alpha`: Deckkraft des Knotens | – | – |
-
-## `ModalElevationShadowPass.Shadow`
-
-```text
-static final record ModalElevationShadowPass.Shadow
-```
-
-Form eines Schattens.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `blur` | `float` | Breite des Verlaufs in Pixeln |
-| `offsetY` | `float` | Versatz nach unten |
-| `opacity` | `float` | Deckkraft im Kern |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Shadow(float blur, float offsetY, float opacity)` | – | `blur`<br>`offsetY`<br>`opacity` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float blur()` | – | – | – | – |
-| `float offsetY()` | – | – | – | – |
-| `float opacity()` | – | – | – | – |
-
-## `ModBrowserScreen`
-
-```text
-final class ModBrowserScreen extends Screen
-```
-
-Mod-Browser im Spiel (`#5849`): je Mod Name, Bewertung, Größe, Kurzvorschau und ein Installationsknopf. Die Installation wirkt sofort über `ModBrowser#install`, ohne Neustart. Fehler erscheinen als Text, nicht als Absturz.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"mod_browser"` | Name des Bildschirms im Screen-Stack. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ModBrowserScreen(ModBrowser browser)` | Baut den Bildschirm aus dem Katalog auf. | `browser`: Browser-Logik | `IOException`: bei Lesefehlern des Katalogs |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void refresh()` | Liest den Katalog neu ein und baut die Liste neu auf. | – | – | `IOException`: bei Zugriffsfehlern |
-
-## `ModLoadOrderScreen`
-
-```text
-final class ModLoadOrderScreen extends Screen
-```
-
-Mod-Manager (`#1984`): Umschalter, Reihenfolge per Ziehen, Warnung bei fehlenden Abhängigkeiten und Dateikonflikt-Marken. Erst „Anwenden“ schreibt in die `ModLibrary`. Zeilen heißen `mod-row-<id>`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"mod_load_order"` | Screen-Name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ModLoadOrderScreen(ModLibrary library, ScreenManager screens)` | Erzeugt den Screen. | `library`: installierte Mods<br>`screens`: Screen-Stapel | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onShow()` | – | – | – | – |
-| `List<String> order()` | Reihenfolge der Arbeitskopie. | – | Mod-IDs, niedrigste Ebene zuerst | – |
-| `UiNode row(String id)` | Zeile eines Mods. | `id`: Mod-ID | Zeile oder `null` | – |
-| `TextButton applyButton()` | Anwenden-Knopf. | – | Knopf | – |
-| `void toggle(String id)` | Schaltet einen Mod in der Arbeitskopie um. | `id`: Mod-ID | – | – |
-| `void move(String id, int to)` | Verschiebt einen Mod. | `id`: Mod-ID<br>`to`: neue Position | – | – |
-
-## `ModMenuScreen`
-
-```text
-final class ModMenuScreen extends Screen
-```
-
-Mod-Menü: je Mod ein Umschaltknopf, darüber Warnungen zu Konflikten (`#5845`) und Auflösungsproblemen. Jede Änderung wirkt sofort auf die `ModOverlay`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ModMenuScreen(ModLibrary library, ModOverlay overlay)` | Baut das Menü aus dem Stand auf der Platte und wendet die aktiven Mods an. | `library`: installierte Mods<br>`overlay`: Überlagerung | `IOException`: bei Lesefehlern |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void refresh()` | Liest die Mods neu ein und baut das Menü neu auf. | – | – | `IOException`: bei Lesefehlern |
-
-## `MotionSensitivityMatrix`
-
-```text
-final class MotionSensitivityMatrix
-```
-
-Feinstufige Bewegungs-Präferenzen (`#1911`): jeder Effekt ist einzeln abwählbar, „Reduzierte Bewegung“ sperrt alle. Die Matrix liest live aus den `PreferencesState`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MotionSensitivityMatrix(PreferencesState preferences)` | Erzeugt die Matrix. | `preferences`: Einstellungen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isAllowed(MotionSensitivityMatrix.Effect effect)` | Prüft, ob ein Effekt laufen darf. | `effect`: Effekt | `true`, wenn erlaubt | – |
-| `void setAllowed(MotionSensitivityMatrix.Effect effect, boolean allowed)` | Wählt einen Effekt an oder ab. | `effect`: Effekt<br>`allowed`: `true` für erlaubt | – | – |
-
-## `MotionSensitivityMatrix.Effect`
-
-```text
-static final enum MotionSensitivityMatrix.Effect
-```
-
-Einzeln abwählbare Bewegungsarten.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `STAGE_SHAKE` | Bühnen-Erschütterung. |
-| `UI_PARALLAX` | Parallaxe der Oberfläche. |
-| `AUTO_SCROLL` | Selbsttätiges Scrollen. |
-| `SPRING_OVERSHOOT` | Überschwingen von UI-Federn. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static MotionSensitivityMatrix.Effect[] values()` | – | – | – | – |
-| `static MotionSensitivityMatrix.Effect valueOf(String name)` | – | `name` | – | – |

@@ -1,4 +1,4 @@
-# `de.swfdtf.state`: PerSlotNonceGenerator bis SaveSlotData.SavedScriptPosition
+# `de.swfdtf.state`: PerSlotNonceGenerator bis SaveSlotData.SavedMod
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -156,6 +156,12 @@ Tier 4 cross-save user preferences persisted as human-readable JSON in `saves/pr
 | `void setUiTextScale(float uiTextScale)` | Sets the UI accessibility text scale multiplier. | `uiTextScale`: UI accessibility text scale multiplier (`> 0`) | – | – |
 | `float getGamepadDeadzone()` | Returns the configured analog gamepad deadzone threshold. | – | deadzone threshold in `[0.0, 0.95]` | – |
 | `void setGamepadDeadzone(float gamepadDeadzone)` | Sets the analog gamepad deadzone threshold. | `gamepadDeadzone`: deadzone threshold in `[0.0, 0.95]` | – | – |
+| `String getActionBar()` | Aktionsleiste (`#2489`). | – | `off`, `pill` oder `one_hand` | – |
+| `void setActionBar(String value)` | Wählt die Aktionsleiste; Unbekanntes schaltet sie ab. | `value`: `off`, `pill` oder `one_hand` | – | – |
+| `float getAxialDeadzone()` | Innere Totzone je Stick-Achse (`#2458`); derselbe Wert wie `getGamepadDeadzone()`. | – | Schwelle | – |
+| `void setAxialDeadzone(float value)` | Setzt die innere Totzone je Stick-Achse. | `value`: Schwelle in `[0.0, 0.95]` | – | – |
+| `float getStickOuterThreshold()` | Ausschlag, ab dem ein Stick als voll ausgelenkt gilt (`#2458`). | – | `[0.7, 1.0]` | – |
+| `void setStickOuterThreshold(float value)` | Setzt den äußeren Anschlag der Sticks. | `value`: Ausschlag, wird auf `[0.7, 1.0]` begrenzt | – | – |
 | `float getTextboxOpacity()` | Returns dialogue textbox background opacity in `[0.0, 1.0]`. | – | textbox opacity | – |
 | `void setTextboxOpacity(float textboxOpacity)` | Sets dialogue textbox background opacity in `[0.0, 1.0]`. | `textboxOpacity`: opacity in `[0.0, 1.0]` | – | – |
 | `int getDoubleClickMs()` | Liefert: Doppelklick-Fenster in ms (150 bis 800, 0 = Standard, #1996). | – | Wert | – |
@@ -263,6 +269,12 @@ Tier 4 cross-save user preferences persisted as human-readable JSON in `saves/pr
 | `void setCaptionOpacity(float value)` | Setzt die Deckkraft der Untertitel-Box. | `value`: 0 bis 1; negativ folgt der Vorgabe | – | – |
 | `boolean isCaptionSpeakerPrefix()` | Sprechername vor dem Untertitel (`#2753`). | – | an oder aus | – |
 | `void setCaptionSpeakerPrefix(boolean value)` | Schaltet den Sprechernamen vor Untertiteln. | `value`: an oder aus | – | – |
+| `boolean isVerticalReading()` | Lesemodus Tategaki statt Yokogaki (`#2750`). | – | Vorgabe des Spielers | – |
+| `void setVerticalReading(boolean value)` | Wählt Tategaki oder Yokogaki. | `value`: senkrecht | – | – |
+| `boolean isVerticalTextActive()` | Ob jetzt senkrecht gesetzt wird: gewählt und Japanisch oder Chinesisch aktiv. | – | senkrecht | – |
+| `static boolean supportsVerticalText(String language)` | Ob die Sprache senkrecht geschrieben werden kann. | `language`: Sprachname oder Kürzel | Japanisch oder Chinesisch | – |
+| `boolean isVoiceSubtitles()` | Ob vertonte Zeilen auch als Text erscheinen (`#2691`). | – | Vorgabe des Spielers | – |
+| `void setVoiceSubtitles(boolean value)` | Schaltet den Text vertonter Zeilen. | `value`: anzeigen | – | – |
 | `boolean isClickRipples()` | Ringe um Mausklicks (`#1979`). | – | an oder aus | – |
 | `void setClickRipples(boolean value)` | Schaltet die Klick-Ringe. | `value`: an oder aus | – | – |
 | `boolean isBionicReading()` | Lesehilfe: Wortanfänge fett (`#2773`). | – | `true`, wenn eingeschaltet | – |
@@ -2580,55 +2592,3 @@ Mod, der beim Speichern aktiv war (`#5850`). Der Anzeigename steht im Spielstand
 | `String id()` | – | – | – | – |
 | `String version()` | – | – | – | – |
 | `String name()` | – | – | – | – |
-
-## `SaveSlotData.SavedScriptPosition`
-
-```text
-static final record SaveSlotData.SavedScriptPosition
-```
-
-Serializable script execution state descriptor decoupled from `ScriptRuntime`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `currentLabel` | `String` | active script label name |
-| `statementIndex` | `int` | active statement index within the current block/label |
-| `callStack` | `List<SaveSlotData.SavedStackFrame>` | immutable list of call/block frames |
-| `statusName` | `String` | runtime status name (e.g., `"WAITING_DIALOGUE"`) |
-| `activeSpeakerId` | `String` | active speaker ID (nullable) |
-| `activeSpeakerName` | `String` | resolved active speaker name (nullable) |
-| `activeDialogueText` | `String` | active dialogue line text (nullable) |
-| `nvlMode` | `boolean` | whether NVL cumulative mode is active |
-| `nvlLines` | `List<String>` | accumulated NVL lines |
-| `activeVoicePath` | `String` | pending or active voice clip path (nullable) |
-| `stageSnapshot` | `SceneController.StageSnapshot` | visual stage snapshot (background and active sprites) |
-| `stage3d` | `Stage3DSnapshot` | 3D stage state, `null` in saves without 3D |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SavedScriptPosition(String currentLabel, int statementIndex, List<SaveSlotData.SavedStackFrame> callStack, String statusName, String activeSpeakerId, String activeSpeakerName, String activeDialogueText, boolean nvlMode, List<String> nvlLines, String activeVoicePath, SceneController.StageSnapshot stageSnapshot)` | Position without 3D stage state. | `currentLabel`: see record component<br>`statementIndex`: see record component<br>`callStack`: see record component<br>`statusName`: see record component<br>`activeSpeakerId`: see record component<br>`activeSpeakerName`: see record component<br>`activeDialogueText`: see record component<br>`nvlMode`: see record component<br>`nvlLines`: see record component<br>`activeVoicePath`: see record component<br>`stageSnapshot`: see record component | – |
-| `SavedScriptPosition(String currentLabel, int statementIndex, List<SaveSlotData.SavedStackFrame> callStack, String statusName, String activeSpeakerId, String activeSpeakerName, String activeDialogueText, boolean nvlMode, List<String> nvlLines, String activeVoicePath, SceneController.StageSnapshot stageSnapshot, Stage3DSnapshot stage3d)` | Defensively copies call stack and NVL line lists. | `currentLabel`<br>`statementIndex`<br>`callStack`<br>`statusName`<br>`activeSpeakerId`<br>`activeSpeakerName`<br>`activeDialogueText`<br>`nvlMode`<br>`nvlLines`<br>`activeVoicePath`<br>`stageSnapshot`<br>`stage3d` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String currentLabel()` | – | – | – | – |
-| `int statementIndex()` | – | – | – | – |
-| `List<SaveSlotData.SavedStackFrame> callStack()` | – | – | – | – |
-| `String statusName()` | – | – | – | – |
-| `String activeSpeakerId()` | – | – | – | – |
-| `String activeSpeakerName()` | – | – | – | – |
-| `String activeDialogueText()` | – | – | – | – |
-| `boolean nvlMode()` | – | – | – | – |
-| `List<String> nvlLines()` | – | – | – | – |
-| `String activeVoicePath()` | – | – | – | – |
-| `SceneController.StageSnapshot stageSnapshot()` | – | – | – | – |
-| `Stage3DSnapshot stage3d()` | – | – | – | – |

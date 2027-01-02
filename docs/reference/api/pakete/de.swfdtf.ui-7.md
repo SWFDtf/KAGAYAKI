@@ -1,8 +1,161 @@
-# `de.swfdtf.ui`: UiSignalBindings bis ZenMode.TypewriterView
+# `de.swfdtf.ui`: UiRange bis ZenMode.TypewriterView
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `UiRange`
+
+```text
+@interface UiRange
+```
+
+Zulässiger Zahlenbereich einer Record-Komponente für `RecordSchemaFormBuilder` (`#1932`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double min()` | Untergrenze. | – | Minimum | – |
+| `double max()` | Obergrenze. | – | Maximum | – |
+
+## `UiResponsive`
+
+```text
+final class UiResponsive
+```
+
+Responsive `@media`- und `@container`-Layout-Queries (`#1846`): schalten Flex-/Grid-Richtung, Schriftgrößen, Sichtbarkeit und Maße von Widgets anhand von Viewport-Aspect oder Breite des Elterncontainers um. In `.vjava` stehen die Regeln als Block innerhalb eines Widgets: flexbox direction=row: &#64;media (orientation: portrait): direction column &#64;container (max-width: 700): font\_size 18 Bedingungen sind `(feature: wert)`-Gruppen, mit `and` verknüpft. Features: `orientation` (`portrait`, `landscape`, `square`), `aspect`/`min-aspect`/`max-aspect` (Breite durch Höhe, geschrieben `9:16`, `9/16` oder als Dezimalzahl) sowie `min-width`, `max-width`, `min-height`, `max-height` in logischen Pixeln. `@media` wertet den Viewport aus, `@container` die Inhaltsfläche des Elternknotens. Überschreibbare Eigenschaften: `direction`, `wrap`, `gap` (Flexbox), `cols` (GridBox), `spacing` (VBox/HBox), `font_size` (Text, Button), `visible`, `alpha`, `width`, `height` (Pixel oder `%` des Elternknotens) sowie `xalign`/`yalign` (Kinder von `Fixed` mit Ausrichtung). Greift keine Regel mehr, kehrt der Knoten zu seinen ursprünglichen Werten zurück.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_PASSES` | `int` | `4` | Maximale Anzahl Layout-Durchläufe, bis die Regeln stabil sind. |
+| `PROPERTIES` | `Set<String>` | – | Eigenschaften, die Regeln überschreiben dürfen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String encodeKey(UiResponsive.Kind kind, String condition, String property)` | Kodiert eine Regel-Eigenschaft als Schlüssel der `ScreenItem`-Eigenschaften, z. B. `@media (orientation: portrait)\|direction`. | `kind`: Art<br>`condition`: Bedingung<br>`property`: Eigenschaft | Schlüssel | – |
+| `static boolean isRuleKey(String key)` | Liefert, ob der Schlüssel eine Regel kodiert. | `key`: Eigenschaftsschlüssel | `true` bei `@media`/`@container` | – |
+| `static Map<String, String> plainProperties(Map<String, String> properties)` | Entfernt alle Regel-Schlüssel aus einer Eigenschaftszuordnung. | `properties`: Widget-Eigenschaften | Zuordnung ohne Regeln | – |
+| `static List<UiResponsive.Rule> rulesOf(Map<String, String> properties)` | Dekodiert die Regeln aus Widget-Eigenschaften. | `properties`: Widget-Eigenschaften | Regeln in Reihenfolge der Bedingungen | `IllegalArgumentException`: bei ungültiger Bedingung oder Eigenschaft |
+| `static List<String> check(Map<String, String> properties)` | Prüft die Regeln eines Widgets ohne Aufbau (für den Linter). | `properties`: Widget-Eigenschaften | Fehlermeldungen; leer, wenn alles gültig ist | – |
+| `static boolean apply(UiNode root, float viewportWidth, float viewportHeight)` | Wertet die Regeln aller Knoten unterhalb von `root` aus und schreibt geänderte Eigenschaften. | `root`: Wurzel<br>`viewportWidth`: Viewport-Breite<br>`viewportHeight`: Viewport-Höhe | `true`, wenn sich mindestens eine Eigenschaft geändert hat (neues Layout nötig) | – |
+
+## `UiResponsive.Kind`
+
+```text
+static final enum UiResponsive.Kind
+```
+
+Art der Abfrage.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MEDIA` | Viewport-Abfrage. |
+| `CONTAINER` | Abfrage der Elterncontainer-Fläche. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiResponsive.Kind[] values()` | – | – | – | – |
+| `static UiResponsive.Kind valueOf(String name)` | – | `name` | – | – |
+| `String keyword()` | Liefert das `.vjava`-Schlüsselwort. | – | `@media` oder `@container` | – |
+
+## `UiResponsive.Rule`
+
+```text
+static final record UiResponsive.Rule
+```
+
+Eine Abfrage samt Überschreibungen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `UiResponsive.Kind` | `Kind#MEDIA` oder `Kind#CONTAINER` |
+| `condition` | `String` | Bedingung, z. B. `(orientation: portrait)` |
+| `properties` | `Map<String, String>` | Eigenschaft zu Wert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Rule(UiResponsive.Kind kind, String condition, Map<String, String> properties)` | Prüft Bedingung und Eigenschaften und kopiert die Zuordnung. | `kind`<br>`condition`<br>`properties` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiResponsive.Rule media(String condition, Map<String, String> properties)` | Erzeugt eine `@media`-Regel. | `condition`: Bedingung<br>`properties`: Überschreibungen | Regel | – |
+| `static UiResponsive.Rule container(String condition, Map<String, String> properties)` | Erzeugt eine `@container`-Regel. | `condition`: Bedingung<br>`properties`: Überschreibungen | Regel | – |
+| `boolean matches(UiResponsive.Size size)` | Prüft die Bedingung. | `size`: Viewport bzw. Containerfläche, je nach `kind()` | `true`, wenn alle Gruppen zutreffen | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `UiResponsive.Kind kind()` | – | – | – | – |
+| `String condition()` | – | – | – | – |
+| `Map<String, String> properties()` | – | – | – | – |
+
+## `UiResponsive.Size`
+
+```text
+static final record UiResponsive.Size
+```
+
+Messgrößen, gegen die eine Bedingung geprüft wird.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `float` | Breite in logischen Pixeln |
+| `height` | `float` | Höhe in logischen Pixeln |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Size(float width, float height)` | – | `width`<br>`height` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+
+## `UiShaderEffectNode`
+
+```text
+class UiShaderEffectNode extends UiNode implements AutoCloseable
+```
+
+Container, der auf seinen Teilbaum einen Post-Effekt legt (`#1922`). Bei reduzierten Effekten werden die Kinder direkt gezeichnet; das Layout ist in beiden Fällen dasselbe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiShaderEffectNode(UiLayerPass.Effect effect, BooleanSupplier reducedEffects)` | Erzeugt den Effekt-Container. | `effect`: Effekt<br>`reducedEffects`: live gelesen, z. B. `preferences::isReduceMotion` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `UiShaderEffectNode add(UiNode child)` | Fügt ein Kind hinzu. | `child`: Kind | `this` | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+| `void close()` | – | – | – | – |
 
 ## `UiSignalBindings`
 

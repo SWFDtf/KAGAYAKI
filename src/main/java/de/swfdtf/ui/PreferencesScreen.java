@@ -51,6 +51,7 @@ public class PreferencesScreen extends Screen {
     private final TextButton languageButton;
     private final TextButton secondSubtitleButton;
     private final TextButton secondStyleButton;
+    private final TextButton writingButton;
     private final TextButton renderModeButton;
     private final TextButton selfVoicingToggle;
     private final TextButton dyslexiaFontToggle;
@@ -197,6 +198,12 @@ public class PreferencesScreen extends Screen {
         this.secondSubtitleButton = addSelectorRow(rightCol, "2nd Subtitles", "OFF", this::cycleSecondSubtitle);
         this.secondStyleButton = UiMediaSupport.createActionButton("", 160.0f, 38.0f, this::cycleSecondSubtitleStyle);
         secondSubtitleButton.getParent().addChild(secondStyleButton);
+        // #2750: nur für Japanisch und Chinesisch sichtbar.
+        this.writingButton = UiMediaSupport.createActionButton("", 160.0f, 38.0f, () -> {
+            prefs.setVerticalReading(!prefs.isVerticalReading());
+            refreshLabels();
+        });
+        languageButton.getParent().addChild(writingButton);
         this.renderModeButton = addSelectorRow(rightCol, "Render Mode", prefs.getRenderMode(), this::toggleRenderMode);
         this.selfVoicingToggle = addToggleRow(rightCol, "Self-Voicing [V]", prefs.isSelfVoicing(), () -> {
             boolean next = !prefs.isSelfVoicing();
@@ -274,6 +281,23 @@ public class PreferencesScreen extends Screen {
                     }
                 });
 
+        gamepadDeadzoneSlider.setPreferredSize(160.0f, 34.0f);
+        TextButton calibrate = UiMediaSupport.createActionButton("Kalibrieren", 340.0f, 38.0f,
+                this::openCalibration);
+        gamepadDeadzoneSlider.getParent().addChild(calibrate);
+
+        TextButton[] actionBar = new TextButton[1];
+        actionBar[0] = UiMediaSupport.createActionButton(actionBarLabel(prefs.getActionBar()), 240.0f, 38.0f, () -> {
+            PreferencesState state = session.getPreferencesState();
+            state.setActionBar(switch (state.getActionBar()) {
+                case ActionPillScreen.OFF -> ActionPillScreen.PILL;
+                case ActionPillScreen.PILL -> ActionPillScreen.ONE_HAND;
+                default -> ActionPillScreen.OFF;
+            });
+            actionBar[0].setText(actionBarLabel(state.getActionBar()));
+        });
+        dwellClickButton.getParent().addChild(actionBar[0]);
+
         columns.addChild(leftCol);
         columns.addChild(rightCol);
         this.extraColumn = rightCol;
@@ -348,6 +372,36 @@ public class PreferencesScreen extends Screen {
             button[0].setText(value.get());
         });
         return button[0];
+    }
+
+    private static String actionBarLabel(String mode) {
+        return switch (mode) {
+            case ActionPillScreen.PILL -> "Pille";
+            case ActionPillScreen.ONE_HAND -> "Einhand";
+            default -> "Leiste";
+        };
+    }
+
+    // Der Assistent wird beim ersten Öffnen angelegt (#2458).
+    private void openCalibration() {
+        if (screenManager == null) {
+            return;
+        }
+        if (screenManager.getScreen(CalibrationWizardScreen.SCREEN_NAME) == null) {
+            screenManager.registerScreen(new CalibrationWizardScreen(session.getEngineApi().getInput(),
+                    session.getPreferencesState(), this::applyCalibration,
+                    () -> screenManager.hideScreen(CalibrationWizardScreen.SCREEN_NAME)));
+        }
+        screenManager.showScreen(CalibrationWizardScreen.SCREEN_NAME);
+    }
+
+    private void applyCalibration() {
+        PreferencesState prefs = session.getPreferencesState();
+        gamepadDeadzoneSlider.setValue(prefs.getGamepadDeadzone());
+        session.getEngineApi().getInput().setGamepadDeadzone(prefs.getGamepadDeadzone());
+        session.getEngineApi().getInput().setStickOuterThreshold(prefs.getStickOuterThreshold());
+        screenManager.getGamepadRouter().setDeadzone(prefs.getGamepadDeadzone());
+        savePreferences();
     }
 
     private TextButton addSelectorRow(VBox container, String labelText, String initialValue, Runnable action) {
@@ -432,6 +486,8 @@ public class PreferencesScreen extends Screen {
         secondStyleButton.setText((int) prefs.getSecondSubtitleSize() + (prefs.isSecondSubtitleAbove() ? " above"
                 : " below"));
         renderModeButton.setText(prefs.getRenderMode());
+        writingButton.setVisible(PreferencesState.supportsVerticalText(prefs.getLanguage()));
+        writingButton.setText(prefs.isVerticalReading() ? "Tategaki" : "Yokogaki");
 
         selfVoicingToggle.setText(prefs.isSelfVoicing() ? "ON" : "OFF");
         selfVoicingToggle.setSelected(prefs.isSelfVoicing());

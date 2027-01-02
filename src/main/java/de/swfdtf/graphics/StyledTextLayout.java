@@ -767,6 +767,9 @@ public final class StyledTextLayout {
     private float shadowOffsetY = DEFAULT_SHADOW_OFFSET;
     private float[] shadowColorRgba = SceneNode.parseHexRgba(DEFAULT_SHADOW_HEX);
     private float outlineThickness = 0.0f;
+    private RevealEffect revealEffect = RevealEffect.NONE;
+    private TextStylePreset preset;
+    private java.util.function.IntToDoubleFunction revealProgress;
     private float[] outlineColorRgba = new float[]{0.0f, 0.0f, 0.0f, 1.0f};
 
     /**
@@ -863,6 +866,33 @@ public final class StyledTextLayout {
         this.shadowColorRgba = shadowColorHex != null
                 ? SceneNode.parseHexRgba(shadowColorHex)
                 : new float[]{0.0f, 0.0f, 0.0f, 0.0f};
+        return this;
+    }
+
+    /**
+     * Wie neu erscheinende Zeichen einblenden ({@code #2781}).
+     */
+    public enum RevealEffect {
+        /** Sofort da. */
+        NONE,
+        /** Tinte, die in die Form zieht. */
+        INK,
+        /** Anschlag einer Schreibmaschine. */
+        STAMP,
+        /** Davonstiebende Funken. */
+        SPARKS
+    }
+
+    /**
+     * Setzt den Einblende-Effekt.
+     *
+     * @param effect   Effekt
+     * @param progress Fortschritt 0..1 je Zeichenindex
+     * @return {@code this}
+     */
+    public StyledTextLayout setReveal(RevealEffect effect, java.util.function.IntToDoubleFunction progress) {
+        this.revealEffect = effect == null ? RevealEffect.NONE : effect;
+        this.revealProgress = progress;
         return this;
     }
 
@@ -1136,6 +1166,8 @@ public final class StyledTextLayout {
             return;
         }
 
+        quad = current(quad);
+
         float[] offset = animationOffset(richText.plainText(), quad.charIndex(), quad.wave(), quad.jitter(),
                 quad.effectiveSizePx(), elapsedTimeSeconds);
         float dx = offset[0];
@@ -1146,6 +1178,11 @@ public final class StyledTextLayout {
         float[] fg = quad.colorRgba();
         fg[3] *= globalAlpha;
         if (fg[3] <= 0.0f) {
+            return;
+        }
+
+        if (preset != null) {
+            drawPreset(pipeline, atlas, texId, baseX, baseY, quad, fg, globalAlpha);
             return;
         }
 
@@ -1178,7 +1215,115 @@ public final class StyledTextLayout {
             drawStyledGlyph(pipeline, texId, baseX + shadowOffsetX, baseY + shadowOffsetY, quad, shColor);
         }
 
-        drawStyledGlyph(pipeline, texId, baseX, baseY, quad, fg);
+        float progress = revealEffect == RevealEffect.NONE || revealProgress == null ? 1.0f
+                : Math.clamp((float) revealProgress.applyAsDouble(quad.charIndex()), 0.0f, 1.0f);
+        if (progress >= 1.0f) {
+            drawStyledGlyph(pipeline, texId, baseX, baseY, quad, fg);
+        } else {
+            drawRevealed(pipeline, texId, baseX, baseY, quad, fg, progress);
+        }
+    }
+
+    private void drawPreset(RenderPipeline2D pipeline, FontAtlas atlas, int texId, float x, float y, GlyphQuad quad,
+            float[] fg, float globalAlpha) {
+        for (TextStylePreset.Shadow shadow : preset.shadows()) {
+            drawStyledGlyph(pipeline, texId, x + shadow.dx(), y + shadow.dy(), quad, faded(shadow.color(), fg[3]));
+        }
+        if (preset.outlineWidth() > 0.0f) {
+            float[] color = faded(preset.outlineColor(), fg[3]);
+            // Ringe im Abstand von höchstens 1,5 px, damit auch dicke Konturen geschlossen bleiben.
+            int rings = (int) Math.ceil(preset.outlineWidth() / 1.5f);
+            for (int ring = 1; ring <= rings; ring++) {
+                float d = preset.outlineWidth() * ring / rings;
+                int steps = Math.max(8, (int) (d * 4));
+                for (int i = 0; i < steps; i++) {
+                    double angle = 2 * Math.PI * i / steps;
+                    drawStyledGlyph(pipeline, texId, x + d * (float) Math.cos(angle), y + d * (float) Math.sin(angle),
+                            quad, color);
+                }
+            }
+        }
+        float[] fill = fg;
+        if (preset.gradient() != null && totalWidth > 0.0f) {
+            float t = Math.clamp((quad.x() + quad.width() / 2) / totalWidth, 0.0f, 1.0f);
+            float[] from = preset.gradient()[0];
+            float[] to = preset.gradient()[1];
+            fill = new float[] {from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t,
+                from[2] + (to[2] - from[2]) * t, fg[3] * globalAlpha};
+        }
+        drawStyledGlyph(pipeline, texId, x, y, quad, fill);
+        if (preset.glowWidth() > 0) {
+            drawStyledGlyph(pipeline, atlas.innerEdgeTexture(preset.glowWidth()), x, y, quad,
+                    faded(preset.glowColor(), fg[3]));
+        }
+    }
+
+    private static float[] faded(float[] color, float alpha) {
+        return new float[] {color[0], color[1], color[2], color[3] * alpha};
+    }
+
+    /**
+     * Legt einen Textstil über die Glyphen; er ersetzt Schatten und Kontur.
+     *
+     * @param value Stil oder {@code null}
+     * @return {@code this}
+     */
+    public StyledTextLayout setStylePreset(TextStylePreset value) {
+        this.preset = value;
+        return this;
+    }
+
+    /**
+     * Wächst der Atlas nach dem Bau eines Layouts (viele CJK-Zeichen), verschieben sich die Texturkoordinaten; das
+     * Quad holt sie darum beim Zeichnen ({@code #2756}).
+     */
+    private static GlyphQuad current(GlyphQuad quad) {
+        FontAtlas.GlyphMetrics gm = quad.atlas().getGlyph(quad.codepoint());
+        Rect2f uv = quad.uvRect();
+        if (gm.u0() == uv.x() && gm.v0() == uv.y()) {
+            return quad;
+        }
+        return new GlyphQuad(quad.atlas(), quad.codepoint(), quad.charIndex(), quad.lineIndex(), quad.x(), quad.y(),
+                quad.width(), quad.height(), quad.advance(), quad.baselineY(), quad.effectiveSizePx(),
+                new Rect2f(gm.u0(), gm.v0(), gm.u1() - gm.u0(), gm.v1() - gm.v0()), quad.colorRgba(), quad.bold(),
+                quad.italic(), quad.smallCaps(), quad.wave(), quad.jitter(), quad.hasGradient());
+    }
+
+    /** Einblende-Effekt: nur zusätzliche Quads derselben Atlas-Textur, also kein weiterer Draw-Call. */
+    private void drawRevealed(RenderPipeline2D pipeline, int texId, float x, float y, GlyphQuad quad, float[] fg,
+            float p) {
+        float rest = 1.0f - p;
+        float size = quad.effectiveSizePx();
+        switch (revealEffect) {
+            case INK -> {
+                float[] bleed = {fg[0], fg[1], fg[2], fg[3] * rest * 0.4f};
+                float radius = rest * size * 0.12f;
+                drawStyledGlyph(pipeline, texId, x - radius, y, quad, bleed);
+                drawStyledGlyph(pipeline, texId, x + radius, y, quad, bleed);
+                drawStyledGlyph(pipeline, texId, x, y - radius, quad, bleed);
+                drawStyledGlyph(pipeline, texId, x, y + radius, quad, bleed);
+                drawStyledGlyph(pipeline, texId, x, y, quad, new float[] {fg[0], fg[1], fg[2], fg[3] * p});
+            }
+            case STAMP -> {
+                float scale = 1.0f + rest * rest * 0.6f;
+                float w = quad.width() * scale;
+                float h = quad.height() * scale;
+                pipeline.drawTexturedQuad(texId, x - (w - quad.width()) / 2, y - (h - quad.height()) / 2, w, h,
+                        quad.uvRect(), fg, ColorMatrix4f.identity());
+            }
+            case SPARKS -> {
+                drawStyledGlyph(pipeline, texId, x, y, quad, fg);
+                float[] spark = {1.0f, 0.75f * fg[3], 0.25f * fg[3], fg[3] * rest};
+                float reach = p * size * 0.7f;
+                float small = quad.width() * 0.25f;
+                for (int i = 0; i < 4; i++) {
+                    pipeline.drawTexturedQuad(texId, x + quad.width() / 2 + (i < 2 ? -reach : reach),
+                            y + quad.height() / 2 + (i % 2 == 0 ? -reach : reach), small, quad.height() * 0.25f,
+                            quad.uvRect(), spark, ColorMatrix4f.identity());
+                }
+            }
+            case NONE -> drawStyledGlyph(pipeline, texId, x, y, quad, fg);
+        }
     }
 
     private static void drawStyledGlyph(
@@ -1189,11 +1334,32 @@ public final class StyledTextLayout {
             GlyphQuad quad,
             float[] tintRgba
     ) {
-        drawSinglePassGlyph(pipeline, texId, x, y, quad, tintRgba);
+        if (quad.smallCaps()) {
+            drawWeighted(pipeline, x, y, quad, tintRgba);
+        } else {
+            drawSinglePassGlyph(pipeline, texId, x, y, quad, tintRgba);
+        }
         if (quad.bold()) {
             float boldDx = Math.max(0.75f, quad.effectiveSizePx() * BOLD_OFFSET_FACTOR);
             drawSinglePassGlyph(pipeline, texId, x + boldDx, y, quad, tintRgba);
         }
+    }
+
+    /**
+     * Synthetisches Kapitälchen ({@code #2719}): Verkleinern macht die Striche um 0,78 dünner. Gezeichnet wird aus
+     * einer um genau diesen Betrag verbreiterten Deckung; der Quad wächst dafür um ein Texel.
+     */
+    private static void drawWeighted(RenderPipeline2D pipeline, float x, float y, GlyphQuad quad, float[] tintRgba) {
+        FontAtlas atlas = quad.atlas();
+        int texture = atlas.emboldenedTexture(atlas.stemWidth() * (1.0f / SMALL_CAPS_SCALE - 1.0f));
+        Rect2f uv = quad.uvRect();
+        float texelU = 1.0f / atlas.getAtlasWidth();
+        float texelV = 1.0f / atlas.getAtlasHeight();
+        float w = quad.width() * (uv.width() + texelU) / uv.width();
+        float h = quad.height() * (uv.height() + texelV) / uv.height();
+        pipeline.drawTexturedQuad(texture, x + (quad.italic() ? quad.height() * ITALIC_SKEW_FACTOR / 2 : 0.0f), y, w,
+                h, new Rect2f(uv.x(), uv.y(), uv.width() + texelU, uv.height() + texelV), tintRgba,
+                ColorMatrix4f.identity());
     }
 
     private static void drawSinglePassGlyph(
@@ -1218,7 +1384,8 @@ public final class StyledTextLayout {
             return;
         }
 
-        int slices = 4;
+        // Etwa 2 px je Streifen, sonst zeigt die schräge Kante bei großer Schrift Stufen (#2719).
+        int slices = Math.max(4, Math.round(quad.height() / 2.0f));
         float skewTotal = quad.height() * ITALIC_SKEW_FACTOR;
         float sliceH = quad.height() / slices;
         Rect2f uv = quad.uvRect();
@@ -1646,6 +1813,8 @@ public final class StyledTextLayout {
                         spanIdx++;
                     }
 
+                    // Quer gesetzt stehen Marke und Doppellesung (#2655, #2712) als eine Zeile über der Basis.
+                    rubyReading = rubyReading.replace(TextTagParser.KUNTEN_MARK, "").replace("|", " · ");
                     float baseW = measureStyledCharsWidth(rubyBaseChars);
                     float effBaseSize = fontManager.scaleFontSize(firstStyle.resolveFontSize(baseFontSize));
                     float rubySize = Math.max(6.0f, effBaseSize * RUBY_FONT_SCALE);

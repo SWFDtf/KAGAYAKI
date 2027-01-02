@@ -294,6 +294,21 @@ Bidirektionale Synchronisation zwischen Dope-Sheet/Kurven-Editor und `.vjava`-Te
 | `List<String> diagnostics()` | Meldungen des letzten `writeBack()`. | – | nicht übernommene oder angenäherte Änderungen | – |
 | `String writeBack()` | Schreibt geänderte Keyframes und Kurven minimal-invasiv in den Skripttext. | – | neuer Text; ohne Änderungen identisch mit der Eingabe | – |
 
+## `TitleCardBatch`
+
+```text
+final class TitleCardBatch
+```
+
+Titelkarten je Sprache aus einer SVG-Vorlage (`#2761`). Gelesen werden `viewBox`, `rect` und `text`; Texte kommen aus den `translate`-Blöcken und werden auf `textLength` eingepasst. `font-family` nennt eine Datei unter `assets/fonts`, `{lang}` darin steht für die Sprache.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Einstieg: `<Projekt> <Vorlage.svg> <Zielordner> <Sprache>...`. | `args`: Argumente | – | `IOException`: wie `build` |
+| `static List<Path> build(Path projectRoot, Path template, Path target, List<String> languages)` | Baut `<vorlage>_<sprache>.jpg` für jede Sprache. | `projectRoot`: Projektverzeichnis<br>`template`: SVG-Vorlage<br>`target`: Zielordner<br>`languages`: Sprachen | geschriebene Dateien | `IOException`: wenn Lesen, Schreiben oder die Vorlage scheitert oder einer Schrift Zeichen fehlen |
+
 ## `TmConcordanceIndex`
 
 ```text

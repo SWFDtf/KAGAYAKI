@@ -1,8 +1,31 @@
-# `de.swfdtf.tools`: IrInterpreter bis ModDependencyResolver
+# `de.swfdtf.tools`: IrExplorerView.Kind bis ModDependencyResolver
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `IrExplorerView.Kind`
+
+```text
+static final enum IrExplorerView.Kind
+```
+
+Art einer Diff-Zeile.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SAME` | Unverändert. |
+| `REMOVED` | Nur vor dem Pass vorhanden. |
+| `ADDED` | Nur nach dem Pass vorhanden. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static IrExplorerView.Kind[] values()` | – | – | – | – |
+| `static IrExplorerView.Kind valueOf(String name)` | – | `name` | – | – |
 
 ## `IrInterpreter`
 
