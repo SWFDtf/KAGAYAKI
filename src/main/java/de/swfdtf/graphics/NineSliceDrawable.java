@@ -18,6 +18,8 @@ import java.util.Objects;
  */
 public final class NineSliceDrawable {
 
+    private boolean mirrored;
+
     /**
      * Immutable slice pair mapping a destination rectangle in logical canvas pixels to its
      * normalized texture UV sub-rectangle.
@@ -357,7 +359,8 @@ public final class NineSliceDrawable {
         float[] effectiveTint = tintRgba != null ? tintRgba : new float[]{1.0f, 1.0f, 1.0f, 1.0f};
         ColorMatrix4f effectiveMatrix = colorMatrix != null ? colorMatrix : ColorMatrix4f.identity();
 
-        for (SliceQuad slice : computeSlices(x, y, width, height)) {
+        List<SliceQuad> slices = computeSlices(x, y, width, height);
+        for (SliceQuad slice : mirrored ? mirror(slices, x, width) : slices) {
             Rect2f dest = slice.destRect();
             if (dest.width() > 0.0f && dest.height() > 0.0f) {
                 pipeline.drawTexturedQuad(
@@ -425,7 +428,8 @@ public final class NineSliceDrawable {
         float pivotX = x + anchorX * width;
         float pivotY = y + anchorY * height;
 
-        for (SliceQuad slice : computeSlices(x, y, width, height)) {
+        List<SliceQuad> slices = computeSlices(x, y, width, height);
+        for (SliceQuad slice : mirrored ? mirror(slices, x, width) : slices) {
             Rect2f dest = slice.destRect();
             if (dest.width() > 0.0f && dest.height() > 0.0f) {
                 pipeline.drawTexturedQuadPivot(
@@ -515,5 +519,25 @@ public final class NineSliceDrawable {
      */
     public float getBottom() {
         return bottom;
+    }
+
+    /**
+     * Zeichnet seitenverkehrt, für Rechts-nach-links-Sprachen: Ecken-Ornamente und Anschrägungen wechseln die
+     * Seite ({@code #2748}).
+     *
+     * @param value seitenverkehrt
+     */
+    public void setMirrored(boolean value) {
+        this.mirrored = value;
+    }
+
+    /** Spiegelt Ziel und Textur an der Mittelachse der Fläche. */
+    static List<SliceQuad> mirror(List<SliceQuad> slices, float x, float width) {
+        return slices.stream().map(slice -> {
+            Rect2f d = slice.destRect();
+            Rect2f uv = slice.uvRect();
+            return new SliceQuad(new Rect2f(2.0f * x + width - d.x() - d.width(), d.y(), d.width(), d.height()),
+                    new Rect2f(uv.x() + uv.width(), uv.y(), -uv.width(), uv.height()));
+        }).toList();
     }
 }

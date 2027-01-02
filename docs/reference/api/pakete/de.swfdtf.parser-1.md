@@ -1,4 +1,4 @@
-# `de.swfdtf.parser`: AnsiHighlighter bis ProjectionalEditorModel.Dialogue
+# `de.swfdtf.parser`: AnsiHighlighter bis PrattExpressionParser.Operator
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1552,6 +1552,21 @@ Erzeugt vJava-Programme direkt aus einer EBNF-Grammatik (`#5303`): ausgehend von
 | `String program(long seed)` | Erzeugt ein Programm aus einer Startregel. Der Seed bestimmt Ableitung und Mutation vollständig. | `seed`: Seed des Programms | Quelltext (gültig oder beschädigt) | – |
 | `Set<String> ruleNames()` | Liefert die Regelnamen der Grammatik. | – | Regelnamen | – |
 
+## `GrammarMacros`
+
+```text
+final class GrammarMacros
+```
+
+Sprachregeln für eingesetzte Namen und Zitate: `{elision, fr, "de", [item]}` (`#2726`) und `{q}…{/q}` mit den Anführungszeichen der aktiven Sprache (`#2724`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String elide(String text, Function<String, Object> lookup)` | Setzt Artikel und Präposition vor den Namen. Steht die Variable `<name>_gender` auf `f` oder `female`, gilt die weibliche Form, sonst die männliche. | `text`: Text mit Makros<br>`lookup`: Variablenwerte | Text mit aufgelösten Makros | – |
+| `static String quotes(String text, String language)` | Ersetzt `{q}` und `{/q}` je Verschachtelungstiefe; die dritte Ebene nimmt wieder die erste Form. | `text`: Text mit Zitatmarken<br>`language`: aktive Sprache | Text mit Anführungszeichen | – |
+
 ## `GreenElement`
 
 ```text
@@ -1706,6 +1721,20 @@ Immutable change delta produced by `pollChanges()`.
 | `List<Path> modified()` | – | – | – | – |
 | `List<Path> deleted()` | – | – | – | – |
 
+## `IcuListFormat`
+
+```text
+final class IcuListFormat
+```
+
+Sprachkorrekte Aufzählungen (`#2673`): `and`, `or` und `unit`. Deckt DE, EN, FR, ES, IT, PT, NL, PL, RU, JA und ZH ab; andere Sprachen erhalten reine Kommas. Das JDK 21 bringt keinen `ListFormat` mit, deshalb steht die Tabelle hier.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String format(List<String> items, Locale locale, String type)` | Verbindet die Elemente. | `items`: Elemente<br>`locale`: Sprache<br>`type`: `and`, `or` oder `unit` | Aufzählung, leer bei keinem Element | `IllegalArgumentException`: bei unbekanntem Typ |
+
 ## `IcuMessageCompiler`
 
 ```text
@@ -1737,6 +1766,7 @@ Abgeleiteter Argumenttyp.
 | `NUMBER` | Zahl (`plural`, `selectordinal`, `number`). |
 | `DATE` | Datum/Zeit (`date`, `time`). |
 | `SELECT` | Auswahlschlüssel (`select`). |
+| `LIST` | Aufzählung (`list`). |
 
 **Methoden**
 
@@ -1796,6 +1826,37 @@ Datums-/Zeitargument.
 | `String name()` | – | – | – | – |
 | `boolean time()` | – | – | – | – |
 | `String style()` | – | – | – | – |
+
+## `IcuMessageCompiler.ListArg`
+
+```text
+static final record IcuMessageCompiler.ListArg implements IcuMessageCompiler.Node
+```
+
+Aufzählungsargument (`{items, list, and}`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Argumentname |
+| `type` | `String` | `and`, `or` oder `unit` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ListArg(String name, String type)` | – | `name`<br>`type` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `String type()` | – | – | – | – |
 
 ## `IcuMessageCompiler.Node`
 
@@ -2009,6 +2070,7 @@ Extraktor für ICU-MessageFormat-Konstrukte in Spiel- und Übersetzungstexten (`
 | `static List<IcuMessageExtractor.Expression> findExpressions(String text)` | Findet alle Ausdrücke auf oberster Ebene; gewöhnliche Formatierungs-Tags (etwa `b` in geschweiften Klammern) und doppelte öffnende Klammern als Escape werden übersprungen. | `text`: Text | Ausdrücke in Textreihenfolge | – |
 | `static List<IcuMessageExtractor.Argument> arguments(String expression)` | Liefert alle (auch verschachtelten) Auswahlargumente eines Ausdrucks. | `expression`: einzelner Ausdruck | eindeutige Argumente in Auftrittsreihenfolge | `IllegalArgumentException`: bei ungültigem ICU-Muster (z. B. fehlendem `other`-Fall) |
 | `static List<IcuMessageExtractor.Slot> decompose(String text, String targetLanguage)` | Zerlegt alle Ausdrücke eines Textes in Übersetzungs-Slots für die Zielsprache. | `text`: Quelltext<br>`targetLanguage`: Zielsprache (BCP-47-Code oder Engine-Sprachname) | Slots in Reihenfolge | `IllegalArgumentException`: bei ungültigem ICU-Muster |
+| `static String renderPlain(List<IcuMessageCompiler.Node> nodes)` | Setzt Knoten ohne verschachtelte Auswahl wieder zu Mustertext zusammen. | `nodes`: Knoten | Mustertext | – |
 | `static String skeleton(String text, String targetLanguage)` | Erzeugt das leere Übersetzungsgerüst eines Textes: jeder Ausdruck wird durch eine Kopie mit leeren Zweigen ersetzt, die alle CLDR-Pluralkategorien der Zielsprache enthält; Text außerhalb der Ausdrücke entfällt. | `text`: Quelltext<br>`targetLanguage`: Zielsprache (BCP-47-Code oder Engine-Sprachname) | Gerüst (leer, wenn der Text keinen ICU-Ausdruck enthält) | `IllegalArgumentException`: bei ungültigem ICU-Muster |
 
 ## `IcuMessageExtractor.Argument`
@@ -2130,6 +2192,34 @@ Einzelne zu übersetzende Stelle eines zerlegten Ausdrucks.
 | `String path()` | – | – | – | – |
 | `String sourceText()` | – | – | – | – |
 | `boolean addedForTarget()` | – | – | – | – |
+
+## `IcuPlatform`
+
+```text
+final class IcuPlatform
+```
+
+Die plattformabhängigen Teile der ICU-Formatierung. Der Web-Build ersetzt diese Klasse, weil TeaVM `forLanguageTag`, `Date.toInstant` und `ofLocalizedPattern` nicht kennt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Locale locale(String language)` | Locale zu einem Sprachnamen der Engine. | `language`: z. B. `deutsch` oder `en_US` | Locale | – |
+
+## `IcuValueBlocks`
+
+```text
+final class IcuValueBlocks
+```
+
+Setzt `{x, number|date|time|list, …}` in Dialogtexten ein (`#2672`, `#2673`). Unbekannte Variablen und ungültige Muster bleiben stehen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String expand(String text, String language, Function<String, Object> lookup)` | Setzt Zahlen, Daten und Listen ein. | `text`: Dialogtext<br>`language`: aktive Sprache<br>`lookup`: Variablenwerte | Text mit eingesetzten Werten | – |
 
 ## `IncrementalScriptDocument`
 
@@ -3146,92 +3236,3 @@ Tabelleneintrag.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `int precedence()` | – | – | – | – |
 | `PrattExpressionParser.Assoc assoc()` | – | – | – | – |
-
-## `PrecompiledGame`
-
-```text
-final record PrecompiledGame
-```
-
-Die beim Export uebersetzten eigenen Klassen samt `@->{ ... }<<`-Bloecken eines Projekts, so wie sie in `game.vpak` und `game.jar` liegen. Damit laeuft ein exportiertes Spiel ohne JDK und ohne Quelltext.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `code` | `GameBytecode` | eigene Klassen |
-| `libraries` | `List<String>` | Dateinamen aus `lib/`, die neben dem Spiel liegen (nur mit `fullAccess`) |
-| `blocks` | `JavaBlockCompiler.CompiledBytecodePackage` | Java-Bloecke oder `null`, wenn das Archiv sie selbst mitbringt |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `ENTRY` | `String` | `"bytecode/kagayaki-java.bin"` | Eintrag im Archiv. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PrecompiledGame(GameBytecode code, List<String> libraries, JavaBlockCompiler.CompiledBytecodePackage blocks)` | Kopiert die Liste. | `code`<br>`libraries`<br>`blocks` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Optional<PrecompiledGame> compile(Path project)` | Uebersetzt ein Projekt fuer den Export. | `project`: Projektordner | leer, wenn kein Skript `@Java import` benutzt | `VJavaCompileException`: bei Fehlern in den Dateien oder verbotenen Aufrufen |
-| `static boolean developmentOnly(String path)` | Ob eine Datei des Projektordners nur dem Entwickeln dient und in kein exportiertes Spiel gehoert: Quelltext (auch die Tests in `test/`) und die Gradle-Dateien, die `setupIde` im Projektordner anlegt. | `path`: Pfad relativ zum Projektordner, mit `/` | ob ausschliessen | – |
-| `void copyLibraries(Path project, Path output)` | Legt die Bibliotheken neben das exportierte Spiel. | `project`: Projektordner<br>`output`: Exportordner | – | `IOException`: bei Kopierfehlern |
-| `static void install(ScriptRuntime runtime, ResourceProvider archive)` | Setzt Klassen und Bloecke aus dem Archiv, falls es welche enthaelt. Ohne Archiv (vom Streaming-Installer ausgepackter Ordner) zaehlt die Datei `ENTRY` im Spielordner. | `runtime`: Laufzeit<br>`archive`: Archiv des exportierten Spiels oder `null` | – | `VJavaCompileException`: bei verbotenen oder unladbaren Klassen |
-| `GameCode load(VJavaAst.ProjectAst project, Path root)` | Laedt die eigenen Klassen. | `project`: Projekt (`@Java import` und Freischaltung)<br>`root`: Ordner, unter dem `lib/` liegt | Klassen fuer `ScriptRuntime#setGameCode` | `VJavaCompileException`: bei verbotenen oder unladbaren Klassen |
-| `byte[] write()` | Zum Speichern im Archiv. | – | Bytes | – |
-| `static PrecompiledGame read(byte[] data)` | Gegenstueck zu `write`. | `data`: Bytes | gelesener Stand | `IOException`: bei beschaedigten Daten |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `GameBytecode code()` | – | – | – | – |
-| `List<String> libraries()` | – | – | – | – |
-| `JavaBlockCompiler.CompiledBytecodePackage blocks()` | – | – | – | – |
-
-## `ProjectionalEditorModel`
-
-```text
-final class ProjectionalEditorModel
-```
-
-Projektionale Ansicht eines `.vjava`-Skripts (`#5411`): Dialogzeilen als Formulare (`Dialogue`), Anweisungen mit eingerücktem Rumpf als Blöcke (`Logic`) und alles Übrige als unveränderter Text (`Text`). Jedes Zeichen der Quelle steckt in genau einem Block; ohne Bearbeitung liefert `toText()` die Quelle zeichengenau zurück. Dialoge werden am CST (`VJavaCstParser`) erkannt, gespeichert wird nur, wenn `VJavaParser` das Ergebnis annimmt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ProjectionalEditorModel of(String source)` | Baut die projektionale Ansicht einer Quelle. | `source`: Skripttext, auch fehlerhaft | Ansicht | – |
-| `List<ProjectionalEditorModel.Block> blocks()` | Liefert die obersten Blöcke. | – | veränderbare Liste | – |
-| `List<ProjectionalEditorModel.Dialogue> dialogues()` | Liefert alle Dialogformulare in Dokumentreihenfolge. | – | Dialoge | – |
-| `String toText()` | Schreibt die Ansicht als Text. | – | `.vjava`-Quelle | – |
-| `void save(Path file)` | Speichert die Ansicht als UTF-8-Datei, sofern der Parser das Ergebnis annimmt. | `file`: Zieldatei | – | `IOException`: bei Schreibfehlern<br>`VJavaParseException`: wenn die Bearbeitung ungültigen Code erzeugt hat |
-
-## `ProjectionalEditorModel.Block`
-
-```text
-abstract static sealed class ProjectionalEditorModel.Block
-```
-
-Ein Block der Ansicht.
-
-## `ProjectionalEditorModel.Dialogue`
-
-```text
-static final class ProjectionalEditorModel.Dialogue extends ProjectionalEditorModel.Block
-```
-
-Dialogzeile als Formular mit den Feldern Sprecher und Text.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String speaker()` | Liefert den Sprecher. | – | Sprecherkürzel, leer für Erzählzeilen | – |
-| `String text()` | Liefert den Dialogtext ohne Anführungszeichen und Escapes. | – | Text | – |
-| `void setSpeaker(String newSpeaker)` | Setzt den Sprecher. | `newSpeaker`: Kürzel oder leer | – | `IllegalArgumentException`: wenn das Kürzel kein Bezeichner ist |
-| `void setText(String newText)` | Setzt den Dialogtext; Anführungszeichen und Backslashes werden maskiert. | `newText`: Text ohne Zeilenumbruch | – | `IllegalArgumentException`: bei Zeilenumbrüchen |

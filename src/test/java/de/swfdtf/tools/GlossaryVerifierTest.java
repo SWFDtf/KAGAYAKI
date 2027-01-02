@@ -38,6 +38,18 @@ class GlossaryVerifierTest {
         return sb.append("</langSet></termEntry>").toString();
     }
 
+    @Test
+    void foreignTranscriptionOfANameIsAProbableTypo() throws IOException {
+        TbxGlossary glossary = TbxGlossary.parse(new ByteArrayInputStream(("<?xml version=\"1.0\"?><martif "
+                + "type=\"TBX-Basic\" xml:lang=\"de\"><text><body>"
+                + noun("k", "Kagayaki", "neuter", "Kagayaki", null) + "</body></text></martif>")
+                .getBytes(StandardCharsets.UTF_8)));
+        List<GlossaryVerifier.Finding> findings =
+                new GlossaryVerifier(glossary, "de").verify("Willkommen bei Kagajaki.");
+        assertEquals(GlossaryVerifier.Kind.SPELLING_VARIANT, findings.get(0).kind());
+        assertEquals("Kagayaki", findings.get(0).suggestion());
+    }
+
     private static TbxGlossary glossary() throws IOException {
         String xml = "<?xml version=\"1.0\"?><!DOCTYPE martif SYSTEM \"TBXcoreStructV02.dtd\">"
                 + "<martif type=\"TBX-Basic\" xml:lang=\"de\"><text><body>"

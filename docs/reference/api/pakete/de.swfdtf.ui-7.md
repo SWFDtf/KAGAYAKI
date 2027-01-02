@@ -1,8 +1,301 @@
-# `de.swfdtf.ui`: UiTranslations bis ZenMode.TypewriterView
+# `de.swfdtf.ui`: UiResponsive.Rule bis ZenMode.TypewriterView
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `UiResponsive.Rule`
+
+```text
+static final record UiResponsive.Rule
+```
+
+Eine Abfrage samt Überschreibungen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `UiResponsive.Kind` | `Kind#MEDIA` oder `Kind#CONTAINER` |
+| `condition` | `String` | Bedingung, z. B. `(orientation: portrait)` |
+| `properties` | `Map<String, String>` | Eigenschaft zu Wert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Rule(UiResponsive.Kind kind, String condition, Map<String, String> properties)` | Prüft Bedingung und Eigenschaften und kopiert die Zuordnung. | `kind`<br>`condition`<br>`properties` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiResponsive.Rule media(String condition, Map<String, String> properties)` | Erzeugt eine `@media`-Regel. | `condition`: Bedingung<br>`properties`: Überschreibungen | Regel | – |
+| `static UiResponsive.Rule container(String condition, Map<String, String> properties)` | Erzeugt eine `@container`-Regel. | `condition`: Bedingung<br>`properties`: Überschreibungen | Regel | – |
+| `boolean matches(UiResponsive.Size size)` | Prüft die Bedingung. | `size`: Viewport bzw. Containerfläche, je nach `kind()` | `true`, wenn alle Gruppen zutreffen | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `UiResponsive.Kind kind()` | – | – | – | – |
+| `String condition()` | – | – | – | – |
+| `Map<String, String> properties()` | – | – | – | – |
+
+## `UiResponsive.Size`
+
+```text
+static final record UiResponsive.Size
+```
+
+Messgrößen, gegen die eine Bedingung geprüft wird.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `float` | Breite in logischen Pixeln |
+| `height` | `float` | Höhe in logischen Pixeln |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Size(float width, float height)` | – | `width`<br>`height` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+
+## `UiShaderEffectNode`
+
+```text
+class UiShaderEffectNode extends UiNode implements AutoCloseable
+```
+
+Container, der auf seinen Teilbaum einen Post-Effekt legt (`#1922`). Bei reduzierten Effekten werden die Kinder direkt gezeichnet; das Layout ist in beiden Fällen dasselbe.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiShaderEffectNode(UiLayerPass.Effect effect, BooleanSupplier reducedEffects)` | Erzeugt den Effekt-Container. | `effect`: Effekt<br>`reducedEffects`: live gelesen, z. B. `preferences::isReduceMotion` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `UiShaderEffectNode add(UiNode child)` | Fügt ein Kind hinzu. | `child`: Kind | `this` | – |
+| `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
+| `void close()` | – | – | – | – |
+
+## `UiSignalBindings`
+
+```text
+final class UiSignalBindings
+```
+
+Bindet `SignalNode`s aus `de.swfdtf.state` an `UiNode`-Eigenschaften (`#1824`). Die numerischen Bindungen (`alpha`, `visible`, `enabled`, Bar-Wert, bevorzugte Größe) sind im Steady-State allokationsfrei; Textbindungen erzeugen naturgemäß Strings, sofern der Signalwert kein String ist.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SignalBinding bindAlpha(UiNode node, SignalNode signal)` | Bindet `UiNode#setAlpha(float)`. | `node`: Knoten<br>`signal`: Signal (Wert 0..1) | Binding | – |
+| `static SignalBinding bindVisible(UiNode node, SignalNode signal)` | Bindet `UiNode#setVisible(boolean)` (sichtbar bei Wert ≠ 0). | `node`: Knoten<br>`signal`: Signal | Binding | – |
+| `static SignalBinding bindEnabled(UiNode node, SignalNode signal)` | Bindet `UiNode#setEnabled(boolean)` (aktiv bei Wert ≠ 0). | `node`: Knoten<br>`signal`: Signal | Binding | – |
+| `static SignalBinding bindPreferredWidth(UiNode node, SignalNode signal)` | Bindet `UiNode#setPreferredWidth(float)`. | `node`: Knoten<br>`signal`: Signal (Pixel) | Binding | – |
+| `static SignalBinding bindBarValue(Bar bar, SignalNode signal)` | Bindet `Bar#setValue(float)`. | `bar`: Balken<br>`signal`: Signal | Binding | – |
+| `static SignalBinding bindText(TextWidget text, SignalNode signal)` | Bindet `TextWidget#setText(String)` an den Objektwert (Rückfall: numerischer Wert). | `text`: Text-Widget<br>`signal`: Signal | Binding | – |
+
+## `UiSnippetHistoryDrawer`
+
+```text
+final class UiSnippetHistoryDrawer extends VBox
+```
+
+Schublade mit fertigen Flexbox-/Grid-Mustern und den zuletzt kopierten Widget-Blöcken (`#1982`). Ein Klick fügt den Block als eigene Zeilen an der Cursorposition ein, eingerückt wie die Umgebung.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HISTORY_LIMIT` | `int` | `25` | Höchstzahl gemerkter Blöcke. |
+| `PATTERNS` | `List<List<String>>` | – | Fertige Muster: Titel und Block. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiSnippetHistoryDrawer(Supplier<TextInput> editor)` | Erzeugt die Schublade. | `editor`: Ziel-Editor oder `null`, wenn keiner offen ist | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void observeClipboard(String copied)` | Übernimmt einen Inhalt der Zwischenablage, wenn er neu ist und wie ein Widget-Block aussieht. | `copied`: Zwischenablage | – | – |
+| `List<String> history()` | Gemerkte Blöcke, neueste zuerst. | – | Kopie | – |
+| `boolean insert(String block)` | Fügt einen Block an der Cursorposition ein. | `block`: Block ohne Einrückung | ob ein Editor offen war | – |
+
+## `UiStateStyles`
+
+```text
+final class UiStateStyles
+```
+
+Pseudo-Klassen-Styles eines Widgets (`#1861`). In `.vjava`: textbutton "Start": :hover: background "#202840" :focus-visible: border\_color "#58a6ff" border\_thickness 2 Treffen mehrere Zustände zu, gewinnt der später in `Pseudo` genannte.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BACKGROUND` | `String` | `"background"` | Hintergrundfarbe. |
+| `BORDER_COLOR` | `String` | `"border_color"` | Rahmenfarbe. |
+| `BORDER_THICKNESS` | `String` | `"border_thickness"` | Rahmenstärke in Pixeln. |
+| `COLOR` | `String` | `"color"` | Textfarbe (Buttons). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiStateStyles of(Map<String, String> properties)` | Liest die Zustandsblöcke aus Widget-Eigenschaften (Schlüssel `:zustand\|eigenschaft`). | `properties`: Widget-Eigenschaften | Styles oder `null`, wenn keine vorhanden sind | `IllegalArgumentException`: bei unbekanntem Zustand oder unbekannter Eigenschaft |
+| `static Map<String, String> plainProperties(Map<String, String> properties)` | Entfernt alle Zustands-Schlüssel. | `properties`: Widget-Eigenschaften | Zuordnung ohne Zustandsblöcke | – |
+| `String resolve(UiNode node, String property, String base)` | Liefert den wirksamen Wert. | `node`: Knoten<br>`property`: Eigenschaft<br>`base`: Grundwert | Wert des höchstpriorisierten aktiven Zustands oder `base` | – |
+
+## `UiStateStyles.Pseudo`
+
+```text
+static final enum UiStateStyles.Pseudo
+```
+
+Unterstützte Pseudo-Klassen in aufsteigender Priorität.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HOVER` | Zeiger über dem Widget. |
+| `FOCUS` | Widget hat den Fokus. |
+| `FOCUS_VISIBLE` | Fokus per Tastatur oder Gamepad. |
+| `CHECKED` | Checkbox oder Schalter ist an. |
+| `INVALID` | Als ungültig markiert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static UiStateStyles.Pseudo[] values()` | – | – | – | – |
+| `static UiStateStyles.Pseudo valueOf(String name)` | – | `name` | – | – |
+| `boolean matches(UiNode node)` | Prüft, ob der Zustand auf den Knoten zutrifft. | `node`: Knoten | `true`, wenn aktiv | – |
+
+## `UiStyleHotPatchBridge`
+
+```text
+final class UiStyleHotPatchBridge implements AutoCloseable
+```
+
+Lokale Socket-Brücke, die Tokens, Abstände und Flex-Eigenschaften in das laufende Vorschau-Spiel patcht (`#1937`). Nur Loopback, mit Einmal-Schlüssel. Empfang im Hintergrund, Anwenden auf dem Render-Thread, ohne Neubau der Szene.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiStyleHotPatchBridge(Runnable wake)` | Startet die Spielseite auf einem freien Port. | `wake`: wird bei jedem Empfang aufgerufen, z. B. `GLFW::glfwPostEmptyEvent` | `IOException`: wenn kein Socket geöffnet werden kann |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int port()` | Port. | – | Loopback-Port | – |
+| `String key()` | Schlüssel, den das Studio vorlegen muss. | – | Hex-Text | – |
+| `int applyPending(UiNode root, UiThemeTokenSheet themes)` | Wendet alle empfangenen Patches an (Render-Thread) und layoutet neu. | `root`: laufender Widget-Baum<br>`themes`: Token-Sheet des Baums | Anzahl angewandter Patches | – |
+| `int applyPending(List<UiNode> roots, UiThemeTokenSheet themes)` | Wie `applyPending(UiNode, UiThemeTokenSheet)` für mehrere Bäume, etwa alle sichtbaren Screens. | `roots`: Widget-Bäume<br>`themes`: Token-Sheet | Anzahl angewandter Patches | – |
+| `void close()` | – | – | – | `IOException` |
+
+## `UiStyleHotPatchBridge.Client`
+
+```text
+static final class UiStyleHotPatchBridge.Client implements AutoCloseable
+```
+
+Studio-Seite: hält eine Verbindung offen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Client(int port, String key)` | Verbindet mit dem Spiel. | `port`: Port<br>`key`: Schlüssel | `IOException`: bei Verbindungsfehlern |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void send(String nodeId, String property, String value)` | Sendet eine Änderung. | `nodeId`: Knoten-ID oder leer<br>`property`: Eigenschaft oder Token<br>`value`: Wert (ohne Zeilenumbruch und Tab) | – | `IOException`: bei Verbindungsfehlern |
+| `void close()` | – | – | – | `IOException` |
+
+## `UiStyleHotPatchBridge.Patch`
+
+```text
+static final record UiStyleHotPatchBridge.Patch
+```
+
+Ein Patch.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `nodeId` | `String` | Knoten-ID, leer für Theme-Tokens |
+| `property` | `String` | Token (`--name`) oder Eigenschaft |
+| `value` | `String` | Wert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Patch(String nodeId, String property, String value)` | – | `nodeId`<br>`property`<br>`value` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String nodeId()` | – | – | – | – |
+| `String property()` | – | – | – | – |
+| `String value()` | – | – | – | – |
+
+## `UiThemeTokenSheet`
+
+```text
+final class UiThemeTokenSheet
+```
+
+Design-Token- und Theme-System mit kaskadierenden Variablen und Live-Wechsel (`#1842`). Themes entstehen in `.vjava` per `theme <name> [extends <parent>]:` oder per `defineTheme`. Widgets binden Eigenschaften mit `var(--token)` bzw. `var(--token, ersatz)`; eine Eigenschaft `--token` an einem Container überschreibt den Wert für dessen Teilbaum. Kaskade: lokale Überschreibung, aktives Theme, dessen Eltern-Themes, Ersatzwert. `activate` schreibt alle gebundenen Styles sofort in die bestehenden Widgets (kein AST-Neubau), sodass bereits der nächste Frame sie zeigt. Nicht auflösbare Token lassen die Eigenschaft unverändert. Nur aus dem UI-Thread verwenden. Live themebar: `background`, `border_color`, `color` (Text, Balken), `corner_radius`, `border_thickness`, `alpha`, `padding`, `xpadding`, `ypadding`, `spacing` (VBox, HBox, GridBox), `size` (Text, Button), `width`/`xsize`, `height`/`ysize`. `var()` an anderen Eigenschaften wird nicht gebunden.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UiThemeTokenSheet()` | Erzeugt ein leeres Token-Sheet. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void defineTheme(String name, String parent, Map<String, String> tokens)` | Definiert oder ersetzt ein Theme. Das erste definierte Theme wird aktiv. | `name`: Name<br>`parent`: Eltern-Theme oder `null`<br>`tokens`: Token (`--name`) zu Wert | – | – |
+| `void load(Map<String, String> config)` | Lädt die aus `theme`-Blöcken erzeugten Einträge `theme.<name>.<--token\|extends>`. Aktiv wird `config: theme = "..."`, sonst `default`, sonst der alphabetisch erste Name. | `config`: zusammengeführte Projekt-Konfiguration | – | – |
+| `void setToken(String token, String value)` | Ändert ein Token des aktiven Themes (Live-Patch, `#1937`) und aktualisiert die Widget-Bäume. | `token`: Token (`--name`)<br>`value`: Wert | – | – |
+| `boolean activate(String name)` | Wechselt das aktive Theme und aktualisiert alle angemeldeten Widget-Bäume. | `name`: Theme-Name | `false`, wenn das Theme unbekannt ist | – |
+| `String getActiveTheme()` | Liefert das aktive Theme. | – | Name oder `null` | – |
+| `void attach(UiNode root)` | Meldet einen Widget-Baum an (schwach referenziert) und wendet das aktive Theme an. Später hinzugefügte Kinder werden beim nächsten Wechsel bzw. `refresh()` erfasst. | `root`: Wurzel | – | – |
+| `void refresh()` | Wendet das aktive Theme erneut auf alle angemeldeten Bäume an. | – | – | – |
+| `String resolve(String expression)` | Löst einen Ausdruck mit `var(...)`-Verweisen gegen das aktive Theme auf. | `expression`: Ausdruck | Wert oder `null` bei unbekanntem Token oder Zyklus | – |
 
 ## `UiTranslations`
 

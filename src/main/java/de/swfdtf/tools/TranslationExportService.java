@@ -8,8 +8,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -152,10 +154,40 @@ public final class TranslationExportService {
             }
             sb.append("      </trans-unit>\n");
         }
+        int[] choiceSeq = {1};
+        for (VJavaAst.LabelNode label : project.labels().values()) {
+            appendChoiceUnits(label.statements(), "", "", choiceSeq, sb);
+        }
         sb.append("    </body>\n");
         sb.append("  </file>\n");
         sb.append("</xliff>\n");
         writeUtf8(outputFile, sb.toString());
+    }
+
+    /** Auswahloptionen mit Sprecher, Auslösefrage und Bedingung als Übersetzerhinweis ({@code #2728}). */
+    private static void appendChoiceUnits(List<VJavaAst.Statement> statements, String speaker, String question,
+                                          int[] seq, StringBuilder sb) {
+        for (VJavaAst.Statement stmt : statements) {
+            if (stmt instanceof VJavaAst.SayStatement say) {
+                speaker = say.speakerId() == null ? "" : say.speakerId().trim();
+                question = say.text() == null ? "" : say.text();
+            } else if (stmt instanceof VJavaAst.MenuStatement menu) {
+                String asked = menu.caption() == null || menu.caption().isBlank() ? question : menu.caption();
+                for (VJavaAst.MenuChoice choice : menu.choices()) {
+                    String note = "speaker: " + speaker + "; question: " + asked
+                            + (choice.conditionExpr() == null || choice.conditionExpr().isBlank() ? ""
+                                    : "; condition: " + choice.conditionExpr());
+                    sb.append("      <trans-unit id=\"choice_").append(seq[0]++).append("\">\n")
+                            .append("        <source>").append(escapeXml(choice.text())).append("</source>\n")
+                            .append("        <target></target>\n")
+                            .append("        <note>").append(escapeXml(note)).append("</note>\n")
+                            .append("      </trans-unit>\n");
+                }
+            }
+            for (List<VJavaAst.Statement> child : VJavaLinter.childStatementLists(stmt)) {
+                appendChoiceUnits(child, speaker, question, seq, sb);
+            }
+        }
     }
 
     /**
@@ -185,6 +217,10 @@ public final class TranslationExportService {
         }
 
         int startIdx = isHeaderRow(rows.get(0)) ? 1 : 0;
+        // Gesperrte Zeilen behalten ihren bisherigen Text (#2687).
+        Path parent = targetVjavaFile.toAbsolutePath().getParent();
+        TranslationStatusStore states = TranslationStatusStore.load(parent.resolve(TranslationStatusStore.FILE_NAME));
+        Map<String, String> existing = existingBlocks(targetVjavaFile);
         StringBuilder vjava = new StringBuilder();
         int fallbackSeq = 1;
         for (int i = startIdx; i < rows.size(); i++) {
@@ -198,6 +234,10 @@ public final class TranslationExportService {
             String source = row.get(2) != null ? row.get(2) : "";
             String translation = row.get(3) != null ? row.get(3) : "";
 
+            if (states.get(id) == TranslationStatusStore.Status.LOCKED && existing.containsKey(id)) {
+                vjava.append(existing.get(id));
+                continue;
+            }
             vjava.append("translate ").append(trimmedLang).append(' ').append(id).append(":\n");
             vjava.append("    # ");
             if (!speaker.isEmpty()) {
@@ -211,6 +251,21 @@ public final class TranslationExportService {
             vjava.append('"').append(escapeQuoted(translation)).append("\"\n\n");
         }
         writeUtf8(targetVjavaFile, vjava.toString());
+    }
+
+    /** Blöcke einer früher geschriebenen Datei je ID, wörtlich. */
+    private static Map<String, String> existingBlocks(Path file) throws IOException {
+        Map<String, String> blocks = new HashMap<>();
+        if (!Files.isRegularFile(file)) {
+            return blocks;
+        }
+        for (String block : Files.readString(file, StandardCharsets.UTF_8).split("(?m)(?=^translate )")) {
+            String[] head = block.split("\\s+", 4);
+            if (head.length == 4 && "translate".equals(head[0])) {
+                blocks.put(head[2].replaceFirst(":$", ""), block.stripTrailing() + "\n\n");
+            }
+        }
+        return blocks;
     }
 
     private static List<ExportRow> collectDialogueRows(VJavaAst.ProjectAst project) {
@@ -262,7 +317,7 @@ public final class TranslationExportService {
         }
     }
 
-    private static List<List<String>> parseStrictCsv(String raw) throws IOException {
+    static List<List<String>> parseStrictCsv(String raw) throws IOException {
         List<List<String>> records = new ArrayList<>();
         List<String> currentRow = new ArrayList<>();
         StringBuilder field = new StringBuilder();
@@ -351,7 +406,7 @@ public final class TranslationExportService {
         return base;
     }
 
-    private static String escapeCsvField(String value) {
+    static String escapeCsvField(String value) {
         String safe = value != null ? value : "";
         boolean needsQuotes = safe.indexOf(',') >= 0
                 || safe.indexOf('"') >= 0
@@ -363,7 +418,7 @@ public final class TranslationExportService {
         return '"' + safe.replace("\"", "\"\"") + '"';
     }
 
-    private static String escapeQuoted(String value) {
+    static String escapeQuoted(String value) {
         if (value == null) {
             return "";
         }

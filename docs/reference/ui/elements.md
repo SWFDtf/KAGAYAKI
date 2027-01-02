@@ -760,6 +760,8 @@ text bind(<Ausdruck>) [<Attribute>]
 | `color` | Attr | Hex-Farbe oder `var(--t)` | nein | `#f0f6fc` | Textfarbe. |
 | `drop_shadow` | Attr | `true` \| `false` | nein | `false` | Schatten, um 2 Pixel nach rechts und unten versetzt, Farbe `#000000b3`. |
 | `cps` | Attr | Zahl ab 0 | nein | `0` | Zeichen je Sekunde. `0` zeigt alles sofort. |
+| `fade_overflow` | Attr | `true` \| `false` | nein | `false` | Einzeilig; Überlänge blendet am Leseende aus. |
+| `path` | Attr | vier Punkte `x,y`, durch Leerzeichen getrennt | nein | keiner | Setzt den Text entlang einer Bézier-Kurve, relativ zur linken oberen Ecke. |
 
 ### Laufzeit-, Event- und Savegame-Verhalten
 
@@ -813,6 +815,8 @@ label "<Text>" [<Attribute>]
 | `color` | Attr | Hex-Farbe oder `var(--t)` | nein | `#f0f6fc` | Textfarbe. |
 | `drop_shadow` | Attr | `true` \| `false` | nein | `false` | Schatten, um 2 Pixel nach rechts und unten versetzt, Farbe `#000000b3`. |
 | `cps` | Attr | Zahl ab 0 | nein | `0` | Zeichen je Sekunde. `0` zeigt alles sofort. |
+| `fade_overflow` | Attr | `true` \| `false` | nein | `false` | Einzeilig; Überlänge blendet am Leseende aus. |
+| `path` | Attr | vier Punkte `x,y`, durch Leerzeichen getrennt | nein | keiner | Setzt den Text entlang einer Bézier-Kurve, relativ zur linken oberen Ecke. |
 
 ### Laufzeit-, Event- und Savegame-Verhalten
 
@@ -960,6 +964,7 @@ imagebutton auto "<Bild mit %s>" action "<Action>"
 | `disabled` | Attr | Bildpfad | nein | `insensitive` | Bild im gesperrten Zustand. |
 | `insensitive` | Attr | Bildpfad | nein | `idle`, halb durchsichtig | Anderer Name für `disabled`. |
 | `action` | Attr | [Action](#actions) | nein | keine | Wird beim Auslösen ausgeführt. |
+| `mirrorOnRtl` | Attr | `true` \| `false` | nein | `false` | Spiegelt das Bild im Rechts-nach-links-Layout. |
 
 ### Laufzeit-, Event- und Savegame-Verhalten
 

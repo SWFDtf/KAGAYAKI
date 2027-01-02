@@ -279,7 +279,13 @@ public final class DiagnosticCatalog {
             entry("VJ0054", "INVALID_SOUND_MODIFIER", "Sound-Modifikator außerhalb des Bereichs",
                     "Bei play liegt lpf außerhalb von 20 bis 20000 Hz oder pitch außerhalb von 0,25 bis 4.",
                     "play sound \"hit.ogg\" lpf=5",
-                    "Den Wert in den erlaubten Bereich bringen."));
+                    "Den Wert in den erlaubten Bereich bringen."),
+            entry("VJ0055", "ASSET_BUDGET_EXCEEDED", "Asset überschreitet Budget",
+                    "Eine Textur überschreitet das Größenlimit (mit Hinweis bei Nicht-Potenz-von-Zwei), "
+                            + "ein UI-Icon ist zu groß, eine WAV-Musikdatei ist unkomprimiert zu groß oder "
+                            + "eine Audiodatei überschreitet das Bitratenlimit.",
+                    "assets/images/bg/riesig.png (5000x3000px)",
+                    "Texturen und UI-Icons verkleinern und lange Musikdateien als Ogg Vorbis (.ogg) speichern."));
 
     private DiagnosticCatalog() {
     }

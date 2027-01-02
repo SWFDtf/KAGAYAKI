@@ -28,6 +28,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `ChoiceStatsScreen` | `class` | Entscheidungs-Statistik nach Kapitelende. |
 | `LoadingLoreScreen` | `class` | Lädt im Thread `kagayaki-loading`. |
 | `LoadingLoreCarouselWidget` | `class` | Tipps von Hand blättern, Fortschrittsbalken. |
+| `TextPerfOverlay` | `final class` | `#2757`: `Shift+P` im Studio, Zeiten der Text-Pipeline. |
 | `UiAtlasProfilerOverlay` | `class` | `Shift+F11`: Belegung, Fragmentierung, Verdrängungs-Zähler. |
 | `ModalElevationShadowPass` | `final class` | Schatten für `UiNode.setElevation(1..5)`. |
 | `StatusVignetteOverlay` | `class` | Variablen `status_health`, `status_poison`, `status_frost`. |
@@ -111,6 +112,9 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `ModLoadOrderScreen` | `final class` | Mod-Umschalter, Ziehreihenfolge, Abhängigkeits- und Konfliktanzeige (`#1984`). |
 | `CrashRecoveryPromptScreen` | `final class` | Laufmarke und Wiederherstellung mit eingebauter Schrift (`#1985`). |
 | `InGameBugReportModal` | `final class` | Bildschirmfoto schwärzen und mit Zustand als ZIP speichern, `F12` (`#1986`). |
+| `QuickTypoReport` | `final class` | `#2772`: Tippfehler zur aktuellen Zeile melden (Shift+F10). |
+| `PseudoLocPreview` | `final class` | `#2752`: Pseudo-Lokalisierung der Vorschau (Shift+F9). |
+| `GlyphPickerPopup` | `final class` | `#2775`: durchsuchbare Palette für Sonder- und IPA-Zeichen. |
 | `CaptionStylePresetsBar` / `Preset` / `Check` | `final class` / `enum` / `record` | Untertitel-Vorgaben mit gemessener Vorschau (`#1987`). |
 | `AudioBusQuickMixerHud` | `final class` | Fader mit Solo/Stumm je Bus, `F5` (`#1988`). |
 | `MenusModsAudio` | `final class` | Paketintern: Verdrahtung dieses Abschnitts in die Spiel-Laufzeit. |
@@ -132,6 +136,9 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `EquipmentDollWidget` | `final class` | Paperdoll mit Slot-Prüfung und Stat-Vergleich (`#1876`). |
 | `StealthAwarenessArcWidget` | `final class` | Entdeckungsbogen (`#1877`). |
 | `HoldConfirmButton` | `final class` | Halten zum Bestätigen (`#1878`). |
+| `CalibrationWizardScreen` | `final class` | Stick-Kalibrierung in drei Schritten mit Polarplot (`#2458`). |
+| `ActionPillScreen` | `final class` | Verschiebbare Aktionsleiste mit Einhand-Layout (`#2489`). |
+| `HoldDeleteButton` | `final class` | Löschknopf, der gehalten werden muss (`#2592`). |
 | `DirectionalAudioRadarHud` | `final class` | Richtungs-Radar aus OpenAL-Quellen (`#1879`). |
 | `UiMotion` / `HudPaint` | paketintern | Federhilfe; Sektor-, Linien- und Texthilfen. |
 
@@ -168,6 +175,9 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `ColorVisionSupport` | `final class` (paketintern) | Schaltet die Daltonisierungs-Korrektur zur Laufzeit (#1834). |
 | `TextWidget` | `class` | Rich-Text-UI-Widget (`extends UiNode`) auf Basis von `TextTagParser` und `StyledTextLayout` mit Wortumbruch, Drop-Shadow und optionalem `TypewriterController`. |
 | `TextButton` | `class` | Interaktiver Dark-Slate-Button (`extends UiNode`) mit Hover-/Focus-/Selected-/Disabled-Styling sowie Mausklick- und `Enter`/`Space`-Aktivierung. |
+| `InlineGlossaryLink` (+ `Term`) | `final class` / `record` | `#2754`: Begriffe im Dialog als Codex-Links. |
+| `CurvedTextWidget` | `final class` | `#2716`: Text entlang einer Bézier-Kurve (`text "…" path "…"`). |
+| `FontPairingTester` (+ `Level`) | `final class` / `enum` | `#2774`: `Shift+K` im Studio, Schriften und WCAG-Kontrast. |
 | `ImageButton` | `class` | Bildbasierter interaktiver Button (`extends UiNode`) mit eigenen Asset-Pfaden für Idle, Hover, Selected und Disabled. |
 | `Hotspot` | `class` | Klickbarer Rechteckbereich (`extends UiNode`) innerhalb von `Imagemap` oder `Fixed` mit optionalem Hover-Overlay-Farbton. |
 | `Hotbar` | `class` | Regionsbasierte Fortschrittsanzeige (`extends UiNode`) innerhalb von `Imagemap`/`Fixed` mit dynamischem `Supplier<Float>`. |
