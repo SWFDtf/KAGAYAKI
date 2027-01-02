@@ -1,8 +1,103 @@
-# `de.swfdtf.tools`: VJavaLinterAutoFixer bis ZstdFrameCodec
+# `de.swfdtf.tools`: VJavaLinter.LintIssue bis ZstdFrameCodec
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VJavaLinter.LintIssue`
+
+```text
+static final record VJavaLinter.LintIssue
+```
+
+Single lint diagnostic associated with a source file and 1-based line number.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `severity` | `VJavaLinter.Severity` | diagnostic severity |
+| `code` | `String` | stable machine-readable diagnostic code |
+| `message` | `String` | human-readable diagnostic explanation |
+| `sourceFile` | `String` | project-relative source file path (empty if project-wide) |
+| `lineNumber` | `int` | 1-based line number (`<= 0` if unknown) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LintIssue(VJavaLinter.Severity severity, String code, String message, String sourceFile, int lineNumber)` | Validates severity and normalizes null strings. | `severity`<br>`code`<br>`message`<br>`sourceFile`<br>`lineNumber` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `VJavaLinter.Severity severity()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
+
+## `VJavaLinter.LintReport`
+
+```text
+static final record VJavaLinter.LintReport
+```
+
+Aggregated result of linting a KAGAYAKI project.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `issues` | `List<VJavaLinter.LintIssue>` | immutable list of all emitted lint issues |
+| `errorCount` | `int` | number of `Severity#ERROR` issues |
+| `warningCount` | `int` | number of `Severity#WARNING` issues |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LintReport(List<VJavaLinter.LintIssue> issues, int errorCount, int warningCount)` | Normalizes null issue lists to an empty immutable list. | `issues`<br>`errorCount`<br>`warningCount` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isClean()` | Returns `true` when neither errors nor warnings were reported. | – | `true` if completely clean | – |
+| `boolean hasErrors()` | Returns `true` if at least one `Severity#ERROR` issue was reported. | – | `true` when errors exist | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<VJavaLinter.LintIssue> issues()` | – | – | – | – |
+| `int errorCount()` | – | – | – | – |
+| `int warningCount()` | – | – | – | – |
+
+## `VJavaLinter.Severity`
+
+```text
+static final enum VJavaLinter.Severity
+```
+
+Diagnostic severity level emitted by `VJavaLinter`.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ERROR` | Fatal issue blocking standalone builds or safe execution. |
+| `WARNING` | Non-fatal diagnostic such as unreachable labels or undefined speaker IDs. |
+| `INFO` | Informational hint such as unused symbols that does not fail `LintReport#isClean()`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaLinter.Severity[] values()` | – | – | – | – |
+| `static VJavaLinter.Severity valueOf(String name)` | – | `name` | – | – |
 
 ## `VJavaLinterAutoFixer`
 

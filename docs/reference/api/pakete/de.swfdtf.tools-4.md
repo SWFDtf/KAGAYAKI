@@ -1,8 +1,31 @@
-# `de.swfdtf.tools`: ImportProtocolPanel bis MacNotarizationPipeline.CommandRunner
+# `de.swfdtf.tools`: ImportProtocolModel.Severity bis MacNotarizationPipeline
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ImportProtocolModel.Severity`
+
+```text
+static final enum ImportProtocolModel.Severity
+```
+
+Schweregrad einer Protokollzeile.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OK` | Asset ohne Befunde. |
+| `WARNING` | Warnung. |
+| `ERROR` | Fehler. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ImportProtocolModel.Severity[] values()` | – | – | – | – |
+| `static ImportProtocolModel.Severity valueOf(String name)` | – | `name` | – | – |
 
 ## `ImportProtocolPanel`
 
@@ -3236,17 +3259,3 @@ Codesign-, Notarisierungs- und Staple-Pipeline für macOS-`.app`-Bundles (`#2831
 | `void sign(Path app)` | Signiert das Bundle rekursiv und verifiziert die Signatur. | `app`: `.app`-Verzeichnis | – | `IOException`: wenn ein Schritt fehlschlägt |
 | `String notarize(Path app, String keychainProfile)` | Reicht das signierte Bundle zur Notarisierung ein, stapelt das Ticket und prüft es mit Gatekeeper. | `app`: signiertes `.app`<br>`keychainProfile`: Profilname aus `notarytool store-credentials` | Ausgabe von `spctl` | `IOException`: wenn Apple die Einreichung nicht akzeptiert oder ein Schritt fehlschlägt |
 | `static void main(String[] args)` | Kommandozeile: `<App.app>`; Identität und Profil aus der Umgebung. | `args`: Pfad zum Bundle | – | `IOException`: wenn ein Schritt fehlschlägt |
-
-## `MacNotarizationPipeline.CommandRunner`
-
-```text
-static interface MacNotarizationPipeline.CommandRunner
-```
-
-Führt externe Kommandos aus.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `MacNotarizationPipeline.Result run(List<String> command)` | Führt ein Kommando aus. | `command`: Programm und Argumente | Ergebnis | `IOException`: wenn das Programm nicht startet oder nicht rechtzeitig endet |

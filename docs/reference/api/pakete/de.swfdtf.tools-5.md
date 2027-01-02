@@ -1,8 +1,22 @@
-# `de.swfdtf.tools`: MacNotarizationPipeline.Result bis PortabilityDashboard.Issue
+# `de.swfdtf.tools`: MacNotarizationPipeline.CommandRunner bis PortabilityDashboard.Issue
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `MacNotarizationPipeline.CommandRunner`
+
+```text
+static interface MacNotarizationPipeline.CommandRunner
+```
+
+Führt externe Kommandos aus.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `MacNotarizationPipeline.Result run(List<String> command)` | Führt ein Kommando aus. | `command`: Programm und Argumente | Ergebnis | `IOException`: wenn das Programm nicht startet oder nicht rechtzeitig endet |
 
 ## `MacNotarizationPipeline.Result`
 

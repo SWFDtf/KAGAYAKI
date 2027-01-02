@@ -1,6 +1,9 @@
 package de.swfdtf.ai;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.IntFunction;
 
@@ -31,6 +34,9 @@ public final class BehaviorTreeRuntime {
     private final int[] repeats;
     private final long[] time;
     private final BtLeafHandler handler;
+    private final List<String> slotNames;
+    private final Map<Integer, BehaviorTreeRuntime> injected = new HashMap<>();
+    private final Map<Integer, BehaviorTreeRuntime> pending = new HashMap<>();
     private IntFunction<Blackboard> blackboards;
     private BtTracer tracer;
     private long now;
@@ -58,6 +64,7 @@ public final class BehaviorTreeRuntime {
         this.time = new long[cells];
         Arrays.fill(time, Long.MIN_VALUE);
         this.handler = handler;
+        this.slotNames = program.slotNames();
     }
 
     /**
@@ -94,6 +101,7 @@ public final class BehaviorTreeRuntime {
      * @return Ergebnis des Wurzelknotens
      */
     public BtStatus tick(int agent) {
+        applyInjections(agent);
         return STATUS[run(agent)];
     }
 
@@ -117,6 +125,7 @@ public final class BehaviorTreeRuntime {
     public int tickAll() {
         int count = 0;
         for (int a = 0; a < agentCount; a++) {
+            applyInjections(a);
             if (run(a) == RUNNING) {
                 count++;
             }
@@ -141,6 +150,73 @@ public final class BehaviorTreeRuntime {
         Arrays.fill(done, from, to, (byte) 0);
         Arrays.fill(repeats, from, to, 0);
         Arrays.fill(time, from, to, Long.MIN_VALUE);
+        for (int i = 0; i < slotNames.size(); i++) {
+            BehaviorTreeRuntime sub = injected.get(agent * slotNames.size() + i);
+            if (sub != null) {
+                sub.reset(0);
+            }
+        }
+    }
+
+    /**
+     * Belegt einen dynamischen Platz eines Agenten ({@code #4453}). Der Wechsel geschieht zu Beginn seines nächsten
+     * Ticks: Der alte Teilbaum wird abgebrochen, der übergeordnete Baum behält seinen Zustand.
+     *
+     * @param agent   Agent
+     * @param slot    Name des Platzes
+     * @param subtree neuer Teilbaum oder {@code null} zum Leeren (der Platz liefert dann {@code FAILURE})
+     * @param leaves  Blätter des Teilbaums; sie erhalten den Index dieses Agenten
+     */
+    public void inject(int agent, String slot, BehaviorTreeProgram subtree, BtLeafHandler leaves) {
+        Objects.checkIndex(agent, agentCount);
+        int index = slotNames.indexOf(slot);
+        if (index < 0) {
+            throw new IllegalArgumentException("unknown dynamic slot " + slot);
+        }
+        pending.put(agent * slotNames.size() + index, subtree == null ? null : subRuntime(agent, subtree, leaves));
+    }
+
+    private BehaviorTreeRuntime subRuntime(int agent, BehaviorTreeProgram subtree, BtLeafHandler leaves) {
+        Objects.requireNonNull(leaves, "leaves");
+        BehaviorTreeRuntime sub = new BehaviorTreeRuntime(subtree, 1, new BtLeafHandler() {
+            @Override
+            public BtStatus execute(int ignored, int leafId, boolean action) {
+                return leaves.execute(agent, leafId, action);
+            }
+
+            @Override
+            public void abort(int ignored, int leafId) {
+                leaves.abort(agent, leafId);
+            }
+        });
+        if (blackboards != null) {
+            IntFunction<Blackboard> source = blackboards;
+            sub.bindBlackboards(ignored -> source.apply(agent));
+        }
+        return sub;
+    }
+
+    private void applyInjections(int agent) {
+        if (pending.isEmpty()) {
+            return;
+        }
+        for (int i = 0; i < slotNames.size(); i++) {
+            int key = agent * slotNames.size() + i;
+            if (!pending.containsKey(key)) {
+                continue;
+            }
+            BehaviorTreeRuntime old = injected.get(key);
+            if (old != null) {
+                old.setTime(now);
+                old.abort(0, 0);
+            }
+            BehaviorTreeRuntime next = pending.remove(key);
+            if (next == null) {
+                injected.remove(key);
+            } else {
+                injected.put(key, next);
+            }
+        }
     }
 
     /**
@@ -254,6 +330,14 @@ public final class BehaviorTreeRuntime {
             }
             case BehaviorTreeProgram.OP_CONDITION:
                 return handler.execute(agent, c[pc + 1], false) == BtStatus.SUCCESS ? SUCCESS : FAILURE;
+            case BehaviorTreeProgram.OP_DYNAMIC_SLOT: {
+                BehaviorTreeRuntime sub = injected.get(agent * slotNames.size() + c[pc + 1]);
+                if (sub == null) {
+                    return FAILURE;
+                }
+                sub.setTime(now);
+                return sub.run(0);
+            }
             case BehaviorTreeProgram.OP_ACTION:
                 return handler.execute(agent, c[pc + 1], true).ordinal();
             default:
@@ -382,6 +466,12 @@ public final class BehaviorTreeRuntime {
             running[cell] = false;
             if (c[p] == BehaviorTreeProgram.OP_ACTION) {
                 handler.abort(agent, c[p + 1]);
+            } else if (c[p] == BehaviorTreeProgram.OP_DYNAMIC_SLOT) {
+                BehaviorTreeRuntime sub = injected.get(agent * slotNames.size() + c[p + 1]);
+                if (sub != null) {
+                    sub.setTime(now);
+                    sub.abort(0, 0);
+                }
             } else if (c[p] == BehaviorTreeProgram.OP_COOLDOWN) {
                 time[cell] = now + c[p + 1] * NANOS_PER_MILLI;
             }

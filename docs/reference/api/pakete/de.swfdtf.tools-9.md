@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: TemplateFrameRenderer bis VJavaLinter.Severity
+# `de.swfdtf.tools`: TemplateFrameRenderer bis VJavaLinter
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -778,6 +778,20 @@ Ein Testknoten.
 | `Path file()` | – | – | – | – |
 | `int line()` | – | – | – | – |
 
+## `TimelineDeadEndDetector`
+
+```text
+final class TimelineDeadEndDetector
+```
+
+Finds checkpoints that point to a label the script no longer has (`#2350`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> orphaned(Map<String, String> checkpoints, Set<String> labels, Map<String, String> fallbacks)` | Lists unresolvable checkpoints. | `checkpoints`: label by checkpoint name<br>`labels`: labels of the compiled script<br>`fallbacks`: new label by old label | `"name -> label"` for every dead end, sorted by name | – |
+
 ## `TimelineFrameSchedule`
 
 ```text
@@ -793,6 +807,71 @@ Deterministischer Bildplan für den Timeline-Batch-Export (`#1358`): ein Interva
 | `static long frameCount(long startMicros, long endMicros, int fps)` | Anzahl der Frames im Intervall `[startMicros, endMicros)`. | `startMicros`: Intervallbeginn in Mikrosekunden<br>`endMicros`: Intervallende in Mikrosekunden, exklusiv<br>`fps`: feste Bildrate | Zahl der Frames | – |
 | `static long frameTimeMicros(long startMicros, long index, int fps)` | Zeitpunkt des Frames mit dem Index innerhalb des Intervalls. | `startMicros`: Intervallbeginn in Mikrosekunden<br>`index`: Frame-Index ab 0<br>`fps`: feste Bildrate | Zeitpunkt in Mikrosekunden | – |
 | `static String frameFileName(String prefix, long index, String ext)` | Dateiname eines Frames, fünfstellig nullgefüllt. | `prefix`: Präfix, z. B. `cutscene`<br>`index`: Frame-Index ab 0<br>`ext`: Dateiendung ohne Punkt, z. B. `png` | Dateiname | – |
+
+## `TimelineMemoryProfiler`
+
+```text
+final class TimelineMemoryProfiler
+```
+
+Shows which variable takes how much room in which save (`#2324`). The output is in the folded-stack format that flame graph viewers read: `slot;namespace;key bytes`. The namespace is the part of the name before the first dot.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<TimelineMemoryProfiler.Entry> profile(Path savesDir)` | Measures all variables of all saves. | `savesDir`: save directory | entries, largest first | `IOException`: if a save cannot be read |
+| `static void main(String[] args)` | Command line: `<saves directory>` prints the folded stacks. | `args`: save directory | – | `IOException`: if a save cannot be read |
+
+## `TimelineMemoryProfiler.Entry`
+
+```text
+static final record TimelineMemoryProfiler.Entry
+```
+
+One variable of one save.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `slot` | `String` | save slot |
+| `namespace` | `String` | namespace, `core` without a dot |
+| `key` | `String` | variable name |
+| `bytes` | `long` | encoded size |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(String slot, String namespace, String key, long bytes)` | – | `slot`<br>`namespace`<br>`key`<br>`bytes` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String slot()` | – | – | – | – |
+| `String namespace()` | – | – | – | – |
+| `String key()` | – | – | – | – |
+| `long bytes()` | – | – | – | – |
+
+## `TimelinePosterExporter`
+
+```text
+final class TimelinePosterExporter
+```
+
+Draws a finished save tree as a vector poster in SVG and PDF, with CG thumbnails where given (`#2366`). The PDF uses the built-in Helvetica, so characters outside Windows-1252 appear as `?` there.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String svg(MerkleTimelineDag dag, Map<ContentHash, byte[]> thumbnails)` | SVG poster. | `dag`: save tree<br>`thumbnails`: PNG per node, may be empty | SVG document | – |
+| `static byte[] pdf(MerkleTimelineDag dag, Map<ContentHash, byte[]> thumbnails)` | One-page PDF poster. | `dag`: save tree<br>`thumbnails`: PNG per node, may be empty | PDF file | `IllegalArgumentException`: if a thumbnail is not a readable image |
 
 ## `TimelineScriptSync`
 
@@ -3115,98 +3194,3 @@ Static analyzer and compiler validator for KAGAYAKI `.vjava` projects. Validates
 | `static VJavaLinter.LintReport lint(VJavaAst.ProjectAst project, boolean strictI18n)` | Lints an already scanned `VJavaAst.ProjectAst`, optionally enforcing 100% translation coverage across every declared target language. | `project`: unified project AST<br>`strictI18n`: `true` to emit an `Severity#ERROR` for incomplete translations | aggregated `LintReport` | – |
 | `static List<VJavaLinter.LintIssue> caseCollisionIssues(Collection<String> projectRelativePaths)` | Wandelt Groß-/Kleinschreibungskollisionen (`#5433`, `PathCanon`) in `Severity#WARNING`-Diagnosen mit Code `{@value PathCanon#CASE_COLLISION}` um. | `projectRelativePaths`: projektrelative Dateipfade (Datei-Listing oder Archivinhalt) | eine Warnung je Kollisionsgruppe | – |
 | `static VJavaLinter.LintReport withCaseCollisionChecks(VJavaLinter.LintReport base, Path projectRoot)` | Ergänzt einen Bericht um `{@value PathCanon#CASE_COLLISION}`-Warnungen für alle Dateien unter `projectRoot` (`#5433`). | `base`: bisheriger Bericht<br>`projectRoot`: Projektwurzel | erweiterter Bericht (unverändert, wenn keine Kollision oder die Wurzel nicht lesbar ist) | – |
-
-## `VJavaLinter.LintIssue`
-
-```text
-static final record VJavaLinter.LintIssue
-```
-
-Single lint diagnostic associated with a source file and 1-based line number.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `severity` | `VJavaLinter.Severity` | diagnostic severity |
-| `code` | `String` | stable machine-readable diagnostic code |
-| `message` | `String` | human-readable diagnostic explanation |
-| `sourceFile` | `String` | project-relative source file path (empty if project-wide) |
-| `lineNumber` | `int` | 1-based line number (`<= 0` if unknown) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LintIssue(VJavaLinter.Severity severity, String code, String message, String sourceFile, int lineNumber)` | Validates severity and normalizes null strings. | `severity`<br>`code`<br>`message`<br>`sourceFile`<br>`lineNumber` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `VJavaLinter.Severity severity()` | – | – | – | – |
-| `String code()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
-
-## `VJavaLinter.LintReport`
-
-```text
-static final record VJavaLinter.LintReport
-```
-
-Aggregated result of linting a KAGAYAKI project.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `issues` | `List<VJavaLinter.LintIssue>` | immutable list of all emitted lint issues |
-| `errorCount` | `int` | number of `Severity#ERROR` issues |
-| `warningCount` | `int` | number of `Severity#WARNING` issues |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LintReport(List<VJavaLinter.LintIssue> issues, int errorCount, int warningCount)` | Normalizes null issue lists to an empty immutable list. | `issues`<br>`errorCount`<br>`warningCount` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isClean()` | Returns `true` when neither errors nor warnings were reported. | – | `true` if completely clean | – |
-| `boolean hasErrors()` | Returns `true` if at least one `Severity#ERROR` issue was reported. | – | `true` when errors exist | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<VJavaLinter.LintIssue> issues()` | – | – | – | – |
-| `int errorCount()` | – | – | – | – |
-| `int warningCount()` | – | – | – | – |
-
-## `VJavaLinter.Severity`
-
-```text
-static final enum VJavaLinter.Severity
-```
-
-Diagnostic severity level emitted by `VJavaLinter`.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ERROR` | Fatal issue blocking standalone builds or safe execution. |
-| `WARNING` | Non-fatal diagnostic such as unreachable labels or undefined speaker IDs. |
-| `INFO` | Informational hint such as unused symbols that does not fail `LintReport#isClean()`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VJavaLinter.Severity[] values()` | – | – | – | – |
-| `static VJavaLinter.Severity valueOf(String name)` | – | `name` | – | – |

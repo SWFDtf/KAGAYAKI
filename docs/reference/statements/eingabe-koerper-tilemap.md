@@ -12,6 +12,7 @@ Diese Seite beschreibt die Deklarationen für Eingabe-Aktionen, Physikkörper, K
 | `body` mit Annotationen | Gelesen und geprüft | Nein | Ja, über `PhysicsBodyCompiler` |
 | `tilemap` mit Annotationen | Gelesen und geprüft | Nein, es wird nichts gezeichnet | Nur als Daten, über `VJavaTilemapDslParser` |
 | `behavior` | Nur die geschweiften Klammern | Nein | Ja, über `BehaviorDslCompiler` und `BehaviorTreeRuntime` |
+| `goap_action` | Nur die geschweiften Klammern | Nein | Ja, über `GoapDslCompiler` und `GoapPlanner` |
 
 Für Steuerung und Kollision, die im Spiel sofort wirken, nimm die Anweisungen aus [Bewegung und Physik](bewegung-und-physik.md). In 3D-Räumen übernimmt das [`explore3d`](buehne-3d.md#explore3d).
 
@@ -766,6 +767,62 @@ label start:
 
 - [`tilemap`](#tilemap)
 
+## `goap_action`
+
+**Kategorie:** Verhalten | **Kontext:** oberste Ebene | **Visual-Graph-Support:** Nein | **AST-Knoten:** `CoreDeclaration`
+
+### Kurzbeschreibung
+
+Beschreibt eine Aktion für den Planer (GOAP). Der Planer sucht aus solchen Aktionen die günstigste Folge, die ein Ziel erreicht.
+
+### Syntax
+
+```text
+goap_action <Name>[(cost: <zahl>)] {
+    require [not] <fakt>
+    check <prüfung>
+    cost <kostenfunktion>
+    effect [not] <fakt>
+}
+```
+
+### Argumente
+
+| Name | Typ | Vorgabe | Bedeutung |
+| :--- | :--- | :--- | :--- |
+| `<Name>` | Name | Pflicht | Name der Aktion |
+| `cost:` | ganze Zahl ab 1 | `1` | Grundkosten und zugleich Untergrenze der Kostenfunktion |
+| `<fakt>` | Name | | Wahr oder falsch; `not` kehrt um |
+| `<prüfung>`, `<kostenfunktion>` | Name | | Java-Funktion, die du `GoapDslCompiler` mitgibst |
+
+### Laufzeit-, Event- und Savegame-Verhalten
+
+- Im Spiel plant von selbst nichts. Das Skript wird gelesen, der Block aber nur als Text aufbewahrt.
+- In Java übersetzt `GoapDslCompiler` die Blöcke zu `GoapAction`s, `GoapPlanner` plant damit. `check` wird schon während der Suche ausgewertet.
+- Nichts davon liegt im Spielstand.
+
+### Minimalbeispiel
+
+```vjava
+goap_action Shoot(cost: 2) {
+    require armed
+    require not targetDead
+    check hasLineOfSight
+    effect targetDead
+}
+
+label start:
+    "Die Aktion ist beschrieben, aber noch nicht benutzt."
+```
+
+### Typische Fehler und Hinweise
+
+- Eine unbekannte Prüfung oder Anweisung meldet `KAG-AI-002` mit Datei und Zeile.
+
+### Siehe auch
+
+- [`behavior`](#behavior)
+
 ## `behavior`
 
 **Kategorie:** Verhalten | **Kontext:** oberste Ebene | **Visual-Graph-Support:** Nein | **AST-Knoten:** `CoreDeclaration`
@@ -802,7 +859,7 @@ Alle Knotenarten:
 | :--- | :--- | :--- |
 | [Verzweigung](#sequence-selector-reactive_sequence-reactive_selector-und-parallel) | `sequence`, `selector`, `reactive_sequence`, `reactive_selector`, `parallel` | mindestens eins |
 | [Dekorator](#inverter-force_success-repeater-cooldown-timeout-und-blackboard) | `inverter`, `force_success`, `repeater`, `cooldown`, `timeout`, `blackboard` | genau eins |
-| [Blatt](#condition-action-und-subtree) | `condition`, `action`, `subtree` | keine |
+| [Blatt](#condition-action-und-subtree) | `condition`, `action`, `subtree`, `slot` | keine |
 
 ### Laufzeit-, Event- und Savegame-Verhalten
 
@@ -1038,6 +1095,7 @@ subtree <Baum>[(<parameter>: <wert>, ...)]
 - `condition`: Alles außer Erfolg zählt als Fehlschlag. Eine Bedingung kann also nicht „läuft noch“ melden.
 - `action`: Darf „läuft noch“ melden. Wird sie abgebrochen, ruft die Laufzeit `BtLeafHandler.abort` auf.
 - `subtree`: Wird beim Übersetzen eingesetzt. Fehlende Parameter nehmen die Vorgabe des Zielbaums.
+- `slot <Name>`: Platz für einen Teilbaum, den dein Java-Code mit `BehaviorTreeRuntime.inject` zur Laufzeit belegt (etwa eine Waffe). Ohne Belegung meldet er `FAILURE`. Der Wechsel gilt ab dem nächsten Schritt.
 
 ### Minimalbeispiel
 

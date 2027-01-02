@@ -1064,6 +1064,8 @@ public final class ScriptRuntime {
         gameHost.setCode(nextJava);
         interpreter3d.define(updatedProject);
         registerAssetsAndTransforms();
+        // New "default" variables of the edited script start with their value, existing ones stay (#2349).
+        initializeDefaultVariables();
 
         boolean topLevelCurrent = callStack.isEmpty()
                 || callStack.get(callStack.size() - 1).isCallBoundary();
@@ -1217,6 +1219,8 @@ public final class ScriptRuntime {
         }
 
         VJavaAst.MenuChoice astChoice = chosen.astChoice();
+        persistentAccess.set(choiceKey(astChoice), Boolean.TRUE);
+        persistentAccess.set(pickKey(), choiceKey(astChoice));
         activeMenu = null;
         activeMenuAst = null;
         status = Status.READY;
@@ -1232,6 +1236,45 @@ public final class ScriptRuntime {
         }
 
         stepUntilPause();
+    }
+
+    /**
+     * Passes a menu without anything new: every selectable option has been chosen before.
+     *
+     * @return {@code true} if the last pick was taken again
+     */
+    boolean passSeenMenu() {
+        if (status != Status.WAITING_MENU || activeMenu == null) {
+            return false;
+        }
+        Object last = persistentAccess.get(pickKey());
+        int pick = -1;
+        List<ChoiceOption> options = activeMenu.options();
+        for (int i = 0; i < options.size(); i++) {
+            ChoiceOption option = options.get(i);
+            if (!option.visible() || !option.enabled()) {
+                continue;
+            }
+            if (!persistentAccess.has(choiceKey(option.astChoice()))) {
+                return false;
+            }
+            if (choiceKey(option.astChoice()).equals(last)) {
+                pick = i;
+            }
+        }
+        if (pick < 0) {
+            return false;
+        }
+        choose(pick);
+        return true;
+    }
+
+    private static String choiceKey(VJavaAst.MenuChoice choice) {
+        return "_choice:" + choice.sourceFile() + ":" + choice.lineNumber();
+    }
+
+    private String pickKey() {
+        return "_pick:" + choiceKey(activeMenu.options().get(0).astChoice());
     }
 
     /**
