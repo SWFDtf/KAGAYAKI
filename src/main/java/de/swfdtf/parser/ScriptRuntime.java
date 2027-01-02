@@ -603,12 +603,15 @@ public final class ScriptRuntime {
     private PreloadHandler preloadHandler;
     private Runnable checkpointListener;
     private java.util.function.Consumer<String> labelListener;
+    private final List<Consumer<String>> labelListeners = new ArrayList<>();
+    private final List<Runnable> endListeners = new ArrayList<>();
     private LocalizationManager localizationManager;
 
     private Status status = Status.READY;
     private String currentLabel;
     private List<VJavaAst.Statement> currentStatements = List.of();
     private int statementIndex = 0;
+    private VJavaAst.Statement executingStatement;
     private final List<StackFrame> callStack = new ArrayList<>();
 
     private DialoguePrompt activeDialogue;
@@ -1981,6 +1984,7 @@ public final class ScriptRuntime {
             if (statementGate != null && statementGate.pauseBefore(stmt)) {
                 return;
             }
+            this.executingStatement = stmt;
             boolean yielded;
             try {
                 yielded = executeStatement(stmt);
@@ -1990,6 +1994,7 @@ public final class ScriptRuntime {
                 }
                 throw e;
             }
+            this.executingStatement = null;
             observe(stmt);
             if (yielded && !applyGameControl()) {
                 return;
@@ -2088,6 +2093,7 @@ public final class ScriptRuntime {
             activeMenuAst = null;
             activeInput = null;
             activeVoicePath = null;
+            notifyEnded();
             return false;
         }
         int poppingCallDepth = callStack.get(callStack.size() - 1).isCallBoundary()
@@ -2197,6 +2203,7 @@ public final class ScriptRuntime {
                 activeMenuAst = null;
                 activeInput = null;
                 activeVoicePath = null;
+                notifyEnded();
                 return true;
             }
             popCompletedFrameOrEnd();
@@ -3217,6 +3224,15 @@ public final class ScriptRuntime {
         if (labelListener != null) {
             labelListener.accept(label.name());
         }
+        for (Consumer<String> listener : List.copyOf(labelListeners)) {
+            listener.accept(label.name());
+        }
+    }
+
+    private void notifyEnded() {
+        for (Runnable listener : List.copyOf(endListeners)) {
+            listener.run();
+        }
     }
 
     String resolveLabelName(String rawTarget) {
@@ -3284,6 +3300,7 @@ public final class ScriptRuntime {
         this.currentLabel = null;
         this.currentStatements = List.of();
         this.statementIndex = 0;
+        this.executingStatement = null;
         this.callStack.clear();
         this.activeLoopFrames.clear();
         this.scheduledTimers.clear();
@@ -3640,6 +3657,25 @@ public final class ScriptRuntime {
     }
 
     /**
+     * Registriert einen zusätzlichen Beobachter für betretene Labels ({@code #5836}).
+     *
+     * @param listener Beobachter (nicht {@code null})
+     */
+    public void addLabelListener(Consumer<String> listener) {
+        labelListeners.add(Objects.requireNonNull(listener, "listener must not be null"));
+    }
+
+    /**
+     * Registriert einen Beobachter, der beim regulären Skriptende ({@link Status#ENDED}) ausgelöst wird
+     * ({@code #5836}).
+     *
+     * @param listener Beobachter (nicht {@code null})
+     */
+    public void addEndListener(Runnable listener) {
+        endListeners.add(Objects.requireNonNull(listener, "listener must not be null"));
+    }
+
+    /**
      * Sets a listener invoked immediately upon entering each interaction point
      * ({@code WAITING_DIALOGUE}, {@code WAITING_MENU}, {@code WAITING_INPUT}) so M4
      * {@code RevertableStateStore} can record deterministic rollback checkpoints.
@@ -3699,6 +3735,50 @@ public final class ScriptRuntime {
             }
         }
         return Collections.unmodifiableList(labels);
+    }
+
+    /**
+     * Liefert den aktuellen vJava-Aufrufstapel von oben nach unten mit Dateiname, Zeilennummer und Label
+     * (z. B. {@code ch02.vjava:118 chapter2_intro}, {@code #5830}).
+     *
+     * @return unveränderliche Liste der aktiven Skript-Frames (oberster Frame zuerst)
+     */
+    public List<String> getScriptCallStack() {
+        List<String> frames = new ArrayList<>();
+        VJavaAst.Statement topStmt = executingStatement != null
+                ? executingStatement
+                : statementAt(currentStatements, statementIndex);
+        if (topStmt != null) {
+            frames.add(formatScriptFrame(topStmt, currentLabel));
+        } else if (currentLabel != null) {
+            VJavaAst.LabelNode node = projectAst.labels().get(currentLabel);
+            String src = node != null && node.sourceFile() != null ? baseFileName(node.sourceFile()) : "<script>";
+            int line = node != null ? node.lineNumber() : 0;
+            frames.add(src + ":" + line + " " + currentLabel);
+        }
+        for (int i = callStack.size() - 1; i >= 0; i--) {
+            StackFrame frame = callStack.get(i);
+            if (!frame.isCallBoundary()) {
+                continue;
+            }
+            VJavaAst.Statement callSite = statementAt(frame.statements(), frame.statementIndex() - 1);
+            frames.add(formatScriptFrame(callSite, frame.labelName()));
+        }
+        return List.copyOf(frames);
+    }
+
+    private static String formatScriptFrame(VJavaAst.Statement stmt, String label) {
+        String fileName = stmt != null && stmt.sourceFile() != null && !stmt.sourceFile().isBlank()
+                ? baseFileName(stmt.sourceFile())
+                : "<script>";
+        int line = stmt != null ? stmt.lineNumber() : 0;
+        String loc = fileName + ":" + line;
+        return (label != null && !label.isBlank()) ? loc + " " + label : loc;
+    }
+
+    private static String baseFileName(String path) {
+        int slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+        return (slash >= 0 && slash + 1 < path.length()) ? path.substring(slash + 1) : path;
     }
 
     private void pushCallStackFrame(StackFrame frame) {

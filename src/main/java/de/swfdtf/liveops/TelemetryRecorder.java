@@ -17,6 +17,7 @@ public final class TelemetryRecorder {
     public static final String EVENTS_PATH = "/v1/events";
 
     private final ConsentGatedTransport transport;
+    private final InstallationId installationId;
 
     /**
      * Erstellt den Recorder über einer einwilligungsgeschützten Übertragung.
@@ -24,7 +25,19 @@ public final class TelemetryRecorder {
      * @param transport einwilligungsgeschützte Übertragung
      */
     public TelemetryRecorder(ConsentGatedTransport transport) {
+        this(transport, null);
+    }
+
+    /**
+     * Erstellt den Recorder mit optionaler pseudonymer Installations-ID im Umschlag ({@code #5829}).
+     * Anonyme Ereignisse ({@link TelemetryEvents.ChoiceSelected}) tragen die ID nie.
+     *
+     * @param transport      einwilligungsgeschützte Übertragung
+     * @param installationId pseudonyme Installations-ID oder {@code null}
+     */
+    public TelemetryRecorder(ConsentGatedTransport transport, InstallationId installationId) {
         this.transport = transport;
+        this.installationId = installationId;
     }
 
     /**
@@ -51,7 +64,13 @@ public final class TelemetryRecorder {
         }
         StringBuilder ndjson = new StringBuilder();
         for (TelemetryEvent event : events) {
-            ndjson.append(new String(TelemetrySchemaValidator.encode(event), StandardCharsets.UTF_8)).append('\n');
+            String line = new String(TelemetrySchemaValidator.encode(event), StandardCharsets.UTF_8);
+            if (installationId != null && !(event instanceof TelemetryEvents.ChoiceSelected)
+                    && line.endsWith("}")) {
+                line = line.substring(0, line.length() - 1)
+                        + ",\"installationId\":\"" + installationId.value() + "\"}";
+            }
+            ndjson.append(line).append('\n');
         }
         byte[] body = ndjson.toString().getBytes(StandardCharsets.UTF_8);
         return transport.exchange(new LiveOpsRequest(ConsentCategory.TELEMETRY, EVENTS_PATH, body)).isPresent();

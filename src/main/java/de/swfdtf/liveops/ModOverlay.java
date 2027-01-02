@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.UnaryOperator;
 
 /**
@@ -20,6 +21,7 @@ public final class ModOverlay {
     private final String scheme;
     /** Eingehängte Ebenen, niedrigste zuerst. */
     private volatile List<DirectoryVfsSource> layers = List.of();
+    private final List<Runnable> changeListeners = new CopyOnWriteArrayList<>();
 
     /**
      * Erzeugt die Überlagerung.
@@ -33,7 +35,16 @@ public final class ModOverlay {
     }
 
     /**
-     * Ersetzt alle Mod-Ebenen.
+     * Registriert einen Beobachter, der nach jeder Änderung der Mod-Ebenen sofort aufgerufen wird ({@code #5844}).
+     *
+     * @param listener Rückruf bei Aktivieren oder Deaktivieren von Mods
+     */
+    public void addChangeListener(Runnable listener) {
+        changeListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /**
+     * Ersetzt alle Mod-Ebenen und benachrichtigt registrierte Beobachter sofort.
      *
      * @param loadOrder aktive Mods in Ladereihenfolge
      */
@@ -46,6 +57,9 @@ public final class ModOverlay {
             next.add(layer);
         }
         layers = List.copyOf(next);
+        for (Runnable listener : changeListeners) {
+            listener.run();
+        }
     }
 
     /**

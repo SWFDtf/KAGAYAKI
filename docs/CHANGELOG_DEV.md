@@ -4,6 +4,14 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 25] Datenschutz, Absturzberichte, Kapitelfortschritt, Mod-Overlay und Datenminimierung
+
+- Abgehakt: #5829, #5830, #5833, #5836, #5844, #5850, #5852, #5853, #5854, #5856.
+  Belege: `Ch25LiveOpsPrivacyAndCrashTest`, `Ch25LiveOpsUiAndModsTest`.
+- Neu in `liveops` und `ui`: serverseitige Art.-15-Auskunft und Art.-17-Löschung in `EventStore`/`IngestPipeline`/`IngestServer` samt `PrivacyMenuScreen` (auch aus `PreferencesScreen`), `ScriptRuntime.getScriptCallStack()` + `CrashReporter.attachScriptRuntime`, `CrashReportDialogScreen`, `ChapterProgressTracker` am `ScriptRuntime`-Kapitelfluss, sofort wirksames `ModOverlay` mit `SceneController.refreshActiveAssets()`/`TextureManager.invalidateOverlayCache()`, Mod-Warnung im Lade-Fluss von `SaveLoadScreen` (+ `SaveManager.readSlotActiveMods`), `FirstRunConsentDialogScreen`, `ConsentAuditLog`, `AgeGateProfile` und `ClientMetricsAggregator`.
+- Offen: #5847 (Steam-Workshop braucht Steamworks-SDK/App-ID), #5848 (mod.io braucht externen Dienst), #5855 (GPC-/DNT-Prüfung verlangt echten Web-Build-Lauf).
+- Grenzen: Tests laufen lokal gegen Loopback-`IngestServer` und Mocks ohne externe Dienste; `PrivacyMenuScreen`, `CrashReportDialogScreen` und `FirstRunConsentDialogScreen` sind als eigenständige Screens bereit, aber noch nicht in den Kaltstart von `GameRuntimeCoordinator`/`Main` eingehängt; `ChapterProgressTracker` wird per API an `ScriptRuntime` angebunden.
+
 ## [Kapitel 8] Formate, Aufzeichnungen, Anordnung und Barrierefreiheit
 
 - Abgehakt: #2452, #2473, #2484, #2494, #2499, #2505, #2525, #2526, #2543, #2568, #2572, #2576, #2582, #2586, #2590.

@@ -40,7 +40,7 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `SaveSlotData.SaveMetadata` | `record` | Leichtgewichtige Slot-Metadaten inklusive PNG-Thumbnail-Bytes (`slotId`, `customName`, `savedAt`, `currentLabel`, `dialoguePreview`, `playtimeSeconds`, `gameVersion`, `thumbnailWidth`, `thumbnailHeight`, `thumbnailPng`). |
 | `SaveSlotData.SavedStackFrame` | `record` | Von AST-Objekten entkoppelter Call-/Block-Frame (`labelName`, `statementIndex`, `isCallBoundary`). |
 | `SaveSlotData.SavedScriptPosition` | `record` | Entkoppelter Skript-Ausführungszustand inklusive NVL-Puffer, Voice-Pfad und `SceneController.StageSnapshot`. |
-| `SaveManager` | `final class` | Tier-2-Save/Load-Manager für atomare `.ksav`-Dateien (`saves/<slotId>.ksav`), LWJGL-STB-PNG-Thumbnails (`encodeRgbaToPng`), Seiten-Listing, Quick-Save (`"quick"`) und rotierenden Auto-Save (`auto_1`..`auto_3`). |
+| `SaveManager` | `final class` | Tier-2-Save/Load-Manager für atomare `.ksav`-Dateien (`saves/<slotId>.ksav`), LWJGL-STB-PNG-Thumbnails (`encodeRgbaToPng`), Seiten-Listing, Mod-Listen-Leser (`readSlotActiveMods`, `#5850`), Quick-Save (`"quick"`) und rotierenden Auto-Save (`auto_1`..`auto_3`). |
 | `AchievementManager` | `class` | Verwaltet Achievement-Definitionen (`AchievementDef`), persistenten Unlock-Status über `PersistentAccess`, Toast-Warteschlange (`AchievementToast`) und Unlock-Listener. |
 | `GalleryManager` | `class` | Verwaltet CG-Galerie-Einträge (`GalleryEntry` mit Variationen/Kategorien) und deren persistenten Unlock-Status. |
 | `EndingsManager` | `class` | Verwaltet verzweigte Story-Endings (`EndingDef` mit `parentEndingId`-Baumstruktur) inklusive Completion-Prozentwert. |

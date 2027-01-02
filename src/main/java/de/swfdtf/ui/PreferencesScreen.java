@@ -173,6 +173,11 @@ public class PreferencesScreen extends Screen {
                 screenManager.showScreen(MenusModsAudio.LATENCY_SCREEN);
             }
         });
+        addSelectorRow(leftCol, "Datenschutz", "Öffnen …", () -> {
+            if (screenManager != null && screenManager.getScreen(PrivacyMenuScreen.SCREEN_NAME) != null) {
+                screenManager.showScreen(PrivacyMenuScreen.SCREEN_NAME);
+            }
+        });
 
         VBox rightCol = new VBox();
         rightCol.setSpacing(12.0f);

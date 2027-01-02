@@ -371,6 +371,27 @@ public final class TextureManager {
     }
 
     /**
+     * Löst einen Asset-Pfad inklusive aktivem Pfad-Overlay ({@code #5844}) auf den tatsächlich geladenen Dateipfad auf.
+     *
+     * @param assetPath relativer oder absoluter Asset-Pfad
+     * @return wirksamer normalisierter Dateipfad (Original oder Mod-Überlagerung)
+     */
+    public Path resolveAssetPath(String assetPath) {
+        Objects.requireNonNull(assetPath, "assetPath must not be null");
+        return resolvePath(Paths.get(assetPath));
+    }
+
+    /**
+     * Verwirft zwischengespeicherte Vorladebilder und nicht angepinnte Szenentexturen nach einem Wechsel des
+     * Mod-Overlays ({@code #5844}), sodass Änderungen sofort wirken.
+     */
+    public void invalidateOverlayCache() {
+        inFlightPreloads.clear();
+        preloadedImages.clear();
+        clearTransientSceneTextures();
+    }
+
+    /**
      * Attaches an optional {@link ResourceProvider} fallback for loading textures directly
      * from packed {@code .vpak} archives when loose files are absent on disk.
      *

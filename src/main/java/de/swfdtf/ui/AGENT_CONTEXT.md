@@ -200,8 +200,11 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `MainMenuScreen` | `class` | Dark-Slate-Hauptmenü (`Z = 400`, modal) mit Projekt-Banner, `Start`, automatisch ermitteltem `Continue`, `Load`, `Gallery`, `Music Room`, `Endings`, `Achievements`, `Preferences`, `Controls`, `About` und `Quit`. |
 | `ModMenuScreen` | `final class` | Mod-Menü mit Umschaltern und Konfliktwarnungen über `de.swfdtf.liveops` (`#5845`). |
 | `ModBrowserScreen` | `final class` | Mod-Browser mit Name, Bewertung, Größe, Vorschautext und Installationsknopf; Fehler als Text (`#5849`). Noch nicht über einen Menüpunkt erreichbar. |
-| `SaveModMismatchPanel` | `final class` | Aktive Mods in Spielstand-Form (`activeMods`) und Warn-Panel beim Laden (`#5850`). Noch nicht in den Lade-Fluss von `SaveLoadScreen` verdrahtet. |
+| `SaveModMismatchPanel` | `final class` | Aktive Mods in Spielstand-Form (`activeMods`) und Warn-Panel beim Laden; im Lade-Fluss von `SaveLoadScreen` verdrahtet (`#5850`). |
 | `NewsFeedPanel` | `final class` | Textelemente für Ankündigungen aus dem signierten Feed, ID `news-item` (`#5851`). Noch nicht im `MainMenuScreen` eingebunden. |
+| `PrivacyMenuScreen` | `final class` | Datenschutzmenü für Auskunft (Art. 15), Löschung (Art. 17) und ID-Reset über `PrivacyRequests`; aus `PreferencesScreen` erreichbar (`#5829`). |
+| `CrashReportDialogScreen` | `final class` | Absturzdialog mit exakter Datenvorschau, optionalem Kommentarfeld und Wahl „Senden“/„Verwerfen“ über `CrashDialogModel` (`#5833`). |
+| `FirstRunConsentDialogScreen` | `final class` | Gleichwertiger Erststart-Einwilligungsdialog mit gleich großen, gleich prominenten Schaltflächen und ohne vorausgewählte Optionen (`#5852`). |
 | `SaveLoadScreen` | `class` | Dual-Mode Save/Load-Screen (`Z = 400`, modal) mit 5×6-Slot-Raster (`MANUAL`/`QUICK`/`AUTO`-Tabs), Custom-Namen, STB-PNG-Thumbnail-Vorschau, Metadaten und Slot-Löschung. |
 | `SaveLoadScreen.Mode`, `FilterTab` & `SlotCardView` | `enum` / `static final class` | Interaktionsmodus (`SAVE`/`LOAD`), Filter-Tab (`MANUAL`/`QUICK`/`AUTO`) und Slot-Karten-View-Model. |
 | `PreferencesScreen` | `class` | Einstellungs-Screen (`Z = 400`, modal) mit 5 Audio-Pegel-, Textgeschwindigkeits-, Auto-Delay- und UI-Scale-Slidern, Skip-/Fullscreen-Toggles, `ADV`/`NVL`/`BUBBLE`-, Sprach- (`LocalizationManager`), `2D`/`3D`- sowie TTS-/Dyslexie-Umschaltern. |
