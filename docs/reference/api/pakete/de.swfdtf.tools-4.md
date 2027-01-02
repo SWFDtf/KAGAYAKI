@@ -1,8 +1,252 @@
-# `de.swfdtf.tools`: ImportProtocolModel.Row bis LqaAuditRunner
+# `de.swfdtf.tools`: IdeSetup bis LocalizationWorkspace.Status
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `IdeSetup`
+
+```text
+final class IdeSetup
+```
+
+Legt in einem bestehenden vJava-Projekt `build.gradle` und `settings.gradle` an, damit die IDE die eigenen `.java`-Dateien versteht (`setupIde`). Vorhandene Dateien bleiben unberuehrt, auch ihre `.kts`-Fassungen. `createProject` ruft das nie auf.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Programmstart; Exit-Code ungleich 0 bei Fehlern. | `args`: `[0]` Projektordner | – | – |
+
+## `ImageRegressionHarness`
+
+```text
+final class ImageRegressionHarness
+```
+
+Headless Frame-Capture und SSIM-Bildregression gegen Golden-PNGs (`#3226`). Rendert definierte Referenzszenen offscreen über ein `RenderDevice` in ein Render-Target (Framebuffer), liest es wie `glReadPixels` als RGBA8 aus und vergleicht es per SSIM (Wang et al. 2004: Gauß-Fenster 11×11, σ = 1,5, `C1 = (0,01·255)²`, `C2 = (0,03·255)²`, Mittel über R, G, B und Alpha) mit einem Golden-PNG. Bei Unterschreitung der Schwelle (Standard `0.995`) schreibt der Harness das Ist-Bild und eine Diff-Heatmap (1 − SSIM je Pixel, schwarz → rot → gelb → weiß) in das Ausgabeverzeichnis und meldet einen Fehlschlag. Die mitgelieferten `RenderDevice`s rasterisieren headless und deterministisch; ein natives GPU-Backend wird über dieselbe Schnittstelle angebunden.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_SSIM_THRESHOLD` | `double` | `0.995` | Standard-Schwelle: darunter gilt ein Frame als Regression. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ImageRegressionHarness(RenderDevice device, Path goldenDir, Path outputDir, boolean updateGoldens, double threshold)` | Erzeugt einen Harness. | `device`: Render-Gerät für die Offscreen-Captures<br>`goldenDir`: Verzeichnis der Golden-PNGs<br>`outputDir`: Verzeichnis für Ist-Bilder und Heatmaps bei Fehlschlägen<br>`updateGoldens`: `true`: fehlende oder abweichende Goldens werden (neu) geschrieben<br>`threshold`: SSIM-Schwelle | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PngImageCodec.Image capture(ImageRegressionHarness.ReferenceScene scene)` | Rendert eine Szene offscreen und liest den Framebuffer aus. | `scene`: Szene | Bild (Zeile 0 = oben) | – |
+| `ImageRegressionHarness.Comparison check(ImageRegressionHarness.ReferenceScene scene)` | Rendert eine Szene und vergleicht sie mit ihrem Golden-PNG. | `scene`: Szene | Vergleichsergebnis | `IOException`: wenn Golden fehlt (ohne Update-Modus) oder Dateien nicht lesbar/schreibbar sind |
+| `ImageRegressionHarness.Comparison compare(String name, PngImageCodec.Image actual)` | Vergleicht ein Ist-Bild mit dem Golden-PNG eines Namens. | `name`: Szenenname<br>`actual`: Ist-Bild | Vergleichsergebnis | `IOException`: wenn Golden fehlt (ohne Update-Modus) oder Dateien nicht lesbar/schreibbar sind |
+| `ImageRegressionHarness.Comparison verify(ImageRegressionHarness.ReferenceScene scene)` | Prüft eine Szene und wirft bei Regression. | `scene`: Szene | Vergleichsergebnis (bestanden) | `IOException`: bei Dateifehlern<br>`AssertionError`: wenn `SSIM < threshold` |
+| `static double ssim(PngImageCodec.Image a, PngImageCodec.Image b)` | Mittlerer SSIM-Index zweier gleich großer Bilder. | `a`: Bild A<br>`b`: Bild B | SSIM in `[-1, 1]` | – |
+| `static float[] ssimMap(PngImageCodec.Image a, PngImageCodec.Image b)` | SSIM-Karte (Mittel über die vier Kanäle) je Pixel. | `a`: Bild A<br>`b`: Bild B | `width · height` Werte, Zeile 0 = oben | – |
+| `static PngImageCodec.Image heatmap(float[] ssimMap, int width, int height)` | Diff-Heatmap aus einer SSIM-Karte: `1 − SSIM` auf einer Schwarz-Rot-Gelb-Weiß-Rampe (volle Sättigung ab `1 − SSIM = 0,2`). | `ssimMap`: SSIM-Karte<br>`width`: Breite<br>`height`: Höhe | Heatmap-Bild | – |
+| `static List<ImageRegressionHarness.ReferenceScene> referenceScenes()` | Die definierten Referenzszenen (deckende Dreiecke mit Farbverlauf, vormultiplizierte Alpha-Mischung, additive Mischung mit Viewport und Scissor). | – | Szenen | – |
+| `static ImageRegressionHarness.ReferenceScene sceneOpaque(float shiftNdc)` | Deckende Referenzszene; `shiftNdc` verschiebt die Geometrie (für Regressionsproben). | `shiftNdc`: horizontale Verschiebung in NDC | Szene | – |
+
+## `ImageRegressionHarness.Comparison`
+
+```text
+static final record ImageRegressionHarness.Comparison
+```
+
+Ergebnis eines Vergleichs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `scene` | `String` | Szenenname |
+| `ssim` | `double` | mittlerer SSIM-Index (1 = identisch) |
+| `threshold` | `double` | Schwelle |
+| `passed` | `boolean` | ob `ssim >= threshold` |
+| `heatmap` | `PngImageCodec.Image` | Diff-Heatmap |
+| `actualFile` | `Path` | geschriebenes Ist-Bild bei Fehlschlag, sonst `null` |
+| `heatmapFile` | `Path` | geschriebene Heatmap bei Fehlschlag, sonst `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Comparison(String scene, double ssim, double threshold, boolean passed, PngImageCodec.Image heatmap, Path actualFile, Path heatmapFile)` | – | `scene`<br>`ssim`<br>`threshold`<br>`passed`<br>`heatmap`<br>`actualFile`<br>`heatmapFile` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String scene()` | – | – | – | – |
+| `double ssim()` | – | – | – | – |
+| `double threshold()` | – | – | – | – |
+| `boolean passed()` | – | – | – | – |
+| `PngImageCodec.Image heatmap()` | – | – | – | – |
+| `Path actualFile()` | – | – | – | – |
+| `Path heatmapFile()` | – | – | – | – |
+
+## `ImageRegressionHarness.ReferenceScene`
+
+```text
+static final record ImageRegressionHarness.ReferenceScene
+```
+
+Eine Referenzszene.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Name (Dateiname des Golden-PNGs ohne Endung) |
+| `width` | `int` | Breite in Pixeln |
+| `height` | `int` | Höhe in Pixeln |
+| `commands` | `RenderCommandBuffer` | Befehlspuffer der Szene |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ReferenceScene(String name, int width, int height, RenderCommandBuffer commands)` | Validiert die Szene. | `name`: Name<br>`width`: Breite<br>`height`: Höhe<br>`commands`: Befehle | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `RenderCommandBuffer commands()` | – | – | – | – |
+
+## `ImportProtocolModel`
+
+```text
+final class ImportProtocolModel
+```
+
+Datenmodell des Import-Protokolls (`#5641`): je Asset Importdauer, Artefaktgröße, Warnungen und Fehler. Die Ansicht ist zeilenweise: Jedes Asset ergibt eine Zeile `Severity#OK` ohne Befunde, sonst je Warnung bzw. Fehler eine eigene Zeile. `visibleRows()` wendet Schweregrad-Filter und Pfadfilter an; `activate(int)` liefert für eine Warnungs- oder Fehlerzeile die Anfrage, die betroffene Datei im Asset-Inspector zu öffnen. Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ImportProtocolModel()` | Erzeugt ein leeres Protokoll. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void record(ImportProtocolModel.Entry entry)` | Hängt einen Eintrag an. | `entry`: Eintrag | – | – |
+| `int size()` | Anzahl der Einträge (Assets). | – | Anzahl | – |
+| `void setFilter(ImportProtocolModel.Filter filter)` | Setzt den Schweregrad-Filter. | `filter`: Filter | – | – |
+| `void setPathFilter(String text)` | Setzt den Pfadfilter (Teilstring ohne Groß-/Kleinschreibung); `null` oder leer hebt ihn auf. | `text`: Teilstring | – | – |
+| `List<ImportProtocolModel.Row> visibleRows()` | Liefert die sichtbaren Zeilen in Eingabereihenfolge unter Anwendung der Filter. | – | unveränderliche Zeilenliste | – |
+| `Optional<ImportProtocolModel.InspectorRequest> activate(int visibleRow)` | Aktiviert eine sichtbare Zeile (z. B. per Doppelklick). Nur Warnungs- und Fehlerzeilen liefern eine Anfrage. | `visibleRow`: Index in `visibleRows()` | Anfrage an den Asset-Inspector oder leer | `IndexOutOfBoundsException`: bei ungültigem Index |
+
+## `ImportProtocolModel.Entry`
+
+```text
+static final record ImportProtocolModel.Entry
+```
+
+Protokolleintrag eines Assets.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `path` | `String` | relativer Quellpfad |
+| `importerId` | `String` | Importer-ID (leer, wenn keiner gefunden wurde) |
+| `durationNanos` | `long` | Importdauer in Nanosekunden |
+| `artifactBytes` | `long` | Summe der Artefaktgrößen in Bytes |
+| `warnings` | `List<String>` | Warnungen |
+| `errors` | `List<String>` | Fehler |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(String path, String importerId, long durationNanos, long artifactBytes, List<String> warnings, List<String> errors)` | Prüft Pflichtfelder und kopiert Listen. | `path`<br>`importerId`<br>`durationNanos`<br>`artifactBytes`<br>`warnings`<br>`errors` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String path()` | – | – | – | – |
+| `String importerId()` | – | – | – | – |
+| `long durationNanos()` | – | – | – | – |
+| `long artifactBytes()` | – | – | – | – |
+| `List<String> warnings()` | – | – | – | – |
+| `List<String> errors()` | – | – | – | – |
+
+## `ImportProtocolModel.Filter`
+
+```text
+static final enum ImportProtocolModel.Filter
+```
+
+Schweregrad-Filter der Ansicht.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ALL` | Alle Zeilen. |
+| `WARNINGS` | Nur Warnungen. |
+| `ERRORS` | Nur Fehler. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ImportProtocolModel.Filter[] values()` | – | – | – | – |
+| `static ImportProtocolModel.Filter valueOf(String name)` | – | `name` | – | – |
+
+## `ImportProtocolModel.InspectorRequest`
+
+```text
+static final record ImportProtocolModel.InspectorRequest
+```
+
+Anfrage an den Asset-Inspector, die betroffene Datei zu öffnen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `path` | `String` | relativer Quellpfad |
+| `severity` | `ImportProtocolModel.Severity` | Schweregrad des Befunds |
+| `message` | `String` | Befundtext |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `InspectorRequest(String path, ImportProtocolModel.Severity severity, String message)` | – | `path`<br>`severity`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String path()` | – | – | – | – |
+| `ImportProtocolModel.Severity severity()` | – | – | – | – |
+| `String message()` | – | – | – | – |
 
 ## `ImportProtocolModel.Row`
 
@@ -2961,244 +3205,3 @@ Bearbeitungsstand einer Zeile.
 | :--- | :--- | :--- | :--- | :--- |
 | `static LocalizationWorkspace.Status[] values()` | – | – | – | – |
 | `static LocalizationWorkspace.Status valueOf(String name)` | – | `name` | – | – |
-
-## `LocCiNotifier`
-
-```text
-final class LocCiNotifier
-```
-
-Meldet nach einem CI-Lauf neue unübersetzte Wörter je Sprache an einen Discord-kompatiblen Webhook (`#2768`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `WEBHOOK_VARIABLE` | `String` | `"LOC_WEBHOOK_URL"` | Umgebungsvariable mit der Webhook-Adresse; sie steht nie in Projektdateien oder Meldungen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<LocCiNotifier.Delta> deltas(VJavaAst.ProjectAst before, VJavaAst.ProjectAst after, List<String> languages)` | Vergleicht zwei Stände. | `before`: alter Stand<br>`after`: neuer Stand<br>`languages`: Sprachen | je Sprache die neuen unübersetzten Wörter | – |
-| `static String toJson(List<LocCiNotifier.Delta> deltas)` | Webhook-Nachricht mit einem Embed und je Sprache einem Feld. | `deltas`: Stände | JSON | – |
-| `static boolean send(URI webhook, List<LocCiNotifier.Delta> deltas)` | Sendet die Meldung, wenn es neue unübersetzte Wörter gibt. | `webhook`: Adresse<br>`deltas`: Stände | `true`, wenn gesendet wurde | `IOException`: bei Netzfehlern oder Ablehnung; die Meldung nennt die Adresse nicht |
-| `static void main(String[] args)` | `<projekt> <alte-revision> <sprache>...`; die Adresse kommt aus `{@value #WEBHOOK_VARIABLE}`. | `args`: Argumente | – | `IOException`: bei Fehlern |
-
-## `LocCiNotifier.Delta`
-
-```text
-static final record LocCiNotifier.Delta
-```
-
-Stand einer Sprache.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `language` | `String` | Sprache |
-| `newWords` | `int` | Quellwörter neuer oder geänderter Zeilen ohne Übersetzung |
-| `coverage` | `double` | übersetzter Anteil aller Quellwörter im neuen Stand, 0 bis 1 |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Delta(String language, int newWords, double coverage)` | – | `language`<br>`newWords`<br>`coverage` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String language()` | – | – | – | – |
-| `int newWords()` | – | – | – | – |
-| `double coverage()` | – | – | – | – |
-
-## `LocDeltaPackager`
-
-```text
-final class LocDeltaPackager
-```
-
-Delta-Paket für Übersetzungsagenturen (`#2731`): nur die seit einem Stand neuen oder geänderten Zeilen, mit Fuzzy-Vorschlägen aus dem alten Stand und den zugehörigen Aufnahmen.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<LocDeltaPackager.Entry> delta(VJavaAst.ProjectAst before, VJavaAst.ProjectAst after, String language)` | Zeilen, die es im alten Stand nicht gab (neu oder geändert). | `before`: alter Stand<br>`after`: neuer Stand<br>`language`: Name des `translate`-Blocks für die Vorschläge | Zeilen in Skriptreihenfolge | – |
-| `static String toJson(List<LocDeltaPackager.Entry> entries)` | Paket als JSON. | `entries`: Zeilen | JSON | – |
-| `static VJavaAst.ProjectAst scanRevision(Path projectDir, String revision, Path target)` | Liest den Projektstand eines Git-Tags oder Commits. | `projectDir`: Projektordner in einem Git-Arbeitsbaum<br>`revision`: Tag oder Commit<br>`target`: leerer Ordner, in den die Skripte geschrieben werden | Projekt-AST des Stands | `IOException`: wenn git scheitert |
-| `static void main(String[] args)` | `<projekt> <tag> <sprache> <ausgabe.json>`. | `args`: Argumente | – | `IOException`: bei Lese-, Schreib- oder git-Fehlern |
-
-## `LocDeltaPackager.Entry`
-
-```text
-static final record LocDeltaPackager.Entry
-```
-
-Eine zu übersetzende Zeile.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | stabile Zeilen-ID wie im Sprecher-Drehbuch |
-| `speaker` | `String` | Sprecher |
-| `source` | `String` | Quelltext |
-| `suggestions` | `List<TranslationFuzzyIndex.Suggestion>` | ähnliche alte Quellzeilen samt Übersetzung, beste zuerst |
-| `audio` | `List<String>` | Aufnahmen der Zeile |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Entry(String id, String speaker, String source, List<TranslationFuzzyIndex.Suggestion> suggestions, List<String> audio)` | – | `id`<br>`speaker`<br>`source`<br>`suggestions`<br>`audio` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String speaker()` | – | – | – | – |
-| `String source()` | – | – | – | – |
-| `List<TranslationFuzzyIndex.Suggestion> suggestions()` | – | – | – | – |
-| `List<String> audio()` | – | – | – | – |
-
-## `LocReviewWorkspace`
-
-```text
-final class LocReviewWorkspace extends Screen
-```
-
-Übersetzungs-Ansicht im Studio (`#2747`), im Studio-Modus mit Shift+F4: Zeilenliste, Quelle und Ziel nebeneinander, Vorschau der Dialogbox, Vorschläge und Glossar (`#2699`), Steuerzeichen (`#2749`), ICU-Proben (`#2751`), Lesezeit (`#2776`) und Satzbild (`#2718`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"loc_review"` | Screen-Name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LocReviewWorkspace(ScriptSession session, ScreenManager screens)` | Erzeugt die Ansicht; das Projekt wird beim ersten Öffnen gelesen. | `session`: laufende Sitzung<br>`screens`: Screen-Stapel | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onShow()` | – | – | – | – |
-| `void open(String targetLanguage)` | Öffnet eine Zielsprache und springt zur ersten offenen Zeile. | `targetLanguage`: Name des `translate`-Blocks | – | – |
-| `void select(int index)` | Wählt eine Zeile; die Liste rückt sie in die Mitte. | `index`: Zeile, wird begrenzt | – | – |
-| `void apply(int index)` | Übernimmt einen Vorschlag als Entwurf. | `index`: Nummer des Vorschlags | – | – |
-
-## `LocSnapshotSuite`
-
-```text
-final class LocSnapshotSuite
-```
-
-Text-Schnappschüsse der Übersetzungen (`#2710`): Umbruch bei fester Breite und ICU-Ausgaben für Beispielwerte. Ändert sich eine Regel, zeigt `diff` die betroffenen Zeilen.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> snapshot(VJavaAst.ProjectAst project, int columns)` | Hält Umbruch und ICU-Ausgaben eines Projekts fest. | `project`: Projekt<br>`columns`: Zeilenbreite in Zeichen | eine Zeile je Übersetzung und Beispielwert | – |
-| `static List<String> diff(List<String> expected, List<String> actual)` | Vergleicht zwei Schnappschüsse. | `expected`: gespeicherter Schnappschuss<br>`actual`: aktueller Schnappschuss | `-` entfallene und `+` neue Zeilen, leer bei Gleichstand | – |
-
-## `LoreCrossReferenceIndex`
-
-```text
-final class LoreCrossReferenceIndex
-```
-
-Bidirektionale Querverweise zwischen Lore-Dokumenten (Story-Bible, Charakter-Steckbriefe, `@codex`-Einträge) und Skript-Quellen (`#1340`). Erwähnungen sind ganze Wörter; eine Umbenennung im Skript liefert sofort die Lore-Stellen, die noch den alten Namen tragen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LoreCrossReferenceIndex()` | Erzeugt einen leeren Index. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void putLoreDocument(String docId, String markdown)` | Legt ein Lore-Dokument an oder ersetzt es. | `docId`: Dokument-Kennung<br>`markdown`: Inhalt | – | – |
-| `void putScript(String scriptId, String source)` | Legt ein Skript an oder ersetzt es. | `scriptId`: Skript-Kennung<br>`source`: Quelltext | – | – |
-| `List<String> referencingDocuments(String name)` | Liefert die Dokument-Kennungen (Lore und Skripte), in denen `name` als ganzes Wort vorkommt. | `name`: Name, z. B. einer Fraktion | Kennungen in Einfügereihenfolge, Lore vor Skripten | – |
-| `List<LoreCrossReferenceIndex.StaleReference> renameInScripts(String oldName, String newName)` | Benennt einen Namen in allen Skripten um und liefert die Lore-Verweise, die nun veraltet sind. | `oldName`: bisheriger Name<br>`newName`: neuer Name | veraltete Lore-Stellen, zeilenweise in Dokumentreihenfolge | – |
-
-## `LoreCrossReferenceIndex.StaleReference`
-
-```text
-static final record LoreCrossReferenceIndex.StaleReference
-```
-
-Ein veralteter Lore-Verweis nach einer Umbenennung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `docId` | `String` | Dokument-Kennung (z. B. `bible/fraktionen.md`) |
-| `line` | `int` | 1-basierte Zeilennummer |
-| `text` | `String` | Zeileninhalt |
-| `oldName` | `String` | nicht mehr gültiger Name |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StaleReference(String docId, int line, String text, String oldName)` | – | `docId`<br>`line`<br>`text`<br>`oldName` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String docId()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-| `String oldName()` | – | – | – | – |
-
-## `LqaAuditRunner`
-
-```text
-final class LqaAuditRunner
-```
-
-LQA-Audit nach MQM/DQF mit gewichtetem Release-Score (`#2650`). Automatische Checks und ihre MQM-Kategorie: Tag-/Platzhalter-Mismatch (Design, major), Längenüberschreitung (Design, minor), Glossar-Verstoß über `GlossaryVerifier` (Terminology, major), ungeprüftes Fuzzy (Accuracy, major), leere Übersetzung (Accuracy, critical), doppelte Leerzeichen/Wörter (Fluency, minor). Score = 100 − 100 · Σ(Schweregrad · Kategoriegewicht) / Quellwörter, mindestens 0. Projekt-Konfiguration `{@value #CONFIG_FILE}` (alle Felder optional): `threshold` (98.0), `maxLengthRatio` (1.3), `glossary` (TBX-Pfad im Projekt), `language` (Glossarsprache), `weights` (Kategorie → Faktor). Fuzzy-Status kommt aus `#, fuzzy`-Einträgen der `.po`-Dateien des Projekts. `backTranslations` nennt eine JSON-Datei `{"Übersetzung": "Rückübersetzung"}`; Abweichungen bei Zahlen, Einheiten und Verneinungen sind kritisch (`#2684`). `StandaloneBuilder` bricht einen Release-Build unter der Schwelle ab, sobald die Datei existiert.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CONFIG_FILE` | `String` | `"lqa.json"` | Konfigurationsdatei im Projektverzeichnis. |
-| `DEFAULT_THRESHOLD` | `double` | `98.0` | Standard-Schwelle für Releases. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LqaAuditRunner(double threshold, double maxLengthRatio, GlossaryVerifier glossary, Map<LqaAuditRunner.Category, Double> weights)` | Erzeugt einen Runner. | `threshold`: Mindestpunktzahl<br>`maxLengthRatio`: maximales Längenverhältnis Ziel/Quelle<br>`glossary`: Glossarprüfung oder `null`<br>`weights`: Faktor je Kategorie (fehlende = 1) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `LqaAuditRunner.Report audit(List<LqaAuditRunner.Segment> segments)` | Prüft Segmente. | `segments`: Übersetzungen | Bericht | – |
-| `static LqaAuditRunner.Report auditProject(Path projectDir)` | Prüft die Übersetzungsblöcke eines Projekts mit dessen `{@value #CONFIG_FILE}`. | `projectDir`: Projektwurzel | Bericht | `IOException`: bei unlesbarer oder ungültiger Konfiguration |
-| `static LqaAuditRunner.Report enforceReleaseGate(Path projectDir, Path reportDir)` | Release-Gate: schreibt `lqa-report.json` und `lqa-report.html` und bricht unter der Schwelle ab. | `projectDir`: Projektwurzel<br>`reportDir`: Zielverzeichnis der Berichte | Bericht | `IOException`: bei Lese- oder Schreibfehlern<br>`IllegalStateException`: wenn der Score unter der Schwelle liegt |

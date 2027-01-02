@@ -1,8 +1,509 @@
-# `de.swfdtf.tools`: VJavaLinter.LintReport bis ZstdFrameCodec
+# `de.swfdtf.tools`: VJavaAutocompleteEngine bis ZstdFrameCodec
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `VJavaAutocompleteEngine`
+
+```text
+final class VJavaAutocompleteEngine
+```
+
+Context-aware code completion engine for `.vjava` scripts proposing DSL keywords, declared character/image tags, labels, transforms, and real project asset paths (`#0112`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VJavaAutocompleteEngine()` | Creates a new `VJavaAutocompleteEngine`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<VJavaAutocompleteEngine.Suggestion> suggest(VJavaAst.ProjectAst project, String linePrefix)` | Computes ranked completion suggestions for the current line prefix before cursor. | `project`: parsed project AST (nullable for keyword-only suggestions)<br>`linePrefix`: raw text on the current line up to cursor | immutable ranked list of matching `Suggestion` entries | – |
+
+## `VJavaAutocompleteEngine.Suggestion`
+
+```text
+static final record VJavaAutocompleteEngine.Suggestion
+```
+
+Single completion suggestion returned by `suggest`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | insertion candidate text |
+| `category` | `String` | semantic category (`keyword`, `tag`, `asset`, `label`, etc.) |
+| `detail` | `String` | short contextual detail string |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Suggestion(String text, String category, String detail)` | – | `text`<br>`category`<br>`detail` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `String category()` | – | – | – | – |
+| `String detail()` | – | – | – | – |
+
+## `VJavaCodemod`
+
+```text
+final class VJavaCodemod
+```
+
+Deklarative Umbau-Regeln (Codemods) für `.vjava`-Quelltext (`#5337`). Eine `CallRule` benennt Aufrufstellen `alt(…)` in `neu(…)` um. Der Scanner läuft zeichenweise über den Quelltext und erkennt Zeilenkommentare (`//` und `#`), Blockkommentare, Zeichenketten in `"` oder `'` mit Escapes sowie vollständige Bezeichner. Alles außerhalb der Treffer wird byte-genau übernommen, daher bleiben Kommentare, Leerzeilen, Einrückung und Zeilenenden erhalten. Ein Bezeichner trifft nur, wenn danach (nach Leerraum in derselben Zeile) eine öffnende Klammer folgt. Auch Deklarationen wie `void alt(` und Methodenaufrufe wie `obj.alt(` werden umbenannt. Alle Regeln werden in einem Durchlauf gegen den Originaltext angewendet, sie verketten sich also nicht.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaCodemod.Result apply(String source, List<VJavaCodemod.CallRule> rules)` | Wendet die Regeln auf `source` an. | `source`: Quelltext (nicht `null`)<br>`rules`: Regeln (nicht `null`); doppelte `from`-Bezeichner sind unzulässig | Ergebnis mit umgeschriebenem Text und Trefferanzahl | `IllegalArgumentException`: bei doppelten `from`-Bezeichnern |
+
+## `VJavaCodemod.CallRule`
+
+```text
+static final record VJavaCodemod.CallRule
+```
+
+Regel: benennt Aufrufstellen von `from` in `to` um.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `from` | `String` | bisheriger Bezeichner |
+| `to` | `String` | neuer Bezeichner |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CallRule(String from, String to)` | Prüft beide Bezeichner. | `from`<br>`to` | `IllegalArgumentException`: bei einem ungültigen Bezeichner |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String from()` | – | – | – | – |
+| `String to()` | – | – | – | – |
+
+## `VJavaCodemod.Result`
+
+```text
+static final record VJavaCodemod.Result
+```
+
+Ergebnis eines Durchlaufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | umgeschriebener Quelltext |
+| `replacements` | `int` | Anzahl ersetzter Aufrufstellen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(String text, int replacements)` | – | `text`<br>`replacements` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `int replacements()` | – | – | – | – |
+
+## `VJavaColorThemes`
+
+```text
+final class VJavaColorThemes
+```
+
+Abgestimmte Farbschemata für die Token-Typen des `VJavaSyntaxHighlighter` (`#5377`) mit WCAG-2.2-AA-Prüfung: jeder Token-Typ erreicht gegen den Hintergrund mindestens 4,5:1. Die VSCode-Ausgabe nutzt TextMate-Scopes der vJava-Grammatik (`source.vjava`). Die Anbindung an IntelliJ fehlt noch.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `WCAG_AA_NORMAL_TEXT` | `double` | `4.5` | Mindestkontrast für normalen Text nach WCAG 2.2 Stufe AA. |
+| `DARK_SLATE` | `VJavaColorThemes.Theme` | – | Dunkles Schema auf dem Dark-Slate-Hintergrund der Studio-Oberfläche. |
+| `LIGHT` | `VJavaColorThemes.Theme` | – | Helles Schema für helle Editoren. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double contrastRatio(String foregroundHex, String backgroundHex)` | Berechnet das WCAG-Kontrastverhältnis zweier Farben. | `foregroundHex`: Vordergrund als `#rrggbb`<br>`backgroundHex`: Hintergrund als `#rrggbb` | Verhältnis zwischen 1 und 21 | – |
+| `static List<VJavaSyntaxHighlighter.TokenType> wcagFailures(VJavaColorThemes.Theme theme)` | Liefert alle Token-Typen, die den AA-Mindestkontrast verfehlen. | `theme`: Schema | leere Liste, wenn das Schema konform ist | – |
+| `static String toVsCodeTokenColors(VJavaColorThemes.Theme theme)` | Erzeugt das Array `tokenColors` eines VSCode-Farbschemas mit TextMate-Scopes. | `theme`: Schema | JSON-Text mit einem Eintrag je Token-Typ | – |
+
+## `VJavaColorThemes.Theme`
+
+```text
+static final record VJavaColorThemes.Theme
+```
+
+Ein Farbschema.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Anzeigename |
+| `background` | `String` | Hintergrund als `#rrggbb` |
+| `tokenColors` | `Map<VJavaSyntaxHighlighter.TokenType, String>` | Vordergrundfarbe je Token-Typ, alle Typen müssen belegt sein |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Theme(String name, String background, Map<VJavaSyntaxHighlighter.TokenType, String> tokenColors)` | Kopiert die Farbtabelle unveränderlich und prüft Vollständigkeit. | `name`: Anzeigename<br>`background`: Hintergrund<br>`tokenColors`: Farben je Token-Typ | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `String background()` | – | – | – | – |
+| `Map<VJavaSyntaxHighlighter.TokenType, String> tokenColors()` | – | – | – | – |
+
+## `VJavaCompilerApi`
+
+```text
+final class VJavaCompilerApi
+```
+
+Stabile Java-Oberfläche für Drittwerkzeuge: Formatieren, Parsen und Syntaxprüfung von `.vjava`-Quelltext (`#5345`). Die Klasse bündelt die bestehenden Bausteine `VJavaFormatter` und `VJavaParser` unter einem kleinen, fest benannten Vertrag. Die Version folgt Semantic Versioning (`API_VERSION`): Methoden dürfen in Minor-Versionen nur hinzukommen; das Entfernen oder Ändern einer Signatur ist ein Breaking-Change und erfordert eine Major-Version. Die Einhaltung prüft `VJavaCompilerApiTest` gegen eine eingecheckte Signatur-Basislinie.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `API_VERSION` | `SemVer.Version` | – | Version der öffentlichen API nach Semantic Versioning. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String format(String source)` | Formatiert `.vjava`-Quelltext mit der Standardkonfiguration `FormatterConfig#DEFAULTS`. | `source`: Quelltext | formatierter Quelltext (idempotent) | `NullPointerException`: wenn `source` `null` ist |
+| `static String format(String source, FormatterConfig config)` | Formatiert `.vjava`-Quelltext mit einer expliziten Konfiguration. | `source`: Quelltext<br>`config`: Formatierungsoptionen | formatierter Quelltext (idempotent) | `NullPointerException`: wenn ein Argument `null` ist |
+| `static VJavaAst.ScriptFileAst parse(Path file, String source)` | Parst `.vjava`-Quelltext zu einem Syntaxbaum. | `file`: Pfad der Datei (nur für Diagnosen)<br>`source`: Quelltext | geparster Skript-Baum | `VJavaParseException`: bei Lex- oder Syntaxfehlern<br>`NullPointerException`: wenn ein Argument `null` ist |
+| `static List<String> syntaxErrors(Path file, String source)` | Liefert die Syntaxfehler eines Quelltexts, ohne eine Ausnahme zu werfen. | `file`: Pfad der Datei (nur für Diagnosen)<br>`source`: Quelltext | Liste der Fehlermeldungen; leer, wenn der Quelltext syntaktisch gültig ist | `NullPointerException`: wenn ein Argument `null` ist |
+
+## `VJavaDiagnostic`
+
+```text
+final record VJavaDiagnostic
+```
+
+Positionsgenaue Diagnose des VJava-Werkzeugs (Lint, Compiler, Export). Gemeinsamer Datentyp für `DiagnosticRenderer`, `SarifExporter` und `VJavaLintEngine`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `String` | Diagnosecode, etwa `VJ0001` aus dem `DiagnosticCatalog` |
+| `ruleId` | `String` | Regelkennung für Konfiguration und Unterdrückung, etwa `unused` |
+| `severity` | `VJavaLinter.Severity` | Schweregrad |
+| `message` | `String` | menschenlesbare Meldung |
+| `file` | `String` | Dateipfad, projektrelativ mit `/` als Trenner |
+| `span` | `VJavaDiagnostic.Span` | betroffener Bereich in der Datei |
+| `notes` | `List<String>` | zusätzliche Hinweise (als `note:`-Zeilen ausgegeben) |
+| `helps` | `List<String>` | Lösungsvorschläge (als `help:`-Zeilen ausgegeben) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VJavaDiagnostic(String code, String ruleId, VJavaLinter.Severity severity, String message, String file, VJavaDiagnostic.Span span, List<String> notes, List<String> helps)` | Prüft Pflichtfelder und kopiert die Hinweislisten. | `code`: Diagnosecode<br>`ruleId`: Regelkennung<br>`severity`: Schweregrad<br>`message`: Meldung<br>`file`: Dateipfad<br>`span`: Bereich<br>`notes`: Hinweise<br>`helps`: Lösungsvorschläge | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String code()` | – | – | – | – |
+| `String ruleId()` | – | – | – | – |
+| `VJavaLinter.Severity severity()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+| `String file()` | – | – | – | – |
+| `VJavaDiagnostic.Span span()` | – | – | – | – |
+| `List<String> notes()` | – | – | – | – |
+| `List<String> helps()` | – | – | – | – |
+
+## `VJavaDiagnostic.Span`
+
+```text
+static final record VJavaDiagnostic.Span
+```
+
+Position im Quelltext. Zeilen und Spalten sind 1-basiert, das Ende ist inklusiv.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `startLine` | `int` | erste betroffene Zeile |
+| `startColumn` | `int` | erste betroffene Spalte |
+| `endLine` | `int` | letzte betroffene Zeile |
+| `endColumn` | `int` | letzte betroffene Spalte (inklusiv) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Span(int startLine, int startColumn, int endLine, int endColumn)` | Prüft, dass die Spanne innerhalb der Datei beginnt und nicht rückwärts verläuft. | `startLine`<br>`startColumn`<br>`endLine`<br>`endColumn` | `IllegalArgumentException`: bei ungültigen Positionen |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaDiagnostic.Span line(int line)` | Liefert eine Ein-Zeichen-Spanne am Zeilenanfang. | `line`: 1-basierte Zeile | Spanne auf Spalte 1 | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int startLine()` | – | – | – | – |
+| `int startColumn()` | – | – | – | – |
+| `int endLine()` | – | – | – | – |
+| `int endColumn()` | – | – | – | – |
+
+## `VJavaDocGenerator`
+
+```text
+final class VJavaDocGenerator
+```
+
+Erzeugt durchsuchbare HTML-Dokumentation aus `///`-Kommentaren in `.vjava`-Dateien (`#5363`). Ein Dokumentationsblock steht unmittelbar über seiner Deklaration. Jede Deklaration erhält einen Anker `d<Zeile>` auf ihrer Seite. Querverweise `[[name]]` werden zu Links auf die Deklaration, deren Name im Projekt eindeutig ist; unbekannte Namen bleiben als Text stehen, damit keine toten Links entstehen. Eine Startseite `index.html` listet alle benannten Deklarationen alphabetisch auf. Code in Zäunen (`` ``` ``) wird als Beispiel ausgegeben.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `INDEX_FILE` | `String` | `"index.html"` | Name der Startseite im Ausgabeverzeichnis. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int generate(Path sourceRoot, Path outDir)` | Erzeugt die Dokumentation aller `.vjava`-Dateien unterhalb von `sourceRoot`. | `sourceRoot`: Quellverzeichnis mit `.vjava`-Dateien<br>`outDir`: Ausgabeverzeichnis (wird angelegt; vorhandene Seiten werden überschrieben) | Anzahl der dokumentierten Deklarationen | `IOException`: bei Lese- oder Schreibfehlern |
+
+## `VJavaEditorScreen`
+
+```text
+final class VJavaEditorScreen extends Screen
+```
+
+Skript-Editor im Studio (Umschalt+F6): `.vjava`-Dateien bearbeiten, mit Vorschlägen für Text-Tags und ICU-Gerüste in offenen Klammern (`#2786`, auch Strg+Leertaste) und der Zeichenpalette (`#2775`, Strg+Umschalt+G). Strg+S speichert.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"vjava_editor"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VJavaEditorScreen(ScriptSession session, ScreenManager screens)` | Erzeugt den Editor; das Projekt wird beim Öffnen gelesen. | `session`: laufende Sitzung<br>`screens`: Screen-Stapel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void open()` | Liest Projekt und Dateiliste und öffnet die erste Datei. | – | – | – |
+| `void onShow()` | – | – | – | – |
+
+## `VJavaFormatter`
+
+```text
+final class VJavaFormatter
+```
+
+Deterministischer Formatter für `.vjava`-Quelltext (`#5239`). Ablauf je Zeile: Zeilenenden auf `\n` normalisieren, Leerraum am Zeilenende entfernen, führende Tabs in Leerzeichen der konfigurierten Einrückung umwandeln, Leerzeilenfolgen begrenzen, Klammerstil anwenden und zu lange Zeilen an Kommata (bzw. Leerzeichen bei Dialogzeilen) umbrechen. Kommentarzeilen sowie Inhalte in `@->{ … }<<`-Java-Blöcken bleiben unverändert erhalten; Umbrüche liegen nie innerhalb von Zeichenketten und nie vor einer öffnenden geschweiften Klammer. Die Ausgabe ist idempotent: `format(format(x)) == format(x)`. Der Umbruch arbeitet auf Zeilenebene (Greedy, begrenzt auf die Zeilenbreite) und nutzt keinen vollständigen Wadler-Printer auf dem CST.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String format(String source, FormatterConfig cfg)` | Formatiert Quelltext nach der Konfiguration. | `source`: Quelltext<br>`cfg`: Formatter-Einstellungen | formatierter Quelltext mit genau einem abschließenden Zeilenumbruch (leer bei leerem Eingabetext) | – |
+
+## `VJavaGithubAnnotations`
+
+```text
+final class VJavaGithubAnnotations
+```
+
+Wandelt `VJavaDiagnostic`-Einträge in GitHub-Actions-Workflow-Befehle um (`#5349`). Jede Diagnose wird als Zeile `::error|warning|notice file=…,line=…,col=…,title=…::Nachricht` ausgegeben. GitHub zeigt sie als Inline-Annotation an der angegebenen Zeile eines Pull-Requests an. Die Escape-Regeln folgen der Dokumentation der Workflow-Befehle (Nachricht: `%`, CR, LF; Eigenschaften zusätzlich `:` und `,`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String annotation(VJavaDiagnostic diagnostic)` | Formatiert eine Diagnose als Workflow-Befehl. | `diagnostic`: Diagnose mit Datei und Startposition | eine Zeile ohne Zeilenumbruch | `NullPointerException`: wenn `diagnostic` `null` ist |
+| `static String annotations(List<VJavaDiagnostic> diagnostics)` | Formatiert mehrere Diagnosen zeilenweise. | `diagnostics`: Diagnosen in Ausgabereihenfolge | Befehle, durch `\n` getrennt, ohne abschließenden Zeilenumbruch | `NullPointerException`: wenn die Liste oder ein Eintrag `null` ist |
+
+## `VJavaLintEngine`
+
+```text
+final class VJavaLintEngine
+```
+
+Lint-Lauf mit Regelkonfiguration, Schweregraden und Unterdrückung per Kommentar. Regeln liefern `VJavaDiagnostic`s; die Standardregel `defaultRules()` wandelt die Befunde des `VJavaLinter` um. Eigene Regeln lassen sich als `LintRule` übergeben. Konfiguration in `{@value #CONFIG_FILE}` im Projektwurzelverzeichnis: \[rules\] unused = "off" missing-jump-target = "error" Erlaubte Werte sind `error`, `warning`, `info` und `off`. Schlüssel sind Regelkennungen oder Lint-Codes aus dem `DiagnosticCatalog`. Unterdrückung: Ein Kommentar `vjlint:allow(regel)` auf derselben Zeile oder in einer reinen Kommentarzeile direkt darüber unterdrückt genau die Diagnosen dieser Zeile, die zur Regel oder zum Code passen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CONFIG_FILE` | `String` | `".vjavalint.toml"` | Name der Konfigurationsdatei im Projektwurzelverzeichnis. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VJavaLintEngine.LintRule> defaultRules()` | Liefert die Standardregel: alle Befunde des `VJavaLinter`. | – | unveränderliche Regelliste | – |
+| `static List<VJavaDiagnostic> run(Path projectRoot)` | Lintet ein Projekt mit der Konfiguration aus `{@value #CONFIG_FILE}` und den Standardregeln. | `projectRoot`: Projektwurzel | sortierte, gefilterte Diagnosen | `IOException`: bei Lesefehlern der Konfiguration |
+| `static List<VJavaDiagnostic> run(Path projectRoot, VJavaLintEngine.Config config, List<VJavaLintEngine.LintRule> rules)` | Lintet ein Projekt mit expliziter Konfiguration und Regeln. | `projectRoot`: Projektwurzel<br>`config`: Regelkonfiguration<br>`rules`: auszuführende Regeln | sortierte, gefilterte Diagnosen | – |
+
+## `VJavaLintEngine.Config`
+
+```text
+static final record VJavaLintEngine.Config
+```
+
+Regelkonfiguration.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `severities` | `Map<String, VJavaLinter.Severity>` | überschriebene Schweregrade je Regelkennung |
+| `disabledRules` | `Set<String>` | deaktivierte Regelkennungen |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT` | `VJavaLintEngine.Config` | – | Konfiguration ohne Überschreibungen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Config(Map<String, VJavaLinter.Severity> severities, Set<String> disabledRules)` | Kopiert die Sammlungen unveränderlich. | `severities`: Schweregrade je Regel<br>`disabledRules`: deaktivierte Regeln | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaLintEngine.Config parse(String toml)` | Liest den Abschnitt `[rules]` aus dem Text einer `{@value #CONFIG_FILE}`-Datei. | `toml`: Dateiinhalt | Konfiguration | `IllegalArgumentException`: bei unbekannten Abschnitten, Schlüsseln oder Werten; die Meldung nennt die Zeile |
+| `static VJavaLintEngine.Config load(Path projectRoot)` | Liest die Konfiguration aus dem Projektwurzelverzeichnis; fehlt die Datei, gilt `DEFAULT`. | `projectRoot`: Projektwurzel | Konfiguration | `IOException`: bei Lesefehlern |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, VJavaLinter.Severity> severities()` | – | – | – | – |
+| `Set<String> disabledRules()` | – | – | – | – |
+
+## `VJavaLintEngine.LintRule`
+
+```text
+static interface VJavaLintEngine.LintRule
+```
+
+Erweiterungspunkt: eine Lint-Regel liefert Diagnosen für ein Projekt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<VJavaDiagnostic> check(Path projectRoot)` | Prüft das Projekt. | `projectRoot`: absolutes, normalisiertes Projektwurzelverzeichnis | gefundene Diagnosen; Dateipfade relativ zur Wurzel | – |
+
+## `VJavaLinter`
+
+```text
+final class VJavaLinter
+```
+
+Static analyzer and compiler validator for KAGAYAKI `.vjava` projects. Validates entry label presence, static `jump`/`call`/`menu` targets, label reachability, asset existence under `assets/`, speaker definitions, and in-memory Java 21 compilation of all `@->{ ... }<<` blocks via `JavaBlockCompiler`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `LINT_CONFIG_FILE` | `String` | `".vjavalint.json"` | File name of optional per-project lint rule configuration (`#0153`). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VJavaLinter.LintReport lint(Path projectDir)` | Scans and lints the KAGAYAKI project directory at `projectDir`. | `projectDir`: root directory of the project | aggregated `LintReport` | – |
+| `static VJavaLinter.LintReport lint(Path projectDir, boolean strictI18n)` | Scans and lints the KAGAYAKI project directory at `projectDir`, optionally enforcing 100% translation coverage across every declared target language. | `projectDir`: root directory of the project<br>`strictI18n`: `true` to emit an `Severity#ERROR` whenever any language has incomplete translation coverage | aggregated `LintReport` | – |
+| `static VJavaLinter.LintReport lint(VJavaAst.ProjectAst project)` | Lints an already scanned `VJavaAst.ProjectAst`. | `project`: unified project AST | aggregated `LintReport` | – |
+| `static VJavaLinter.LintReport lint(VJavaAst.ProjectAst project, boolean strictI18n)` | Lints an already scanned `VJavaAst.ProjectAst`, optionally enforcing 100% translation coverage across every declared target language. | `project`: unified project AST<br>`strictI18n`: `true` to emit an `Severity#ERROR` for incomplete translations | aggregated `LintReport` | – |
+| `static List<VJavaLinter.LintIssue> caseCollisionIssues(Collection<String> projectRelativePaths)` | Wandelt Groß-/Kleinschreibungskollisionen (`#5433`, `PathCanon`) in `Severity#WARNING`-Diagnosen mit Code `{@value PathCanon#CASE_COLLISION}` um. | `projectRelativePaths`: projektrelative Dateipfade (Datei-Listing oder Archivinhalt) | eine Warnung je Kollisionsgruppe | – |
+| `static VJavaLinter.LintReport withCaseCollisionChecks(VJavaLinter.LintReport base, Path projectRoot)` | Ergänzt einen Bericht um `{@value PathCanon#CASE_COLLISION}`-Warnungen für alle Dateien unter `projectRoot` (`#5433`). | `base`: bisheriger Bericht<br>`projectRoot`: Projektwurzel | erweiterter Bericht (unverändert, wenn keine Kollision oder die Wurzel nicht lesbar ist) | – |
+
+## `VJavaLinter.LintIssue`
+
+```text
+static final record VJavaLinter.LintIssue
+```
+
+Single lint diagnostic associated with a source file and 1-based line number.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `severity` | `VJavaLinter.Severity` | diagnostic severity |
+| `code` | `String` | stable machine-readable diagnostic code |
+| `message` | `String` | human-readable diagnostic explanation |
+| `sourceFile` | `String` | project-relative source file path (empty if project-wide) |
+| `lineNumber` | `int` | 1-based line number (`<= 0` if unknown) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LintIssue(VJavaLinter.Severity severity, String code, String message, String sourceFile, int lineNumber)` | Validates severity and normalizes null strings. | `severity`<br>`code`<br>`message`<br>`sourceFile`<br>`lineNumber` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `VJavaLinter.Severity severity()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
 
 ## `VJavaLinter.LintReport`
 

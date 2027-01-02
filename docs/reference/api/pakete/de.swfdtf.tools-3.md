@@ -1,8 +1,246 @@
-# `de.swfdtf.tools`: DslFuzzer.Finding bis ImportProtocolModel.InspectorRequest
+# `de.swfdtf.tools`: DocTestRunner.Failure bis IcuMigrationCli.Change
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `DocTestRunner.Failure`
+
+```text
+static final record DocTestRunner.Failure
+```
+
+Ein fehlgeschlagenes Beispiel.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `Path` | Quelldatei |
+| `line` | `int` | 1-basierte Zeile des Fehlers |
+| `message` | `String` | Beschreibung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Failure(Path file, int line, String message)` | – | `file`<br>`line`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `DocTestRunner.Report`
+
+```text
+static final record DocTestRunner.Report
+```
+
+Ergebnis eines Laufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `examples` | `int` | Anzahl der gefundenen Beispiele |
+| `failures` | `List<DocTestRunner.Failure>` | Fehlschläge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(int examples, List<DocTestRunner.Failure> failures)` | Kopiert die Liste. | `examples`<br>`failures` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean passed()` | Liefert, ob alle Beispiele bestanden haben. | – | `true` ohne Fehlschlag | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int examples()` | – | – | – | – |
+| `List<DocTestRunner.Failure> failures()` | – | – | – | – |
+
+## `DrawCallBatchBenchmark`
+
+```text
+final class DrawCallBatchBenchmark
+```
+
+Draw-Call-Batching-Effizienz-Benchmark für gemischte Sprites, Partikel und Text-Glyphen (`#3254`). Speist `{@value #DEFAULT_ITEM_COUNT}` gemischte, verschachtelt eingereichte Renderelemente (Sprites, Partikel und Glyphen) in den produktiven `MultiDrawIndirectBatcher` samt `MultiDrawIndirectBatcher.TextureArrayIndirection` und prüft, dass identische Material-Layer auf höchstens `{@value #DEFAULT_MAX_DRAW_CALLS}` Draw-Calls zusammengefasst werden. Zusätzlich misst `DynamicTextureAtlas#computeBatchStats(List)` die Textur-Bind-Reduktion.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_ITEM_COUNT` | `int` | `1000` | Standardanzahl gemischter Elemente pro Frame. |
+| `DEFAULT_MAX_DRAW_CALLS` | `int` | `12` | Standard-Obergrenze für Draw-Calls pro Frame. |
+| `DEFAULT_FRAMES` | `int` | `100` | Standard-Anzahl gemessener Frames. |
+| `DEFAULT_WARMUP` | `int` | `20` | Standard-Anzahl Warmup-Frames. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DrawCallBatchBenchmark.Report runDefault()` | Führt den Standard-Benchmark mit 1.000 gemischten Sprites (500), Partikeln (300) und Glyphen (200) über 8 Material-Layer aus (Limit: `{@value #DEFAULT_MAX_DRAW_CALLS}` Draw-Calls). | – | `Report` | – |
+| `static DrawCallBatchBenchmark.Report run(int itemCount, int spriteMaterials, int particleMaterials, int glyphMaterials, int maxAllowedDrawCalls, int frames, int warmup)` | Führt den Batching-Benchmark mit konfigurierbarer Material- und Elementverteilung aus. | `itemCount`: Gesamtanzahl Elemente pro Frame (`> 0`)<br>`spriteMaterials`: Anzahl Sprite-Material-Buckets (`>= 1`)<br>`particleMaterials`: Anzahl Partikel-Material-Buckets (`>= 0`)<br>`glyphMaterials`: Anzahl Text-Glyphen-Material-Buckets (`>= 0`)<br>`maxAllowedDrawCalls`: erlaubtes Draw-Call-Limit (`>= 1`)<br>`frames`: gemessene Frames (`>= 1`)<br>`warmup`: Warmup-Frames (`>= 0`) | `Report` | – |
+| `static int runCli(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `[--max-draw-calls N]`<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | `0` bestanden, `1` Limit überschritten, `2` falscher Aufruf | – |
+| `static void main(String[] args)` | Startpunkt für den Gradle-Task `drawCallBenchmark`. | `args`: CLI-Argumente | – | – |
+
+## `DrawCallBatchBenchmark.Report`
+
+```text
+static final record DrawCallBatchBenchmark.Report
+```
+
+Messbericht des Batching-Benchmarks.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `itemsPerFrame` | `int` | Anzahl eingereichter Sprites/Partikel/Glyphen pro Frame |
+| `distinctMaterials` | `int` | Anzahl genutzter Material-Buckets |
+| `unbatchedDrawCalls` | `int` | Draw-Calls ohne Batching (= `itemsPerFrame`) |
+| `batchedDrawCalls` | `int` | Draw-Calls mit `MultiDrawIndirectBatcher` |
+| `materialStateChanges` | `int` | Anzahl `bindMaterial`-Zustandswechsel pro Frame |
+| `maxAllowedDrawCalls` | `int` | konfiguriertes Draw-Call-Limit |
+| `atlasBindReduction` | `double` | Bind-Reduktion laut `DynamicTextureAtlas` in `[0, 1]` |
+| `avgFrameMicros` | `double` | durchschnittliche CPU-Zeit pro Batch-Frame in Mikrosekunden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(int itemsPerFrame, int distinctMaterials, int unbatchedDrawCalls, int batchedDrawCalls, int materialStateChanges, int maxAllowedDrawCalls, double atlasBindReduction, double avgFrameMicros)` | – | `itemsPerFrame`<br>`distinctMaterials`<br>`unbatchedDrawCalls`<br>`batchedDrawCalls`<br>`materialStateChanges`<br>`maxAllowedDrawCalls`<br>`atlasBindReduction`<br>`avgFrameMicros` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean passed()` | Prüft, ob Draw-Calls und State-Changes das Limit einhalten. | – | `true` bei `batchedDrawCalls <= maxAllowedDrawCalls` | – |
+| `String formatSummary()` | Formatiert eine kompakte Ergebniszeile. | – | formatierte Kennzahlenzeile | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int itemsPerFrame()` | – | – | – | – |
+| `int distinctMaterials()` | – | – | – | – |
+| `int unbatchedDrawCalls()` | – | – | – | – |
+| `int batchedDrawCalls()` | – | – | – | – |
+| `int materialStateChanges()` | – | – | – | – |
+| `int maxAllowedDrawCalls()` | – | – | – | – |
+| `double atlasBindReduction()` | – | – | – | – |
+| `double avgFrameMicros()` | – | – | – | – |
+
+## `DrawCallInspector`
+
+```text
+final class DrawCallInspector
+```
+
+Draw-Call-Inspektor eines Einzel-Frames (`#1321`): listet die Draw-Calls mit gebundenem Ziel und Zustand und hebt den gewählten im Vorschau-Framebuffer hervor. Die Nummern beginnen bei 1. Zur Hervorhebung wird der Frame neu eingereicht, abgedunkelt und genau die Geometrie des gewählten Draws unter seinem Viewport und Scissor in Magenta darübergezeichnet.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DIM` | `float` | `0.25` | Anteil, auf den der übrige Frame abgedunkelt wird. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DrawCallInspector(RenderDevice device, RenderCommandBuffer frame, RenderTarget target)` | Erzeugt den Inspektor. | `device`: Backend<br>`frame`: aufgezeichnete Befehle des Frames<br>`target`: Vorschau-Framebuffer | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<DrawCallInspector.Draw> draws()` | Liefert die Draw-Calls in Reihenfolge. | – | Liste | – |
+| `void renderFrame()` | Rendert den Frame unverändert in das Ziel. | – | – | – |
+| `void highlight(int number)` | Hebt einen Draw-Call hervor. | `number`: Nummer ab 1 | – | `IllegalArgumentException`: bei unbekannter Nummer |
+
+## `DrawCallInspector.Draw`
+
+```text
+static final record DrawCallInspector.Draw
+```
+
+Ein Draw-Call.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `number` | `int` | Nummer ab 1 |
+| `triangles` | `int` | Anzahl Dreiecke |
+| `blend` | `RenderBlendMode` | aktiver Mischmodus |
+| `viewport` | `RenderCommandBuffer.Viewport` | aktiver Viewport oder `null` |
+| `scissor` | `RenderCommandBuffer.Scissor` | aktiver Scissor oder `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Draw(int number, int triangles, RenderBlendMode blend, RenderCommandBuffer.Viewport viewport, RenderCommandBuffer.Scissor scissor)` | – | `number`<br>`triangles`<br>`blend`<br>`viewport`<br>`scissor` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int number()` | – | – | – | – |
+| `int triangles()` | – | – | – | – |
+| `RenderBlendMode blend()` | – | – | – | – |
+| `RenderCommandBuffer.Viewport viewport()` | – | – | – | – |
+| `RenderCommandBuffer.Scissor scissor()` | – | – | – | – |
+
+## `DslFuzzer`
+
+```text
+final class DslFuzzer
+```
+
+Coverage-gestütztes Fuzzing-Harness für `VJavaLexer`, `VJavaParser` und `ConditionEvaluator` (`#3223`). Arbeitet wie ein LibFuzzer-Lauf in reinem Java (ohne Jazzer): Mutatoren (Bit-Flips, Einfügen/Löschen, Wörterbuch-Token, Zeilen-Duplikate, Splicing mit anderen Korpus-Einträgen) erzeugen Eingaben; jede Ausführung liefert über eine `FeatureSink` Abdeckungsmerkmale; Eingaben mit neuen Merkmalen wandern in den Korpus. Als Abdeckungssignal dienen statt Bytecode-Kanten Verhaltensmerkmale des Zielcodes (Token-Typ-Bigramme und Längenklassen, AST-Knotenarten und deren Bigramme, Ergebnistypen sowie normalisierte Fehlerpfade — je Fehlermeldungs-Schablone ein eigener Zweig). Erwartete, dokumentierte Ausnahmen gelten als behandelt; jede andere Ausnahme, jeder `Error` (z. B. `StackOverflowError`, `OutOfMemoryError`) und jede Überschreitung des Zeitlimits je Eingabe ist ein `Finding`, dessen Eingabe per Delta-Debugging minimiert wird. Der Korpus wird am Ende auf eine minimale merkmalserhaltende Teilmenge reduziert.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_INPUT_LENGTH` | `int` | `4096` | Höchstlänge einer generierten Eingabe in Zeichen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<DslFuzzer.FuzzTarget> defaultTargets()` | Standardziele: Lexer, Parser (inklusive Makro-Vorverarbeitung) und Bedingungs-Auswerter. | – | Ziele | – |
+| `static DslFuzzer.Report fuzz(DslFuzzer.FuzzTarget target, DslFuzzer.Options options)` | Fuzzt ein Ziel. | `target`: Ziel<br>`options`: Laufparameter | Bericht | – |
+| `static List<String> minimizeCorpus(Map<String, Set<String>> featuresByInput)` | Reduziert einen Korpus auf eine merkmalserhaltende Teilmenge (wie `-merge=1` bei LibFuzzer: kürzeste Eingaben zuerst, eine Eingabe bleibt nur, wenn sie ein noch nicht abgedecktes Merkmal beiträgt). | `featuresByInput`: Eingabe → Merkmale | minimierter Korpus | – |
+| `static void main(String[] args)` | Kommandozeilen-Einstieg für CI (`./gradlew fuzzDsl -PfuzzSeconds=600`): fuzzt alle Standardziele und beendet sich mit Exit-Code 1, wenn es Funde gibt. | `args`: `[Gesamtsekunden] [Saat]` | – | – |
+
+## `DslFuzzer.FeatureSink`
+
+```text
+static interface DslFuzzer.FeatureSink
+```
+
+Empfängt Abdeckungsmerkmale einer Ausführung.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void hit(String feature)` | Meldet ein Merkmal. | `feature`: Merkmal (beliebiger stabiler Text) | – | – |
 
 ## `DslFuzzer.Finding`
 
@@ -2943,247 +3181,3 @@ Ein Vorschlag mit Testfall.
 | `String variable()` | – | – | – | – |
 | `String one()` | – | – | – | – |
 | `String other()` | – | – | – | – |
-
-## `IdeSetup`
-
-```text
-final class IdeSetup
-```
-
-Legt in einem bestehenden vJava-Projekt `build.gradle` und `settings.gradle` an, damit die IDE die eigenen `.java`-Dateien versteht (`setupIde`). Vorhandene Dateien bleiben unberuehrt, auch ihre `.kts`-Fassungen. `createProject` ruft das nie auf.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static void main(String[] args)` | Programmstart; Exit-Code ungleich 0 bei Fehlern. | `args`: `[0]` Projektordner | – | – |
-
-## `ImageRegressionHarness`
-
-```text
-final class ImageRegressionHarness
-```
-
-Headless Frame-Capture und SSIM-Bildregression gegen Golden-PNGs (`#3226`). Rendert definierte Referenzszenen offscreen über ein `RenderDevice` in ein Render-Target (Framebuffer), liest es wie `glReadPixels` als RGBA8 aus und vergleicht es per SSIM (Wang et al. 2004: Gauß-Fenster 11×11, σ = 1,5, `C1 = (0,01·255)²`, `C2 = (0,03·255)²`, Mittel über R, G, B und Alpha) mit einem Golden-PNG. Bei Unterschreitung der Schwelle (Standard `0.995`) schreibt der Harness das Ist-Bild und eine Diff-Heatmap (1 − SSIM je Pixel, schwarz → rot → gelb → weiß) in das Ausgabeverzeichnis und meldet einen Fehlschlag. Die mitgelieferten `RenderDevice`s rasterisieren headless und deterministisch; ein natives GPU-Backend wird über dieselbe Schnittstelle angebunden.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_SSIM_THRESHOLD` | `double` | `0.995` | Standard-Schwelle: darunter gilt ein Frame als Regression. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ImageRegressionHarness(RenderDevice device, Path goldenDir, Path outputDir, boolean updateGoldens, double threshold)` | Erzeugt einen Harness. | `device`: Render-Gerät für die Offscreen-Captures<br>`goldenDir`: Verzeichnis der Golden-PNGs<br>`outputDir`: Verzeichnis für Ist-Bilder und Heatmaps bei Fehlschlägen<br>`updateGoldens`: `true`: fehlende oder abweichende Goldens werden (neu) geschrieben<br>`threshold`: SSIM-Schwelle | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `PngImageCodec.Image capture(ImageRegressionHarness.ReferenceScene scene)` | Rendert eine Szene offscreen und liest den Framebuffer aus. | `scene`: Szene | Bild (Zeile 0 = oben) | – |
-| `ImageRegressionHarness.Comparison check(ImageRegressionHarness.ReferenceScene scene)` | Rendert eine Szene und vergleicht sie mit ihrem Golden-PNG. | `scene`: Szene | Vergleichsergebnis | `IOException`: wenn Golden fehlt (ohne Update-Modus) oder Dateien nicht lesbar/schreibbar sind |
-| `ImageRegressionHarness.Comparison compare(String name, PngImageCodec.Image actual)` | Vergleicht ein Ist-Bild mit dem Golden-PNG eines Namens. | `name`: Szenenname<br>`actual`: Ist-Bild | Vergleichsergebnis | `IOException`: wenn Golden fehlt (ohne Update-Modus) oder Dateien nicht lesbar/schreibbar sind |
-| `ImageRegressionHarness.Comparison verify(ImageRegressionHarness.ReferenceScene scene)` | Prüft eine Szene und wirft bei Regression. | `scene`: Szene | Vergleichsergebnis (bestanden) | `IOException`: bei Dateifehlern<br>`AssertionError`: wenn `SSIM < threshold` |
-| `static double ssim(PngImageCodec.Image a, PngImageCodec.Image b)` | Mittlerer SSIM-Index zweier gleich großer Bilder. | `a`: Bild A<br>`b`: Bild B | SSIM in `[-1, 1]` | – |
-| `static float[] ssimMap(PngImageCodec.Image a, PngImageCodec.Image b)` | SSIM-Karte (Mittel über die vier Kanäle) je Pixel. | `a`: Bild A<br>`b`: Bild B | `width · height` Werte, Zeile 0 = oben | – |
-| `static PngImageCodec.Image heatmap(float[] ssimMap, int width, int height)` | Diff-Heatmap aus einer SSIM-Karte: `1 − SSIM` auf einer Schwarz-Rot-Gelb-Weiß-Rampe (volle Sättigung ab `1 − SSIM = 0,2`). | `ssimMap`: SSIM-Karte<br>`width`: Breite<br>`height`: Höhe | Heatmap-Bild | – |
-| `static List<ImageRegressionHarness.ReferenceScene> referenceScenes()` | Die definierten Referenzszenen (deckende Dreiecke mit Farbverlauf, vormultiplizierte Alpha-Mischung, additive Mischung mit Viewport und Scissor). | – | Szenen | – |
-| `static ImageRegressionHarness.ReferenceScene sceneOpaque(float shiftNdc)` | Deckende Referenzszene; `shiftNdc` verschiebt die Geometrie (für Regressionsproben). | `shiftNdc`: horizontale Verschiebung in NDC | Szene | – |
-
-## `ImageRegressionHarness.Comparison`
-
-```text
-static final record ImageRegressionHarness.Comparison
-```
-
-Ergebnis eines Vergleichs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `scene` | `String` | Szenenname |
-| `ssim` | `double` | mittlerer SSIM-Index (1 = identisch) |
-| `threshold` | `double` | Schwelle |
-| `passed` | `boolean` | ob `ssim >= threshold` |
-| `heatmap` | `PngImageCodec.Image` | Diff-Heatmap |
-| `actualFile` | `Path` | geschriebenes Ist-Bild bei Fehlschlag, sonst `null` |
-| `heatmapFile` | `Path` | geschriebene Heatmap bei Fehlschlag, sonst `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Comparison(String scene, double ssim, double threshold, boolean passed, PngImageCodec.Image heatmap, Path actualFile, Path heatmapFile)` | – | `scene`<br>`ssim`<br>`threshold`<br>`passed`<br>`heatmap`<br>`actualFile`<br>`heatmapFile` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String scene()` | – | – | – | – |
-| `double ssim()` | – | – | – | – |
-| `double threshold()` | – | – | – | – |
-| `boolean passed()` | – | – | – | – |
-| `PngImageCodec.Image heatmap()` | – | – | – | – |
-| `Path actualFile()` | – | – | – | – |
-| `Path heatmapFile()` | – | – | – | – |
-
-## `ImageRegressionHarness.ReferenceScene`
-
-```text
-static final record ImageRegressionHarness.ReferenceScene
-```
-
-Eine Referenzszene.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Name (Dateiname des Golden-PNGs ohne Endung) |
-| `width` | `int` | Breite in Pixeln |
-| `height` | `int` | Höhe in Pixeln |
-| `commands` | `RenderCommandBuffer` | Befehlspuffer der Szene |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ReferenceScene(String name, int width, int height, RenderCommandBuffer commands)` | Validiert die Szene. | `name`: Name<br>`width`: Breite<br>`height`: Höhe<br>`commands`: Befehle | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-| `RenderCommandBuffer commands()` | – | – | – | – |
-
-## `ImportProtocolModel`
-
-```text
-final class ImportProtocolModel
-```
-
-Datenmodell des Import-Protokolls (`#5641`): je Asset Importdauer, Artefaktgröße, Warnungen und Fehler. Die Ansicht ist zeilenweise: Jedes Asset ergibt eine Zeile `Severity#OK` ohne Befunde, sonst je Warnung bzw. Fehler eine eigene Zeile. `visibleRows()` wendet Schweregrad-Filter und Pfadfilter an; `activate(int)` liefert für eine Warnungs- oder Fehlerzeile die Anfrage, die betroffene Datei im Asset-Inspector zu öffnen. Nicht thread-sicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ImportProtocolModel()` | Erzeugt ein leeres Protokoll. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void record(ImportProtocolModel.Entry entry)` | Hängt einen Eintrag an. | `entry`: Eintrag | – | – |
-| `int size()` | Anzahl der Einträge (Assets). | – | Anzahl | – |
-| `void setFilter(ImportProtocolModel.Filter filter)` | Setzt den Schweregrad-Filter. | `filter`: Filter | – | – |
-| `void setPathFilter(String text)` | Setzt den Pfadfilter (Teilstring ohne Groß-/Kleinschreibung); `null` oder leer hebt ihn auf. | `text`: Teilstring | – | – |
-| `List<ImportProtocolModel.Row> visibleRows()` | Liefert die sichtbaren Zeilen in Eingabereihenfolge unter Anwendung der Filter. | – | unveränderliche Zeilenliste | – |
-| `Optional<ImportProtocolModel.InspectorRequest> activate(int visibleRow)` | Aktiviert eine sichtbare Zeile (z. B. per Doppelklick). Nur Warnungs- und Fehlerzeilen liefern eine Anfrage. | `visibleRow`: Index in `visibleRows()` | Anfrage an den Asset-Inspector oder leer | `IndexOutOfBoundsException`: bei ungültigem Index |
-
-## `ImportProtocolModel.Entry`
-
-```text
-static final record ImportProtocolModel.Entry
-```
-
-Protokolleintrag eines Assets.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `path` | `String` | relativer Quellpfad |
-| `importerId` | `String` | Importer-ID (leer, wenn keiner gefunden wurde) |
-| `durationNanos` | `long` | Importdauer in Nanosekunden |
-| `artifactBytes` | `long` | Summe der Artefaktgrößen in Bytes |
-| `warnings` | `List<String>` | Warnungen |
-| `errors` | `List<String>` | Fehler |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Entry(String path, String importerId, long durationNanos, long artifactBytes, List<String> warnings, List<String> errors)` | Prüft Pflichtfelder und kopiert Listen. | `path`<br>`importerId`<br>`durationNanos`<br>`artifactBytes`<br>`warnings`<br>`errors` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String path()` | – | – | – | – |
-| `String importerId()` | – | – | – | – |
-| `long durationNanos()` | – | – | – | – |
-| `long artifactBytes()` | – | – | – | – |
-| `List<String> warnings()` | – | – | – | – |
-| `List<String> errors()` | – | – | – | – |
-
-## `ImportProtocolModel.Filter`
-
-```text
-static final enum ImportProtocolModel.Filter
-```
-
-Schweregrad-Filter der Ansicht.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ALL` | Alle Zeilen. |
-| `WARNINGS` | Nur Warnungen. |
-| `ERRORS` | Nur Fehler. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ImportProtocolModel.Filter[] values()` | – | – | – | – |
-| `static ImportProtocolModel.Filter valueOf(String name)` | – | `name` | – | – |
-
-## `ImportProtocolModel.InspectorRequest`
-
-```text
-static final record ImportProtocolModel.InspectorRequest
-```
-
-Anfrage an den Asset-Inspector, die betroffene Datei zu öffnen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `path` | `String` | relativer Quellpfad |
-| `severity` | `ImportProtocolModel.Severity` | Schweregrad des Befunds |
-| `message` | `String` | Befundtext |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `InspectorRequest(String path, ImportProtocolModel.Severity severity, String message)` | – | `path`<br>`severity`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String path()` | – | – | – | – |
-| `ImportProtocolModel.Severity severity()` | – | – | – | – |
-| `String message()` | – | – | – | – |

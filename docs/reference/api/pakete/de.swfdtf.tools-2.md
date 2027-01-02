@@ -1,8 +1,41 @@
-# `de.swfdtf.tools`: ClipPreviewViewport bis DslFuzzer.FeatureSink
+# `de.swfdtf.tools`: ClassObfuscator.Result bis DocTestRunner.Example
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ClassObfuscator.Result`
+
+```text
+static final record ClassObfuscator.Result
+```
+
+Ergebnis eines Laufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `classes` | `Map<String, byte[]>` | Binärname (mit Punkten) zu Klassendatei |
+| `classMapping` | `Map<String, String>` | alter zu neuem Binärnamen (nur umbenannte) |
+| `mapping` | `String` | lesbare Zuordnung für die Zuordnungsdatei |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(Map<String, byte[]> classes, Map<String, String> classMapping, String mapping)` | – | `classes`<br>`classMapping`<br>`mapping` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, byte[]> classes()` | – | – | – | – |
+| `Map<String, String> classMapping()` | – | – | – | – |
+| `String mapping()` | – | – | – | – |
 
 ## `ClipPreviewViewport`
 
@@ -759,6 +792,9 @@ Schrittweise spielbare Sitzung des Koop-Schalter-Levels für `@->{ ... }<<`-Skri
 | `boolean clientsAgree()` | Gibt an, ob beide Clients denselben Snapshot wie der Server sehen. | – | `true` bei Synchronität | – |
 | `boolean viewportsNonOverlapping()` | Gibt an, ob beide Splitscreen-Viewports überlappungsfrei sind. | – | `true` ohne Überlappung | – |
 | `CoopSplitScreenDirector splitScreen()` | Liefert den `CoopSplitScreenDirector` der Sitzung. | – | Splitscreen-Director | – |
+| `AdaptiveCoopCamera adaptiveCamera()` | Liefert die adaptive Shared-/Splitscreen-Kamera der Sitzung (`#3064`). | – | adaptive Koop-Kamera | – |
+| `CoopLobbyScreen lobbyScreen()` | Liefert den Koop-Lobby- und Gerätezuweisungs-Screen der Sitzung (`#3065`). | – | Lobby-Screen | – |
+| `CoopNetSync netSync()` | Liefert die Online-Co-op-Synchronisation (Prediction &amp; Interpolation) der Sitzung (`#3066`). | – | Netzwerk-Synchronisation | – |
 | `CoopGateStarter.Snapshot snapshot()` | Liefert den letzten Snapshot. | – | letzter Snapshot | – |
 | `CoopGateStarter.Result result()` | Liefert das Ergebnis der Sitzung im Format `Result`. | – | Laufergebnis | – |
 
@@ -1404,6 +1440,7 @@ Spielkern und Vorlagen-Generator für das Starter-Template `DETECTIVE_BOARD` (`#
 | `EVIDENCE_COUNT` | `int` | `10` | Anzahl sammelbarer Beweisstücke. |
 | `PENALTY` | `int` | `5` | Glaubwürdigkeitsabzug für eine fehlgeschlagene Pinnwand-Prüfung. |
 | `CULPRIT` | `String` | `"butler"` | Name des Täters. |
+| `CULPRIT_MOTIVE` | `String` | `"Schulden durch heimliche Versteigerung der Erbstücke"` | Dokumentiertes Tatmotiv des Täters. |
 | `ENDING_CONVICTION` | `String` | `"conviction"` | Bezeichnung des Endes bei überführtem Täter. |
 
 **Konstruktoren**
@@ -1419,6 +1456,9 @@ Spielkern und Vorlagen-Generator für das Starter-Template `DETECTIVE_BOARD` (`#
 | `List<String> evidenceIds()` | Liefert die Ids der zehn sammelbaren Beweisstücke. | – | Beweis-Ids in fester Reihenfolge | – |
 | `static EvidenceBoardGraph createCaseBoard(StateStore state, Consumer<String> labelHook)` | Erzeugt den `EvidenceBoardGraph` des Falls mit allen zehn Beweisstücken und drei Alibi-Aussagen und setzt den Indizien-Zustand im `StateStore` auf den Ausgangszustand zurück. | `state`: Spielzustand<br>`labelHook`: Empfänger ausgelöster Konter-Labels | initialisierter Indizien-Graph | – |
 | `static EvidenceBoardGraph openCaseBoard(StateStore state, Consumer<String> labelHook)` | Öffnet den `EvidenceBoardGraph` des Falls auf einem bestehenden `StateStore`, ohne bereits gespeicherte Glaubwürdigkeit oder widerlegte Aussagen zurückzusetzen (Save/Load-sicher). | `state`: Spielzustand<br>`labelHook`: Empfänger ausgelöster Konter-Labels | an `state` gebundener Indizien-Graph | – |
+| `static BoardLinkController createBoardLinkController()` | Erzeugt den vorkonfigurierten `BoardLinkController` (`#3058`) mit den Verdächtigen- und Beweiskarten der `DETECTIVE_BOARD`-Vorlage. | – | Pinnwand-Link-Controller | – |
+| `static AlibiTimelineValidator createAlibiValidator()` | Erzeugt den `AlibiTimelineValidator` (`#3059`) mit den drei Alibi-Aussagen (10:00–20:00 Uhr) und den Orts-Beweisen der Vorlage. | – | konfigurierter Timeline-Validator | – |
+| `static DetectiveCaseVerifier.VerificationReport verifyGeneratedCase(Path projectDir)` | Prüft ein generiertes `DETECTIVE_BOARD`-Projekt statisch über `DetectiveCaseVerifier` (`#3060`). | `projectDir`: Projektwurzel | Prüfbericht | – |
 | `DetectiveBoardStarter.Result solve()` | Löst den Fall: prüft jede Aussage gegen jedes Beweisstück, das ihr widerspricht, und klagt die einzige widerlegte Person an. | – | Ergebnis der Ermittlung | – |
 
 ## `DetectiveBoardStarter.Result`
@@ -1459,6 +1499,231 @@ Ergebnis der Ermittlung.
 | `int presented()` | – | – | – | – |
 | `int credibility()` | – | – | – | – |
 | `List<String> labels()` | – | – | – | – |
+
+## `DetectiveCaseVerifier`
+
+```text
+final class DetectiveCaseVerifier
+```
+
+Statischer Detektiv-Fall-Lösbarkeits-Prüfer (`#3060`, `DETECTIVE_BOARD`): analysiert den Dialog- und Beweis-Graphen eines Detektiv-Projekts auf Sackgassen (`{@value #CODE_DEAD_END}`), fehlende erreichbare Überführungs-Endings (`{@value #CODE_NO_CONVICTION_ENDING}`), fehlende Tatmotive (`{@value #CODE_MISSING_MOTIVE}`) sowie unerreichbare Pflichtindizien (`{@value #CODE_UNREACHABLE_MANDATORY_CLUE}`) und optionale Indizien (`{@value #CODE_UNREACHABLE_OPTIONAL_CLUE}`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CODE_DEAD_END` | `String` | `"CASE_DEADEND_001"` | Diagnosecode für eine Sackgasse im Ermittlungs-Dialoggraphen. |
+| `CODE_NO_CONVICTION_ENDING` | `String` | `"CASE_DEADEND_002"` | Diagnosecode, wenn kein Lösungs- bzw. Überführungs-Ending erreichbar ist. |
+| `CODE_MISSING_MOTIVE` | `String` | `"CASE_DEADEND_003"` | Diagnosecode, wenn ein Verdächtiger/Täter ohne deklariertes Tatmotiv geführt wird. |
+| `CODE_UNREACHABLE_MANDATORY_CLUE` | `String` | `"CASE_DEADEND_004"` | Diagnosecode, wenn ein Pflichtindiz durch keinen Dialogpfad erreichbar ist. |
+| `CODE_UNREACHABLE_OPTIONAL_CLUE` | `String` | `"CASE_DEADEND_005"` | Diagnosecode für ein unerreichbares optionales Indiz. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DetectiveCaseVerifier.VerificationReport verify(Path projectDir)` | Scannt und prüft ein `DETECTIVE_BOARD`-Projektverzeichnis statisch auf Lösbarkeit. | `projectDir`: Projektwurzel mit `project.vjava.json` und `.vjava`-Skripten | Prüfbericht | – |
+| `static DetectiveCaseVerifier.VerificationReport verify(VJavaAst.ProjectAst project)` | Prüft einen gescannten `VJavaAst.ProjectAst` statisch auf Sackgassen, unerreichbare Indizien und fehlende Tatmotive. | `project`: Projekt-AST | Prüfbericht | – |
+| `static DetectiveCaseVerifier.VerificationReport verify(DetectiveCaseVerifier.CaseGraph graph)` | Prüft einen explizit aufgebauten `CaseGraph` statisch auf Sackgassen, fehlende Endings, fehlende Tatmotive und unerreichbare Pflichtindizien (`{@value #CODE_UNREACHABLE_MANDATORY_CLUE}`). | `graph`: Fall-Graph | Prüfbericht | – |
+| `static Set<String> extractScreenJumpTargets(VJavaAst.ScreenDef screen)` | Hilfsfunktion für Screen-Hotspots: extrahiert `Jump("...")`-Ziele aus einem Screen-AST. | `screen`: Screen-Definition | gefundene Sprungziele | – |
+
+## `DetectiveCaseVerifier.CaseGraph`
+
+```text
+static final record DetectiveCaseVerifier.CaseGraph
+```
+
+Statischer Beweis- und Dialog-Graph eines Detektiv-Falls.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `entryNode` | `String` | Startknoten (z. B. `"start"`) |
+| `edges` | `Map<String, Set<String>>` | gerichtete Dialogkanten je Knoten |
+| `endingNodes` | `Set<String>` | gültige Abschlussknoten (z. B. `"ending_conviction"`) |
+| `clues` | `List<DetectiveCaseVerifier.ClueSpec>` | alle deklarierten Indizien |
+| `suspects` | `List<DetectiveCaseVerifier.SuspectSpec>` | alle deklarierten Verdächtigen mit Tatmotiv |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CaseGraph(String entryNode, Map<String, Set<String>> edges, Set<String> endingNodes, List<DetectiveCaseVerifier.ClueSpec> clues, List<DetectiveCaseVerifier.SuspectSpec> suspects)` | Kopiert alle Sammlungen unveränderlich. | `entryNode`<br>`edges`<br>`endingNodes`<br>`clues`<br>`suspects` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String entryNode()` | – | – | – | – |
+| `Map<String, Set<String>> edges()` | – | – | – | – |
+| `Set<String> endingNodes()` | – | – | – | – |
+| `List<DetectiveCaseVerifier.ClueSpec> clues()` | – | – | – | – |
+| `List<DetectiveCaseVerifier.SuspectSpec> suspects()` | – | – | – | – |
+
+## `DetectiveCaseVerifier.ClueSpec`
+
+```text
+static final record DetectiveCaseVerifier.ClueSpec
+```
+
+Beschreibung eines Indizes im Beweis-Graphen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Indiz-ID |
+| `mandatory` | `boolean` | `true` für Pflichtindizien (erforderlich zur Lösung) |
+| `grantedAtNodes` | `Set<String>` | Dialog-Knoten/Labels, in denen das Indiz gefunden wird |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ClueSpec(String id, boolean mandatory, Set<String> grantedAtNodes)` | Prüft ID und kopiert Knotenmenge. | `id`<br>`mandatory`<br>`grantedAtNodes` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `boolean mandatory()` | – | – | – | – |
+| `Set<String> grantedAtNodes()` | – | – | – | – |
+
+## `DetectiveCaseVerifier.Diagnostic`
+
+```text
+static final record DetectiveCaseVerifier.Diagnostic
+```
+
+Einzelne Diagnose des Fall-Prüfers.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `String` | stabiler Diagnosecode (z. B. `{@value #CODE_UNREACHABLE_MANDATORY_CLUE}`) |
+| `severity` | `DetectiveCaseVerifier.Severity` | Schweregrad |
+| `subject` | `String` | betroffener Knoten, Verdächtiger oder Indiz-ID |
+| `message` | `String` | verständliche Beschreibung |
+| `sourceFile` | `String` | zugehörige Quelldatei (leer, falls modellbasiert) |
+| `lineNumber` | `int` | 1-basierte Zeilennummer (`0`, falls unbekannt) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Diagnostic(String code, DetectiveCaseVerifier.Severity severity, String subject, String message, String sourceFile, int lineNumber)` | Prüft Pflichtfelder. | `code`<br>`severity`<br>`subject`<br>`message`<br>`sourceFile`<br>`lineNumber` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String code()` | – | – | – | – |
+| `DetectiveCaseVerifier.Severity severity()` | – | – | – | – |
+| `String subject()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+| `String sourceFile()` | – | – | – | – |
+| `int lineNumber()` | – | – | – | – |
+
+## `DetectiveCaseVerifier.Severity`
+
+```text
+static final enum DetectiveCaseVerifier.Severity
+```
+
+Schweregrad einer Fall-Diagnose.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ERROR` | Blockierender Lösbarkeitsfehler. |
+| `WARNING` | Hinweis oder nicht-blockierender Befund. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DetectiveCaseVerifier.Severity[] values()` | – | – | – | – |
+| `static DetectiveCaseVerifier.Severity valueOf(String name)` | – | `name` | – | – |
+
+## `DetectiveCaseVerifier.SuspectSpec`
+
+```text
+static final record DetectiveCaseVerifier.SuspectSpec
+```
+
+Beschreibung eines Verdächtigen inklusive Tatmotiv.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Verdächtigen-ID |
+| `culprit` | `boolean` | `true`, wenn diese Person der Täter des Falls ist |
+| `motive` | `String` | hinterlegtes Tatmotiv (leer/`null` löst `{@value #CODE_MISSING_MOTIVE}` aus) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SuspectSpec(String id, boolean culprit, String motive)` | Prüft ID. | `id`<br>`culprit`<br>`motive` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `boolean culprit()` | – | – | – | – |
+| `String motive()` | – | – | – | – |
+
+## `DetectiveCaseVerifier.VerificationReport`
+
+```text
+static final record DetectiveCaseVerifier.VerificationReport
+```
+
+Gesamtergebnis der statischen Fallprüfung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `reachableNodes` | `Set<String>` | über Dialogpfade ab dem Einstiegspunkt erreichbare Knoten |
+| `diagnostics` | `List<DetectiveCaseVerifier.Diagnostic>` | erkannte Diagnosen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VerificationReport(Set<String> reachableNodes, List<DetectiveCaseVerifier.Diagnostic> diagnostics)` | Kopiert Sammlungen unveränderlich. | `reachableNodes`<br>`diagnostics` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean solvable()` | Gibt an, ob der Fall lösbar ist (keine Fehlerdiagnosen). | – | `true` ohne `Severity#ERROR` | – |
+| `boolean hasCode(String code)` | Prüft, ob ein bestimmter Diagnosecode gemeldet wurde. | `code`: Diagnosecode (z. B. `{@value #CODE_UNREACHABLE_MANDATORY_CLUE}`) | `true`, wenn vorhanden | – |
+| `long errorCount()` | Zählt alle Fehlerdiagnosen. | – | Anzahl `Severity#ERROR` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Set<String> reachableNodes()` | – | – | – | – |
+| `List<DetectiveCaseVerifier.Diagnostic> diagnostics()` | – | – | – | – |
 
 ## `DeterministicCompileOutput`
 
@@ -2824,241 +3089,3 @@ Ein Beispiel aus einem Doc-Kommentar.
 | `int fenceLine()` | – | – | – | – |
 | `List<String> lines()` | – | – | – | – |
 | `boolean closed()` | – | – | – | – |
-
-## `DocTestRunner.Failure`
-
-```text
-static final record DocTestRunner.Failure
-```
-
-Ein fehlgeschlagenes Beispiel.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `file` | `Path` | Quelldatei |
-| `line` | `int` | 1-basierte Zeile des Fehlers |
-| `message` | `String` | Beschreibung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Failure(Path file, int line, String message)` | – | `file`<br>`line`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path file()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `DocTestRunner.Report`
-
-```text
-static final record DocTestRunner.Report
-```
-
-Ergebnis eines Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `examples` | `int` | Anzahl der gefundenen Beispiele |
-| `failures` | `List<DocTestRunner.Failure>` | Fehlschläge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(int examples, List<DocTestRunner.Failure> failures)` | Kopiert die Liste. | `examples`<br>`failures` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean passed()` | Liefert, ob alle Beispiele bestanden haben. | – | `true` ohne Fehlschlag | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int examples()` | – | – | – | – |
-| `List<DocTestRunner.Failure> failures()` | – | – | – | – |
-
-## `DrawCallBatchBenchmark`
-
-```text
-final class DrawCallBatchBenchmark
-```
-
-Draw-Call-Batching-Effizienz-Benchmark für gemischte Sprites, Partikel und Text-Glyphen (`#3254`). Speist `{@value #DEFAULT_ITEM_COUNT}` gemischte, verschachtelt eingereichte Renderelemente (Sprites, Partikel und Glyphen) in den produktiven `MultiDrawIndirectBatcher` samt `MultiDrawIndirectBatcher.TextureArrayIndirection` und prüft, dass identische Material-Layer auf höchstens `{@value #DEFAULT_MAX_DRAW_CALLS}` Draw-Calls zusammengefasst werden. Zusätzlich misst `DynamicTextureAtlas#computeBatchStats(List)` die Textur-Bind-Reduktion.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_ITEM_COUNT` | `int` | `1000` | Standardanzahl gemischter Elemente pro Frame. |
-| `DEFAULT_MAX_DRAW_CALLS` | `int` | `12` | Standard-Obergrenze für Draw-Calls pro Frame. |
-| `DEFAULT_FRAMES` | `int` | `100` | Standard-Anzahl gemessener Frames. |
-| `DEFAULT_WARMUP` | `int` | `20` | Standard-Anzahl Warmup-Frames. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static DrawCallBatchBenchmark.Report runDefault()` | Führt den Standard-Benchmark mit 1.000 gemischten Sprites (500), Partikeln (300) und Glyphen (200) über 8 Material-Layer aus (Limit: `{@value #DEFAULT_MAX_DRAW_CALLS}` Draw-Calls). | – | `Report` | – |
-| `static DrawCallBatchBenchmark.Report run(int itemCount, int spriteMaterials, int particleMaterials, int glyphMaterials, int maxAllowedDrawCalls, int frames, int warmup)` | Führt den Batching-Benchmark mit konfigurierbarer Material- und Elementverteilung aus. | `itemCount`: Gesamtanzahl Elemente pro Frame (`> 0`)<br>`spriteMaterials`: Anzahl Sprite-Material-Buckets (`>= 1`)<br>`particleMaterials`: Anzahl Partikel-Material-Buckets (`>= 0`)<br>`glyphMaterials`: Anzahl Text-Glyphen-Material-Buckets (`>= 0`)<br>`maxAllowedDrawCalls`: erlaubtes Draw-Call-Limit (`>= 1`)<br>`frames`: gemessene Frames (`>= 1`)<br>`warmup`: Warmup-Frames (`>= 0`) | `Report` | – |
-| `static int runCli(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `[--max-draw-calls N]`<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | `0` bestanden, `1` Limit überschritten, `2` falscher Aufruf | – |
-| `static void main(String[] args)` | Startpunkt für den Gradle-Task `drawCallBenchmark`. | `args`: CLI-Argumente | – | – |
-
-## `DrawCallBatchBenchmark.Report`
-
-```text
-static final record DrawCallBatchBenchmark.Report
-```
-
-Messbericht des Batching-Benchmarks.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `itemsPerFrame` | `int` | Anzahl eingereichter Sprites/Partikel/Glyphen pro Frame |
-| `distinctMaterials` | `int` | Anzahl genutzter Material-Buckets |
-| `unbatchedDrawCalls` | `int` | Draw-Calls ohne Batching (= `itemsPerFrame`) |
-| `batchedDrawCalls` | `int` | Draw-Calls mit `MultiDrawIndirectBatcher` |
-| `materialStateChanges` | `int` | Anzahl `bindMaterial`-Zustandswechsel pro Frame |
-| `maxAllowedDrawCalls` | `int` | konfiguriertes Draw-Call-Limit |
-| `atlasBindReduction` | `double` | Bind-Reduktion laut `DynamicTextureAtlas` in `[0, 1]` |
-| `avgFrameMicros` | `double` | durchschnittliche CPU-Zeit pro Batch-Frame in Mikrosekunden |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(int itemsPerFrame, int distinctMaterials, int unbatchedDrawCalls, int batchedDrawCalls, int materialStateChanges, int maxAllowedDrawCalls, double atlasBindReduction, double avgFrameMicros)` | – | `itemsPerFrame`<br>`distinctMaterials`<br>`unbatchedDrawCalls`<br>`batchedDrawCalls`<br>`materialStateChanges`<br>`maxAllowedDrawCalls`<br>`atlasBindReduction`<br>`avgFrameMicros` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean passed()` | Prüft, ob Draw-Calls und State-Changes das Limit einhalten. | – | `true` bei `batchedDrawCalls <= maxAllowedDrawCalls` | – |
-| `String formatSummary()` | Formatiert eine kompakte Ergebniszeile. | – | formatierte Kennzahlenzeile | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int itemsPerFrame()` | – | – | – | – |
-| `int distinctMaterials()` | – | – | – | – |
-| `int unbatchedDrawCalls()` | – | – | – | – |
-| `int batchedDrawCalls()` | – | – | – | – |
-| `int materialStateChanges()` | – | – | – | – |
-| `int maxAllowedDrawCalls()` | – | – | – | – |
-| `double atlasBindReduction()` | – | – | – | – |
-| `double avgFrameMicros()` | – | – | – | – |
-
-## `DrawCallInspector`
-
-```text
-final class DrawCallInspector
-```
-
-Draw-Call-Inspektor eines Einzel-Frames (`#1321`): listet die Draw-Calls mit gebundenem Ziel und Zustand und hebt den gewählten im Vorschau-Framebuffer hervor. Die Nummern beginnen bei 1. Zur Hervorhebung wird der Frame neu eingereicht, abgedunkelt und genau die Geometrie des gewählten Draws unter seinem Viewport und Scissor in Magenta darübergezeichnet.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DIM` | `float` | `0.25` | Anteil, auf den der übrige Frame abgedunkelt wird. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DrawCallInspector(RenderDevice device, RenderCommandBuffer frame, RenderTarget target)` | Erzeugt den Inspektor. | `device`: Backend<br>`frame`: aufgezeichnete Befehle des Frames<br>`target`: Vorschau-Framebuffer | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<DrawCallInspector.Draw> draws()` | Liefert die Draw-Calls in Reihenfolge. | – | Liste | – |
-| `void renderFrame()` | Rendert den Frame unverändert in das Ziel. | – | – | – |
-| `void highlight(int number)` | Hebt einen Draw-Call hervor. | `number`: Nummer ab 1 | – | `IllegalArgumentException`: bei unbekannter Nummer |
-
-## `DrawCallInspector.Draw`
-
-```text
-static final record DrawCallInspector.Draw
-```
-
-Ein Draw-Call.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `number` | `int` | Nummer ab 1 |
-| `triangles` | `int` | Anzahl Dreiecke |
-| `blend` | `RenderBlendMode` | aktiver Mischmodus |
-| `viewport` | `RenderCommandBuffer.Viewport` | aktiver Viewport oder `null` |
-| `scissor` | `RenderCommandBuffer.Scissor` | aktiver Scissor oder `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Draw(int number, int triangles, RenderBlendMode blend, RenderCommandBuffer.Viewport viewport, RenderCommandBuffer.Scissor scissor)` | – | `number`<br>`triangles`<br>`blend`<br>`viewport`<br>`scissor` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int number()` | – | – | – | – |
-| `int triangles()` | – | – | – | – |
-| `RenderBlendMode blend()` | – | – | – | – |
-| `RenderCommandBuffer.Viewport viewport()` | – | – | – | – |
-| `RenderCommandBuffer.Scissor scissor()` | – | – | – | – |
-
-## `DslFuzzer`
-
-```text
-final class DslFuzzer
-```
-
-Coverage-gestütztes Fuzzing-Harness für `VJavaLexer`, `VJavaParser` und `ConditionEvaluator` (`#3223`). Arbeitet wie ein LibFuzzer-Lauf in reinem Java (ohne Jazzer): Mutatoren (Bit-Flips, Einfügen/Löschen, Wörterbuch-Token, Zeilen-Duplikate, Splicing mit anderen Korpus-Einträgen) erzeugen Eingaben; jede Ausführung liefert über eine `FeatureSink` Abdeckungsmerkmale; Eingaben mit neuen Merkmalen wandern in den Korpus. Als Abdeckungssignal dienen statt Bytecode-Kanten Verhaltensmerkmale des Zielcodes (Token-Typ-Bigramme und Längenklassen, AST-Knotenarten und deren Bigramme, Ergebnistypen sowie normalisierte Fehlerpfade — je Fehlermeldungs-Schablone ein eigener Zweig). Erwartete, dokumentierte Ausnahmen gelten als behandelt; jede andere Ausnahme, jeder `Error` (z. B. `StackOverflowError`, `OutOfMemoryError`) und jede Überschreitung des Zeitlimits je Eingabe ist ein `Finding`, dessen Eingabe per Delta-Debugging minimiert wird. Der Korpus wird am Ende auf eine minimale merkmalserhaltende Teilmenge reduziert.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_INPUT_LENGTH` | `int` | `4096` | Höchstlänge einer generierten Eingabe in Zeichen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<DslFuzzer.FuzzTarget> defaultTargets()` | Standardziele: Lexer, Parser (inklusive Makro-Vorverarbeitung) und Bedingungs-Auswerter. | – | Ziele | – |
-| `static DslFuzzer.Report fuzz(DslFuzzer.FuzzTarget target, DslFuzzer.Options options)` | Fuzzt ein Ziel. | `target`: Ziel<br>`options`: Laufparameter | Bericht | – |
-| `static List<String> minimizeCorpus(Map<String, Set<String>> featuresByInput)` | Reduziert einen Korpus auf eine merkmalserhaltende Teilmenge (wie `-merge=1` bei LibFuzzer: kürzeste Eingaben zuerst, eine Eingabe bleibt nur, wenn sie ein noch nicht abgedecktes Merkmal beiträgt). | `featuresByInput`: Eingabe → Merkmale | minimierter Korpus | – |
-| `static void main(String[] args)` | Kommandozeilen-Einstieg für CI (`./gradlew fuzzDsl -PfuzzSeconds=600`): fuzzt alle Standardziele und beendet sich mit Exit-Code 1, wenn es Funde gibt. | `args`: `[Gesamtsekunden] [Saat]` | – | – |
-
-## `DslFuzzer.FeatureSink`
-
-```text
-static interface DslFuzzer.FeatureSink
-```
-
-Empfängt Abdeckungsmerkmale einer Ausführung.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void hit(String feature)` | Meldet ein Merkmal. | `feature`: Merkmal (beliebiger stabiler Text) | – | – |

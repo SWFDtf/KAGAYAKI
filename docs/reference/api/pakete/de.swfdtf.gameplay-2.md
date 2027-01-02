@@ -1,8 +1,1786 @@
-# `de.swfdtf.gameplay`: ResourcePools bis WorldInteractableMap.TriggerResult
+# `de.swfdtf.gameplay`: EvidenceBoardGraph.Claim bis TacticalUtilityAi.ActorState
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `EvidenceBoardGraph.Claim`
+
+```text
+static final record EvidenceBoardGraph.Claim
+```
+
+Zeitgestempelte Behauptung über das Intervall `[from, to]`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `subject` | `String` | Subjekt |
+| `attribute` | `String` | Attribut (z. B. `ort`) |
+| `value` | `String` | Wert |
+| `from` | `long` | Beginn (Zeitstempel) |
+| `to` | `long` | Ende (inklusive) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Claim(String subject, String attribute, String value, long from, long to)` | Prüft die Werte. | `subject`<br>`attribute`<br>`value`<br>`from`<br>`to` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean contradicts(EvidenceBoardGraph.Claim other)` | Prüft den logischen Widerspruch zu einer anderen Behauptung. | `other`: andere Behauptung | `true` bei Widerspruch | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String subject()` | – | – | – | – |
+| `String attribute()` | – | – | – | – |
+| `String value()` | – | – | – | – |
+| `long from()` | – | – | – | – |
+| `long to()` | – | – | – | – |
+
+## `EvidenceBoardGraph.Kind`
+
+```text
+static final enum EvidenceBoardGraph.Kind
+```
+
+Knotenart.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `EVIDENCE` | Vorlegbares Beweisstück. |
+| `STATEMENT` | Zeugenaussage. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static EvidenceBoardGraph.Kind[] values()` | – | – | – | – |
+| `static EvidenceBoardGraph.Kind valueOf(String name)` | – | `name` | – | – |
+
+## `EvidenceBoardGraph.Relation`
+
+```text
+static final enum EvidenceBoardGraph.Relation
+```
+
+Kantenart.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SUPPORTS` | Quelle stützt Ziel. |
+| `REFUTES` | Quelle widerlegt Ziel. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static EvidenceBoardGraph.Relation[] values()` | – | – | – | – |
+| `static EvidenceBoardGraph.Relation valueOf(String name)` | – | `name` | – | – |
+
+## `EvidenceBoardGraph.Verdict`
+
+```text
+static final record EvidenceBoardGraph.Verdict
+```
+
+Ergebnis eines Vorlegens.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `contradiction` | `boolean` | ob der Beweis die Aussage widerlegt |
+| `credibility` | `int` | Glaubwürdigkeit danach |
+| `counterLabel` | `String` | ausgelöstes Konter-Label oder `null` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Verdict(boolean contradiction, int credibility, String counterLabel)` | – | `contradiction`<br>`credibility`<br>`counterLabel` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean contradiction()` | – | – | – | – |
+| `int credibility()` | – | – | – | – |
+| `String counterLabel()` | – | – | – | – |
+
+## `EvidenceGraphSubsystem`
+
+```text
+final class EvidenceGraphSubsystem extends AbstractGenreSubsystem
+```
+
+Evidence-Graph-Modul (`#3024`, DSL-Modul `evidence`) für Detektiv-Vorlagen: gesammelte Hinweise werden zu einem ungerichteten Graphen verknüpft; eine Anklage ist nur korrekt, wenn der Tatort-Hinweis über gültige Verknüpfungen mit dem Motiv des Verdächtigen verbunden ist. Befehle: `collect <hinweis>`, `link <a> <b>` (nur erlaubte Kanten), `accuse <verdächtiger>`, `reset`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EvidenceGraphSubsystem()` | Erzeugt das Modul. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `EvidenceGraphSubsystem.Verdict verdict()` | Liefert den Ermittlungsstand. | – | Urteil | – |
+| `boolean connected(String from, String to)` | Prüft per Breitensuche, ob zwei Hinweise über Verknüpfungen verbunden sind. | `from`: Start-Hinweis<br>`to`: Ziel-Hinweis | `true`, wenn ein Pfad existiert | – |
+
+## `EvidenceGraphSubsystem.Verdict`
+
+```text
+static final enum EvidenceGraphSubsystem.Verdict
+```
+
+Zustand der Ermittlung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `INVESTIGATING` | Ermittlung läuft. |
+| `SOLVED` | Richtiger Täter überführt. |
+| `WRONG_ACCUSATION` | Falsche Anklage. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static EvidenceGraphSubsystem.Verdict[] values()` | – | – | – | – |
+| `static EvidenceGraphSubsystem.Verdict valueOf(String name)` | – | `name` | – | – |
+
+## `FarmingTickSubsystem`
+
+```text
+final class FarmingTickSubsystem extends AbstractGenreSubsystem
+```
+
+Farming-Tick-Modul (`#3024`, DSL-Modul `farming`): Beete mit Wachstumsstufen, Bewässerung und Tageswechsel alle `TICKS_PER_DAY` Ticks. Gegossene Pflanzen wachsen beim Tageswechsel um eine Stufe, trockene welken nach zwei Tagen. Befehle: `plant <beet> <saat>`, `water <beet>`, `harvest <beet>`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TICKS_PER_DAY` | `int` | `60` | Ticks pro Spieltag. |
+| `PLOTS` | `int` | `6` | Anzahl Beete. |
+| `CROPS` | `Map<String, Integer>` | – | Saatgut → Tage bis zur Reife. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FarmingTickSubsystem()` | Erzeugt das Modul. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int day()` | Liefert den aktuellen Spieltag. | – | Tag (ab 1) | – |
+| `int harvested()` | Liefert die Anzahl geernteter Pflanzen. | – | Ernten | – |
+
+## `FarmSimClock`
+
+```text
+final class FarmSimClock
+```
+
+Zeit-, Wetter- und Pflanzenwachstums-Scheduler (`#3041`). Ein Spieltag endet mit `sleepNextDay()`: Die Ausdauer wird aufgefüllt, das Tageszeit-Segment springt auf den Morgen zurück, gegossene Felder wachsen um eine Stufe, ungegossene Felder pausieren genau diesen einen Tag, und danach verdunstet die Bodenfeuchte. Das Wetter des neuen Tages kommt aus einer injizierten `Forecast`. An Regentagen werden alle bepflanzten Felder zu Tagesbeginn automatisch bewässert. Nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_STAMINA` | `int` | `100` | Ausdauer nach dem Schlafen. |
+| `WATER_COST` | `int` | `5` | Ausdauerkosten einer Bewässerung. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FarmSimClock(int plots, FarmSimClock.Forecast forecast)` | Erzeugt den Scheduler und wendet das Wetter des ersten Tages an. | `plots`: Anzahl Felder (`>= 1`)<br>`forecast`: Wetterprognose | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean plant(int plot, int ripeAfterDays)` | Pflanzt auf einem leeren Feld. | `plot`: Feld<br>`ripeAfterDays`: benötigte Wachstumsstufen bis zur Reife (`>= 1`) | `true`, wenn gepflanzt | – |
+| `boolean water(int plot)` | Bewässert ein bepflanztes Feld für den laufenden Tag. | `plot`: Feld | `true`, wenn bewässert (unzureichende Ausdauer oder leeres Feld: `false`) | – |
+| `FarmSimClock.DayPart advanceSegment()` | Schaltet das Tageszeit-Segment eine Stufe weiter, höchstens bis `DayPart#NIGHT`. | – | neues Segment | – |
+| `FarmSimClock.DayReport sleepNextDay()` | Beendet den Tag: Wachstum und Verdunstung, dann neuer Tag mit Ausdauer-Reset, Morgen und Wetter. | – | Bericht über den beendeten Tag und das Wetter des neuen Tages | – |
+| `int day()` | Liefert den aktuellen Spieltag. | – | Tag (ab 1) | – |
+| `FarmSimClock.DayPart dayPart()` | Liefert das aktuelle Tageszeit-Segment. | – | Segment | – |
+| `int stamina()` | Liefert die verbleibende Ausdauer. | – | Ausdauer | – |
+| `boolean rainToday()` | Liefert, ob heute geregnet hat. | – | `true` bei Regen | – |
+| `int growth(int plot)` | Liefert die Wachstumsstufe eines Felds. | `plot`: Feld | Stufe | – |
+| `boolean isMoist(int plot)` | Liefert, ob ein Feld heute bewässert ist. | `plot`: Feld | `true`, wenn feucht | – |
+| `boolean isRipe(int plot)` | Liefert, ob ein Feld reif ist. | `plot`: Feld | `true`, wenn bepflanzt und reif | – |
+
+## `FarmSimClock.DayPart`
+
+```text
+static final enum FarmSimClock.DayPart
+```
+
+Tageszeit-Segmente eines Spieltags in Reihenfolge.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MORNING` | Morgen (Tagesbeginn). |
+| `DAY` | Tag. |
+| `EVENING` | Abend. |
+| `NIGHT` | Nacht (letztes Segment vor dem Schlafen). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FarmSimClock.DayPart[] values()` | – | – | – | – |
+| `static FarmSimClock.DayPart valueOf(String name)` | – | `name` | – | – |
+
+## `FarmSimClock.DayReport`
+
+```text
+static final record FarmSimClock.DayReport
+```
+
+Ergebnis eines Tageswechsels.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `day` | `int` | neuer Spieltag |
+| `rain` | `boolean` | Wetter des neuen Tages |
+| `grown` | `List<Integer>` | Plätze, die am beendeten Tag gegossen waren und gewachsen sind |
+| `paused` | `List<Integer>` | Plätze, die am beendeten Tag ungegossen waren und pausierten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DayReport(int day, boolean rain, List<Integer> grown, List<Integer> paused)` | Friert die Listen unveränderlich ein. | `day`<br>`rain`<br>`grown`<br>`paused` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int day()` | – | – | – | – |
+| `boolean rain()` | – | – | – | – |
+| `List<Integer> grown()` | – | – | – | – |
+| `List<Integer> paused()` | – | – | – | – |
+
+## `FarmSimClock.Forecast`
+
+```text
+static interface FarmSimClock.Forecast
+```
+
+Wetterprognose je Spieltag.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isRain(int day)` | Liefert, ob es am angegebenen Tag regnet. | `day`: Spieltag (ab 1) | `true` bei Regen | – |
+
+## `GenreLifecycle`
+
+```text
+final enum GenreLifecycle
+```
+
+Lebenszyklus-Zustände eines `GenreSubsystem` (`#3024`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CREATED` | Instanziiert, aber noch nicht initialisiert. |
+| `RUNNING` | Initialisiert und tick-/befehlsbereit. |
+| `DISPOSED` | Freigegeben; keine weitere Nutzung erlaubt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GenreLifecycle[] values()` | – | – | – | – |
+| `static GenreLifecycle valueOf(String name)` | – | `name` | – | – |
+
+## `GenreSubsystem`
+
+```text
+interface GenreSubsystem
+```
+
+Wiederverwendbare, registrierbare Genre-Zustandsmaschine (`#3024`). Ein Modul kapselt die Spielregeln eines Genres (Grid-Taktik, Deckbuilding, Farming …) ohne Abhängigkeit auf Core, Grafik oder LWJGL und wird aus `@->{ ... }<<`-Java-Blöcken über `GenreSubsystemRegistry#execute(String, String, String...)` bzw. `execute(String, List)` angesprochen. Lebenszyklus: `GenreLifecycle#CREATED` → `initialize(long)` → `GenreLifecycle#RUNNING` → `dispose()` → `GenreLifecycle#DISPOSED`. `tick()` und `execute(String, List)` sind nur im Zustand `RUNNING` erlaubt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String id()` | Liefert die stabile Modul-ID (z. B. `"grid_tactics"`). | – | Modul-ID | – |
+| `String dslModule()` | Liefert den DSL-Modulnamen, unter dem Vorlagen das Modul in `template.vjava.json` anfordern (z. B. `"grid"`, `"cards"`). | – | DSL-Modulname | – |
+| `GenreLifecycle lifecycle()` | Liefert den aktuellen Lebenszyklus-Zustand. | – | Lebenszyklus-Zustand | – |
+| `void initialize(long seed)` | Initialisiert das Modul deterministisch. | `seed`: Seed für alle Zufallsentscheidungen des Moduls | – | `IllegalStateException`: wenn das Modul nicht im Zustand `CREATED` ist |
+| `void tick()` | Schreitet die Simulation um einen festen Tick voran. | – | – | `IllegalStateException`: wenn das Modul nicht läuft |
+| `String execute(String command, List<String> args)` | Führt einen Skriptbefehl aus (Einstiegspunkt für `@->{ ... }<<`-Blöcke). | `command`: Befehlsname<br>`args`: Befehlsargumente | Ergebnis-Text (z. B. `"ok"` oder `"rejected:<grund>"`) | `IllegalStateException`: wenn das Modul nicht läuft<br>`IllegalArgumentException`: bei unbekanntem Befehl oder fehlerhaften Argumenten |
+| `List<List<String>> suggestedCommands()` | Liefert eine Liste der aktuell sinnvollen Befehle (für Bots und Autovervollständigung). Jeder Eintrag ist eine vollständige Befehlszeile, deren erstes Token der Befehl ist. | – | gültige Befehlszeilen (deterministisch sortiert, ggf. leer) | – |
+| `SortedMap<String, String> snapshot()` | Liefert einen kanonischen, deterministisch sortierten Zustands-Schnappschuss. | – | Schlüssel/Wert-Schnappschuss | – |
+| `void dispose()` | Gibt alle Ressourcen frei; danach ist das Modul unbenutzbar. | – | – | – |
+
+## `GenreSubsystemRegistry`
+
+```text
+final class GenreSubsystemRegistry
+```
+
+Registry der Genre-Module (`#3024`). Fabriken werden unter ihrer Modul-ID registriert; aktivierte Instanzen stehen Skripten über `execute(String, String, String...)` zur Verfügung, z. B. in einem `@->{ genre.execute("grid_tactics", "end_turn"); }<<`-Block. Die Registry hat keine Abhängigkeit auf Core, Grafik oder LWJGL und ist damit vollständig headless nutzbar.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GenreSubsystemRegistry()` | Erzeugt eine leere Registry. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GenreSubsystemRegistry withDefaults()` | Erzeugt eine Registry mit allen sieben Standard-Genre-Modulen (Grid-Taktik, Deckbuilding, Farming, Evidence-Graph, Co-op-Lobby, Platformer, RPG-Party). | – | befüllte Registry | – |
+| `void register(Supplier<? extends GenreSubsystem> factory)` | Registriert eine Modul-Fabrik; ID und DSL-Modul werden aus einer Probe-Instanz gelesen. | `factory`: Fabrik, die bei jedem Aufruf eine neue, unabhängige Instanz liefert | – | `IllegalArgumentException`: bei doppelter ID oder doppeltem DSL-Modul |
+| `SortedSet<String> ids()` | Liefert alle registrierten Modul-IDs (sortiert). | – | Modul-IDs | – |
+| `SortedMap<String, String> dslModules()` | Liefert die Zuordnung DSL-Modulname → Modul-ID (sortiert). | – | unveränderliche Zuordnung | – |
+| `Optional<String> idForModule(String dslModule)` | Sucht die Modul-ID zu einem DSL-Modulnamen. | `dslModule`: DSL-Modulname (z. B. `"cards"`) | Modul-ID oder leer | – |
+| `GenreSubsystem create(String id)` | Erzeugt eine neue, nicht initialisierte Instanz (isoliert von allen anderen). | `id`: Modul-ID | neue Instanz im Zustand `GenreLifecycle#CREATED` | `IllegalArgumentException`: bei unbekannter ID |
+| `GenreSubsystem activate(String id, long seed)` | Erzeugt, initialisiert und aktiviert ein Modul (ersetzt eine bestehende aktive Instanz gleicher ID). | `id`: Modul-ID<br>`seed`: Seed | aktive Instanz | – |
+| `Optional<GenreSubsystem> active(String id)` | Liefert eine aktive Instanz. | `id`: Modul-ID | aktive Instanz oder leer | – |
+| `Collection<GenreSubsystem> activeSubsystems()` | Liefert alle aktiven Instanzen in Aktivierungsreihenfolge. | – | aktive Instanzen | – |
+| `String execute(String id, String command, String... args)` | Skript-Einstiegspunkt: führt einen Befehl auf einem aktiven Modul aus. | `id`: Modul-ID<br>`command`: Befehl<br>`args`: Argumente | Ergebnis-Text des Moduls | `IllegalStateException`: wenn das Modul nicht aktiv ist |
+| `void tickAll()` | Tickt alle aktiven Module in Aktivierungsreihenfolge. | – | – | – |
+| `SortedMap<String, String> snapshot()` | Liefert einen kanonischen Gesamtschnappschuss aller aktiven Module (`id.schlüssel=wert`). | – | sortierter Schnappschuss | – |
+| `String checksum()` | Liefert die SHA-256-Prüfsumme des Gesamtschnappschusses (hexadezimal). | – | Prüfsumme | – |
+| `void disposeAll()` | Gibt alle aktiven Module frei und leert die Aktivliste. | – | – | – |
+
+## `GridInventory`
+
+```text
+final class GridInventory
+```
+
+2D-Grid-Inventar mit Rechteck-Packing (`#4028`). Gegenstände belegen rechteckige Zellbereiche; die Abmessungen liegen beim Aufrufer und nicht in der `ItemDefinition`. Jede Zelle hält höchstens einen Gegenstand. Schlägt eine Operation fehl, bleibt der Zustand unverändert. Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GridInventory(int columns, int rows)` | Erzeugt ein leeres Grid. | `columns`: Spalten (`>= 1`)<br>`rows`: Zeilen (`>= 1`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int columns()` | Liefert die Spaltenanzahl. | – | Spalten | – |
+| `int rows()` | Liefert die Zeilenanzahl. | – | Zeilen | – |
+| `boolean place(UUID id, int x, int y, int width, int height)` | Platziert einen Gegenstand an einer festen Position. | `id`: Instanz-ID (darf noch nicht platziert sein)<br>`x`: linke Spalte<br>`y`: obere Zeile<br>`width`: Breite<br>`height`: Höhe | `true`, wenn platziert; `false` bei Kollision, Überlauf oder doppelter ID | – |
+| `Optional<GridInventory.Cell> findFirstFit(int width, int height)` | Sucht die erste freie Position (zeilenweise von oben links) für ein Rechteck. | `width`: Breite<br>`height`: Höhe | Position oder leer, wenn kein Platz ist | – |
+| `boolean tryAutoPlace(UUID id, int width, int height)` | Platziert einen Gegenstand an der ersten freien Position. | `id`: Instanz-ID<br>`width`: Breite<br>`height`: Höhe | `true`, wenn platziert | – |
+| `boolean rotate(UUID id)` | Dreht einen Gegenstand um 90° (Breite und Höhe vertauschen) und behält die obere linke Ecke bei. | `id`: Instanz-ID | `true`, wenn gedreht; `false` bei unbekannter ID, Überlauf oder Kollision | – |
+| `boolean move(UUID id, int x, int y)` | Verschiebt einen Gegenstand auf eine neue obere linke Ecke. | `id`: Instanz-ID<br>`x`: neue linke Spalte<br>`y`: neue obere Zeile | `true`, wenn verschoben | – |
+| `boolean remove(UUID id)` | Entfernt einen Gegenstand. | `id`: Instanz-ID | `true`, wenn er vorhanden war | – |
+| `Optional<GridInventory.Placement> placement(UUID id)` | Liefert die Platzierung eines Gegenstands. | `id`: Instanz-ID | Platzierung oder leer | – |
+| `Optional<UUID> at(int x, int y)` | Liefert den Gegenstand in einer Zelle. | `x`: Spalte<br>`y`: Zeile | Instanz-ID oder leer | – |
+| `List<GridInventory.Placement> placements()` | Liefert alle Platzierungen in Einfügereihenfolge. | – | unveränderliche Liste | – |
+| `int occupiedCells()` | Zählt die belegten Zellen. | – | Anzahl belegter Zellen | – |
+
+## `GridInventory.Cell`
+
+```text
+static final record GridInventory.Cell
+```
+
+Freie Startposition für ein Rechteck.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `int` | linke Spalte |
+| `y` | `int` | obere Zeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Cell(int x, int y)` | – | `x`<br>`y` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int x()` | – | – | – | – |
+| `int y()` | – | – | – | – |
+
+## `GridInventory.Placement`
+
+```text
+static final record GridInventory.Placement
+```
+
+Ein platzierter Gegenstand.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `UUID` | Instanz-ID des Gegenstands |
+| `x` | `int` | linke Spalte |
+| `y` | `int` | obere Zeile |
+| `width` | `int` | Breite in Zellen |
+| `height` | `int` | Höhe in Zellen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Placement(UUID id, int x, int y, int width, int height)` | Prüft die Komponenten. | `id`<br>`x`<br>`y`<br>`width`<br>`height` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `UUID id()` | – | – | – | – |
+| `int x()` | – | – | – | – |
+| `int y()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+
+## `GridTacticsSubsystem`
+
+```text
+final class GridTacticsSubsystem extends AbstractGenreSubsystem
+```
+
+Grid-Taktik-Modul (`#3024`, DSL-Modul `grid`): rundenbasierte Einheiten auf einem 8×8-Raster mit Spieler- und Gegnerzug. Befehle: `move <einheit> <x> <y>` (Manhattan-Reichweite 3, Feld frei), `attack <einheit> <ziel>` (benachbart, 3–5 Schaden), `end_turn`, `reset`. Im Gegnerzug rückt in jedem Tick eine Gegnereinheit auf die nächste Spielereinheit zu bzw. greift an; danach beginnt der nächste Spielerzug.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SIZE` | `int` | `8` | Kantenlänge des Rasters. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GridTacticsSubsystem()` | Erzeugt das Modul. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `GridTacticsSubsystem.Phase phase()` | Liefert die aktuelle Zugphase. | – | Phase | – |
+
+## `GridTacticsSubsystem.Phase`
+
+```text
+static final enum GridTacticsSubsystem.Phase
+```
+
+Zugphase.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `PLAYER_TURN` | Spieler ist am Zug. |
+| `ENEMY_TURN` | Gegner ist am Zug (wird in Ticks abgearbeitet). |
+| `FINISHED` | Eine Seite ist besiegt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GridTacticsSubsystem.Phase[] values()` | – | – | – | – |
+| `static GridTacticsSubsystem.Phase valueOf(String name)` | – | `name` | – | – |
+
+## `Hurtbox`
+
+```text
+final record Hurtbox
+```
+
+Verwundbare Form eines Ziels (`#4038`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `targetId` | `String` | Ziel-Kennung |
+| `shape` | `CollisionShape` | Form der Hurtbox |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Hurtbox(String targetId, CollisionShape shape)` | Validiert die Felder. | `targetId`<br>`shape` | `NullPointerException`: bei fehlenden Feldern |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String targetId()` | – | – | – | – |
+| `CollisionShape shape()` | – | – | – | – |
+
+## `InventoryContainer`
+
+```text
+interface InventoryContainer
+```
+
+Generisches Inventar mit atomarem Commit/Rollback-Protokoll (`#4024`). Bestandsänderungen laufen ausschließlich über `InventoryTransaction`s; die Komfortmethoden `tryInsert`, `tryExtract` und `transferTo` sind alles-oder-nichts und können weder Items duplizieren noch verlieren.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int slotCount()` | Liefert die Slot-Anzahl. | – | Slots | – |
+| `ItemInstance slot(int index)` | Liefert den Inhalt eines Slots. | `index`: Slot | Stapel oder `null` | – |
+| `long version()` | Liefert die Versionsnummer (steigt mit jedem Commit). | – | Version | – |
+| `InventoryTransaction begin()` | Beginnt eine Transaktion auf einer Arbeitskopie. | – | offene Transaktion | – |
+| `List<ItemInstance> contents()` | Liefert alle belegten Slots in Slot-Reihenfolge. | – | unveränderliche Liste | – |
+| `int count(String definitionId)` | Zählt die Stückzahl einer Item-ID. | `definitionId`: Item-ID | Summe | – |
+| `long totalQuantity()` | Zählt alle Stück im Inventar. | – | Summe | – |
+| `boolean tryInsert(ItemInstance stack)` | Fügt einen Stapel atomar ein. | `stack`: Stapel | `true`, wenn vollständig eingefügt | – |
+| `List<ItemInstance> tryExtract(String definitionId, int count)` | Entnimmt atomar genau `count` Stück. | `definitionId`: Item-ID<br>`count`: Anzahl | entnommene Teilstapel oder leere Liste | – |
+| `boolean splitStack(int slot, int amount)` | Spaltet atomar einen Teilstapel in einen freien Slot ab. | `slot`: Slot<br>`amount`: Anzahl | `true` bei Erfolg | – |
+| `boolean mergeSlots(int from, int to)` | Führt kompatible Stapel aus `from` in `to` zusammen, bis `maxStack` erreicht ist (`#4030`). | `from`: Quell-Slot<br>`to`: Ziel-Slot | `true`, wenn etwas übertragen wurde | – |
+| `boolean transferTo(InventoryContainer target, String definitionId, int count)` | Überträgt atomar `count` Stück in ein anderes Inventar (Zwei-Phasen-Commit). Passt nicht alles ins Ziel, werden beide Seiten zurückgerollt. | `target`: Ziel<br>`definitionId`: Item-ID<br>`count`: Anzahl | `true`, wenn übertragen | – |
+
+## `InventoryTransaction`
+
+```text
+interface InventoryTransaction extends AutoCloseable
+```
+
+Transaktion auf einem `InventoryContainer` (`#4024`). Alle Operationen wirken zunächst nur auf eine Arbeitskopie; erst `commit()` übernimmt sie atomar, `rollback()` verwirft sie. Jede einzelne Operation ist ihrerseits alles-oder-nichts. Für Transaktionen über mehrere Container gilt das Zwei-Phasen-Protokoll `prepare()` (alle) → `commit()` (alle).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean insert(ItemInstance stack)` | Fügt einen Stapel vollständig ein (zuerst auf passende Stapel, dann in freie Slots). | `stack`: Stapel | `true`, wenn alles Platz fand; sonst bleibt die Arbeitskopie unverändert | – |
+| `List<ItemInstance> extract(String definitionId, int count)` | Entnimmt genau `count` Stück einer Item-ID. | `definitionId`: Item-ID<br>`count`: Anzahl (`> 0`) | entnommene Teilstapel oder leere Liste, wenn nicht genug vorhanden ist (dann unverändert) | – |
+| `boolean split(int slot, int amount)` | Spaltet `amount` Stück eines Slots in einen freien Slot ab (neue UUID). | `slot`: Quell-Slot<br>`amount`: Anzahl (`1..count-1`) | `true` bei Erfolg; sonst unverändert | – |
+| `boolean merge(int from, int to)` | Führt den Stapel aus `from` in `to` zusammen, soweit er bis `maxStack` passt (`#4030`). Nur Stapel mit gleicher Definition, Haltbarkeit und Daten (`ItemInstance#stacksWith`) werden verbunden; der Rest bleibt im Quell-Slot. Die Standardimplementierung unterstützt das nicht. | `from`: Quell-Slot<br>`to`: Ziel-Slot | `true`, wenn mindestens ein Stück übertragen wurde; sonst unverändert | `UnsupportedOperationException`: wenn die Implementierung Zusammenführen nicht unterstützt |
+| `boolean prepare()` | Prüft, ob die Transaktion übernommen werden kann (keine konkurrierende Änderung seit `begin`). | – | `true`, wenn `commit()` gelingen wird | – |
+| `void commit()` | Übernimmt die Arbeitskopie atomar. | – | – | `IllegalStateException`: wenn die Transaktion nicht offen ist oder der Container zwischenzeitlich geändert wurde |
+| `void rollback()` | Verwirft die Arbeitskopie (idempotent). | – | – | – |
+| `boolean isOpen()` | Liefert, ob die Transaktion noch offen ist. | – | `true`, wenn weder übernommen noch verworfen | – |
+| `void close()` | Verwirft eine noch offene Transaktion. | – | – | – |
+
+## `ItemCategory`
+
+```text
+final enum ItemCategory
+```
+
+Grundtyp einer `ItemDefinition` (`#4023`).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `WEAPON` | Waffe. |
+| `ARMOR` | Rüstung oder Kleidung. |
+| `CONSUMABLE` | Verbrauchsgegenstand. |
+| `MATERIAL` | Crafting-Material. |
+| `QUEST` | Quest-Gegenstand. |
+| `MISC` | Sonstiges. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ItemCategory[] values()` | – | – | – | – |
+| `static ItemCategory valueOf(String name)` | – | `name` | – | – |
+
+## `ItemDefinition`
+
+```text
+final record ItemDefinition
+```
+
+Statische, unveränderliche Item-Definition (`#4023`); wird von beliebig vielen `ItemInstance`s geteilt und zentral in der `ItemRegistry` verwaltet.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige ID (z. B. `"sword.iron"`) |
+| `category` | `ItemCategory` | Grundtyp |
+| `maxStack` | `int` | maximale Stapelgröße (`>= 1`) |
+| `baseWeight` | `double` | Basisgewicht je Stück (`>= 0`) |
+| `tags` | `Set<String>` | Tags (unveränderlich, sortiert) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ItemDefinition(String id, ItemCategory category, int maxStack, double baseWeight, Set<String> tags)` | Prüft die Komponenten und friert die Tags sortiert ein. | `id`<br>`category`<br>`maxStack`<br>`baseWeight`<br>`tags` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean hasTag(String tag)` | Liefert, ob die Definition ein Tag trägt. | `tag`: Tag | `true`, wenn vorhanden | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `ItemCategory category()` | – | – | – | – |
+| `int maxStack()` | – | – | – | – |
+| `double baseWeight()` | – | – | – | – |
+| `Set<String> tags()` | – | – | – | – |
+
+## `ItemInstance`
+
+```text
+final class ItemInstance
+```
+
+Unveränderliche Item-Instanz (`#4023`): UUID, Stapelgröße, Haltbarkeit und benutzerdefinierte Affix-/NBT-Daten. Die statischen Eigenschaften stehen ausschließlich in der referenzierten `ItemDefinition`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `NO_DURABILITY` | `int` | `-1` | Haltbarkeitswert für „keine Haltbarkeit“. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ItemInstance(UUID uuid, ItemDefinition definition, int count, int durability, TagValue.CompoundTag data)` | Erzeugt eine Instanz. | `uuid`: eindeutige Instanz-ID<br>`definition`: Definition (Referenz aus der `ItemRegistry`)<br>`count`: Stapelgröße (`1..maxStack`)<br>`durability`: Haltbarkeit (`>= 0` oder `NO_DURABILITY`)<br>`data`: benutzerdefinierte Daten (`null` = leer) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ItemInstance of(UUID uuid, ItemDefinition definition, int count)` | Erzeugt eine Instanz ohne Haltbarkeit und Zusatzdaten. | `uuid`: Instanz-ID<br>`definition`: Definition<br>`count`: Stapelgröße | Instanz | – |
+| `UUID uuid()` | Liefert die Instanz-ID. | – | UUID | – |
+| `ItemDefinition definition()` | Liefert die geteilte Definition. | – | Definition | – |
+| `int count()` | Liefert die Stapelgröße. | – | Anzahl | – |
+| `int durability()` | Liefert die Haltbarkeit. | – | Haltbarkeit oder `NO_DURABILITY` | – |
+| `TagValue.CompoundTag data()` | Liefert die benutzerdefinierten Daten. | – | Verbund (nie `null`) | – |
+| `double weight()` | Liefert das Gesamtgewicht des Stapels. | – | `count · baseWeight` | – |
+| `ItemInstance withCount(int newCount)` | Liefert eine Kopie mit anderer Stapelgröße (gleiche UUID). | `newCount`: neue Anzahl | Instanz | – |
+| `ItemInstance withDurability(int newDurability)` | Liefert eine Kopie mit anderer Haltbarkeit. | `newDurability`: neue Haltbarkeit | Instanz | – |
+| `ItemInstance withData(String key, TagValue value)` | Liefert eine Kopie mit gesetztem Datenfeld. | `key`: Schlüssel<br>`value`: Wert | Instanz | – |
+| `ItemInstance copyAs(UUID newUuid, int newCount)` | Liefert eine Kopie mit neuer UUID (z. B. für abgespaltene Teilstapel). | `newUuid`: neue UUID<br>`newCount`: Anzahl | Instanz | – |
+| `boolean stacksWith(ItemInstance other)` | Prüft, ob zwei Instanzen zu einem Stapel zusammengeführt werden dürfen (gleiche Definition, Haltbarkeit und Daten, `maxStack > 1`). | `other`: andere Instanz | `true`, wenn stapelbar | – |
+| `boolean equals(Object o)` | – | `o` | – | – |
+| `int hashCode()` | – | – | – | – |
+| `String toString()` | – | – | – | – |
+
+## `ItemInstanceCodec`
+
+```text
+final class ItemInstanceCodec
+```
+
+JSON- und Binär-Serialisierung von `ItemInstance`s (`#4023`). Gespeichert wird nur die Definitions-ID; beim Laden wird sie über die `ItemRegistry` aufgelöst, sodass die Definitionsreferenz erhalten bleibt. JSON: `{"format":"kagayaki.item/1","uuid":…,"item":…,"count":…,"durability":…,"data":{…}}`, jeder `TagValue` als `{"t":<typ>,"v":<wert>}`; `long` als Dezimal-String, `double` als IEEE-754-Bitmuster (Hex-String) — dadurch bitgenau. Binär (Big Endian): Magic `KITM`, Version, UUID, ID, Anzahl, Haltbarkeit, Daten in Präfixnotation mit Typ-Byte.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAGIC` | `int` | `1263096909` | Magic-Zahl `KITM`. |
+| `VERSION` | `int` | `1` | Formatversion. |
+| `JSON_FORMAT` | `String` | `"kagayaki.item/1"` | Format-Kennung im JSON. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String toJson(ItemInstance item)` | Serialisiert eine Instanz nach JSON. | `item`: Instanz | JSON-Text | – |
+| `static JsonObject toJsonTree(ItemInstance item)` | Serialisiert eine Instanz in einen JSON-Baum. | `item`: Instanz | JSON-Objekt | – |
+| `static ItemInstance fromJson(String json, ItemRegistry registry)` | Liest eine Instanz aus JSON. | `json`: JSON-Text<br>`registry`: Registry zur Auflösung der Definition | Instanz | `IllegalArgumentException`: bei unbekanntem Format oder unbekannter Item-ID |
+| `static ItemInstance fromJsonTree(JsonObject root, ItemRegistry registry)` | Liest eine Instanz aus einem JSON-Baum. | `root`: JSON-Objekt<br>`registry`: Registry | Instanz | – |
+| `static byte[] toBinary(ItemInstance item)` | Serialisiert eine Instanz binär. | `item`: Instanz | Bytes | – |
+| `static ItemInstance fromBinary(byte[] data, ItemRegistry registry)` | Liest eine Instanz aus Binärdaten. | `data`: Bytes<br>`registry`: Registry | Instanz | `IllegalArgumentException`: bei falscher Magic/Version oder abgeschnittenen Daten |
+
+## `ItemRegistry`
+
+```text
+final class ItemRegistry
+```
+
+Zentrale Registry der `ItemDefinition`s (`#4023`); Deserialisierung löst IDs hierüber auf, sodass Instanzen stets dieselbe Definitionsreferenz teilen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ItemRegistry()` | Erzeugt eine leere Registry. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ItemDefinition register(ItemDefinition definition)` | Registriert eine Definition. Eine identische erneute Registrierung liefert die vorhandene Referenz. | `definition`: Definition | registrierte (kanonische) Referenz | `IllegalArgumentException`: wenn die ID bereits mit abweichender Definition belegt ist |
+| `ItemDefinition get(String id)` | Liefert eine Definition. | `id`: Item-ID | Definition | `IllegalArgumentException`: wenn unbekannt |
+| `boolean contains(String id)` | Liefert, ob eine ID registriert ist. | `id`: Item-ID | `true`, wenn registriert | – |
+| `List<ItemDefinition> definitions()` | Liefert alle Definitionen sortiert nach ID. | – | unveränderliche Liste | – |
+| `int size()` | Liefert die Anzahl der Definitionen. | – | Anzahl | – |
+
+## `LedgerEntry`
+
+```text
+final record LedgerEntry
+```
+
+Unveränderlicher Eintrag im `TransactionLedger` (`#4027`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sequence` | `long` | laufende Nummer (0-basiert) |
+| `kind` | `LedgerEntry.Kind` | Art |
+| `reference` | `String` | Referenz (Angebot, Loot-Tabelle, Rezept, Grund) |
+| `accepted` | `boolean` | `true`, wenn gebucht; abgelehnte Versuche werden zur Prüfung ebenfalls protokolliert |
+| `detail` | `String` | Ablehnungsgrund oder Zusatzinformation |
+| `walletDelta` | `SortedMap<String, Long>` | Kontostandsänderungen je Währung |
+| `itemDelta` | `SortedMap<String, Long>` | Bestandsänderungen je Item-ID |
+| `chainHash` | `long` | verketteter Hash über alle Einträge bis einschließlich diesem |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LedgerEntry(long sequence, LedgerEntry.Kind kind, String reference, boolean accepted, String detail, SortedMap<String, Long> walletDelta, SortedMap<String, Long> itemDelta, long chainHash)` | – | `sequence`<br>`kind`<br>`reference`<br>`accepted`<br>`detail`<br>`walletDelta`<br>`itemDelta`<br>`chainHash` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String canonical()` | Liefert die kanonische Textform (Grundlage des Hashes). | – | Textform | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long sequence()` | – | – | – | – |
+| `LedgerEntry.Kind kind()` | – | – | – | – |
+| `String reference()` | – | – | – | – |
+| `boolean accepted()` | – | – | – | – |
+| `String detail()` | – | – | – | – |
+| `SortedMap<String, Long> walletDelta()` | – | – | – | – |
+| `SortedMap<String, Long> itemDelta()` | – | – | – | – |
+| `long chainHash()` | – | – | – | – |
+
+## `LedgerEntry.Kind`
+
+```text
+static final enum LedgerEntry.Kind
+```
+
+Art eines Eintrags.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `GRANT` | Gutschrift (z. B. Startkapital, Quest-Belohnung). |
+| `PURCHASE` | Händlerkauf. |
+| `LOOT` | Loot-Wurf. |
+| `CRAFT` | Crafting-Versuch. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static LedgerEntry.Kind[] values()` | – | – | – | – |
+| `static LedgerEntry.Kind valueOf(String name)` | – | `name` | – | – |
+
+## `LootRoller`
+
+```text
+final class LootRoller
+```
+
+Verschachtelte gewichtete Loot-Tabellen mit Garantie-, Bedingungs- und Pity-Logik (`#4046`). Ein `roll` ist eine Ziehung. Ein Eintrag mit `Kind#TABLE` zieht rekursiv aus einer Unter-Tabelle. `guaranteed`-Einträge fallen bei jeder Ziehung aus. Einträge mit `requiredFlag` erscheinen nur, wenn das Flag gesetzt ist (z. B. Quest aktiv). Ein Pity-Limit `n` garantiert den Drop spätestens bei der n-ten Ziehung ohne vorherigen Drop; danach startet der Zähler neu.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_DEPTH` | `int` | `16` | Maximale Verschachtelungstiefe, schützt vor zyklischen Tabellen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LootRoller()` | Erzeugt eine leere Loot-Umgebung. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void register(String tableId, List<LootRoller.Node> nodes)` | Registriert eine Tabelle. | `tableId`: Tabellen-ID<br>`nodes`: Einträge | – | – |
+| `List<String> roll(String tableId, Set<String> flags, SeededRandom random)` | Führt eine Ziehung aus. | `tableId`: Tabelle<br>`flags`: aktive Bedingungsflags<br>`random`: Zufallsquelle | gezogene Item-IDs (leer, wenn nichts fällt) | – |
+
+## `LootRoller.Kind`
+
+```text
+static final enum LootRoller.Kind
+```
+
+Art eines Eintrags.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ITEM` | Direkter Item-Drop. |
+| `TABLE` | Verweis auf eine andere Tabelle. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static LootRoller.Kind[] values()` | – | – | – | – |
+| `static LootRoller.Kind valueOf(String name)` | – | `name` | – | – |
+
+## `LootRoller.Node`
+
+```text
+static final record LootRoller.Node
+```
+
+Gewichteter Eintrag einer Tabelle.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `LootRoller.Kind` | Art des Eintrags |
+| `target` | `String` | Item-ID oder Tabellen-ID |
+| `weight` | `int` | Gewicht (`>= 1`) |
+| `guaranteed` | `boolean` | `true`: fällt bei jeder Ziehung aus, ohne Gewichtung |
+| `requiredFlag` | `String` | Flag, das gesetzt sein muss; `null` für immer aktiv |
+| `pityLimit` | `int` | Pity-Limit (`0` = kein Pity; nur für `Kind#ITEM`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Node(LootRoller.Kind kind, String target, int weight, boolean guaranteed, String requiredFlag, int pityLimit)` | Prüft die Komponenten. | `kind`<br>`target`<br>`weight`<br>`guaranteed`<br>`requiredFlag`<br>`pityLimit` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `LootRoller.Kind kind()` | – | – | – | – |
+| `String target()` | – | – | – | – |
+| `int weight()` | – | – | – | – |
+| `boolean guaranteed()` | – | – | – | – |
+| `String requiredFlag()` | – | – | – | – |
+| `int pityLimit()` | – | – | – | – |
+
+## `LootTable`
+
+```text
+final record LootTable
+```
+
+Gewichtete Loot-Tabelle (`#4027`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Tabellen-ID |
+| `rolls` | `int` | Anzahl Ziehungen |
+| `entries` | `List<LootTable.Entry>` | gewichtete Einträge |
+| `currency` | `String` | Währung des Münzanteils |
+| `minCoins` | `int` | minimale Münzen |
+| `maxCoins` | `int` | maximale Münzen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LootTable(String id, int rolls, List<LootTable.Entry> entries, String currency, int minCoins, int maxCoins)` | Prüft die Komponenten. | `id`<br>`rolls`<br>`entries`<br>`currency`<br>`minCoins`<br>`maxCoins` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int totalWeight()` | Liefert die Gewichtssumme. | – | Summe | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `int rolls()` | – | – | – | – |
+| `List<LootTable.Entry> entries()` | – | – | – | – |
+| `String currency()` | – | – | – | – |
+| `int minCoins()` | – | – | – | – |
+| `int maxCoins()` | – | – | – | – |
+
+## `LootTable.Entry`
+
+```text
+static final record LootTable.Entry
+```
+
+Gewichteter Eintrag.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `itemId` | `String` | Item-ID |
+| `weight` | `int` | Gewicht (`> 0`) |
+| `minCount` | `int` | minimale Anzahl |
+| `maxCount` | `int` | maximale Anzahl |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(String itemId, int weight, int minCount, int maxCount)` | Prüft die Komponenten. | `itemId`<br>`weight`<br>`minCount`<br>`maxCount` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String itemId()` | – | – | – | – |
+| `int weight()` | – | – | – | – |
+| `int minCount()` | – | – | – | – |
+| `int maxCount()` | – | – | – | – |
+
+## `MerchantOffer`
+
+```text
+final record MerchantOffer
+```
+
+Händlerangebot (`#4027`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `merchantId` | `String` | Händler |
+| `itemId` | `String` | angebotenes Item |
+| `count` | `int` | Anzahl je Kauf |
+| `currency` | `String` | Währung |
+| `price` | `long` | Gesamtpreis je Kauf |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MerchantOffer(String merchantId, String itemId, int count, String currency, long price)` | Prüft die Komponenten. | `merchantId`<br>`itemId`<br>`count`<br>`currency`<br>`price` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String merchantId()` | – | – | – | – |
+| `String itemId()` | – | – | – | – |
+| `int count()` | – | – | – | – |
+| `String currency()` | – | – | – | – |
+| `long price()` | – | – | – | – |
+
+## `MerchantSession`
+
+```text
+final class MerchantSession
+```
+
+Händler-Sitzung mit Kauf, Verkauf und Rückkauf-Ringpuffer (`#4047`). Verkaufte Stapel bleiben die letzten `BUYBACK_CAPACITY` Verkäufe im Rückkauf-Puffer, mit Originalinstanz (UUID, Anzahl, Daten/Affixe) und dem gezahlten Verkaufspreis. Jede Operation läuft in einer `InventoryTransaction`; Geldfluss und Inventar ändern sich nur gemeinsam.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BUYBACK_CAPACITY` | `int` | `10` | Maximale Anzahl Einträge im Rückkauf-Puffer. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MerchantSession(String merchantId, String currency, List<MerchantOffer> offers, Map<String, Long> unitSellPrices, ItemRegistry items)` | Erzeugt eine Händler-Sitzung. | `merchantId`: Händler-ID<br>`currency`: Währung der Verkaufspreise<br>`offers`: Kaufangebote<br>`unitSellPrices`: Verkaufspreis je Stück je Item-ID (in `currency`)<br>`items`: Item-Definitionen für die Angebote | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String merchantId()` | Liefert die Händler-ID. | – | ID | – |
+| `List<MerchantSession.Sold> buybackEntries()` | Liefert den aktuellen Rückkauf-Puffer, neuester Eintrag zuerst. | – | unveränderliche Kopie | – |
+| `MerchantSession.Outcome buy(int offerIndex, Wallet wallet, InventoryContainer inventory, Supplier<UUID> ids)` | Kauft ein Angebot. | `offerIndex`: Angebotsindex<br>`wallet`: Guthaben des Spielers<br>`inventory`: Inventar des Spielers<br>`ids`: UUID-Quelle für den neuen Stapel | Ergebnis | – |
+| `MerchantSession.Outcome sell(UUID instanceId, Wallet wallet, InventoryContainer inventory)` | Verkauft einen Stapel aus dem Inventar. Der Stapel muss als Ganzes entnehmbar sein, damit die Originalinstanz exakt erhalten bleibt. | `instanceId`: UUID des Stapels<br>`wallet`: Guthaben des Spielers<br>`inventory`: Inventar des Spielers | Ergebnis | – |
+| `MerchantSession.Outcome buyback(int index, Wallet wallet, InventoryContainer inventory)` | Holt einen verkauften Stapel zurück: Originalinstanz zum exakt gezahlten Verkaufspreis. | `index`: Index im Puffer (0 = zuletzt verkauft)<br>`wallet`: Guthaben des Spielers<br>`inventory`: Inventar des Spielers | Ergebnis | – |
+
+## `MerchantSession.Outcome`
+
+```text
+static final enum MerchantSession.Outcome
+```
+
+Ergebnis einer Händler-Operation.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OK` | Erfolgreich ausgeführt. |
+| `INVALID_INDEX` | Angebots- oder Pufferindex außerhalb des gültigen Bereichs. |
+| `NOT_IN_INVENTORY` | Nicht im Inventar oder nicht als Ganzes entnehmbar. |
+| `NOT_SELLABLE` | Item kann nicht verkauft werden (kein Verkaufspreis). |
+| `NO_FUNDS` | Nicht genug Guthaben. |
+| `INVENTORY_FULL` | Kein Platz im Inventar. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static MerchantSession.Outcome[] values()` | – | – | – | – |
+| `static MerchantSession.Outcome valueOf(String name)` | – | `name` | – | – |
+
+## `MerchantSession.Sold`
+
+```text
+static final record MerchantSession.Sold
+```
+
+Verkaufter Stapel im Rückkauf-Puffer.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `original` | `ItemInstance` | Originalinstanz mit unveränderter UUID und Daten |
+| `currency` | `String` | Währung des Verkaufspreises |
+| `price` | `long` | gezahlter Verkaufspreis, der beim Rückkauf exakt berechnet wird |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Sold(ItemInstance original, String currency, long price)` | Prüft die Komponenten. | `original`<br>`currency`<br>`price` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `ItemInstance original()` | – | – | – | – |
+| `String currency()` | – | – | – | – |
+| `long price()` | – | – | – | – |
+
+## `ModifierLayer`
+
+```text
+final enum ModifierLayer
+```
+
+Modifier-Schichten der Stat-Pipeline (`#4022`) in fester Auswertungsreihenfolge. Endwert = `(basis + Σ FLAT) · (1 + Σ ADDITIVE_PERCENT) · Π (1 + MULTIPLICATIVE_PERCENT)`; ein `OVERRIDE`-Modifier ersetzt das Ergebnis vollständig (der zuletzt hinzugefügte gewinnt).
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FLAT` | Absoluter Zuschlag auf den Basiswert. |
+| `ADDITIVE_PERCENT` | Additive Prozentwerte, untereinander summiert (`0.1` = +10 %). |
+| `MULTIPLICATIVE_PERCENT` | Multiplikative Prozentwerte, untereinander multipliziert (`0.1` = ×1,1). |
+| `OVERRIDE` | Ersetzt den berechneten Wert vollständig. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ModifierLayer[] values()` | – | – | – | – |
+| `static ModifierLayer valueOf(String name)` | – | `name` | – | – |
+
+## `OneWayTileCollider`
+
+```text
+final class OneWayTileCollider
+```
+
+Einweg-Plattformen und zerbrechliche Blöcke für `ACTION_PLATFORMER_2D` (`#3062`): lässt Körper von unten durch Einweg-Plattformen springen, landet nur bei Abwärtsbewegung (`vy > 0`) und vorheriger Fußposition oberhalb der Plattformkante (ohne Tunneling/Durchfallen) und unterstützt gezieltes Absteigen per `Down + Jump`. Zerbrechliche Blöcke blockieren allseitig bis zum Zerbrechen. Nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DROP_THROUGH_FRAMES` | `int` | `8` | Standarddauer des `Down + Jump`-Durchfallfensters in 60-Hz-Frames. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `OneWayTileCollider()` | Erzeugt einen leeren Collider für Einweg-Plattformen und zerbrechliche Blöcke. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addOneWayPlatform(String id, Rect2f bounds)` | Fügt eine Einweg-Plattform hinzu. | `id`: eindeutige Kennung<br>`bounds`: Plattformrechteck | – | – |
+| `void addBreakableBlock(String id, Rect2f bounds, int durability)` | Fügt einen zerbrechlichen Block hinzu. | `id`: eindeutige Kennung<br>`bounds`: Blockrechteck<br>`durability`: Treffer bis zum Zerbrechen (`>= 1`) | – | – |
+| `boolean damageBlock(String id, int amount)` | Beschädigt einen zerbrechlichen Block um `amount` Punkte. | `id`: Block-Kennung<br>`amount`: Schadenspunkte (`>= 1`) | `true`, wenn der Block durch diesen Treffer zerbrochen ist | – |
+| `boolean isBroken(String id)` | Prüft, ob ein zerbrechlicher Block bereits zerbrochen ist. | `id`: Block-Kennung | `true` wenn zerbrochen | – |
+| `int remainingDurability(String id)` | Liefert die verbleibende Haltbarkeit eines zerbrechlichen Blocks. | `id`: Block-Kennung | Haltbarkeit (`0` wenn zerbrochen) | – |
+| `void resetBreakables()` | Stellt alle zerbrechlichen Blöcke auf ihre volle Haltbarkeit zurück. | – | – | – |
+| `List<OneWayTileCollider.OneWayPlatform> oneWayPlatforms()` | Liefert alle registrierten Einweg-Plattformen. | – | Plattformliste | – |
+| `List<OneWayTileCollider.BreakableBlockState> breakableBlocks()` | Liefert den Zustand aller registrierten zerbrechlichen Blöcke. | – | Blockzustände | – |
+| `OneWayTileCollider.VerticalResolution resolveVertical(double bodyX, double prevY, double nextY, double width, double height, double vy, boolean dropThrough)` | Löst vertikale Bewegung gegen Einweg-Plattformen und unzerbrochene Blöcke auf. Einweg-Plattformen blockieren ausschließlich bei `vy > 0`, horizontaler Überlappung, nicht aktivem `dropThrough` und vorheriger Fußposition `prevY + height <= platformTop + EPSILON`, sofern `nextY + height >= platformTop - EPSILON` gilt (swept ohne Durchfallen). | `bodyX`: horizontale linke Körperkante<br>`prevY`: obere Körperkante vor dem Schritt<br>`nextY`: gewünschte obere Körperkante nach dem Schritt<br>`width`: Körperbreite<br>`height`: Körperhöhe<br>`vy`: aktuelle Vertikalgeschwindigkeit (`> 0` = fallend, `< 0` = steigend)<br>`dropThrough`: `true` bei `Down + Jump` zum Durchfallen durch Einweg-Plattformen | aufgelöste Vertikalposition und Ereignisse | – |
+| `double resolveHorizontalBreakables(double prevX, double nextX, double bodyY, double width, double height, boolean breakOnHit)` | Löst horizontale Bewegung gegen noch unzerbrochene Blöcke auf. Optional können Treffer bei einem Dash den berührten Block beschädigen. | `prevX`: linke Kante vor dem Schritt<br>`nextX`: gewünschte linke Kante nach dem Schritt<br>`bodyY`: obere Körperkante<br>`width`: Körperbreite<br>`height`: Körperhöhe<br>`breakOnHit`: `true` (z. B. beim Dash), um einen berührten Block zu beschädigen | aufgelöste horizontale Position | – |
+| `boolean isSupportedOnOneWay(double bodyX, double bodyY, double width, double height, boolean dropThrough)` | Prüft, ob der Körper aktuell auf einer Einweg-Plattform steht. | `bodyX`: linke Körperkante<br>`bodyY`: obere Körperkante<br>`width`: Körperbreite<br>`height`: Körperhöhe<br>`dropThrough`: `true`, wenn Durchfallen aktiv ist | `true` bei Kontakt mit einer Einweg-Plattform | – |
+| `boolean isSupportedOnBreakable(double bodyX, double bodyY, double width, double height)` | Prüft, ob der Körper auf einem noch unzerbrochenen Block steht. | `bodyX`: linke Körperkante<br>`bodyY`: obere Körperkante<br>`width`: Körperbreite<br>`height`: Körperhöhe | `true` bei Stand auf einem Block | – |
+
+## `OneWayTileCollider.BreakableBlockState`
+
+```text
+static final record OneWayTileCollider.BreakableBlockState
+```
+
+Unveränderliche Sicht auf den Zustand eines zerbrechlichen Blocks.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Block-Kennung |
+| `bounds` | `Rect2f` | Kollisionsrechteck |
+| `durability` | `int` | verbleibende Haltbarkeit (`0` = zerbrochen) |
+| `maxDurability` | `int` | anfängliche Haltbarkeit |
+| `broken` | `boolean` | `true`, wenn zerbrochen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BreakableBlockState(String id, Rect2f bounds, int durability, int maxDurability, boolean broken)` | – | `id`<br>`bounds`<br>`durability`<br>`maxDurability`<br>`broken` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `Rect2f bounds()` | – | – | – | – |
+| `int durability()` | – | – | – | – |
+| `int maxDurability()` | – | – | – | – |
+| `boolean broken()` | – | – | – | – |
+
+## `OneWayTileCollider.OneWayPlatform`
+
+```text
+static final record OneWayTileCollider.OneWayPlatform
+```
+
+Einweg-Plattform.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Kennung |
+| `bounds` | `Rect2f` | Rechteck der Plattform (Oberkante ist `bounds.y()`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `OneWayPlatform(String id, Rect2f bounds)` | Prüft die Eingaben. | `id`<br>`bounds` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `Rect2f bounds()` | – | – | – | – |
+
+## `OneWayTileCollider.VerticalResolution`
+
+```text
+static final record OneWayTileCollider.VerticalResolution
+```
+
+Ergebnis der vertikalen Kollisionsauflösung gegen Einweg-Plattformen und zerbrechliche Blöcke.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `y` | `double` | aufgelöste obere Körperkante |
+| `vy` | `double` | aufgelöste Vertikalgeschwindigkeit |
+| `landed` | `boolean` | `true`, wenn auf einer Plattform oder einem Block gelandet |
+| `landedSurfaceId` | `String` | Kennung der getroffenen Plattform/Fläche (oder leer) |
+| `brokenBlockId` | `String` | Kennung eines bei diesem Schritt zerbrochenen Blocks (oder leer) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VerticalResolution(double y, double vy, boolean landed, String landedSurfaceId, String brokenBlockId)` | – | `y`<br>`vy`<br>`landed`<br>`landedSurfaceId`<br>`brokenBlockId` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double y()` | – | – | – | – |
+| `double vy()` | – | – | – | – |
+| `boolean landed()` | – | – | – | – |
+| `String landedSurfaceId()` | – | – | – | – |
+| `String brokenBlockId()` | – | – | – | – |
+
+## `PlatformerAbilities`
+
+```text
+final class PlatformerAbilities
+```
+
+Erweiterte Platformer-Fähigkeiten für `ACTION_PLATFORMER_2D` (`#3061`): ergänzt die 60-Hz-Basissprung-Physik (`PlatformerBody2D`) um kontrolliertes Wall-Sliding, Wall-Jump mit Abstoßimpuls und einen 8-Wege-Air-Dash mit Cooldown-Anzeige. Der Dash ignoriert während 150 ms (9 Frames bei 60 Hz) die Schwerkraft vollständig und stellt danach den Bewegungsimpuls sauber wieder her. Optional bindet er `OneWayTileCollider` (`#3062`) und `CombatJuiceController` (`#3063`) ein. Nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HZ` | `int` | `60` | Simulationsrate in Hz. |
+| `DASH_DURATION_MILLIS` | `int` | `150` | Dash-Dauer in Millisekunden (9 Frames bei 60 Hz, schwerkraftfrei). |
+| `DASH_COOLDOWN_MILLIS` | `int` | `500` | Dash-Abklingzeit in Millisekunden (30 Frames bei 60 Hz). |
+| `DASH_SPEED` | `double` | `540.0` | Dash-Geschwindigkeit in Einheiten je Sekunde. |
+| `WALL_SLIDE_MAX_FALL` | `double` | `120.0` | Maximale Fallgeschwindigkeit beim Wandgleiten. |
+| `WALL_JUMP_SPEED_X` | `double` | `260.0` | Horizontale Abstoßgeschwindigkeit beim Wall-Jump. |
+| `WALL_JUMP_SPEED_Y` | `double` | `460.0` | Vertikale Absprunggeschwindigkeit beim Wall-Jump. |
+| `WALL_COYOTE_MILLIS` | `int` | `80` | Kulanzzeit nach Wandkontakt für Wall-Jumps in Millisekunden. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlatformerAbilities(List<Rect2f> solids, double x, double y, double width, double height)` | Erzeugt den erweiterten Platformer-Körper ohne optionale Zusatz-Collider. | `solids`: feste Rechtecke<br>`x`: linke Kante<br>`y`: obere Kante<br>`width`: Breite (`> 0`)<br>`height`: Höhe (`> 0`) | – |
+| `PlatformerAbilities(List<Rect2f> solids, OneWayTileCollider oneWayCollider, CombatJuiceController combatJuice, double x, double y, double width, double height)` | Erzeugt den erweiterten Platformer-Körper mit optionalem `OneWayTileCollider` und `CombatJuiceController`. | `solids`: feste Rechtecke<br>`oneWayCollider`: Einweg-Plattformen und zerbrechliche Blöcke (optional `null`)<br>`combatJuice`: Hitstop-/Knockback-/I-Frame-Controller (optional `null`)<br>`x`: linke Kante<br>`y`: obere Kante<br>`width`: Breite (`> 0`)<br>`height`: Höhe (`> 0`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `PlatformerAbilities.StepEvent step(PlatformerAbilities.Input input)` | Simuliert einen 60-Hz-Frame inklusive Wall-Slide, Wall-Jump, 8-Wege-Dash, Einweg-Plattformen und optionalem Hitstop/Knockback. | `input`: Frame-Eingabe | ausgelöste Ereignisse | – |
+| `double x()` | Linke Körperkante. | – | x | – |
+| `double y()` | Obere Körperkante. | – | y | – |
+| `double vx()` | Horizontale Geschwindigkeit. | – | vx | – |
+| `double vy()` | Vertikale Geschwindigkeit (negativ = steigend). | – | vy | – |
+| `int facing()` | Blickrichtung (`-1` links, `+1` rechts). | – | Blickrichtung | – |
+| `boolean isGrounded()` | Gibt an, ob der Körper am Boden oder auf einer Plattform steht. | – | `true` bei Bodenkontakt | – |
+| `boolean isWallSliding()` | Gibt an, ob der Körper aktuell kontrolliert an einer Wand gleitet. | – | `true` beim Wall-Slide | – |
+| `int wallSide()` | Liefert die aktuell berührte Wandseite (`-1` links, `0` keine, `+1` rechts). | – | Wandseite | – |
+| `boolean isDashing()` | Gibt an, ob der 8-Wege-Dash gerade aktiv ist. | – | `true` während des 150-ms-Dashs | – |
+| `int dashRemainingMillis()` | Verbleibende aktive Dash-Dauer in Millisekunden. | – | Restdauer in ms | – |
+| `int dashCooldownRemainingMillis()` | Verbleibende Dash-Abklingzeit in Millisekunden für die Cooldown-Anzeige. | – | verbleibender Cooldown in ms (`0` = bereit) | – |
+| `double dashCooldownRatio()` | Normierter Cooldown-Fortschritt (`0.0` = bereit, `1.0` = voller Cooldown). | – | Wert im Intervall `[0.0, 1.0]` | – |
+| `boolean canDash()` | Prüft, ob ein neuer Dash ausgelöst werden kann. | – | `true`, wenn Cooldown abgelaufen und Boden- oder Luft-Dash verfügbar ist | – |
+
+## `PlatformerAbilities.Input`
+
+```text
+static final record PlatformerAbilities.Input
+```
+
+Eingabe für einen 60-Hz-Simulationsschritt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `moveX` | `double` | horizontale Eingabe (`-1..1`) |
+| `moveY` | `double` | vertikale Eingabe (`-1..1`, negativ = oben, positiv = unten) |
+| `jumpPressed` | `boolean` | Sprungtaste wurde in diesem Frame neu gedrückt |
+| `jumpHeld` | `boolean` | Sprungtaste ist gehalten |
+| `dashPressed` | `boolean` | Dash-Taste wurde in diesem Frame neu gedrückt |
+| `downHeld` | `boolean` | Runter-Taste ist gehalten (für `Down + Jump` auf Einweg-Plattformen) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Input(double moveX, double moveY, boolean jumpPressed, boolean jumpHeld, boolean dashPressed, boolean downHeld)` | – | `moveX`<br>`moveY`<br>`jumpPressed`<br>`jumpHeld`<br>`dashPressed`<br>`downHeld` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PlatformerAbilities.Input of(double moveX, boolean jumpPressed, boolean jumpHeld)` | Kurzform für horizontales Laufen und Springen ohne Dash oder Absteigen. | `moveX`: horizontale Eingabe (`-1..1`)<br>`jumpPressed`: Sprung gedrückt<br>`jumpHeld`: Sprung gehalten | Eingabeobjekt | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double moveX()` | – | – | – | – |
+| `double moveY()` | – | – | – | – |
+| `boolean jumpPressed()` | – | – | – | – |
+| `boolean jumpHeld()` | – | – | – | – |
+| `boolean dashPressed()` | – | – | – | – |
+| `boolean downHeld()` | – | – | – | – |
+
+## `PlatformerAbilities.StepEvent`
+
+```text
+static final record PlatformerAbilities.StepEvent
+```
+
+Ereignisse eines simulierten Frames.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `jumped` | `boolean` | normaler Sprung ausgelöst |
+| `wallJumped` | `boolean` | Wall-Jump ausgelöst |
+| `dashed` | `boolean` | 8-Wege-Dash ausgelöst |
+| `droppedThrough` | `boolean` | Abstieg durch eine Einweg-Plattform gestartet |
+| `hitstopFrozen` | `boolean` | `true`, wenn Hitstop den Frame eingefroren hat |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StepEvent(boolean jumped, boolean wallJumped, boolean dashed, boolean droppedThrough, boolean hitstopFrozen)` | – | `jumped`<br>`wallJumped`<br>`dashed`<br>`droppedThrough`<br>`hitstopFrozen` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean jumped()` | – | – | – | – |
+| `boolean wallJumped()` | – | – | – | – |
+| `boolean dashed()` | – | – | – | – |
+| `boolean droppedThrough()` | – | – | – | – |
+| `boolean hitstopFrozen()` | – | – | – | – |
+
+## `PlatformerBody2D`
+
+```text
+final class PlatformerBody2D
+```
+
+Platformer-Körper mit Coyote-Time, Jump-Buffering und variabler Sprunghöhe (`#3035`). Simuliert deterministisch in festen 60-Hz-Schritten; y wächst nach unten. Zeitfenster werden in ganzen Frames ausgewertet (`frames * 1000 <= millis * 60`), ohne Gleitkomma-Summen. Feste Körper sind achsenparallele Rechtecke.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HZ` | `int` | `60` | Simulationsrate. |
+| `COYOTE_MILLIS` | `int` | `100` | Coyote-Time nach Verlassen einer Kante. |
+| `BUFFER_MILLIS` | `int` | `120` | Puffer für Sprungeingaben vor Bodenkontakt. |
+| `RUN_SPEED` | `double` | `180.0` | Laufgeschwindigkeit in Einheiten je Sekunde. |
+| `GRAVITY` | `double` | `1500.0` | Schwerkraft in Einheiten je Sekunde². |
+| `JUMP_SPEED` | `double` | `480.0` | Absprunggeschwindigkeit in Einheiten je Sekunde. |
+| `MAX_FALL` | `double` | `720.0` | Größte Fallgeschwindigkeit. |
+| `JUMP_CUT` | `double` | `0.45` | Faktor, mit dem die Steiggeschwindigkeit beim Loslassen gekappt wird. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlatformerBody2D(List<Rect2f> solids, double x, double y, double width, double height)` | Erzeugt einen Körper. | `solids`: feste Rechtecke<br>`x`: linke Kante<br>`y`: obere Kante<br>`width`: Breite (`> 0`)<br>`height`: Höhe (`> 0`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean step(double move, boolean jumpPressed, boolean jumpHeld)` | Simuliert einen Frame. | `move`: Laufrichtung `-1..1`<br>`jumpPressed`: Sprungtaste wurde in diesem Frame gedrückt<br>`jumpHeld`: Sprungtaste ist gehalten | `true`, wenn in diesem Frame abgesprungen wurde | – |
+| `double x()` | Linke Kante. | – | x | – |
+| `double y()` | Obere Kante. | – | y | – |
+| `double vy()` | Vertikale Geschwindigkeit (negativ = steigend). | – | vy | – |
+| `boolean isGrounded()` | Bodenkontakt nach dem letzten Frame. | – | `true` am Boden | – |
+
+## `PlatformerSubsystem`
+
+```text
+final class PlatformerSubsystem extends AbstractGenreSubsystem
+```
+
+Platformer-Modul (`#3024`, DSL-Modul `physics`): deterministische Festkomma-Bewegung (Milli-Einheiten, 60 Hz) mit Schwerkraft, Sprung, Boden bei `y = 0`, Levelgrenzen und einsammelbaren Münzen. Befehle: `move <-1|0|1>` (horizontale Eingabe), `jump` (nur am Boden).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `LEVEL_WIDTH` | `int` | `64000` | Levelbreite in Milli-Einheiten. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PlatformerSubsystem()` | Erzeugt das Modul. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int x()` | Liefert die horizontale Position. | – | x in Milli-Einheiten | – |
+| `int y()` | Liefert die Höhe über dem Boden. | – | y in Milli-Einheiten | – |
+
+## `Recipe`
+
+```text
+final record Recipe
+```
+
+Crafting-Rezept (`#4027`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Rezept-ID |
+| `inputs` | `SortedMap<String, Integer>` | verbrauchte Items (ID → Anzahl), sortiert |
+| `outputId` | `String` | Ergebnis-Item |
+| `outputCount` | `int` | Ergebnis-Anzahl |
+| `successPermille` | `int` | Erfolgschance in Promille (`0..1000`); bei Misserfolg sind die Zutaten verbraucht |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Recipe(String id, SortedMap<String, Integer> inputs, String outputId, int outputCount, int successPermille)` | Prüft die Komponenten. | `id`<br>`inputs`<br>`outputId`<br>`outputCount`<br>`successPermille` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `SortedMap<String, Integer> inputs()` | – | – | – | – |
+| `String outputId()` | – | – | – | – |
+| `int outputCount()` | – | – | – | – |
+| `int successPermille()` | – | – | – | – |
+
+## `RecipeRegistry`
+
+```text
+final class RecipeRegistry
+```
+
+Crafting-Rezept-Registry mit atomarer Zutaten-Transaktion (`#4045`). Zutaten-Schlüssel sind Item-IDs. Ein Schlüssel mit führendem `#` ist ein Tag-Platzhalter (z. B. `#AnyWood` passt auf jedes Item mit Tag `AnyWood`). Ein Craft läuft in einer einzigen `InventoryTransaction`: Bestände werden vorab geprüft, die Zutaten atomar entnommen und das Ergebnis eingefügt. Ist kein Platz für das Ergebnis, bleibt das Inventar unverändert. Bei einem Fehlschlag der Erfolgswürfelung sind die Zutaten verbraucht (`Recipe#successPermille()`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TAG_PREFIX` | `char` | `#` | Tag-Präfix für Platzhalter-Zutaten. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RecipeRegistry()` | Erzeugt eine leere Registry. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void register(Recipe recipe, String requiredFlag)` | Registriert ein Rezept. | `recipe`: Rezept<br>`requiredFlag`: Freischaltflag, das im Craft-Aufruf gesetzt sein muss; `null` für frei verfügbar | – | – |
+| `RecipeRegistry.Outcome craft(String recipeId, InventoryContainer inventory, ItemRegistry items, Set<String> flags, SeededRandom random, Supplier<UUID> ids)` | Führt ein Rezept aus. | `recipeId`: Rezept-ID<br>`inventory`: Inventar, aus dem Zutaten genommen und in das das Ergebnis gelegt wird<br>`items`: Item-Definitionen für das Ergebnis<br>`flags`: aktive Freischaltflags<br>`random`: Würfel für die Erfolgschance<br>`ids`: UUID-Quelle für das Ergebnis | Ergebnis des Versuchs | – |
+
+## `RecipeRegistry.Outcome`
+
+```text
+static final enum RecipeRegistry.Outcome
+```
+
+Ergebnis eines Crafting-Versuchs.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `UNKNOWN_RECIPE` | Rezept unbekannt. |
+| `LOCKED` | Freischaltbedingung nicht erfüllt. |
+| `MISSING_INGREDIENTS` | Zutaten fehlen; Inventar unverändert. |
+| `FAILED_ROLL` | Erfolgswürfel verfehlt; Zutaten verbraucht, kein Ergebnis. |
+| `OUTPUT_BLOCKED` | Ergebnis passt nicht ins Inventar; Inventar unverändert. |
+| `CRAFTED` | Erfolgreich hergestellt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static RecipeRegistry.Outcome[] values()` | – | – | – | – |
+| `static RecipeRegistry.Outcome valueOf(String name)` | – | `name` | – | – |
+
+## `RelicEventBus`
+
+```text
+final class RelicEventBus
+```
+
+Relikt-Trigger-Bus und Karten-Upgrade-System für `CARD_DECKBUILDER` (`#3068`): führt passive Relikt-Effekte an den Haken `Hook#ON_COMBAT_START`, `Hook#ON_CARD_PLAY`, `Hook#ON_TURN_END` und `Hook#ON_SHUFFLE` in deterministischer Reihenfolge (Priorität aufsteigend, dann Registrierungsreihenfolge) aus und ermöglicht das gezielte Aufwerten von `Card`-Instanzen inklusive dynamischer Tooltip-Aktualisierung.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RelicEventBus()` | Erzeugt einen neuen Relikt-Bus mit den Standard-Upgrade-Spezifikationen der Starter-Karten. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void register(RelicEventBus.Relic relic)` | Registriert ein Relikt am Bus. Bei identischer ID wird die vorherige Registrierung ersetzt. | `relic`: Relikt | – | – |
+| `boolean unregister(String relicId)` | Entfernt ein Relikt anhand seiner ID. | `relicId`: Relikt-ID | `true`, wenn entfernt | – |
+| `List<RelicEventBus.Relic> relics()` | Liefert alle registrierten Relikte in ihrer deterministischen Ausführungsreihenfolge. | – | sortierte Reliktliste | – |
+| `List<String> fire(RelicEventBus.Hook hook, RelicEventBus.RelicContext context)` | Löst alle für `hook` registrierten Relikte in deterministischer Reihenfolge aus. | `hook`: auszulösender Haken<br>`context`: Relikt-Kontext | IDs der ausgeführten Relikte in Ausführungsreihenfolge | – |
+| `RelicEventBus.RelicContext onCombatStart(CardCombatEngine engine)` | Komfortmethode für `Hook#ON_COMBAT_START`. | `engine`: optionale Kampf-Engine | Kontext mit akkumulierten Effekten | – |
+| `RelicEventBus.RelicContext onCardPlay(int turn, CardCombatEngine.Card card, CardCombatEngine engine)` | Komfortmethode für `Hook#ON_CARD_PLAY`. | `turn`: aktueller Zug<br>`card`: gespielte Karte<br>`engine`: optionale Kampf-Engine | Kontext mit akkumulierten Effekten | – |
+| `RelicEventBus.RelicContext onTurnEnd(int turn, CardCombatEngine engine)` | Komfortmethode für `Hook#ON_TURN_END`. | `turn`: aktueller Zug<br>`engine`: optionale Kampf-Engine | Kontext mit akkumulierten Effekten | – |
+| `RelicEventBus.RelicContext onShuffle(int turn, CardCombatEngine engine)` | Komfortmethode für `Hook#ON_SHUFFLE`. | `turn`: aktueller Zug<br>`engine`: optionale Kampf-Engine | Kontext mit akkumulierten Effekten | – |
+| `void registerUpgradeSpec(String cardId, RelicEventBus.CardUpgradeSpec spec)` | Registriert eine Upgrade-Spezifikation für eine Karten-ID. | `cardId`: Basis-Karten-ID (ohne `"+"`)<br>`spec`: Upgrade-Regel und Tooltip-Vorlage | – | – |
+| `void registerDefaultStarterUpgrades()` | Registriert die Standard-Upgrade-Regeln für sämtliche Starter- und Shop-Karten von `CARD_DECKBUILDER`. | – | – | – |
+| `RelicEventBus.UpgradedCardView inspectCard(CardCombatEngine.Card card)` | Erzeugt die aktuelle Tooltip- und Namensansicht einer Karte (unaufgewertet oder bereits aufgewertet). | `card`: Karte | Kartenansicht mit dynamisch aufgelöstem Tooltip | – |
+| `RelicEventBus.UpgradedCardView upgradeCard(CardCombatEngine.Card card)` | Wertet eine Karte gemäß ihrer `CardUpgradeSpec` exakt auf und berechnet den aktualisierten Tooltip dynamisch neu. | `card`: Basis- oder bereits aufgewertete Karte | aufgewertete Kartenansicht mit erhöhten Werten und aktualisiertem Tooltip | `IllegalArgumentException`: wenn keine Upgrade-Spezifikation für die Karten-ID registriert ist |
+
+## `RelicEventBus.CardUpgradeSpec`
+
+```text
+static final record RelicEventBus.CardUpgradeSpec
+```
+
+Upgrade-Spezifikation einer Karte inklusive dynamischer Tooltip-Vorlage mit Platzhaltern (`{damage}`, `{block}`, `{draw}`, `{stacks}`, `{cost}`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `displayName` | `String` | Basisname der Karte (aufgewertet wird `"+"` angehängt) |
+| `costDelta` | `int` | Änderung der Energiekosten (z. B. `-1`) |
+| `damageDelta` | `int` | Erhöhung jedes `Damage`-Effekts |
+| `blockDelta` | `int` | Erhöhung jedes `Status#BLOCK`-Effekts |
+| `statusStackDelta` | `int` | Erhöhung nicht-Block-`Apply`-Stapel (z. B. `WEAK`, `VULNERABLE`, `POISON`) |
+| `drawDelta` | `int` | Erhöhung jedes `Draw`-Effekts |
+| `upgradedExhausts` | `Boolean` | optional neuer Exhaust-Wert (`null` behält den bisherigen Wert) |
+| `tooltipTemplate` | `String` | dynamische Tooltip-Vorlage |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CardUpgradeSpec(String displayName, int costDelta, int damageDelta, int blockDelta, int statusStackDelta, int drawDelta, Boolean upgradedExhausts, String tooltipTemplate)` | Prüft die Pflichtfelder. | `displayName`<br>`costDelta`<br>`damageDelta`<br>`blockDelta`<br>`statusStackDelta`<br>`drawDelta`<br>`upgradedExhausts`<br>`tooltipTemplate` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String displayName()` | – | – | – | – |
+| `int costDelta()` | – | – | – | – |
+| `int damageDelta()` | – | – | – | – |
+| `int blockDelta()` | – | – | – | – |
+| `int statusStackDelta()` | – | – | – | – |
+| `int drawDelta()` | – | – | – | – |
+| `Boolean upgradedExhausts()` | – | – | – | – |
+| `String tooltipTemplate()` | – | – | – | – |
+
+## `RelicEventBus.Hook`
+
+```text
+static final enum RelicEventBus.Hook
+```
+
+Lebenszyklus-Haken für passive Relikt-Effekte.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ON_COMBAT_START` | Zu Beginn eines Kampfes. |
+| `ON_CARD_PLAY` | Beim Ausspielen einer Karte. |
+| `ON_TURN_END` | Am Ende des Spielerzugs. |
+| `ON_SHUFFLE` | Beim Neumischen des Ablagestapels in den Nachziehstapel. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static RelicEventBus.Hook[] values()` | – | – | – | – |
+| `static RelicEventBus.Hook valueOf(String name)` | – | `name` | – | – |
+
+## `RelicEventBus.Relic`
+
+```text
+static final record RelicEventBus.Relic
+```
+
+Passives Relikt mit deterministischer Auslösepriorität und registrierten Haken-Handlern.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Relikt-ID |
+| `name` | `String` | Anzeigename |
+| `description` | `String` | Beschreibungstext |
+| `priority` | `int` | Ausführungsreihenfolge (kleinere Werte werden zuerst ausgeführt) |
+| `handlers` | `Map<RelicEventBus.Hook, RelicEventBus.RelicHandler>` | Zuordnung Haken → Effekt-Handler |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Relic(String id, String name, String description, int priority, Map<RelicEventBus.Hook, RelicEventBus.RelicHandler> handlers)` | Prüft Pflichtfelder und kopiert die Handler-Map unveränderlich. | `id`<br>`name`<br>`description`<br>`priority`<br>`handlers` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `String description()` | – | – | – | – |
+| `int priority()` | – | – | – | – |
+| `Map<RelicEventBus.Hook, RelicEventBus.RelicHandler> handlers()` | – | – | – | – |
+
+## `RelicEventBus.RelicContext`
+
+```text
+static final class RelicEventBus.RelicContext
+```
+
+Veränderbarer Auslösekontext, über den Relikte Kampf-Boni und Ereignisse akkumulieren oder direkt auf eine `CardCombatEngine` anwenden.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RelicContext(RelicEventBus.Hook hook, int turn, CardCombatEngine.Card playedCard, CardCombatEngine combatEngine)` | Erzeugt einen Kontext für ein Relikt-Ereignis. | `hook`: ausgelöster Haken<br>`turn`: aktuelle Zugnummer<br>`playedCard`: gespielte Karte (nur bei `Hook#ON_CARD_PLAY`, sonst `null`)<br>`combatEngine`: optionale aktive `CardCombatEngine` (kann `null` sein) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addBlock(int amount)` | Gewährt dem Spieler zusätzlichen Block (wird bei vorhandener Engine sofort angewendet). | `amount`: Blockpunkte (`>= 0`) | – | – |
+| `void addBonusDamage(int amount)` | Vermerkt Bonusschaden durch ein Relikt. | `amount`: Schadenspunkte (`>= 0`) | – | – |
+| `void addStrength(int stacks)` | Gewährt dem Spieler zusätzliche Stärke (wird bei vorhandener Engine sofort angewendet). | `stacks`: Stärkestapel (`>= 0`) | – | – |
+| `void addBonusDraw(int count)` | Vermerkt zusätzliche gezogene Karten. | `count`: Kartenanzahl (`>= 0`) | – | – |
+| `void addHeal(int amount)` | Vermerkt zusätzliche Heilung. | `amount`: Lebenspunkte (`>= 0`) | – | – |
+| `void log(String note)` | Protokolliert eine lesbare Relikt-Notiz. | `note`: Hinweistext | – | – |
+| `RelicEventBus.Hook hook()` | Liefert den ausgelösten Haken. | – | Haken | – |
+| `int turn()` | Liefert die Zugnummer. | – | Zugnummer | – |
+| `CardCombatEngine.Card playedCard()` | Liefert die gespielte Karte oder `null`. | – | gespielte Karte | – |
+| `CardCombatEngine combatEngine()` | Liefert die angebundene Kampf-Engine oder `null`. | – | Kampf-Engine | – |
+| `List<String> triggeredRelicIds()` | Liefert die IDs der ausgelösten Relikte in exakter Ausführungsreihenfolge. | – | Relikt-IDs | – |
+| `List<String> notes()` | Liefert die protokollierten Notizen. | – | Notizen | – |
+| `int bonusBlock()` | Liefert den angesammelten Bonus-Block. | – | Block | – |
+| `int bonusDamage()` | Liefert den angesammelten Bonusschaden. | – | Schaden | – |
+| `int bonusStrength()` | Liefert die angesammelte Bonus-Stärke. | – | Stärke | – |
+| `int bonusDraw()` | Liefert die angesammelte Bonus-Kartenziehung. | – | Kartenanzahl | – |
+| `int bonusHeal()` | Liefert die angesammelte Heilung. | – | Heilung | – |
+
+## `RelicEventBus.RelicHandler`
+
+```text
+static interface RelicEventBus.RelicHandler
+```
+
+Funktionaler Auslöser eines Relikts für einen Haken.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void trigger(RelicEventBus.RelicContext context)` | Führt den Relikteffekt im übergebenen Kontext aus. | `context`: aktueller Relikt-Kontext | – | – |
+
+## `RelicEventBus.UpgradedCardView`
+
+```text
+static final record RelicEventBus.UpgradedCardView
+```
+
+Ansicht einer Karte inklusive aktuellem Upgrade-Level und dynamisch aufgelöstem Tooltip.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `card` | `CardCombatEngine.Card` | Karteninstanz mit aktuellen Werten |
+| `displayName` | `String` | Anzeigename (mit `"+"` nach Upgrade) |
+| `upgradeLevel` | `int` | aktuelle Ausbaustufe (`0` = Basis, `>= 1` = aufgewertet) |
+| `tooltip` | `String` | dynamisch aus den aktuellen Kartenwerten berechneter Tooltip-Text |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UpgradedCardView(CardCombatEngine.Card card, String displayName, int upgradeLevel, String tooltip)` | – | `card`<br>`displayName`<br>`upgradeLevel`<br>`tooltip` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `CardCombatEngine.Card card()` | – | – | – | – |
+| `String displayName()` | – | – | – | – |
+| `int upgradeLevel()` | – | – | – | – |
+| `String tooltip()` | – | – | – | – |
 
 ## `ResourcePools`
 
@@ -1288,865 +3066,3 @@ Zustand der planenden Einheit.
 | `int healPower()` | – | – | – | – |
 | `boolean canHeal()` | – | – | – | – |
 | `TacticalLineOfSight.Facing facing()` | – | – | – | – |
-
-## `TacticalUtilityAi.MovePlan`
-
-```text
-static final record TacticalUtilityAi.MovePlan
-```
-
-Bewerteter Zugvorschlag.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `destination` | `TacticalGridSolver.Cell` | Zielkachel |
-| `action` | `TacticalUtilityAi.PlanAction` | geplante Aktion |
-| `targetId` | `String` | Ziel-ID bei Angriff/Heilung (sonst leer) |
-| `score` | `double` | Gesamtwert |
-| `damageScore` | `double` | Teilwert Schadenserwartung |
-| `coverScore` | `double` | Teilwert eigene Deckung |
-| `healScore` | `double` | Teilwert Heilbedarf |
-| `focusScore` | `double` | Teilwert Fokus-Feuer |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MovePlan(TacticalGridSolver.Cell destination, TacticalUtilityAi.PlanAction action, String targetId, double score, double damageScore, double coverScore, double healScore, double focusScore)` | – | `destination`<br>`action`<br>`targetId`<br>`score`<br>`damageScore`<br>`coverScore`<br>`healScore`<br>`focusScore` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `TacticalGridSolver.Cell destination()` | – | – | – | – |
-| `TacticalUtilityAi.PlanAction action()` | – | – | – | – |
-| `String targetId()` | – | – | – | – |
-| `double score()` | – | – | – | – |
-| `double damageScore()` | – | – | – | – |
-| `double coverScore()` | – | – | – | – |
-| `double healScore()` | – | – | – | – |
-| `double focusScore()` | – | – | – | – |
-
-## `TacticalUtilityAi.PlanAction`
-
-```text
-static final enum TacticalUtilityAi.PlanAction
-```
-
-Gewählte Folgeaktion am Zielort.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ATTACK` | Ziel angreifen. |
-| `HEAL` | Sich selbst oder einen Verbündeten heilen. |
-| `MOVE_ONLY` | Nur bewegen (z. B. Annäherung oder Deckung). |
-| `WAIT` | Auf dem aktuellen Feld warten. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TacticalUtilityAi.PlanAction[] values()` | – | – | – | – |
-| `static TacticalUtilityAi.PlanAction valueOf(String name)` | – | `name` | – | – |
-
-## `TacticalUtilityAi.TargetState`
-
-```text
-static final record TacticalUtilityAi.TargetState
-```
-
-Zustand einer gegnerischen oder verbündeten Zieleinheit.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | Einheiten-Kennung |
-| `x` | `int` | Spalte |
-| `y` | `int` | Zeile |
-| `hp` | `int` | aktuelle Lebenspunkte |
-| `maxHp` | `int` | maximale Lebenspunkte (`>= 1`) |
-| `facing` | `TacticalLineOfSight.Facing` | Blickrichtung (optional `null`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TargetState(String id, int x, int y, int hp, int maxHp, TacticalLineOfSight.Facing facing)` | Prüft die Pflichtangaben. | `id`<br>`x`<br>`y`<br>`hp`<br>`maxHp`<br>`facing` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int hp()` | – | – | – | – |
-| `int maxHp()` | – | – | – | – |
-| `TacticalLineOfSight.Facing facing()` | – | – | – | – |
-
-## `TacticalUtilityAi.Weights`
-
-```text
-static final record TacticalUtilityAi.Weights
-```
-
-Gewichtungsfaktoren der Utility-Bewertung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `expectedDamage` | `double` | Gewicht der Schadenserwartung |
-| `selfCover` | `double` | Gewicht der eigenen Deckung |
-| `healNeed` | `double` | Gewicht des Heilbedarfs |
-| `focusFire` | `double` | Gewicht für Fokus-Feuer auf geschwächte Ziele |
-| `approach` | `double` | Gewicht der Annäherung außerhalb der Angriffsreichweite |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT` | `TacticalUtilityAi.Weights` | – | Standardgewichtung für ausgewogene Taktik-Gegner. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Weights(double expectedDamage, double selfCover, double healNeed, double focusFire, double approach)` | – | `expectedDamage`<br>`selfCover`<br>`healNeed`<br>`focusFire`<br>`approach` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double expectedDamage()` | – | – | – | – |
-| `double selfCover()` | – | – | – | – |
-| `double healNeed()` | – | – | – | – |
-| `double focusFire()` | – | – | – | – |
-| `double approach()` | – | – | – | – |
-
-## `TagValue`
-
-```text
-sealed interface TagValue
-```
-
-Typisierter, unveränderlicher NBT-artiger Wert für Affixe und benutzerdefinierte Instanzdaten (`#4023`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TagValue of(int value)` | Kurzform für `IntTag`. | `value`: Wert | Tag | – |
-| `static TagValue of(long value)` | Kurzform für `LongTag`. | `value`: Wert | Tag | – |
-| `static TagValue of(double value)` | Kurzform für `DoubleTag`. | `value`: Wert | Tag | – |
-| `static TagValue of(boolean value)` | Kurzform für `BoolTag`. | `value`: Wert | Tag | – |
-| `static TagValue of(String value)` | Kurzform für `StringTag`. | `value`: Wert | Tag | – |
-
-## `TagValue.BoolTag`
-
-```text
-static final record TagValue.BoolTag implements TagValue
-```
-
-Wahrheitswert.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `value` | `boolean` | Wert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `BoolTag(boolean value)` | – | `value` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `boolean value()` | – | – | – | – |
-
-## `TagValue.CompoundTag`
-
-```text
-static final record TagValue.CompoundTag implements TagValue
-```
-
-Schlüssel/Wert-Verbund mit sortierten Schlüsseln.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `values` | `SortedMap<String, TagValue>` | Einträge |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `EMPTY` | `TagValue.CompoundTag` | – | Leerer Verbund. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CompoundTag(SortedMap<String, TagValue> values)` | Kopiert die Einträge unveränderlich und sortiert. | `values` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `TagValue.CompoundTag with(String key, TagValue value)` | Liefert einen Verbund mit gesetztem Eintrag. | `key`: Schlüssel<br>`value`: Wert | neuer Verbund | – |
-| `TagValue get(String key)` | Liefert einen Eintrag. | `key`: Schlüssel | Wert oder `null` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `SortedMap<String, TagValue> values()` | – | – | – | – |
-
-## `TagValue.DoubleTag`
-
-```text
-static final record TagValue.DoubleTag implements TagValue
-```
-
-Gleitkommazahl (bitgenau serialisiert).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `value` | `double` | Wert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DoubleTag(double value)` | – | `value` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double value()` | – | – | – | – |
-
-## `TagValue.IntTag`
-
-```text
-static final record TagValue.IntTag implements TagValue
-```
-
-32-Bit-Ganzzahl.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `value` | `int` | Wert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IntTag(int value)` | – | `value` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int value()` | – | – | – | – |
-
-## `TagValue.ListTag`
-
-```text
-static final record TagValue.ListTag implements TagValue
-```
-
-Geordnete Liste.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `values` | `List<TagValue>` | Elemente |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ListTag(List<TagValue> values)` | Kopiert die Elemente unveränderlich. | `values` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<TagValue> values()` | – | – | – | – |
-
-## `TagValue.LongTag`
-
-```text
-static final record TagValue.LongTag implements TagValue
-```
-
-64-Bit-Ganzzahl.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `value` | `long` | Wert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LongTag(long value)` | – | `value` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long value()` | – | – | – | – |
-
-## `TagValue.StringTag`
-
-```text
-static final record TagValue.StringTag implements TagValue
-```
-
-Zeichenkette.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `value` | `String` | Wert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StringTag(String value)` | Prüft den Wert. | `value` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String value()` | – | – | – | – |
-
-## `TalentTree`
-
-```text
-final class TalentTree
-```
-
-Talent- und Skill-Baum als DAG mit Abhängigkeiten, Rang-Limits, Punktkosten und Respec (`#4049`). Jeder Rang eines Talents addiert einen `ModifierLayer#FLAT`-Modifier auf den Stat des Talents im `StatContainer`; Quelle ist `"talent:<id>"`. Ein Knoten darf nur auf bereits registrierte Knoten verweisen, dadurch ist der Graph azyklisch. `respec()` entfernt alle Talent-Modifier und erstattet exakt die investierten Punkte.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SOURCE_PREFIX` | `String` | `"talent:"` | Quelle der Stat-Modifier eines Talents beginnt mit diesem Präfix. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TalentTree(StatContainer stats, int startingPoints)` | Erzeugt einen Talentbaum. | `stats`: Stat-Container, auf den die Ränge wirken<br>`startingPoints`: verfügbare Startpunkte (`>= 0`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void add(TalentTree.Node node)` | Registriert einen Knoten. Vorgänger müssen bereits registriert sein und den geforderten Rang erreichen können. | `node`: Knoten | – | – |
-| `boolean canInvest(String nodeId)` | Prüft, ob ein Rang gekauft werden kann. | `nodeId`: Knoten | `true`, wenn Vorgaben, Rang-Limit und Punkte passen | – |
-| `boolean invest(String nodeId)` | Kauft einen Rang und wendet den Modifier an. | `nodeId`: Knoten | `true`, wenn der Rang gekauft wurde | – |
-| `int respec()` | Setzt den Baum vollständig zurück: alle Talent-Modifier fallen weg, alle investierten Punkte werden erstattet. | – | erstattete Punkte | – |
-| `int rank(String nodeId)` | Liefert den aktuellen Rang eines Knotens. | `nodeId`: Knoten | Rang (`0` = nicht gekauft) | – |
-| `int availablePoints()` | Liefert die noch verfügbaren Punkte. | – | Punkte | – |
-| `int spentPoints()` | Liefert die investierten Punkte. | – | Punkte | – |
-
-## `TalentTree.Node`
-
-```text
-static final record TalentTree.Node
-```
-
-Talentknoten.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | eindeutige ID |
-| `maxRank` | `int` | Rang-Limit (`>= 1`) |
-| `costPerRank` | `int` | Punktkosten je Rang (`>= 1`) |
-| `requirement` | `TalentTree.Requirement` | Art der Vorgabenprüfung |
-| `prerequisites` | `List<TalentTree.Prerequisite>` | Vorgaben; leer = immer verfügbar |
-| `statName` | `String` | betroffener Stat im `StatContainer` |
-| `valuePerRank` | `double` | FLAT-Wert je Rang |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Node(String id, int maxRank, int costPerRank, TalentTree.Requirement requirement, List<TalentTree.Prerequisite> prerequisites, String statName, double valuePerRank)` | Prüft die Komponenten. | `id`<br>`maxRank`<br>`costPerRank`<br>`requirement`<br>`prerequisites`<br>`statName`<br>`valuePerRank` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `int maxRank()` | – | – | – | – |
-| `int costPerRank()` | – | – | – | – |
-| `TalentTree.Requirement requirement()` | – | – | – | – |
-| `List<TalentTree.Prerequisite> prerequisites()` | – | – | – | – |
-| `String statName()` | – | – | – | – |
-| `double valuePerRank()` | – | – | – | – |
-
-## `TalentTree.Prerequisite`
-
-```text
-static final record TalentTree.Prerequisite
-```
-
-Vorgaben-Rang eines Vorgängerknotens.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `nodeId` | `String` | Vorgänger-ID |
-| `minRank` | `int` | benötigter Rang (`>= 1`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Prerequisite(String nodeId, int minRank)` | Prüft die Komponenten. | `nodeId`<br>`minRank` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String nodeId()` | – | – | – | – |
-| `int minRank()` | – | – | – | – |
-
-## `TalentTree.Requirement`
-
-```text
-static final enum TalentTree.Requirement
-```
-
-Art der Abhängigkeitsprüfung.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ANY` | `RequiresAny`: mindestens eine Vorgabe erfüllt. |
-| `ALL` | `RequiresAll`: alle Vorgaben erfüllt. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TalentTree.Requirement[] values()` | – | – | – | – |
-| `static TalentTree.Requirement valueOf(String name)` | – | `name` | – | – |
-
-## `TargetSelector`
-
-```text
-final class TargetSelector
-```
-
-Zielauswahl mit AoE-Geometrie und Freund-Feind-Filter (`#4040`). Der Ursprung ist die Position des Handelnden (Kegel, Linie, Reihe, Spalte) bzw. das Zentrum (Kreis). Der Ursprungs-Teilnehmer selbst wird nie ausgewählt. Der Freund-Feind-Filter bezieht sich auf das Team des Handelnden. Kegel (`Shape#CONE`) nutzt den vollen Öffnungswinkel in Grad; Linien (`Shape#LINE_PIERCE`) verwenden den Radius als Länge und die Breite als Gesamtbreite.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<TargetSelector.Unit> select(TargetSelector.Query query, TargetSelector.Unit origin, double dirX, double dirY, List<TargetSelector.Unit> units)` | Wählt die Einheiten aus, die zu `query` passen. | `query`: Auswahlparameter<br>`origin`: Handelnder bzw. Zentrum des Effekts<br>`dirX`: X-Komponente der Blickrichtung (Kegel, Linie; wird normiert)<br>`dirY`: Y-Komponente der Blickrichtung<br>`units`: alle Teilnehmer auf dem Feld | ausgewählte Einheiten in Eingabereihenfolge | – |
-
-## `TargetSelector.Query`
-
-```text
-static final record TargetSelector.Query
-```
-
-Auswahlparameter.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `shape` | `TargetSelector.Shape` | Form |
-| `targetId` | `String` | benanntes Ziel für `Shape#SINGLE_TARGET`, sonst `null` |
-| `radius` | `double` | Radius bzw. Länge (`>= 0`) |
-| `angleDegrees` | `double` | voller Öffnungswinkel für `Shape#CONE` in Grad (`0..360`) |
-| `width` | `double` | Gesamtbreite für `Shape#LINE_PIERCE` (`>= 0`) |
-| `relation` | `TargetSelector.Relation` | Freund-Feind-Filter |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Query(TargetSelector.Shape shape, String targetId, double radius, double angleDegrees, double width, TargetSelector.Relation relation)` | Prüft die Komponenten. | `shape`<br>`targetId`<br>`radius`<br>`angleDegrees`<br>`width`<br>`relation` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `TargetSelector.Shape shape()` | – | – | – | – |
-| `String targetId()` | – | – | – | – |
-| `double radius()` | – | – | – | – |
-| `double angleDegrees()` | – | – | – | – |
-| `double width()` | – | – | – | – |
-| `TargetSelector.Relation relation()` | – | – | – | – |
-
-## `TargetSelector.Relation`
-
-```text
-static final enum TargetSelector.Relation
-```
-
-Freund-Feind-Filter relativ zum Team des Handelnden.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `ENEMIES` | Nur Teams ungleich dem Handelnden. |
-| `ALLIES` | Nur das Team des Handelnden. |
-| `ANY` | Keine Einschränkung. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TargetSelector.Relation[] values()` | – | – | – | – |
-| `static TargetSelector.Relation valueOf(String name)` | – | `name` | – | – |
-
-## `TargetSelector.Shape`
-
-```text
-static final enum TargetSelector.Shape
-```
-
-Geometrische Form der Auswahl.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SINGLE_TARGET` | Genau ein benanntes Ziel. |
-| `ALL_ENEMIES` | Alle Gegner ohne Geometrie. |
-| `ROW` | Alle Einheiten mit gleicher Zeile (y-Koordinate). |
-| `COLUMN` | Alle Einheiten mit gleicher Spalte (x-Koordinate). |
-| `CIRCLE` | Alle Einheiten innerhalb des Radius um den Ursprung. |
-| `CONE` | Alle Einheiten innerhalb von Radius und Öffnungswinkel. |
-| `LINE_PIERCE` | Alle Einheiten entlang einer Linie der Länge `radius` und Breite `width`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TargetSelector.Shape[] values()` | – | – | – | – |
-| `static TargetSelector.Shape valueOf(String name)` | – | `name` | – | – |
-
-## `TargetSelector.Unit`
-
-```text
-static final record TargetSelector.Unit
-```
-
-Teilnehmer mit Position auf dem Spielfeld.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | eindeutige ID |
-| `team` | `int` | Team-Nummer |
-| `x` | `double` | X-Koordinate |
-| `y` | `double` | Y-Koordinate |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Unit(String id, int team, double x, double y)` | Prüft die Komponenten. | `id`<br>`team`<br>`x`<br>`y` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `int team()` | – | – | – | – |
-| `double x()` | – | – | – | – |
-| `double y()` | – | – | – | – |
-
-## `TransactionLedger`
-
-```text
-final class TransactionLedger
-```
-
-Deterministischer Ökonomie- und RNG-Transaktionsbus (`#4027`). Loot-Rolls, Crafting-Ergebnisse und Händlerkäufe laufen ausschließlich hierüber: Zufall stammt aus gekapselten, benannten `SeededRandom`-Strömen (`loot`, `craft`, `ids`), Bestandsänderungen aus atomaren `InventoryTransaction`s, und jeder Versuch — auch ein abgelehnter — wird als `LedgerEntry` mit verkettetem Hash protokolliert. Anti-Exploit: `verify()` prüft die Hash-Kette und gleicht Wallet und Inventar gegen die Summe aller gebuchten Deltas ab; Änderungen am Bestand vorbei am Ledger fallen dadurch auf. `snapshotBytes()` liefert den Endzustand kanonisch als `KST2`-Bytes (`KStateV2Codec`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TransactionLedger(long seed, ItemRegistry registry, int slotCount)` | Erzeugt einen Ledger mit eigenem Inventar. | `seed`: Seed aller Zufallsströme<br>`registry`: Item-Registry<br>`slotCount`: Slots des Inventars | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Wallet wallet()` | Liefert die Geldbörse (nur lesend verwenden; Änderungen ausschließlich über den Ledger). | – | Geldbörse | – |
-| `SlotInventory inventory()` | Liefert das Inventar (nur lesend verwenden; Änderungen ausschließlich über den Ledger). | – | Inventar | – |
-| `List<LedgerEntry> entries()` | Liefert alle Einträge. | – | unveränderliche Liste | – |
-| `long headHash()` | Liefert den Hash des letzten Eintrags. | – | Kettenkopf | – |
-| `LedgerEntry grant(String currency, long amount, String reason)` | Schreibt Geld gut (Startkapital, Belohnungen). | `currency`: Währung<br>`amount`: Betrag<br>`reason`: Grund | Eintrag | – |
-| `LedgerEntry purchase(MerchantOffer offer)` | Kauft ein Händlerangebot (atomar: Geld und Ware oder nichts). | `offer`: Angebot | Eintrag | – |
-| `LedgerEntry rollLoot(LootTable table)` | Würfelt eine Loot-Tabelle aus (atomar: alles oder — bei vollem Inventar — nichts; der Zufall ist trotzdem verbraucht, damit Wiederholungsversuche keinen neuen Wurf erzwingen können). | `table`: Tabelle | Eintrag | – |
-| `LedgerEntry craft(Recipe recipe)` | Führt einen Crafting-Versuch aus (atomar; bei Misserfolg sind die Zutaten verbraucht). | `recipe`: Rezept | Eintrag | – |
-| `boolean verify()` | Prüft Hash-Kette und Bestandskonsistenz. | – | `true`, wenn Kette intakt und Wallet/Inventar exakt den gebuchten Deltas entsprechen | – |
-| `byte[] snapshotBytes()` | Liefert den kanonischen Endzustand (Wallet, Inventar inkl. UUIDs und Instanzdaten, Ledger-Kopf, Ziehungen der Zufallsströme) als `KST2`-Bytes. | – | bitgenau vergleichbare Bytes | – |
-
-## `Wallet`
-
-```text
-final class Wallet
-```
-
-Geldbörse mit ganzzahligen Beträgen je Währung (`#4027`); Beträge können nie negativ werden.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Wallet()` | Erzeugt eine leere Geldbörse. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long balance(String currency)` | Liefert den Kontostand. | `currency`: Währung | Betrag (`0`, wenn unbekannt) | – |
-| `void credit(String currency, long amount)` | Schreibt einen Betrag gut. | `currency`: Währung<br>`amount`: Betrag (`>= 0`) | – | – |
-| `boolean debit(String currency, long amount)` | Bucht einen Betrag ab. | `currency`: Währung<br>`amount`: Betrag (`>= 0`) | `true`, wenn gedeckt (sonst unverändert) | – |
-| `Map<String, Long> balances()` | Liefert alle Kontostände sortiert nach Währung. | – | unveränderliche Kopie | – |
-
-## `WorldInteractableMap`
-
-```text
-final class WorldInteractableMap
-```
-
-Kachel-Trigger- und Schatztruhen-Persistenz für `TOP_DOWN_RPG` (`#3053`): speichert geöffnete Truhen, umgelegte Hebel, besiegte Minibosse und Kachel-Auslöser eindeutig je Map-ID und Koordinate direkt im `StateStore`. Dadurch überleben sämtliche Zustände sowohl Map-Wechsel als auch Save/Load (`.ksav`) und Rollback dauerhaft. Nicht thread-sicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `WorldInteractableMap(StateStore state)` | Erzeugt eine Persistenzkarte auf Basis des gegebenen `StateStore`. | `state`: Spielzustand | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void register(WorldInteractableMap.Interactable interactable)` | Registriert ein interaktives Objekt an `(mapId, x, y)`. | `interactable`: Objektdefinition | – | `IllegalArgumentException`: wenn die Koordinate auf dieser Karte bereits belegt ist |
-| `void registerChest(String mapId, int x, int y, String rewardId)` | Registriert eine Schatztruhe. | `mapId`: Kartenkennung<br>`x`: Spalte<br>`y`: Zeile<br>`rewardId`: Inhalt/Belohnung | – | – |
-| `void registerLever(String mapId, int x, int y, String targetId)` | Registriert einen umschaltbaren Hebel. | `mapId`: Kartenkennung<br>`x`: Spalte<br>`y`: Zeile<br>`targetId`: Zielkennung (z. B. Tor) | – | – |
-| `void registerMiniboss(String mapId, int x, int y, String bossId)` | Registriert einen einmalig besiegbaren Miniboss. | `mapId`: Kartenkennung<br>`x`: Spalte<br>`y`: Zeile<br>`bossId`: Miniboss-Kennung | – | – |
-| `void registerTileTrigger(String mapId, int x, int y, String triggerId, boolean oneShot)` | Registriert einen Kachel-Trigger. | `mapId`: Kartenkennung<br>`x`: Spalte<br>`y`: Zeile<br>`triggerId`: Auslöser-Kennung<br>`oneShot`: `true` für einmalige Auslösung | – | – |
-| `void enterMap(String mapId)` | Wechselt die aktive Karte im `StateStore`, ohne gespeicherte Objektzustände zu verändern. | `mapId`: neue Kartenkennung | – | – |
-| `String activeMap()` | Liefert die zuletzt betretene Kartenkennung. | – | Kartenkennung oder leerer String | – |
-| `WorldInteractableMap.TriggerResult interact(String mapId, int x, int y)` | Löst die Interaktion an `(mapId, x, y)` aus. | `mapId`: Kartenkennung<br>`x`: Spalte<br>`y`: Zeile | Interaktionsergebnis | – |
-| `boolean markConsumed(String mapId, int x, int y)` | Markiert ein Objekt (z. B. nach einem gewonnenen Miniboss-Kampf) dauerhaft als verbraucht. | `mapId`: Kartenkennung<br>`x`: Spalte<br>`y`: Zeile | `true`, wenn sich der Zustand von offen auf verbraucht geändert hat | – |
-| `boolean isChestOpened(String mapId, int x, int y)` | Prüft, ob eine Schatztruhe an dieser Koordinate bereits geöffnet wurde. | `mapId`: Kartenkennung<br>`x`: Spalte<br>`y`: Zeile | `true`, wenn die Truhe geleert ist | – |
-| `boolean isLeverActive(String mapId, int x, int y)` | Prüft, ob ein Hebel an dieser Koordinate umgelegt (aktiv) ist. | `mapId`: Kartenkennung<br>`x`: Spalte<br>`y`: Zeile | `true`, wenn aktiv | – |
-| `boolean isMinibossDefeated(String mapId, int x, int y)` | Prüft, ob ein Miniboss an dieser Koordinate bereits besiegt wurde. | `mapId`: Kartenkennung<br>`x`: Spalte<br>`y`: Zeile | `true`, wenn besiegt | – |
-| `boolean isStateActive(String mapId, int x, int y)` | Prüft den gespeicherten booleschen Zustand einer Koordinate auf `mapId`. | `mapId`: Kartenkennung<br>`x`: Spalte<br>`y`: Zeile | `true`, wenn geöffnet/aktiv/besiegt/ausgelöst | – |
-| `List<WorldInteractableMap.Interactable> interactablesOnMap(String mapId)` | Liefert alle registrierten Objekte auf einer Karte in Registrierungsreihenfolge. | `mapId`: Kartenkennung | Liste der Objekte | – |
-| `List<WorldInteractableMap.Interactable> remainingOnMap(String mapId)` | Liefert alle noch nicht verbrauchten (offenen) Objekte auf einer Karte. | `mapId`: Kartenkennung | offene Objekte | – |
-
-## `WorldInteractableMap.Interactable`
-
-```text
-static final record WorldInteractableMap.Interactable
-```
-
-Definition eines interaktiven Objekts auf einer Karte.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `mapId` | `String` | Kartenkennung |
-| `x` | `int` | Kachel-Spalte |
-| `y` | `int` | Kachel-Zeile |
-| `kind` | `WorldInteractableMap.InteractableKind` | Objektart |
-| `rewardId` | `String` | Belohnungs- oder Zielkennung |
-| `oneShot` | `boolean` | `true` für einmalige Auslösung (bei Truhen und Minibossen stets `true`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Interactable(String mapId, int x, int y, WorldInteractableMap.InteractableKind kind, String rewardId, boolean oneShot)` | Prüft und normalisiert die Angaben. | `mapId`<br>`x`<br>`y`<br>`kind`<br>`rewardId`<br>`oneShot` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `WorldInteractableMap.TileKey key()` | Liefert den eindeutigen Kachelschlüssel. | – | Schlüssel aus Map-ID und Koordinate | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String mapId()` | – | – | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `WorldInteractableMap.InteractableKind kind()` | – | – | – | – |
-| `String rewardId()` | – | – | – | – |
-| `boolean oneShot()` | – | – | – | – |
-
-## `WorldInteractableMap.InteractableKind`
-
-```text
-static final enum WorldInteractableMap.InteractableKind
-```
-
-Art eines interaktiven Welt-Objekts.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CHEST` | Schatztruhe (einmalig öffnend, bleibt dauerhaft geleert). |
-| `LEVER` | Hebel (schaltbar zwischen aktiv und inaktiv, Zustand bleibt erhalten). |
-| `MINIBOSS` | Miniboss (einmalig besiegbar, erscheint nach Sieg nicht erneut). |
-| `TILE_TRIGGER` | Kachel-Auslöser (einmalig oder wiederholbar). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static WorldInteractableMap.InteractableKind[] values()` | – | – | – | – |
-| `static WorldInteractableMap.InteractableKind valueOf(String name)` | – | `name` | – | – |
-
-## `WorldInteractableMap.TileKey`
-
-```text
-static final record WorldInteractableMap.TileKey
-```
-
-Eindeutiger Schlüssel aus Kartenkennung und Rasterkoordinate.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `mapId` | `String` | Kartenkennung (ohne Punkt) |
-| `x` | `int` | Kachel-Spalte |
-| `y` | `int` | Kachel-Zeile |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TileKey(String mapId, int x, int y)` | Prüft die Kartenkennung. | `mapId`<br>`x`<br>`y` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String mapId()` | – | – | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-
-## `WorldInteractableMap.TriggerResult`
-
-```text
-static final record WorldInteractableMap.TriggerResult
-```
-
-Ergebnis einer Interaktion mit einer Kachel.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `triggered` | `boolean` | `true`, wenn die Aktion ausgelöst wurde |
-| `alreadyConsumed` | `boolean` | `true`, wenn ein einmaliges Objekt bereits verbraucht war |
-| `kind` | `WorldInteractableMap.InteractableKind` | Objektart (oder `null`, wenn an dieser Koordinate kein Objekt registriert ist) |
-| `rewardId` | `String` | Belohnungs- oder Zielkennung |
-| `activeState` | `boolean` | neuer boolescher Zustand (geöffnet/besiegt/umgelegt) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TriggerResult(boolean triggered, boolean alreadyConsumed, WorldInteractableMap.InteractableKind kind, String rewardId, boolean activeState)` | – | `triggered`<br>`alreadyConsumed`<br>`kind`<br>`rewardId`<br>`activeState` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `boolean triggered()` | – | – | – | – |
-| `boolean alreadyConsumed()` | – | – | – | – |
-| `WorldInteractableMap.InteractableKind kind()` | – | – | – | – |
-| `String rewardId()` | – | – | – | – |
-| `boolean activeState()` | – | – | – | – |

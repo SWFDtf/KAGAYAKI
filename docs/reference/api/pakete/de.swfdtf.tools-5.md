@@ -1,8 +1,249 @@
-# `de.swfdtf.tools`: LqaAuditRunner.Category bis PngImageCodec.Image
+# `de.swfdtf.tools`: LocCiNotifier bis PlatformSmokeRunner.Step
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `LocCiNotifier`
+
+```text
+final class LocCiNotifier
+```
+
+Meldet nach einem CI-Lauf neue unübersetzte Wörter je Sprache an einen Discord-kompatiblen Webhook (`#2768`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `WEBHOOK_VARIABLE` | `String` | `"LOC_WEBHOOK_URL"` | Umgebungsvariable mit der Webhook-Adresse; sie steht nie in Projektdateien oder Meldungen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<LocCiNotifier.Delta> deltas(VJavaAst.ProjectAst before, VJavaAst.ProjectAst after, List<String> languages)` | Vergleicht zwei Stände. | `before`: alter Stand<br>`after`: neuer Stand<br>`languages`: Sprachen | je Sprache die neuen unübersetzten Wörter | – |
+| `static String toJson(List<LocCiNotifier.Delta> deltas)` | Webhook-Nachricht mit einem Embed und je Sprache einem Feld. | `deltas`: Stände | JSON | – |
+| `static boolean send(URI webhook, List<LocCiNotifier.Delta> deltas)` | Sendet die Meldung, wenn es neue unübersetzte Wörter gibt. | `webhook`: Adresse<br>`deltas`: Stände | `true`, wenn gesendet wurde | `IOException`: bei Netzfehlern oder Ablehnung; die Meldung nennt die Adresse nicht |
+| `static void main(String[] args)` | `<projekt> <alte-revision> <sprache>...`; die Adresse kommt aus `{@value #WEBHOOK_VARIABLE}`. | `args`: Argumente | – | `IOException`: bei Fehlern |
+
+## `LocCiNotifier.Delta`
+
+```text
+static final record LocCiNotifier.Delta
+```
+
+Stand einer Sprache.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `language` | `String` | Sprache |
+| `newWords` | `int` | Quellwörter neuer oder geänderter Zeilen ohne Übersetzung |
+| `coverage` | `double` | übersetzter Anteil aller Quellwörter im neuen Stand, 0 bis 1 |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Delta(String language, int newWords, double coverage)` | – | `language`<br>`newWords`<br>`coverage` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String language()` | – | – | – | – |
+| `int newWords()` | – | – | – | – |
+| `double coverage()` | – | – | – | – |
+
+## `LocDeltaPackager`
+
+```text
+final class LocDeltaPackager
+```
+
+Delta-Paket für Übersetzungsagenturen (`#2731`): nur die seit einem Stand neuen oder geänderten Zeilen, mit Fuzzy-Vorschlägen aus dem alten Stand und den zugehörigen Aufnahmen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<LocDeltaPackager.Entry> delta(VJavaAst.ProjectAst before, VJavaAst.ProjectAst after, String language)` | Zeilen, die es im alten Stand nicht gab (neu oder geändert). | `before`: alter Stand<br>`after`: neuer Stand<br>`language`: Name des `translate`-Blocks für die Vorschläge | Zeilen in Skriptreihenfolge | – |
+| `static String toJson(List<LocDeltaPackager.Entry> entries)` | Paket als JSON. | `entries`: Zeilen | JSON | – |
+| `static VJavaAst.ProjectAst scanRevision(Path projectDir, String revision, Path target)` | Liest den Projektstand eines Git-Tags oder Commits. | `projectDir`: Projektordner in einem Git-Arbeitsbaum<br>`revision`: Tag oder Commit<br>`target`: leerer Ordner, in den die Skripte geschrieben werden | Projekt-AST des Stands | `IOException`: wenn git scheitert |
+| `static void main(String[] args)` | `<projekt> <tag> <sprache> <ausgabe.json>`. | `args`: Argumente | – | `IOException`: bei Lese-, Schreib- oder git-Fehlern |
+
+## `LocDeltaPackager.Entry`
+
+```text
+static final record LocDeltaPackager.Entry
+```
+
+Eine zu übersetzende Zeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | stabile Zeilen-ID wie im Sprecher-Drehbuch |
+| `speaker` | `String` | Sprecher |
+| `source` | `String` | Quelltext |
+| `suggestions` | `List<TranslationFuzzyIndex.Suggestion>` | ähnliche alte Quellzeilen samt Übersetzung, beste zuerst |
+| `audio` | `List<String>` | Aufnahmen der Zeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(String id, String speaker, String source, List<TranslationFuzzyIndex.Suggestion> suggestions, List<String> audio)` | – | `id`<br>`speaker`<br>`source`<br>`suggestions`<br>`audio` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String speaker()` | – | – | – | – |
+| `String source()` | – | – | – | – |
+| `List<TranslationFuzzyIndex.Suggestion> suggestions()` | – | – | – | – |
+| `List<String> audio()` | – | – | – | – |
+
+## `LocReviewWorkspace`
+
+```text
+final class LocReviewWorkspace extends Screen
+```
+
+Übersetzungs-Ansicht im Studio (`#2747`), im Studio-Modus mit Shift+F4: Zeilenliste, Quelle und Ziel nebeneinander, Vorschau der Dialogbox, Vorschläge und Glossar (`#2699`), Steuerzeichen (`#2749`), ICU-Proben (`#2751`), Lesezeit (`#2776`) und Satzbild (`#2718`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"loc_review"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LocReviewWorkspace(ScriptSession session, ScreenManager screens)` | Erzeugt die Ansicht; das Projekt wird beim ersten Öffnen gelesen. | `session`: laufende Sitzung<br>`screens`: Screen-Stapel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `void open(String targetLanguage)` | Öffnet eine Zielsprache und springt zur ersten offenen Zeile. | `targetLanguage`: Name des `translate`-Blocks | – | – |
+| `void select(int index)` | Wählt eine Zeile; die Liste rückt sie in die Mitte. | `index`: Zeile, wird begrenzt | – | – |
+| `void apply(int index)` | Übernimmt einen Vorschlag als Entwurf. | `index`: Nummer des Vorschlags | – | – |
+
+## `LocSnapshotSuite`
+
+```text
+final class LocSnapshotSuite
+```
+
+Text-Schnappschüsse der Übersetzungen (`#2710`): Umbruch bei fester Breite und ICU-Ausgaben für Beispielwerte. Ändert sich eine Regel, zeigt `diff` die betroffenen Zeilen.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<String> snapshot(VJavaAst.ProjectAst project, int columns)` | Hält Umbruch und ICU-Ausgaben eines Projekts fest. | `project`: Projekt<br>`columns`: Zeilenbreite in Zeichen | eine Zeile je Übersetzung und Beispielwert | – |
+| `static List<String> diff(List<String> expected, List<String> actual)` | Vergleicht zwei Schnappschüsse. | `expected`: gespeicherter Schnappschuss<br>`actual`: aktueller Schnappschuss | `-` entfallene und `+` neue Zeilen, leer bei Gleichstand | – |
+
+## `LoreCrossReferenceIndex`
+
+```text
+final class LoreCrossReferenceIndex
+```
+
+Bidirektionale Querverweise zwischen Lore-Dokumenten (Story-Bible, Charakter-Steckbriefe, `@codex`-Einträge) und Skript-Quellen (`#1340`). Erwähnungen sind ganze Wörter; eine Umbenennung im Skript liefert sofort die Lore-Stellen, die noch den alten Namen tragen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LoreCrossReferenceIndex()` | Erzeugt einen leeren Index. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void putLoreDocument(String docId, String markdown)` | Legt ein Lore-Dokument an oder ersetzt es. | `docId`: Dokument-Kennung<br>`markdown`: Inhalt | – | – |
+| `void putScript(String scriptId, String source)` | Legt ein Skript an oder ersetzt es. | `scriptId`: Skript-Kennung<br>`source`: Quelltext | – | – |
+| `List<String> referencingDocuments(String name)` | Liefert die Dokument-Kennungen (Lore und Skripte), in denen `name` als ganzes Wort vorkommt. | `name`: Name, z. B. einer Fraktion | Kennungen in Einfügereihenfolge, Lore vor Skripten | – |
+| `List<LoreCrossReferenceIndex.StaleReference> renameInScripts(String oldName, String newName)` | Benennt einen Namen in allen Skripten um und liefert die Lore-Verweise, die nun veraltet sind. | `oldName`: bisheriger Name<br>`newName`: neuer Name | veraltete Lore-Stellen, zeilenweise in Dokumentreihenfolge | – |
+
+## `LoreCrossReferenceIndex.StaleReference`
+
+```text
+static final record LoreCrossReferenceIndex.StaleReference
+```
+
+Ein veralteter Lore-Verweis nach einer Umbenennung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `docId` | `String` | Dokument-Kennung (z. B. `bible/fraktionen.md`) |
+| `line` | `int` | 1-basierte Zeilennummer |
+| `text` | `String` | Zeileninhalt |
+| `oldName` | `String` | nicht mehr gültiger Name |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StaleReference(String docId, int line, String text, String oldName)` | – | `docId`<br>`line`<br>`text`<br>`oldName` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String docId()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+| `String oldName()` | – | – | – | – |
+
+## `LqaAuditRunner`
+
+```text
+final class LqaAuditRunner
+```
+
+LQA-Audit nach MQM/DQF mit gewichtetem Release-Score (`#2650`). Automatische Checks und ihre MQM-Kategorie: Tag-/Platzhalter-Mismatch (Design, major), Längenüberschreitung (Design, minor), Glossar-Verstoß über `GlossaryVerifier` (Terminology, major), ungeprüftes Fuzzy (Accuracy, major), leere Übersetzung (Accuracy, critical), doppelte Leerzeichen/Wörter (Fluency, minor). Score = 100 − 100 · Σ(Schweregrad · Kategoriegewicht) / Quellwörter, mindestens 0. Projekt-Konfiguration `{@value #CONFIG_FILE}` (alle Felder optional): `threshold` (98.0), `maxLengthRatio` (1.3), `glossary` (TBX-Pfad im Projekt), `language` (Glossarsprache), `weights` (Kategorie → Faktor). Fuzzy-Status kommt aus `#, fuzzy`-Einträgen der `.po`-Dateien des Projekts. `backTranslations` nennt eine JSON-Datei `{"Übersetzung": "Rückübersetzung"}`; Abweichungen bei Zahlen, Einheiten und Verneinungen sind kritisch (`#2684`). `StandaloneBuilder` bricht einen Release-Build unter der Schwelle ab, sobald die Datei existiert.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CONFIG_FILE` | `String` | `"lqa.json"` | Konfigurationsdatei im Projektverzeichnis. |
+| `DEFAULT_THRESHOLD` | `double` | `98.0` | Standard-Schwelle für Releases. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LqaAuditRunner(double threshold, double maxLengthRatio, GlossaryVerifier glossary, Map<LqaAuditRunner.Category, Double> weights)` | Erzeugt einen Runner. | `threshold`: Mindestpunktzahl<br>`maxLengthRatio`: maximales Längenverhältnis Ziel/Quelle<br>`glossary`: Glossarprüfung oder `null`<br>`weights`: Faktor je Kategorie (fehlende = 1) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `LqaAuditRunner.Report audit(List<LqaAuditRunner.Segment> segments)` | Prüft Segmente. | `segments`: Übersetzungen | Bericht | – |
+| `static LqaAuditRunner.Report auditProject(Path projectDir)` | Prüft die Übersetzungsblöcke eines Projekts mit dessen `{@value #CONFIG_FILE}`. | `projectDir`: Projektwurzel | Bericht | `IOException`: bei unlesbarer oder ungültiger Konfiguration |
+| `static LqaAuditRunner.Report enforceReleaseGate(Path projectDir, Path reportDir)` | Release-Gate: schreibt `lqa-report.json` und `lqa-report.html` und bricht unter der Schwelle ab. | `projectDir`: Projektwurzel<br>`reportDir`: Zielverzeichnis der Berichte | Bericht | `IOException`: bei Lese- oder Schreibfehlern<br>`IllegalStateException`: wenn der Score unter der Schwelle liegt |
 
 ## `LqaAuditRunner.Category`
 
@@ -2828,300 +3069,3 @@ Ein benannter Schritt des Smoke-Laufs.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `String name()` | – | – | – | – |
 | `Callable<String> action()` | – | – | – | – |
-
-## `PlatformSmokeRunner.StepResult`
-
-```text
-static final record PlatformSmokeRunner.StepResult
-```
-
-Ergebnis eines Schritts.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Schrittname |
-| `passed` | `boolean` | `true`, wenn der Schritt innerhalb des Budgets fehlerfrei endete |
-| `millis` | `long` | Laufzeit in Millisekunden |
-| `detail` | `String` | Detailzeile bzw. Fehlerbeschreibung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StepResult(String name, boolean passed, long millis, String detail)` | – | `name`<br>`passed`<br>`millis`<br>`detail` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `boolean passed()` | – | – | – | – |
-| `long millis()` | – | – | – | – |
-| `String detail()` | – | – | – | – |
-
-## `PlaythroughBudgetCheck`
-
-```text
-final class PlaythroughBudgetCheck
-```
-
-Performance-Budget-Gatekeeper (`#1326`): spielt das Projekt automatisch durch und prüft gegen `perf-budget.json` (`maxFrameMillisP99`, `maxDrawCalls`, `maxVramBytes`). Ohne GPU sind die Messgrößen: Frame-Zeit = Dauer eines Laufzeitschritts, Draw-Calls = sichtbare Szenenknoten sichtbarer Ebenen plus Dialog- bzw. Menübox (deterministisch), VRAM = Summe `Breite × Höhe × 4` aller PNG-Dateien des Projekts.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `FILE_NAME` | `String` | `"perf-budget.json"` | Dateiname des Budgets. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static PlaythroughBudgetCheck.Budget parse(String json)` | Liest ein Budget. | `json`: Text der Datei | Budget | `IllegalArgumentException`: bei ungültigem JSON |
-| `static PlaythroughBudgetCheck.Result check(Path projectDir)` | Spielt das Projekt durch (bei Menüs immer die erste wählbare Option) und bewertet es. | `projectDir`: Projektordner mit `{@value #FILE_NAME}` | Ergebnis | `IOException`: wenn Budget oder Projekt nicht lesbar sind |
-| `static PlaythroughBudgetCheck.Result evaluate(PlaythroughBudgetCheck.Budget budget, PlaythroughBudgetCheck.Measured measured, boolean complete)` | Vergleicht eine Messung mit dem Budget. | `budget`: Budget<br>`measured`: Messung<br>`complete`: ob der Durchlauf das Ende erreichte | Ergebnis | – |
-| `static int run(Path projectDir, PrintStream out, PrintStream err)` | CLI: Exit-Code 0 = bestanden, 1 = Budget verletzt, 2 = Fehler. | `projectDir`: Projektordner<br>`out`: Ausgabe<br>`err`: Fehlerausgabe | Exit-Code | – |
-
-## `PlaythroughBudgetCheck.Budget`
-
-```text
-static final record PlaythroughBudgetCheck.Budget
-```
-
-Budget; `Double#MAX_VALUE` bzw. `Long#MAX_VALUE` bedeutet unbegrenzt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `maxFrameMillisP99` | `double` | Frame-Zeit p99 in Millisekunden |
-| `maxDrawCalls` | `long` | Draw-Calls je Frame |
-| `maxVramBytes` | `long` | VRAM in Bytes |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Budget(double maxFrameMillisP99, long maxDrawCalls, long maxVramBytes)` | – | `maxFrameMillisP99`<br>`maxDrawCalls`<br>`maxVramBytes` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double maxFrameMillisP99()` | – | – | – | – |
-| `long maxDrawCalls()` | – | – | – | – |
-| `long maxVramBytes()` | – | – | – | – |
-
-## `PlaythroughBudgetCheck.Measured`
-
-```text
-static final record PlaythroughBudgetCheck.Measured
-```
-
-Messung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `frameMillisP99` | `double` | p99 der Frame-Zeit |
-| `maxDrawCalls` | `long` | Maximum der Draw-Calls |
-| `vramBytes` | `long` | geschätzter VRAM |
-| `frames` | `int` | Anzahl Messpunkte |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Measured(double frameMillisP99, long maxDrawCalls, long vramBytes, int frames)` | – | `frameMillisP99`<br>`maxDrawCalls`<br>`vramBytes`<br>`frames` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double frameMillisP99()` | – | – | – | – |
-| `long maxDrawCalls()` | – | – | – | – |
-| `long vramBytes()` | – | – | – | – |
-| `int frames()` | – | – | – | – |
-
-## `PlaythroughBudgetCheck.Result`
-
-```text
-static final record PlaythroughBudgetCheck.Result
-```
-
-Ergebnis.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `measured` | `PlaythroughBudgetCheck.Measured` | Messung |
-| `violations` | `List<String>` | Verstöße; leer = bestanden |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(PlaythroughBudgetCheck.Measured measured, List<String> violations)` | – | `measured`<br>`violations` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean passed()` | Meldet, ob alle Budgets eingehalten sind. | – | `true` ohne Verstoß | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `PlaythroughBudgetCheck.Measured measured()` | – | – | – | – |
-| `List<String> violations()` | – | – | – | – |
-
-## `PluginIssueReporter`
-
-```text
-final class PluginIssueReporter
-```
-
-Fehlerbericht-Assistent für das Plugin (`#5397`): stellt aus Versionen, Server-Status und Logs eine vorbefüllte Issue-Vorlage als Markdown zusammen. Quelltexte werden nur aufgenommen, wenn der Nutzer ausdrücklich zustimmt (`sourceConsent`). Im Log wird das Benutzerverzeichnis durch `~` ersetzt. Der Bericht öffnet nicht selbst einen Browser; das Öffnen der Vorlage bleibt Aufgabe der aufrufenden Oberfläche.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_LOG_LINES` | `int` | `200` | Maximale Anzahl übernommener Logzeilen (die letzten). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String render(PluginIssueReporter.Input input, boolean sourceConsent, String homeDir)` | Erzeugt die Issue-Vorlage. | `input`: Eingabedaten<br>`sourceConsent`: `true`, wenn der Nutzer den Quelltext ausdrücklich freigegeben hat<br>`homeDir`: Benutzerverzeichnis, das im Log durch `~` ersetzt wird | Markdown-Text der Vorlage | – |
-
-## `PluginIssueReporter.Input`
-
-```text
-static final record PluginIssueReporter.Input
-```
-
-Eingabedaten des Berichts.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `pluginVersion` | `String` | Version des Plugins |
-| `ideVersion` | `String` | Version der IDE bzw. des Editors |
-| `javaVersion` | `String` | Laufzeitversion der Java-Umgebung |
-| `serverStatus` | `String` | Kurzbeschreibung des Language-Servers |
-| `logLines` | `List<String>` | Logzeilen in Reihenfolge |
-| `sourceExcerpt` | `String` | Quelltextausschnitt, nur bei Zustimmung verwendet |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Input(String pluginVersion, String ideVersion, String javaVersion, String serverStatus, List<String> logLines, String sourceExcerpt)` | Validiert die Eingaben und kopiert die Logzeilen. | `pluginVersion`: Plugin-Version<br>`ideVersion`: IDE-Version<br>`javaVersion`: Java-Version<br>`serverStatus`: Server-Status<br>`logLines`: Logzeilen<br>`sourceExcerpt`: Quelltextausschnitt | `NullPointerException`: bei `null`-Pflichtfeldern |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String pluginVersion()` | – | – | – | – |
-| `String ideVersion()` | – | – | – | – |
-| `String javaVersion()` | – | – | – | – |
-| `String serverStatus()` | – | – | – | – |
-| `List<String> logLines()` | – | – | – | – |
-| `String sourceExcerpt()` | – | – | – | – |
-
-## `PngAssetImporter`
-
-```text
-final class PngAssetImporter implements AssetImporter
-```
-
-Importer `kagayaki.texture.png` (`#5646`): dekodiert PNG-Dateien über `PngImageCodec` (ohne `java.awt`/`javax.imageio`) und legt RGBA-Pixel als `{@value #ARTIFACT}` sowie die Größe als `{@value #SIZE_ARTIFACT}` ab. Defekte Dateien werden als `IllegalArgumentException` gemeldet.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `ID` | `String` | `"kagayaki.texture.png"` | Stabile Importer-ID. |
-| `ARTIFACT` | `String` | `"texture.rgba"` | Artefaktname der RGBA-Pixel. |
-| `SIZE_ARTIFACT` | `String` | `"texture.size"` | Artefaktname der Bildgröße im Format `BREITExHÖHE`. |
-| `VERSION` | `int` | `1` | Aktuelle Importer-Version. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PngAssetImporter()` | Erzeugt den Importer. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String id()` | – | – | – | – |
-| `int version()` | – | – | – | – |
-| `void importAsset(byte[] source, ImportSettings settings, ImportContext context)` | – | `source`<br>`settings`<br>`context` | – | – |
-
-## `PngImageCodec`
-
-```text
-final class PngImageCodec
-```
-
-Minimaler, deterministischer PNG-Kodierer/-Dekodierer in reinem Java (ohne `javax.imageio`) für Golden-Images der Bildregression (`#3226`). Schreibt 8-Bit-RGBA ohne Interlacing mit Filter `Up`/`None` und festen Deflate-Parametern (bit-identische Ausgabe bei gleichem Inhalt, keine Zeitstempel-Chunks). Liest 8-Bit-Graustufen, Graustufen+Alpha, RGB und RGBA ohne Interlacing mit allen fünf Zeilenfiltern.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static byte[] encode(PngImageCodec.Image image)` | Kodiert ein Bild als PNG. | `image`: Bild | PNG-Bytes | – |
-| `static PngImageCodec.Image decode(byte[] png)` | Dekodiert ein PNG (8 Bit, ohne Interlacing, ohne Palette). | `png`: PNG-Bytes | RGBA8-Bild | `IOException`: bei ungültigem oder nicht unterstütztem PNG |
-
-## `PngImageCodec.Image`
-
-```text
-static final record PngImageCodec.Image
-```
-
-Ein RGBA8-Bild, Zeile 0 = oben.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `width` | `int` | Breite |
-| `height` | `int` | Höhe |
-| `rgba` | `byte[]` | `width · height · 4` Bytes |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Image(int width, int height, byte[] rgba)` | Validiert und kopiert die Pixel. | `width`: Breite<br>`height`: Höhe<br>`rgba`: Pixel | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `byte[] rgba()` | Pixel als Kopie. | – | RGBA8-Bytes | – |
-| `int channel(int x, int y, int channel)` | Kanalwert eines Pixels. | `x`: Spalte<br>`y`: Zeile (0 = oben)<br>`channel`: Kanal 0..3 | Wert 0..255 | – |
-| `boolean equals(Object other)` | – | `other` | – | – |
-| `int hashCode()` | – | – | – | – |
-| `String toString()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |

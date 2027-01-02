@@ -1,8 +1,305 @@
-# `de.swfdtf.tools`: PoPotBridge bis ScriptWordCountAnalyzer.ScriptStatsReport
+# `de.swfdtf.tools`: PlatformSmokeRunner.StepResult bis SavegameFuzzCorpus.Report
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `PlatformSmokeRunner.StepResult`
+
+```text
+static final record PlatformSmokeRunner.StepResult
+```
+
+Ergebnis eines Schritts.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Schrittname |
+| `passed` | `boolean` | `true`, wenn der Schritt innerhalb des Budgets fehlerfrei endete |
+| `millis` | `long` | Laufzeit in Millisekunden |
+| `detail` | `String` | Detailzeile bzw. Fehlerbeschreibung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StepResult(String name, boolean passed, long millis, String detail)` | – | `name`<br>`passed`<br>`millis`<br>`detail` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `boolean passed()` | – | – | – | – |
+| `long millis()` | – | – | – | – |
+| `String detail()` | – | – | – | – |
+
+## `PlaythroughBudgetCheck`
+
+```text
+final class PlaythroughBudgetCheck
+```
+
+Performance-Budget-Gatekeeper (`#1326`): spielt das Projekt automatisch durch und prüft gegen `perf-budget.json` (`maxFrameMillisP99`, `maxDrawCalls`, `maxVramBytes`). Ohne GPU sind die Messgrößen: Frame-Zeit = Dauer eines Laufzeitschritts, Draw-Calls = sichtbare Szenenknoten sichtbarer Ebenen plus Dialog- bzw. Menübox (deterministisch), VRAM = Summe `Breite × Höhe × 4` aller PNG-Dateien des Projekts.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FILE_NAME` | `String` | `"perf-budget.json"` | Dateiname des Budgets. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static PlaythroughBudgetCheck.Budget parse(String json)` | Liest ein Budget. | `json`: Text der Datei | Budget | `IllegalArgumentException`: bei ungültigem JSON |
+| `static PlaythroughBudgetCheck.Result check(Path projectDir)` | Spielt das Projekt durch (bei Menüs immer die erste wählbare Option) und bewertet es. | `projectDir`: Projektordner mit `{@value #FILE_NAME}` | Ergebnis | `IOException`: wenn Budget oder Projekt nicht lesbar sind |
+| `static PlaythroughBudgetCheck.Result evaluate(PlaythroughBudgetCheck.Budget budget, PlaythroughBudgetCheck.Measured measured, boolean complete)` | Vergleicht eine Messung mit dem Budget. | `budget`: Budget<br>`measured`: Messung<br>`complete`: ob der Durchlauf das Ende erreichte | Ergebnis | – |
+| `static int run(Path projectDir, PrintStream out, PrintStream err)` | CLI: Exit-Code 0 = bestanden, 1 = Budget verletzt, 2 = Fehler. | `projectDir`: Projektordner<br>`out`: Ausgabe<br>`err`: Fehlerausgabe | Exit-Code | – |
+
+## `PlaythroughBudgetCheck.Budget`
+
+```text
+static final record PlaythroughBudgetCheck.Budget
+```
+
+Budget; `Double#MAX_VALUE` bzw. `Long#MAX_VALUE` bedeutet unbegrenzt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `maxFrameMillisP99` | `double` | Frame-Zeit p99 in Millisekunden |
+| `maxDrawCalls` | `long` | Draw-Calls je Frame |
+| `maxVramBytes` | `long` | VRAM in Bytes |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Budget(double maxFrameMillisP99, long maxDrawCalls, long maxVramBytes)` | – | `maxFrameMillisP99`<br>`maxDrawCalls`<br>`maxVramBytes` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double maxFrameMillisP99()` | – | – | – | – |
+| `long maxDrawCalls()` | – | – | – | – |
+| `long maxVramBytes()` | – | – | – | – |
+
+## `PlaythroughBudgetCheck.Measured`
+
+```text
+static final record PlaythroughBudgetCheck.Measured
+```
+
+Messung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `frameMillisP99` | `double` | p99 der Frame-Zeit |
+| `maxDrawCalls` | `long` | Maximum der Draw-Calls |
+| `vramBytes` | `long` | geschätzter VRAM |
+| `frames` | `int` | Anzahl Messpunkte |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Measured(double frameMillisP99, long maxDrawCalls, long vramBytes, int frames)` | – | `frameMillisP99`<br>`maxDrawCalls`<br>`vramBytes`<br>`frames` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double frameMillisP99()` | – | – | – | – |
+| `long maxDrawCalls()` | – | – | – | – |
+| `long vramBytes()` | – | – | – | – |
+| `int frames()` | – | – | – | – |
+
+## `PlaythroughBudgetCheck.Result`
+
+```text
+static final record PlaythroughBudgetCheck.Result
+```
+
+Ergebnis.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `measured` | `PlaythroughBudgetCheck.Measured` | Messung |
+| `violations` | `List<String>` | Verstöße; leer = bestanden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(PlaythroughBudgetCheck.Measured measured, List<String> violations)` | – | `measured`<br>`violations` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean passed()` | Meldet, ob alle Budgets eingehalten sind. | – | `true` ohne Verstoß | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `PlaythroughBudgetCheck.Measured measured()` | – | – | – | – |
+| `List<String> violations()` | – | – | – | – |
+
+## `PluginIssueReporter`
+
+```text
+final class PluginIssueReporter
+```
+
+Fehlerbericht-Assistent für das Plugin (`#5397`): stellt aus Versionen, Server-Status und Logs eine vorbefüllte Issue-Vorlage als Markdown zusammen. Quelltexte werden nur aufgenommen, wenn der Nutzer ausdrücklich zustimmt (`sourceConsent`). Im Log wird das Benutzerverzeichnis durch `~` ersetzt. Der Bericht öffnet nicht selbst einen Browser; das Öffnen der Vorlage bleibt Aufgabe der aufrufenden Oberfläche.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_LOG_LINES` | `int` | `200` | Maximale Anzahl übernommener Logzeilen (die letzten). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String render(PluginIssueReporter.Input input, boolean sourceConsent, String homeDir)` | Erzeugt die Issue-Vorlage. | `input`: Eingabedaten<br>`sourceConsent`: `true`, wenn der Nutzer den Quelltext ausdrücklich freigegeben hat<br>`homeDir`: Benutzerverzeichnis, das im Log durch `~` ersetzt wird | Markdown-Text der Vorlage | – |
+
+## `PluginIssueReporter.Input`
+
+```text
+static final record PluginIssueReporter.Input
+```
+
+Eingabedaten des Berichts.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `pluginVersion` | `String` | Version des Plugins |
+| `ideVersion` | `String` | Version der IDE bzw. des Editors |
+| `javaVersion` | `String` | Laufzeitversion der Java-Umgebung |
+| `serverStatus` | `String` | Kurzbeschreibung des Language-Servers |
+| `logLines` | `List<String>` | Logzeilen in Reihenfolge |
+| `sourceExcerpt` | `String` | Quelltextausschnitt, nur bei Zustimmung verwendet |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Input(String pluginVersion, String ideVersion, String javaVersion, String serverStatus, List<String> logLines, String sourceExcerpt)` | Validiert die Eingaben und kopiert die Logzeilen. | `pluginVersion`: Plugin-Version<br>`ideVersion`: IDE-Version<br>`javaVersion`: Java-Version<br>`serverStatus`: Server-Status<br>`logLines`: Logzeilen<br>`sourceExcerpt`: Quelltextausschnitt | `NullPointerException`: bei `null`-Pflichtfeldern |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String pluginVersion()` | – | – | – | – |
+| `String ideVersion()` | – | – | – | – |
+| `String javaVersion()` | – | – | – | – |
+| `String serverStatus()` | – | – | – | – |
+| `List<String> logLines()` | – | – | – | – |
+| `String sourceExcerpt()` | – | – | – | – |
+
+## `PngAssetImporter`
+
+```text
+final class PngAssetImporter implements AssetImporter
+```
+
+Importer `kagayaki.texture.png` (`#5646`): dekodiert PNG-Dateien über `PngImageCodec` (ohne `java.awt`/`javax.imageio`) und legt RGBA-Pixel als `{@value #ARTIFACT}` sowie die Größe als `{@value #SIZE_ARTIFACT}` ab. Defekte Dateien werden als `IllegalArgumentException` gemeldet.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ID` | `String` | `"kagayaki.texture.png"` | Stabile Importer-ID. |
+| `ARTIFACT` | `String` | `"texture.rgba"` | Artefaktname der RGBA-Pixel. |
+| `SIZE_ARTIFACT` | `String` | `"texture.size"` | Artefaktname der Bildgröße im Format `BREITExHÖHE`. |
+| `VERSION` | `int` | `1` | Aktuelle Importer-Version. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PngAssetImporter()` | Erzeugt den Importer. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String id()` | – | – | – | – |
+| `int version()` | – | – | – | – |
+| `void importAsset(byte[] source, ImportSettings settings, ImportContext context)` | – | `source`<br>`settings`<br>`context` | – | – |
+
+## `PngImageCodec`
+
+```text
+final class PngImageCodec
+```
+
+Minimaler, deterministischer PNG-Kodierer/-Dekodierer in reinem Java (ohne `javax.imageio`) für Golden-Images der Bildregression (`#3226`). Schreibt 8-Bit-RGBA ohne Interlacing mit Filter `Up`/`None` und festen Deflate-Parametern (bit-identische Ausgabe bei gleichem Inhalt, keine Zeitstempel-Chunks). Liest 8-Bit-Graustufen, Graustufen+Alpha, RGB und RGBA ohne Interlacing mit allen fünf Zeilenfiltern.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] encode(PngImageCodec.Image image)` | Kodiert ein Bild als PNG. | `image`: Bild | PNG-Bytes | – |
+| `static PngImageCodec.Image decode(byte[] png)` | Dekodiert ein PNG (8 Bit, ohne Interlacing, ohne Palette). | `png`: PNG-Bytes | RGBA8-Bild | `IOException`: bei ungültigem oder nicht unterstütztem PNG |
+
+## `PngImageCodec.Image`
+
+```text
+static final record PngImageCodec.Image
+```
+
+Ein RGBA8-Bild, Zeile 0 = oben.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `int` | Breite |
+| `height` | `int` | Höhe |
+| `rgba` | `byte[]` | `width · height · 4` Bytes |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Image(int width, int height, byte[] rgba)` | Validiert und kopiert die Pixel. | `width`: Breite<br>`height`: Höhe<br>`rgba`: Pixel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `byte[] rgba()` | Pixel als Kopie. | – | RGBA8-Bytes | – |
+| `int channel(int x, int y, int channel)` | Kanalwert eines Pixels. | `x`: Spalte<br>`y`: Zeile (0 = oben)<br>`channel`: Kanal 0..3 | Wert 0..255 | – |
+| `boolean equals(Object other)` | – | `other` | – | – |
+| `int hashCode()` | – | – | – | – |
+| `String toString()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
 
 ## `PoPotBridge`
 
@@ -2467,6 +2764,315 @@ Eckpunkt des Grundrisses in Metern.
 | `double x()` | – | – | – | – |
 | `double y()` | – | – | – | – |
 
+## `RpgBalancePreview`
+
+```text
+final class RpgBalancePreview
+```
+
+RPG-Loot-Tabellen- und Gegner-Balancer-Inspector im Studio (`#3054`, `TOP_DOWN_RPG`): berechnet erwarteten Gold-, Item- und XP-Gewinn pro Dungeon-Ebene auf Basis von `LootTable` und Gegnerdaten, prüft HP-/Schadenskurven auf unbesiegbare Begegnungen sowie 0-Schaden-Treffer und markiert unausgewogene Gegner direkt im Studio-Inspector-Panel.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RpgBalancePreview()` | Erzeugt ein leeres Studio-Inspector-Panel für den RPG-Balancer. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double expectedGold(LootTable lootTable)` | Berechnet den erwarteten Münzgewinn einer einzelnen `LootTable`-Auswertung. | `lootTable`: Loot-Tabelle | erwartetes Gold | – |
+| `static Map<String, Double> expectedItemDrops(LootTable lootTable)` | Berechnet die erwartete Anzahl je gedropptem Item aus einer `LootTable`. | `lootTable`: Loot-Tabelle | erwartete Drop-Menge je Item-ID | – |
+| `static RpgBalancePreview.BalanceReport analyze(RpgBalancePreview.HeroBaseline hero, List<RpgBalancePreview.DungeonFloorSpec> floors)` | Analysiert alle Dungeon-Ebenen rechnerisch gegen die `hero`-Baseline. | `hero`: Helden-Referenzwerte<br>`floors`: Dungeon-Ebenen (nicht leer) | vollständiger Balance-Bericht | – |
+| `RpgBalancePreview.BalanceReport update(RpgBalancePreview.HeroBaseline hero, List<RpgBalancePreview.DungeonFloorSpec> floors)` | Berechnet den Bericht und aktualisiert das Studio-Inspector-Widget samt Markierungen für unausgewogene Gegner. | `hero`: Helden-Referenzwerte<br>`floors`: Dungeon-Ebenen | berechneter Balance-Bericht | – |
+| `UiNode node()` | Liefert die Wurzel des Studio-Inspector-Panels. | – | UI-Knoten | – |
+| `RpgBalancePreview.BalanceReport lastReport()` | Liefert den zuletzt berechneten Bericht oder `null`. | – | letzter Balance-Bericht | – |
+| `Set<String> markedEnemyIds()` | Liefert alle aktuell im Inspector als unausgewogen markierten Gegner-IDs. | – | unveränderliche Menge markierter Gegner-IDs | – |
+| `boolean isEnemyMarkedInInspector(String enemyId)` | Prüft, ob ein Gegner aktuell im Inspector markiert ist. | `enemyId`: Gegner-ID | `true`, wenn markiert | – |
+| `TextWidget enemyRowWidget(String enemyId)` | Liefert das Inspector-Zeilen-Widget eines Gegners (oder `null`, wenn nicht vorhanden). | `enemyId`: Gegner-ID | Text-Widget der Gegnerzeile | – |
+| `String summaryText()` | Liefert den aktuellen Übersichtstext des Inspectors. | – | Übersichtstext | – |
+
+## `RpgBalancePreview.BalanceReport`
+
+```text
+static final record RpgBalancePreview.BalanceReport
+```
+
+Gesamtergebnis der Balance-Analyse über alle Dungeon-Ebenen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `hero` | `RpgBalancePreview.HeroBaseline` | verwendete Helden-Baseline |
+| `floors` | `List<RpgBalancePreview.FloorSummary>` | ausgewertete Ebenen |
+| `totalExpectedGold` | `double` | erwarteter Gesamt-Goldgewinn über alle Ebenen |
+| `totalExpectedXp` | `double` | erwarteter Gesamt-XP-Gewinn über alle Ebenen |
+| `markedEnemies` | `List<RpgBalancePreview.EnemyBalanceRow>` | alle im Inspector markierten unausgewogenen Gegner |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BalanceReport(RpgBalancePreview.HeroBaseline hero, List<RpgBalancePreview.FloorSummary> floors, double totalExpectedGold, double totalExpectedXp, List<RpgBalancePreview.EnemyBalanceRow> markedEnemies)` | Kopiert alle Listen unveränderlich. | `hero`<br>`floors`<br>`totalExpectedGold`<br>`totalExpectedXp`<br>`markedEnemies` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean hasImbalances()` | Gibt an, ob mindestens eine Unwucht erkannt wurde. | – | `true` bei mindestens einem markierten Gegner | – |
+| `boolean isEnemyMarked(String enemyId)` | Prüft, ob ein bestimmter Gegner im Bericht als unausgewogen markiert ist. | `enemyId`: Gegner-ID | `true`, wenn markiert | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `RpgBalancePreview.HeroBaseline hero()` | – | – | – | – |
+| `List<RpgBalancePreview.FloorSummary> floors()` | – | – | – | – |
+| `double totalExpectedGold()` | – | – | – | – |
+| `double totalExpectedXp()` | – | – | – | – |
+| `List<RpgBalancePreview.EnemyBalanceRow> markedEnemies()` | – | – | – | – |
+
+## `RpgBalancePreview.DungeonFloorSpec`
+
+```text
+static final record RpgBalancePreview.DungeonFloorSpec
+```
+
+Beschreibung einer Dungeon-Ebene mit erwarteter Begegnungszahl und Gegnerpool.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `floorNumber` | `int` | Ebenennummer (`>= 1`) |
+| `name` | `String` | Ebenenname |
+| `expectedEncounters` | `int` | erwartete Anzahl Kämpfe pro Durchgang (`>= 1`) |
+| `enemies` | `List<RpgBalancePreview.EnemySpec>` | Gegner auf dieser Ebene (nicht leer) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DungeonFloorSpec(int floorNumber, String name, int expectedEncounters, List<RpgBalancePreview.EnemySpec> enemies)` | Prüft Pflichtfelder und kopiert die Gegnerliste. | `floorNumber`<br>`name`<br>`expectedEncounters`<br>`enemies` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int floorNumber()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `int expectedEncounters()` | – | – | – | – |
+| `List<RpgBalancePreview.EnemySpec> enemies()` | – | – | – | – |
+
+## `RpgBalancePreview.EnemyBalanceRow`
+
+```text
+static final record RpgBalancePreview.EnemyBalanceRow
+```
+
+Auswertung eines einzelnen Gegners inklusive Inspector-Markierungsstatus.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `enemyId` | `String` | Gegner-ID |
+| `enemyName` | `String` | Anzeigename |
+| `floorNumber` | `int` | Dungeon-Ebene |
+| `heroDamagePerHit` | `int` | rechnerischer Schaden des Helden je Treffer (`>= 0`) |
+| `enemyDamagePerHit` | `int` | rechnerischer Schaden des Gegners je Treffer (`>= 0`) |
+| `turnsToKillEnemy` | `int` | benötigte Züge des Helden (`Integer#MAX_VALUE` bei 0 Schaden) |
+| `turnsHeroSurvives` | `int` | überlebte Züge des Helden (`Integer#MAX_VALUE` bei 0 Gegnerschaden) |
+| `expectedGoldPerKill` | `double` | erwarteter Gold-Gewinn je Sieg |
+| `xpReward` | `int` | XP-Gewinn je Sieg |
+| `imbalances` | `Set<RpgBalancePreview.ImbalanceKind>` | erkannte Unwuchtarten (leer bei ausgeglichenem Gegner) |
+| `markedInInspector` | `boolean` | `true`, wenn der Gegner im Inspector als Unwucht markiert wird |
+| `warningMessage` | `String` | Warnhinweis (leer, wenn ausgeglichen) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EnemyBalanceRow(String enemyId, String enemyName, int floorNumber, int heroDamagePerHit, int enemyDamagePerHit, int turnsToKillEnemy, int turnsHeroSurvives, double expectedGoldPerKill, int xpReward, Set<RpgBalancePreview.ImbalanceKind> imbalances, boolean markedInInspector, String warningMessage)` | Kopiert die Unwuchtmenge unveränderlich. | `enemyId`<br>`enemyName`<br>`floorNumber`<br>`heroDamagePerHit`<br>`enemyDamagePerHit`<br>`turnsToKillEnemy`<br>`turnsHeroSurvives`<br>`expectedGoldPerKill`<br>`xpReward`<br>`imbalances`<br>`markedInInspector`<br>`warningMessage` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean hasZeroDamageImbalance()` | Gibt an, ob ein 0-Schaden-Treffer (Held oder Gegner) erkannt wurde. | – | `true` bei 0-Schaden-Unwucht | – |
+| `boolean isUnwinnable()` | Gibt an, ob der Gegner für die Helden-Baseline unbesiegbar ist. | – | `true` bei unbesiegbarer HP-/Schadenskurve | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String enemyId()` | – | – | – | – |
+| `String enemyName()` | – | – | – | – |
+| `int floorNumber()` | – | – | – | – |
+| `int heroDamagePerHit()` | – | – | – | – |
+| `int enemyDamagePerHit()` | – | – | – | – |
+| `int turnsToKillEnemy()` | – | – | – | – |
+| `int turnsHeroSurvives()` | – | – | – | – |
+| `double expectedGoldPerKill()` | – | – | – | – |
+| `int xpReward()` | – | – | – | – |
+| `Set<RpgBalancePreview.ImbalanceKind> imbalances()` | – | – | – | – |
+| `boolean markedInInspector()` | – | – | – | – |
+| `String warningMessage()` | – | – | – | – |
+
+## `RpgBalancePreview.EnemySpec`
+
+```text
+static final record RpgBalancePreview.EnemySpec
+```
+
+Gegner-Spezifikation samt Begegnungsgewicht, XP-Belohnung und `LootTable`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Gegner-ID |
+| `name` | `String` | Anzeigename |
+| `maxHp` | `int` | maximale Lebenspunkte (`>= 1`) |
+| `attack` | `int` | Angriffswert (`>= 0`) |
+| `defense` | `int` | Verteidigungswert (`>= 0`) |
+| `physicalMultiplier` | `double` | Elementar-/Schadensfaktor gegen Standardangriffe (`>= 0`; `0` = immun) |
+| `encounterWeight` | `double` | relatives Begegnungsgewicht auf der Ebene (`> 0`) |
+| `xpReward` | `int` | XP-Gewinn pro Sieg (`>= 0`) |
+| `lootTable` | `LootTable` | zugeordnete Loot-Tabelle |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EnemySpec(String id, String name, int maxHp, int attack, int defense, double physicalMultiplier, double encounterWeight, int xpReward, LootTable lootTable)` | Prüft die Gegnerwerte. | `id`<br>`name`<br>`maxHp`<br>`attack`<br>`defense`<br>`physicalMultiplier`<br>`encounterWeight`<br>`xpReward`<br>`lootTable` | – |
+| `EnemySpec(String id, String name, int maxHp, int attack, int defense, double encounterWeight, int xpReward, LootTable lootTable)` | Erzeugt eine Gegner-Spezifikation mit neutralem Schadensfaktor `1.0`. | `id`: Gegner-ID<br>`name`: Anzeigename<br>`maxHp`: maximale HP<br>`attack`: Angriff<br>`defense`: Verteidigung<br>`encounterWeight`: Begegnungsgewicht<br>`xpReward`: XP-Gewinn<br>`lootTable`: Loot-Tabelle | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static RpgBalancePreview.EnemySpec fromFighter(RpgTurnBattleSystem.Fighter fighter, DamageTypeMatrix affinities, double encounterWeight, int xpReward, LootTable lootTable)` | Erzeugt eine Gegner-Spezifikation aus einem `RpgTurnBattleSystem.Fighter` samt Affinitätsmatrix. | `fighter`: Gegner-Kämpfer<br>`affinities`: Elementar-Matrix (oder `null` für neutral)<br>`encounterWeight`: Begegnungsgewicht (`> 0`)<br>`xpReward`: XP-Gewinn (`>= 0`)<br>`lootTable`: Loot-Tabelle | Gegner-Spezifikation | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `int maxHp()` | – | – | – | – |
+| `int attack()` | – | – | – | – |
+| `int defense()` | – | – | – | – |
+| `double physicalMultiplier()` | – | – | – | – |
+| `double encounterWeight()` | – | – | – | – |
+| `int xpReward()` | – | – | – | – |
+| `LootTable lootTable()` | – | – | – | – |
+
+## `RpgBalancePreview.FloorSummary`
+
+```text
+static final record RpgBalancePreview.FloorSummary
+```
+
+Aggregierter Balance- und Belohnungsbericht einer Dungeon-Ebene.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `floorNumber` | `int` | Ebenennummer |
+| `floorName` | `String` | Ebenenname |
+| `expectedEncounters` | `int` | erwartete Kämpfe pro Durchgang |
+| `expectedGold` | `double` | erwarteter Gold-Gewinn auf dieser Ebene |
+| `expectedXp` | `double` | erwarteter XP-Gewinn auf dieser Ebene |
+| `expectedItemDrops` | `Map<String, Double>` | erwartete Item-Drop-Mengen je Item-ID auf dieser Ebene |
+| `enemies` | `List<RpgBalancePreview.EnemyBalanceRow>` | ausgewertete Gegnerzeilen |
+| `imbalancedCount` | `int` | Anzahl markierter Gegner auf dieser Ebene |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FloorSummary(int floorNumber, String floorName, int expectedEncounters, double expectedGold, double expectedXp, Map<String, Double> expectedItemDrops, List<RpgBalancePreview.EnemyBalanceRow> enemies, int imbalancedCount)` | Kopiert alle Sammlungen unveränderlich. | `floorNumber`<br>`floorName`<br>`expectedEncounters`<br>`expectedGold`<br>`expectedXp`<br>`expectedItemDrops`<br>`enemies`<br>`imbalancedCount` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int floorNumber()` | – | – | – | – |
+| `String floorName()` | – | – | – | – |
+| `int expectedEncounters()` | – | – | – | – |
+| `double expectedGold()` | – | – | – | – |
+| `double expectedXp()` | – | – | – | – |
+| `Map<String, Double> expectedItemDrops()` | – | – | – | – |
+| `List<RpgBalancePreview.EnemyBalanceRow> enemies()` | – | – | – | – |
+| `int imbalancedCount()` | – | – | – | – |
+
+## `RpgBalancePreview.HeroBaseline`
+
+```text
+static final record RpgBalancePreview.HeroBaseline
+```
+
+Referenzwerte des Helden für die Balance-Berechnung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Anzeigename |
+| `maxHp` | `int` | maximale Lebenspunkte (`>= 1`) |
+| `attack` | `int` | Angriffswert (`>= 0`) |
+| `defense` | `int` | Verteidigungswert (`>= 0`) |
+| `magic` | `int` | Magiewert (`>= 0`) |
+| `mp` | `int` | maximale Magiepunkte (`>= 0`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HeroBaseline(String name, int maxHp, int attack, int defense, int magic, int mp)` | Prüft die Basiswerte. | `name`<br>`maxHp`<br>`attack`<br>`defense`<br>`magic`<br>`mp` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static RpgBalancePreview.HeroBaseline fromFighter(RpgTurnBattleSystem.Fighter fighter)` | Erzeugt eine Referenz-Baseline aus einem `RpgTurnBattleSystem.Fighter`. | `fighter`: Helden-Kämpfer | Basiswerte | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int maxHp()` | – | – | – | – |
+| `int attack()` | – | – | – | – |
+| `int defense()` | – | – | – | – |
+| `int magic()` | – | – | – | – |
+| `int mp()` | – | – | – | – |
+
+## `RpgBalancePreview.ImbalanceKind`
+
+```text
+static final enum RpgBalancePreview.ImbalanceKind
+```
+
+Art einer rechnerisch erkannten Balance-Unwucht.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ZERO_DAMAGE_HERO_HIT` | Held verursacht 0 Schaden pro Treffer — Gegner ist im regulären Kampf unbesiegbar. |
+| `UNWINNABLE_DAMAGE_CURVE` | Gegner besiegt den Helden schneller, als der Held den Gegner besiegen kann. |
+| `ZERO_DAMAGE_ENEMY_HIT` | Gegner verursacht 0 Schaden pro Treffer — Begegnung stellt keine Bedrohung dar. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static RpgBalancePreview.ImbalanceKind[] values()` | – | – | – | – |
+| `static RpgBalancePreview.ImbalanceKind valueOf(String name)` | – | `name` | – | – |
+
 ## `SarifExporter`
 
 ```text
@@ -2595,579 +3201,3 @@ Ergebnis eines Corpus-Laufs.
 | `int rejectedCleanly()` | – | – | – | – |
 | `int accepted()` | – | – | – | – |
 | `List<String> failures()` | – | – | – | – |
-
-## `SaveLoader`
-
-```text
-final class SaveLoader
-```
-
-Gehärteter Spielstand-Lader (`#3263`), der korrupte Binär- (`KST2`) und GZIP-JSON-Spielstände (`.ksav`) mit Größen-, Tiefen-, Format- und Zahlenbereichsprüfungen lädt und bei jedem Defekt kontrolliert eine `SaveCorruptionException` wirft.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_RAW_BYTES` | `int` | `16777216` | Maximale Rohgröße eines `.ksav`-Spielstands in Byte. |
-| `MAX_DECOMPRESSED_BYTES` | `int` | `33554432` | Maximale entpackte JSON-Größe eines `.ksav`-Spielstands in Byte (Zip-Bomb-Schutz). |
-| `MAX_JSON_DEPTH` | `int` | `64` | Maximale Verschachtelungstiefe von JSON-Objekten/-Arrays. |
-| `MAX_BINARY_BYTES` | `int` | `33554432` | Maximale Größe eines binären `KST2`-Containers in Byte. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SaveSlotData loadKsav(byte[] rawBytes)` | Lädt einen GZIP-JSON-Spielstand (`.ksav`) aus einem Byte-Array. | `rawBytes`: komprimierte Spielstand-Bytes | dekodierter Spielstand | `SaveCorruptionException`: bei leerem, abgeschnittenem, manipuliertem oder ungültigem Spielstand |
-| `static SaveSlotData loadKsav(byte[] rawBytes, ClassLoader optionalUserClassLoader)` | Lädt einen GZIP-JSON-Spielstand (`.ksav`) aus einem Byte-Array mit optionalem Benutzer-ClassLoader. | `rawBytes`: komprimierte Spielstand-Bytes<br>`optionalUserClassLoader`: optionaler ClassLoader für benutzerdefinierte Typen (darf `null` sein) | dekodierter Spielstand | `SaveCorruptionException`: bei leerem, abgeschnittenem, manipuliertem oder ungültigem Spielstand |
-| `static SaveSlotData loadKsav(Path file)` | Lädt einen GZIP-JSON-Spielstand (`.ksav`) aus einer Datei. | `file`: Pfad zur `.ksav`-Datei | dekodierter Spielstand | `SaveCorruptionException`: bei fehlender, unlesbarer oder korrupter Datei |
-| `static SaveSlotData loadKsav(Path file, ClassLoader optionalUserClassLoader)` | Lädt einen GZIP-JSON-Spielstand (`.ksav`) aus einer Datei mit optionalem Benutzer-ClassLoader. | `file`: Pfad zur `.ksav`-Datei<br>`optionalUserClassLoader`: optionaler ClassLoader für benutzerdefinierte Typen (darf `null` sein) | dekodierter Spielstand | `SaveCorruptionException`: bei fehlender, unlesbarer oder korrupter Datei |
-| `static SaveSlotData loadSlot(SaveManager manager, String slotId, ClassLoader optionalUserClassLoader)` | Lädt einen Spielstand über `SaveManager` und prüft dabei auch eine vorhandene `.bak`-Sicherung. | `manager`: SaveManager mit Speicherverzeichnis<br>`slotId`: Slot-Kennung<br>`optionalUserClassLoader`: optionaler ClassLoader für benutzerdefinierte Typen (darf `null` sein) | dekodierter Spielstand | `SaveCorruptionException`: wenn Slot-ID ungültig oder Primär- und Sicherungsdatei korrupt sind |
-| `static SaveSlotData parseKsavJson(String json, ClassLoader optionalUserClassLoader)` | Parst und validiert ein rohes `.ksav`-JSON-Dokument (z. B. aus Fuzzing-Tests). | `json`: UTF-8-JSON-String<br>`optionalUserClassLoader`: optionaler ClassLoader für benutzerdefinierte Typen (darf `null` sein) | dekodierter Spielstand | `SaveCorruptionException`: bei Syntax-, Tiefen-, Typ- oder Zahlenbereichsfehlern |
-| `static KStateV2Codec.Snapshot loadBinaryKStateV2(byte[] rawBytes)` | Dekodiert einen binären `KST2`-Container über `KStateV2Codec` und wandelt jeden Header- oder Payload-Fehler in eine `SaveCorruptionException` um. | `rawBytes`: binärer `KST2`-Container | dekodierter Snapshot | `SaveCorruptionException`: bei leerem, abgeschnittenem, manipuliertem oder zu großem Container |
-
-## `SceneHierarchyInspector`
-
-```text
-final class SceneHierarchyInspector extends UiNode
-```
-
-Laufzeit-Inspektor des Szenengraphen (`#1334`): Ebenen und Knoten mit Sichtbarkeits-Umschalter. Die Schalter wirken direkt auf den lebenden `SceneGraph`, also ab dem nächsten gerenderten Frame.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SceneHierarchyInspector(SceneGraph graph)` | Erzeugt den Inspektor. | `graph`: lebender Szenengraph | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<String> rows()` | Liefert die angezeigten Zeilen. | – | Texte in Zeichenreihenfolge | – |
-| `void toggle(int row)` | Schaltet die Sichtbarkeit einer Zeile um (wie ein Klick). | `row`: Zeilenindex | – | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-
-## `ScenePacingDashboard`
-
-```text
-final class ScenePacingDashboard
-```
-
-Szenen-Pacing- und Wortbudget-Dashboard je `.vjava`-Skript (`#1293`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `WORDS_PER_MINUTE` | `int` | `200` | Angenommenes Lesetempo in Wörtern je Minute. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScenePacingDashboard()` | Erzeugt das Dashboard. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<ScenePacingDashboard.Row> analyze(Path root)` | Analysiert alle Skripte eines Projekts. | `root`: Projektwurzel | eine Zeile je Skript in Dateinamenreihenfolge | `IOException`: bei Lesefehlern |
-| `static List<ScenePacingDashboard.Row> sort(List<ScenePacingDashboard.Row> rows, ScenePacingDashboard.Column column)` | Sortiert die Tabelle so, dass Problemfälle oben stehen. | `rows`: Zeilen<br>`column`: Sortierspalte | sortierte Kopie | – |
-| `static String render(List<ScenePacingDashboard.Row> rows)` | Formatiert die Tabelle. | `rows`: Zeilen | Texttabelle | – |
-
-## `ScenePacingDashboard.Column`
-
-```text
-static final enum ScenePacingDashboard.Column
-```
-
-Sortierspalte.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SCRIPT` | Dateiname aufsteigend. |
-| `WORDS` | Wortzahl absteigend. |
-| `CHOICE_DENSITY` | Choice-Dichte aufsteigend. |
-| `MINUTES` | Spieldauer absteigend. |
-| `VOICE` | Voice-Abdeckung aufsteigend. |
-| `ASSET_BYTES` | Asset-Größe absteigend. |
-| `CHOICE_DISTANCE` | Längste Strecke ohne Menü absteigend. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ScenePacingDashboard.Column[] values()` | – | – | – | – |
-| `static ScenePacingDashboard.Column valueOf(String name)` | – | `name` | – | – |
-
-## `ScenePacingDashboard.Row`
-
-```text
-static final record ScenePacingDashboard.Row
-```
-
-Kennzahlen eines Skripts.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `script` | `String` | Skriptpfad relativ zur Wurzel |
-| `words` | `int` | Dialogwörter |
-| `choices` | `int` | Anzahl Menüs |
-| `choiceDensity` | `double` | Menüs je 1000 Wörter |
-| `minutes` | `double` | geschätzte Lesedauer |
-| `voiceCoverage` | `double` | Anteil vertonter Dialogzeilen in `[0, 1]` |
-| `assetBytes` | `long` | Größe der referenzierten Asset-Dateien |
-| `choiceDistance` | `int` | längste Wortstrecke ohne Menü |
-| `distanceLine` | `int` | erste Zeile dieser Strecke |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Row(String script, int words, int choices, double choiceDensity, double minutes, double voiceCoverage, long assetBytes, int choiceDistance, int distanceLine)` | – | `script`<br>`words`<br>`choices`<br>`choiceDensity`<br>`minutes`<br>`voiceCoverage`<br>`assetBytes`<br>`choiceDistance`<br>`distanceLine` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String script()` | – | – | – | – |
-| `int words()` | – | – | – | – |
-| `int choices()` | – | – | – | – |
-| `double choiceDensity()` | – | – | – | – |
-| `double minutes()` | – | – | – | – |
-| `double voiceCoverage()` | – | – | – | – |
-| `long assetBytes()` | – | – | – | – |
-| `int choiceDistance()` | – | – | – | – |
-| `int distanceLine()` | – | – | – | – |
-
-## `ScenePreviewPanel`
-
-```text
-final class ScenePreviewPanel
-```
-
-Engine-seitiger Teil der Szenen-Vorschau neben dem Skript (`#5293`): ordnet die Cursorzeile einem Label zu und rendert dessen erste Szene als PNG (`TemplateFrameRenderer`: echte Bilder, Pseudo-Glyphen für Text). Die VS-Code-Webview, die dieses PNG anzeigen soll, gibt es noch nicht. Nicht threadsicher.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScenePreviewPanel(Path projectRoot)` | Erzeugt die Vorschau für ein Projekt. | `projectRoot`: Projektwurzel | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Optional<ScenePreviewPanel.Preview> onCursorMoved(Path script, int line)` | Meldet eine Cursorbewegung. Gerendert wird nur, wenn der Cursor in ein anderes Label wechselt. | `script`: Skriptdatei<br>`line`: 1-basierte Cursorzeile | neues Bild oder leer, wenn sich das Label nicht geändert hat oder über der Zeile keines beginnt | `IOException`: bei Lesefehlern |
-| `void invalidate()` | Verwirft das gemerkte Label, damit die nächste Cursorbewegung neu rendert (z. B. nach dem Speichern). | – | – | – |
-
-## `ScenePreviewPanel.Preview`
-
-```text
-static final record ScenePreviewPanel.Preview
-```
-
-Neues Vorschaubild.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `label` | `String` | Label unter dem Cursor |
-| `png` | `byte[]` | gerenderte Szene als PNG |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Preview(String label, byte[] png)` | – | `label`<br>`png` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String label()` | – | – | – | – |
-| `byte[] png()` | – | – | – | – |
-
-## `ScopedSearchReplace`
-
-```text
-final class ScopedSearchReplace
-```
-
-Projektweites Suchen-und-Ersetzen mit AST-Scope-Filter und abwählbarem Vorschau-Baum (`#1307`). Im Modus `Mode#DIALOGUE_ONLY` werden ausschließlich die Texte von Dialogzeilen und Menüoptionen verändert; Interpolationen (`[name]`) und Text-Tags (`{b}`) bleiben unberührt.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScopedSearchReplace()` | Erzeugt den Dienst. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `ScopedSearchReplace.Preview preview(Path root, String query, String replacement, ScopedSearchReplace.Mode mode, String label)` | Sammelt alle Treffer unterhalb von `root` ohne etwas zu ändern. | `root`: Projektwurzel<br>`query`: nicht leerer Suchtext<br>`replacement`: Ersatztext<br>`mode`: Suchbereich<br>`label`: Labelname, nur für `Mode#LABEL` | Vorschau | `IOException`: bei Lesefehlern |
-| `int apply(ScopedSearchReplace.Preview preview)` | Schreibt alle angewählten Treffer. | `preview`: Vorschau aus `preview` | Anzahl der Ersetzungen | `IOException`: bei Lese-/Schreibfehlern oder wenn sich eine Datei seit der Vorschau geändert hat |
-
-## `ScopedSearchReplace.Hit`
-
-```text
-static final record ScopedSearchReplace.Hit
-```
-
-Ein Treffer im Vorschau-Baum.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `file` | `Path` | Skriptdatei |
-| `line` | `int` | 1-basierte Zeile |
-| `offset` | `int` | Zeichenposition in der Datei |
-| `before` | `String` | Zeile vorher |
-| `after` | `String` | Zeile nach Ersetzen nur dieses Treffers |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Hit(Path file, int line, int offset, String before, String after)` | – | `file`<br>`line`<br>`offset`<br>`before`<br>`after` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path file()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `int offset()` | – | – | – | – |
-| `String before()` | – | – | – | – |
-| `String after()` | – | – | – | – |
-
-## `ScopedSearchReplace.Mode`
-
-```text
-static final enum ScopedSearchReplace.Mode
-```
-
-Suchbereich.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `DIALOGUE_ONLY` | Nur angezeigter Dialogtext. |
-| `CODE_ONLY` | Nur Code außerhalb von Zeichenketten und Kommentaren. |
-| `COMMENTS` | Nur Kommentare. |
-| `LABEL` | Alles innerhalb eines bestimmten Labels. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ScopedSearchReplace.Mode[] values()` | – | – | – | – |
-| `static ScopedSearchReplace.Mode valueOf(String name)` | – | `name` | – | – |
-
-## `ScopedSearchReplace.Preview`
-
-```text
-static final record ScopedSearchReplace.Preview
-```
-
-Vorschau mit abwählbaren Treffern.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `query` | `String` | Suchtext |
-| `replacement` | `String` | Ersatztext |
-| `tree` | `Map<Path, List<ScopedSearchReplace.Hit>>` | Treffer je Datei |
-| `excluded` | `Set<ScopedSearchReplace.Hit>` | abgewählte Treffer |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Preview(String query, String replacement, Map<Path, List<ScopedSearchReplace.Hit>> tree, Set<ScopedSearchReplace.Hit> excluded)` | – | `query`<br>`replacement`<br>`tree`<br>`excluded` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setSelected(ScopedSearchReplace.Hit hit, boolean selected)` | Wählt einen Treffer ab oder wieder an. | `hit`: Treffer<br>`selected`: `true` = ersetzen | – | – |
-| `String render()` | Rendert den Baum als Text. | – | Datei-Knoten mit eingerückten Diff-Zeilen | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String query()` | – | – | – | – |
-| `String replacement()` | – | – | – | – |
-| `Map<Path, List<ScopedSearchReplace.Hit>> tree()` | – | – | – | – |
-| `Set<ScopedSearchReplace.Hit> excluded()` | – | – | – | – |
-
-## `ScriptFlowGraphExporter`
-
-```text
-final class ScriptFlowGraphExporter
-```
-
-Builds and exports directed control-flow graphs across labels, conditionals, menus, and UI screen actions in a `VJavaAst.ProjectAst`. Supports reachability analysis from the project's configured entry label (plus `Jump` and `Call` actions declared inside `screen` definitions) and exports graphs in Mermaid (`flowchart TD`) and Graphviz DOT formats.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScriptFlowGraphExporter()` | Creates a new `ScriptFlowGraphExporter`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `ScriptFlowGraphExporter.FlowGraph buildGraph(VJavaAst.ProjectAst project)` | Builds a `FlowGraph` from `project` by traversing all label statements (including nested `VJavaAst.IfStatement` and `VJavaAst.MenuStatement` blocks) as well as `Jump`/`Call` actions in `VJavaAst.ScreenDef` widgets. | `project`: unified project AST (must not be `null`) | immutable `FlowGraph` | – |
-| `String toMermaid(ScriptFlowGraphExporter.FlowGraph graph)` | Renders `graph` as a Mermaid `flowchart TD` diagram. | `graph`: control-flow graph to render (must not be `null`) | Mermaid flowchart text | – |
-| `String toDot(ScriptFlowGraphExporter.FlowGraph graph)` | Renders `graph` as a Graphviz `digraph` document. | `graph`: control-flow graph to render (must not be `null`) | Graphviz DOT text | – |
-| `String exportMermaid(VJavaAst.ProjectAst project)` | Convenience method that builds a `FlowGraph` from `project` and exports it as Mermaid text. | `project`: unified project AST (must not be `null`) | Mermaid `flowchart TD` text | – |
-
-## `ScriptFlowGraphExporter.EdgeKind`
-
-```text
-static final enum ScriptFlowGraphExporter.EdgeKind
-```
-
-Kind of directed control-flow transition in a `FlowGraph`.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `JUMP` | Direct `jump` statement or screen `Jump(...)` action. |
-| `CALL` | Subroutine `call` statement or screen `Call(...)` action. |
-| `MENU` | Choice branch inside a `menu` block. |
-| `MENU_TIMEOUT` | Automatic timeout branch on a `menu` block. |
-| `ENTRY` | Synthetic entry edge targeting the project's entry label. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ScriptFlowGraphExporter.EdgeKind[] values()` | – | – | – | – |
-| `static ScriptFlowGraphExporter.EdgeKind valueOf(String name)` | – | `name` | – | – |
-
-## `ScriptFlowGraphExporter.FlowEdge`
-
-```text
-static final record ScriptFlowGraphExporter.FlowEdge
-```
-
-Immutable directed edge in a script control-flow graph.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `fromLabel` | `String` | source label or synthetic origin (e.g. `"__entry__"` or `"screen:<name>"`) |
-| `toLabel` | `String` | target label name |
-| `kind` | `ScriptFlowGraphExporter.EdgeKind` | transition kind |
-| `conditionLabel` | `String` | optional branch/choice condition description (never `null`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FlowEdge(String fromLabel, String toLabel, ScriptFlowGraphExporter.EdgeKind kind, String conditionLabel)` | Validates edge endpoints and normalizes optional condition text. | `fromLabel`<br>`toLabel`<br>`kind`<br>`conditionLabel` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String fromLabel()` | – | – | – | – |
-| `String toLabel()` | – | – | – | – |
-| `ScriptFlowGraphExporter.EdgeKind kind()` | – | – | – | – |
-| `String conditionLabel()` | – | – | – | – |
-
-## `ScriptFlowGraphExporter.FlowGraph`
-
-```text
-static final record ScriptFlowGraphExporter.FlowGraph
-```
-
-Immutable control-flow graph for a KAGAYAKI project.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `entryLabel` | `String` | configured project entry label name |
-| `labels` | `Set<String>` | unmodifiable set of all defined script labels |
-| `edges` | `List<ScriptFlowGraphExporter.FlowEdge>` | unmodifiable list of directed flow edges in discovery order |
-| `unreachableLabels` | `Set<String>` | unmodifiable set of defined labels unreachable from `entryLabel` or screens |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FlowGraph(String entryLabel, Set<String> labels, List<ScriptFlowGraphExporter.FlowEdge> edges, Set<String> unreachableLabels)` | Enforces non-null fields and defensive unmodifiable collections. | `entryLabel`<br>`labels`<br>`edges`<br>`unreachableLabels` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String entryLabel()` | – | – | – | – |
-| `Set<String> labels()` | – | – | – | – |
-| `List<ScriptFlowGraphExporter.FlowEdge> edges()` | – | – | – | – |
-| `Set<String> unreachableLabels()` | – | – | – | – |
-
-## `ScriptMetricsReport`
-
-```text
-final record ScriptMetricsReport
-```
-
-Code-Metriken eines Skriptprojekts (`#5370`): Wörter je Charakter, zyklomatische Komplexität, Label-Größe und Verzweigungsgrad, ausgebbar als HTML. Zählregeln: Ein Wort ist eine durch Leerraum getrennte Zeichenfolge mit mindestens einem Buchstaben oder einer Ziffer, nach Entfernen der \{…\} -Tags. Gezählt werden Dialog- und Erzählzeilen, nicht Menütexte. Komplexität: `1` plus je `if`/`elif`, `while`, `repeat`, bedingte Menüauswahl und jede zusätzliche Alternative eines `menu`, `match` oder `random`. Label-Größe: Zahl aller (auch verschachtelter) Anweisungen. Verzweigungsgrad: Zahl verschiedener `jump`-/`call`-Ziele.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `wordsPerSpeaker` | `Map<String, Integer>` | Sprecher-ID (Erzähler: `narrator`) auf Wortzahl |
-| `labels` | `List<ScriptMetricsReport.LabelMetrics>` | Metriken je Label, nach Name sortiert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScriptMetricsReport(Map<String, Integer> wordsPerSpeaker, List<ScriptMetricsReport.LabelMetrics> labels)` | Macht die Sammlungen unveränderlich (Sortierung bleibt erhalten). | `wordsPerSpeaker`<br>`labels` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ScriptMetricsReport analyze(VJavaAst.ProjectAst project)` | Analysiert ein Projekt. | `project`: Projekt-AST | Bericht | – |
-| `String toHtml()` | Rendert den Bericht als eigenständige HTML-Seite. | – | HTML | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, Integer> wordsPerSpeaker()` | – | – | – | – |
-| `List<ScriptMetricsReport.LabelMetrics> labels()` | – | – | – | – |
-
-## `ScriptMetricsReport.LabelMetrics`
-
-```text
-static final record ScriptMetricsReport.LabelMetrics
-```
-
-Metriken eines Labels.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Labelname |
-| `statements` | `int` | Label-Größe in Anweisungen |
-| `words` | `int` | Dialogwörter im Label |
-| `complexity` | `int` | zyklomatische Komplexität |
-| `outDegree` | `int` | verschiedene Sprung- und Aufrufziele |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LabelMetrics(String name, int statements, int words, int complexity, int outDegree)` | – | `name`<br>`statements`<br>`words`<br>`complexity`<br>`outDegree` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `int statements()` | – | – | – | – |
-| `int words()` | – | – | – | – |
-| `int complexity()` | – | – | – | – |
-| `int outDegree()` | – | – | – | – |
-
-## `ScriptWordCountAnalyzer`
-
-```text
-final class ScriptWordCountAnalyzer
-```
-
-Computes dialogue line, word, character, and estimated reading-time statistics for a `VJavaAst.ProjectAst`. Recursively traverses `VJavaAst.SayStatement`s across all script labels, including nested `VJavaAst.IfStatement` and `VJavaAst.MenuStatement` branches, and strips inline `{...}` rich-text tags prior to counting words and characters.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `WORDS_PER_MINUTE` | `double` | `200.0` | Assumed reading speed in words per minute used to estimate reading time. |
-| `NARRATOR_SPEAKER_ID` | `String` | `"narrator"` | Canonical speaker ID assigned to narrator dialogue lines without an explicit speaker. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScriptWordCountAnalyzer()` | Creates a new `ScriptWordCountAnalyzer`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `ScriptWordCountAnalyzer.ScriptStatsReport analyze(VJavaAst.ProjectAst project)` | Analyzes all `VJavaAst.SayStatement`s across `project`. | `project`: unified project AST (must not be `null`) | immutable `ScriptStatsReport` | – |
-| `static String stripRichTextTags(String text)` | Strips KAGAYAKI inline `{...}` rich-text tags while preserving escaped `{{} / {@code }}` braces as single literal brace characters. | `text`: raw dialogue string (must not be `null`) | plain dialogue text with inline tags removed | – |
-
-## `ScriptWordCountAnalyzer.ScriptStatsReport`
-
-```text
-static final record ScriptWordCountAnalyzer.ScriptStatsReport
-```
-
-Immutable script word-count report across an entire project.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `totalLines` | `int` | total number of `VJavaAst.SayStatement` lines |
-| `totalWords` | `int` | total word count across all dialogue lines |
-| `totalCharacters` | `int` | total character count across all tag-stripped dialogue lines |
-| `estimatedReadingMinutes` | `double` | estimated reading duration in minutes (`totalWords / 200.0`) |
-| `perSpeaker` | `Map<String, ScriptWordCountAnalyzer.SpeakerStats>` | unmodifiable sorted map of speaker ID to `SpeakerStats` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScriptStatsReport(int totalLines, int totalWords, int totalCharacters, double estimatedReadingMinutes, Map<String, ScriptWordCountAnalyzer.SpeakerStats> perSpeaker)` | Validates report totals and wraps `perSpeaker` in an unmodifiable sorted map. | `totalLines`<br>`totalWords`<br>`totalCharacters`<br>`estimatedReadingMinutes`<br>`perSpeaker` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Optional<ScriptWordCountAnalyzer.SpeakerStats> findSpeaker(String speakerId)` | Looks up statistics for a specific speaker identifier. | `speakerId`: speaker identifier to look up (must not be `null`) | matching `SpeakerStats`, if present | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int totalLines()` | – | – | – | – |
-| `int totalWords()` | – | – | – | – |
-| `int totalCharacters()` | – | – | – | – |
-| `double estimatedReadingMinutes()` | – | – | – | – |
-| `Map<String, ScriptWordCountAnalyzer.SpeakerStats> perSpeaker()` | – | – | – | – |

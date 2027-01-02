@@ -1,8 +1,584 @@
-# `de.swfdtf.tools`: ScriptWordCountAnalyzer.SpeakerStats bis Studio3DInspectorService.PropDragResult
+# `de.swfdtf.tools`: SaveLoader bis StoryGuardSatisfiability
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `SaveLoader`
+
+```text
+final class SaveLoader
+```
+
+Gehärteter Spielstand-Lader (`#3263`), der korrupte Binär- (`KST2`) und GZIP-JSON-Spielstände (`.ksav`) mit Größen-, Tiefen-, Format- und Zahlenbereichsprüfungen lädt und bei jedem Defekt kontrolliert eine `SaveCorruptionException` wirft.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_RAW_BYTES` | `int` | `16777216` | Maximale Rohgröße eines `.ksav`-Spielstands in Byte. |
+| `MAX_DECOMPRESSED_BYTES` | `int` | `33554432` | Maximale entpackte JSON-Größe eines `.ksav`-Spielstands in Byte (Zip-Bomb-Schutz). |
+| `MAX_JSON_DEPTH` | `int` | `64` | Maximale Verschachtelungstiefe von JSON-Objekten/-Arrays. |
+| `MAX_BINARY_BYTES` | `int` | `33554432` | Maximale Größe eines binären `KST2`-Containers in Byte. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SaveSlotData loadKsav(byte[] rawBytes)` | Lädt einen GZIP-JSON-Spielstand (`.ksav`) aus einem Byte-Array. | `rawBytes`: komprimierte Spielstand-Bytes | dekodierter Spielstand | `SaveCorruptionException`: bei leerem, abgeschnittenem, manipuliertem oder ungültigem Spielstand |
+| `static SaveSlotData loadKsav(byte[] rawBytes, ClassLoader optionalUserClassLoader)` | Lädt einen GZIP-JSON-Spielstand (`.ksav`) aus einem Byte-Array mit optionalem Benutzer-ClassLoader. | `rawBytes`: komprimierte Spielstand-Bytes<br>`optionalUserClassLoader`: optionaler ClassLoader für benutzerdefinierte Typen (darf `null` sein) | dekodierter Spielstand | `SaveCorruptionException`: bei leerem, abgeschnittenem, manipuliertem oder ungültigem Spielstand |
+| `static SaveSlotData loadKsav(Path file)` | Lädt einen GZIP-JSON-Spielstand (`.ksav`) aus einer Datei. | `file`: Pfad zur `.ksav`-Datei | dekodierter Spielstand | `SaveCorruptionException`: bei fehlender, unlesbarer oder korrupter Datei |
+| `static SaveSlotData loadKsav(Path file, ClassLoader optionalUserClassLoader)` | Lädt einen GZIP-JSON-Spielstand (`.ksav`) aus einer Datei mit optionalem Benutzer-ClassLoader. | `file`: Pfad zur `.ksav`-Datei<br>`optionalUserClassLoader`: optionaler ClassLoader für benutzerdefinierte Typen (darf `null` sein) | dekodierter Spielstand | `SaveCorruptionException`: bei fehlender, unlesbarer oder korrupter Datei |
+| `static SaveSlotData loadSlot(SaveManager manager, String slotId, ClassLoader optionalUserClassLoader)` | Lädt einen Spielstand über `SaveManager` und prüft dabei auch eine vorhandene `.bak`-Sicherung. | `manager`: SaveManager mit Speicherverzeichnis<br>`slotId`: Slot-Kennung<br>`optionalUserClassLoader`: optionaler ClassLoader für benutzerdefinierte Typen (darf `null` sein) | dekodierter Spielstand | `SaveCorruptionException`: wenn Slot-ID ungültig oder Primär- und Sicherungsdatei korrupt sind |
+| `static SaveSlotData parseKsavJson(String json, ClassLoader optionalUserClassLoader)` | Parst und validiert ein rohes `.ksav`-JSON-Dokument (z. B. aus Fuzzing-Tests). | `json`: UTF-8-JSON-String<br>`optionalUserClassLoader`: optionaler ClassLoader für benutzerdefinierte Typen (darf `null` sein) | dekodierter Spielstand | `SaveCorruptionException`: bei Syntax-, Tiefen-, Typ- oder Zahlenbereichsfehlern |
+| `static KStateV2Codec.Snapshot loadBinaryKStateV2(byte[] rawBytes)` | Dekodiert einen binären `KST2`-Container über `KStateV2Codec` und wandelt jeden Header- oder Payload-Fehler in eine `SaveCorruptionException` um. | `rawBytes`: binärer `KST2`-Container | dekodierter Snapshot | `SaveCorruptionException`: bei leerem, abgeschnittenem, manipuliertem oder zu großem Container |
+
+## `SceneHierarchyInspector`
+
+```text
+final class SceneHierarchyInspector extends UiNode
+```
+
+Laufzeit-Inspektor des Szenengraphen (`#1334`): Ebenen und Knoten mit Sichtbarkeits-Umschalter. Die Schalter wirken direkt auf den lebenden `SceneGraph`, also ab dem nächsten gerenderten Frame.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SceneHierarchyInspector(SceneGraph graph)` | Erzeugt den Inspektor. | `graph`: lebender Szenengraph | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<String> rows()` | Liefert die angezeigten Zeilen. | – | Texte in Zeichenreihenfolge | – |
+| `void toggle(int row)` | Schaltet die Sichtbarkeit einer Zeile um (wie ein Klick). | `row`: Zeilenindex | – | – |
+| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+
+## `ScenePacingDashboard`
+
+```text
+final class ScenePacingDashboard
+```
+
+Szenen-Pacing- und Wortbudget-Dashboard je `.vjava`-Skript (`#1293`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `WORDS_PER_MINUTE` | `int` | `200` | Angenommenes Lesetempo in Wörtern je Minute. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScenePacingDashboard()` | Erzeugt das Dashboard. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<ScenePacingDashboard.Row> analyze(Path root)` | Analysiert alle Skripte eines Projekts. | `root`: Projektwurzel | eine Zeile je Skript in Dateinamenreihenfolge | `IOException`: bei Lesefehlern |
+| `static List<ScenePacingDashboard.Row> sort(List<ScenePacingDashboard.Row> rows, ScenePacingDashboard.Column column)` | Sortiert die Tabelle so, dass Problemfälle oben stehen. | `rows`: Zeilen<br>`column`: Sortierspalte | sortierte Kopie | – |
+| `static String render(List<ScenePacingDashboard.Row> rows)` | Formatiert die Tabelle. | `rows`: Zeilen | Texttabelle | – |
+
+## `ScenePacingDashboard.Column`
+
+```text
+static final enum ScenePacingDashboard.Column
+```
+
+Sortierspalte.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SCRIPT` | Dateiname aufsteigend. |
+| `WORDS` | Wortzahl absteigend. |
+| `CHOICE_DENSITY` | Choice-Dichte aufsteigend. |
+| `MINUTES` | Spieldauer absteigend. |
+| `VOICE` | Voice-Abdeckung aufsteigend. |
+| `ASSET_BYTES` | Asset-Größe absteigend. |
+| `CHOICE_DISTANCE` | Längste Strecke ohne Menü absteigend. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ScenePacingDashboard.Column[] values()` | – | – | – | – |
+| `static ScenePacingDashboard.Column valueOf(String name)` | – | `name` | – | – |
+
+## `ScenePacingDashboard.Row`
+
+```text
+static final record ScenePacingDashboard.Row
+```
+
+Kennzahlen eines Skripts.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `script` | `String` | Skriptpfad relativ zur Wurzel |
+| `words` | `int` | Dialogwörter |
+| `choices` | `int` | Anzahl Menüs |
+| `choiceDensity` | `double` | Menüs je 1000 Wörter |
+| `minutes` | `double` | geschätzte Lesedauer |
+| `voiceCoverage` | `double` | Anteil vertonter Dialogzeilen in `[0, 1]` |
+| `assetBytes` | `long` | Größe der referenzierten Asset-Dateien |
+| `choiceDistance` | `int` | längste Wortstrecke ohne Menü |
+| `distanceLine` | `int` | erste Zeile dieser Strecke |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Row(String script, int words, int choices, double choiceDensity, double minutes, double voiceCoverage, long assetBytes, int choiceDistance, int distanceLine)` | – | `script`<br>`words`<br>`choices`<br>`choiceDensity`<br>`minutes`<br>`voiceCoverage`<br>`assetBytes`<br>`choiceDistance`<br>`distanceLine` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String script()` | – | – | – | – |
+| `int words()` | – | – | – | – |
+| `int choices()` | – | – | – | – |
+| `double choiceDensity()` | – | – | – | – |
+| `double minutes()` | – | – | – | – |
+| `double voiceCoverage()` | – | – | – | – |
+| `long assetBytes()` | – | – | – | – |
+| `int choiceDistance()` | – | – | – | – |
+| `int distanceLine()` | – | – | – | – |
+
+## `ScenePreviewPanel`
+
+```text
+final class ScenePreviewPanel
+```
+
+Engine-seitiger Teil der Szenen-Vorschau neben dem Skript (`#5293`): ordnet die Cursorzeile einem Label zu und rendert dessen erste Szene als PNG (`TemplateFrameRenderer`: echte Bilder, Pseudo-Glyphen für Text). Die VS-Code-Webview, die dieses PNG anzeigen soll, gibt es noch nicht. Nicht threadsicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScenePreviewPanel(Path projectRoot)` | Erzeugt die Vorschau für ein Projekt. | `projectRoot`: Projektwurzel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Optional<ScenePreviewPanel.Preview> onCursorMoved(Path script, int line)` | Meldet eine Cursorbewegung. Gerendert wird nur, wenn der Cursor in ein anderes Label wechselt. | `script`: Skriptdatei<br>`line`: 1-basierte Cursorzeile | neues Bild oder leer, wenn sich das Label nicht geändert hat oder über der Zeile keines beginnt | `IOException`: bei Lesefehlern |
+| `void invalidate()` | Verwirft das gemerkte Label, damit die nächste Cursorbewegung neu rendert (z. B. nach dem Speichern). | – | – | – |
+
+## `ScenePreviewPanel.Preview`
+
+```text
+static final record ScenePreviewPanel.Preview
+```
+
+Neues Vorschaubild.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `label` | `String` | Label unter dem Cursor |
+| `png` | `byte[]` | gerenderte Szene als PNG |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Preview(String label, byte[] png)` | – | `label`<br>`png` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String label()` | – | – | – | – |
+| `byte[] png()` | – | – | – | – |
+
+## `ScopedSearchReplace`
+
+```text
+final class ScopedSearchReplace
+```
+
+Projektweites Suchen-und-Ersetzen mit AST-Scope-Filter und abwählbarem Vorschau-Baum (`#1307`). Im Modus `Mode#DIALOGUE_ONLY` werden ausschließlich die Texte von Dialogzeilen und Menüoptionen verändert; Interpolationen (`[name]`) und Text-Tags (`{b}`) bleiben unberührt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScopedSearchReplace()` | Erzeugt den Dienst. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ScopedSearchReplace.Preview preview(Path root, String query, String replacement, ScopedSearchReplace.Mode mode, String label)` | Sammelt alle Treffer unterhalb von `root` ohne etwas zu ändern. | `root`: Projektwurzel<br>`query`: nicht leerer Suchtext<br>`replacement`: Ersatztext<br>`mode`: Suchbereich<br>`label`: Labelname, nur für `Mode#LABEL` | Vorschau | `IOException`: bei Lesefehlern |
+| `int apply(ScopedSearchReplace.Preview preview)` | Schreibt alle angewählten Treffer. | `preview`: Vorschau aus `preview` | Anzahl der Ersetzungen | `IOException`: bei Lese-/Schreibfehlern oder wenn sich eine Datei seit der Vorschau geändert hat |
+
+## `ScopedSearchReplace.Hit`
+
+```text
+static final record ScopedSearchReplace.Hit
+```
+
+Ein Treffer im Vorschau-Baum.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `Path` | Skriptdatei |
+| `line` | `int` | 1-basierte Zeile |
+| `offset` | `int` | Zeichenposition in der Datei |
+| `before` | `String` | Zeile vorher |
+| `after` | `String` | Zeile nach Ersetzen nur dieses Treffers |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Hit(Path file, int line, int offset, String before, String after)` | – | `file`<br>`line`<br>`offset`<br>`before`<br>`after` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `int offset()` | – | – | – | – |
+| `String before()` | – | – | – | – |
+| `String after()` | – | – | – | – |
+
+## `ScopedSearchReplace.Mode`
+
+```text
+static final enum ScopedSearchReplace.Mode
+```
+
+Suchbereich.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `DIALOGUE_ONLY` | Nur angezeigter Dialogtext. |
+| `CODE_ONLY` | Nur Code außerhalb von Zeichenketten und Kommentaren. |
+| `COMMENTS` | Nur Kommentare. |
+| `LABEL` | Alles innerhalb eines bestimmten Labels. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ScopedSearchReplace.Mode[] values()` | – | – | – | – |
+| `static ScopedSearchReplace.Mode valueOf(String name)` | – | `name` | – | – |
+
+## `ScopedSearchReplace.Preview`
+
+```text
+static final record ScopedSearchReplace.Preview
+```
+
+Vorschau mit abwählbaren Treffern.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `query` | `String` | Suchtext |
+| `replacement` | `String` | Ersatztext |
+| `tree` | `Map<Path, List<ScopedSearchReplace.Hit>>` | Treffer je Datei |
+| `excluded` | `Set<ScopedSearchReplace.Hit>` | abgewählte Treffer |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Preview(String query, String replacement, Map<Path, List<ScopedSearchReplace.Hit>> tree, Set<ScopedSearchReplace.Hit> excluded)` | – | `query`<br>`replacement`<br>`tree`<br>`excluded` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setSelected(ScopedSearchReplace.Hit hit, boolean selected)` | Wählt einen Treffer ab oder wieder an. | `hit`: Treffer<br>`selected`: `true` = ersetzen | – | – |
+| `String render()` | Rendert den Baum als Text. | – | Datei-Knoten mit eingerückten Diff-Zeilen | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String query()` | – | – | – | – |
+| `String replacement()` | – | – | – | – |
+| `Map<Path, List<ScopedSearchReplace.Hit>> tree()` | – | – | – | – |
+| `Set<ScopedSearchReplace.Hit> excluded()` | – | – | – | – |
+
+## `ScriptFlowGraphExporter`
+
+```text
+final class ScriptFlowGraphExporter
+```
+
+Builds and exports directed control-flow graphs across labels, conditionals, menus, and UI screen actions in a `VJavaAst.ProjectAst`. Supports reachability analysis from the project's configured entry label (plus `Jump` and `Call` actions declared inside `screen` definitions) and exports graphs in Mermaid (`flowchart TD`) and Graphviz DOT formats.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScriptFlowGraphExporter()` | Creates a new `ScriptFlowGraphExporter`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ScriptFlowGraphExporter.FlowGraph buildGraph(VJavaAst.ProjectAst project)` | Builds a `FlowGraph` from `project` by traversing all label statements (including nested `VJavaAst.IfStatement` and `VJavaAst.MenuStatement` blocks) as well as `Jump`/`Call` actions in `VJavaAst.ScreenDef` widgets. | `project`: unified project AST (must not be `null`) | immutable `FlowGraph` | – |
+| `String toMermaid(ScriptFlowGraphExporter.FlowGraph graph)` | Renders `graph` as a Mermaid `flowchart TD` diagram. | `graph`: control-flow graph to render (must not be `null`) | Mermaid flowchart text | – |
+| `String toDot(ScriptFlowGraphExporter.FlowGraph graph)` | Renders `graph` as a Graphviz `digraph` document. | `graph`: control-flow graph to render (must not be `null`) | Graphviz DOT text | – |
+| `String exportMermaid(VJavaAst.ProjectAst project)` | Convenience method that builds a `FlowGraph` from `project` and exports it as Mermaid text. | `project`: unified project AST (must not be `null`) | Mermaid `flowchart TD` text | – |
+
+## `ScriptFlowGraphExporter.EdgeKind`
+
+```text
+static final enum ScriptFlowGraphExporter.EdgeKind
+```
+
+Kind of directed control-flow transition in a `FlowGraph`.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `JUMP` | Direct `jump` statement or screen `Jump(...)` action. |
+| `CALL` | Subroutine `call` statement or screen `Call(...)` action. |
+| `MENU` | Choice branch inside a `menu` block. |
+| `MENU_TIMEOUT` | Automatic timeout branch on a `menu` block. |
+| `ENTRY` | Synthetic entry edge targeting the project's entry label. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ScriptFlowGraphExporter.EdgeKind[] values()` | – | – | – | – |
+| `static ScriptFlowGraphExporter.EdgeKind valueOf(String name)` | – | `name` | – | – |
+
+## `ScriptFlowGraphExporter.FlowEdge`
+
+```text
+static final record ScriptFlowGraphExporter.FlowEdge
+```
+
+Immutable directed edge in a script control-flow graph.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `fromLabel` | `String` | source label or synthetic origin (e.g. `"__entry__"` or `"screen:<name>"`) |
+| `toLabel` | `String` | target label name |
+| `kind` | `ScriptFlowGraphExporter.EdgeKind` | transition kind |
+| `conditionLabel` | `String` | optional branch/choice condition description (never `null`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FlowEdge(String fromLabel, String toLabel, ScriptFlowGraphExporter.EdgeKind kind, String conditionLabel)` | Validates edge endpoints and normalizes optional condition text. | `fromLabel`<br>`toLabel`<br>`kind`<br>`conditionLabel` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String fromLabel()` | – | – | – | – |
+| `String toLabel()` | – | – | – | – |
+| `ScriptFlowGraphExporter.EdgeKind kind()` | – | – | – | – |
+| `String conditionLabel()` | – | – | – | – |
+
+## `ScriptFlowGraphExporter.FlowGraph`
+
+```text
+static final record ScriptFlowGraphExporter.FlowGraph
+```
+
+Immutable control-flow graph for a KAGAYAKI project.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `entryLabel` | `String` | configured project entry label name |
+| `labels` | `Set<String>` | unmodifiable set of all defined script labels |
+| `edges` | `List<ScriptFlowGraphExporter.FlowEdge>` | unmodifiable list of directed flow edges in discovery order |
+| `unreachableLabels` | `Set<String>` | unmodifiable set of defined labels unreachable from `entryLabel` or screens |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FlowGraph(String entryLabel, Set<String> labels, List<ScriptFlowGraphExporter.FlowEdge> edges, Set<String> unreachableLabels)` | Enforces non-null fields and defensive unmodifiable collections. | `entryLabel`<br>`labels`<br>`edges`<br>`unreachableLabels` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String entryLabel()` | – | – | – | – |
+| `Set<String> labels()` | – | – | – | – |
+| `List<ScriptFlowGraphExporter.FlowEdge> edges()` | – | – | – | – |
+| `Set<String> unreachableLabels()` | – | – | – | – |
+
+## `ScriptMetricsReport`
+
+```text
+final record ScriptMetricsReport
+```
+
+Code-Metriken eines Skriptprojekts (`#5370`): Wörter je Charakter, zyklomatische Komplexität, Label-Größe und Verzweigungsgrad, ausgebbar als HTML. Zählregeln: Ein Wort ist eine durch Leerraum getrennte Zeichenfolge mit mindestens einem Buchstaben oder einer Ziffer, nach Entfernen der \{…\} -Tags. Gezählt werden Dialog- und Erzählzeilen, nicht Menütexte. Komplexität: `1` plus je `if`/`elif`, `while`, `repeat`, bedingte Menüauswahl und jede zusätzliche Alternative eines `menu`, `match` oder `random`. Label-Größe: Zahl aller (auch verschachtelter) Anweisungen. Verzweigungsgrad: Zahl verschiedener `jump`-/`call`-Ziele.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `wordsPerSpeaker` | `Map<String, Integer>` | Sprecher-ID (Erzähler: `narrator`) auf Wortzahl |
+| `labels` | `List<ScriptMetricsReport.LabelMetrics>` | Metriken je Label, nach Name sortiert |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScriptMetricsReport(Map<String, Integer> wordsPerSpeaker, List<ScriptMetricsReport.LabelMetrics> labels)` | Macht die Sammlungen unveränderlich (Sortierung bleibt erhalten). | `wordsPerSpeaker`<br>`labels` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ScriptMetricsReport analyze(VJavaAst.ProjectAst project)` | Analysiert ein Projekt. | `project`: Projekt-AST | Bericht | – |
+| `String toHtml()` | Rendert den Bericht als eigenständige HTML-Seite. | – | HTML | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, Integer> wordsPerSpeaker()` | – | – | – | – |
+| `List<ScriptMetricsReport.LabelMetrics> labels()` | – | – | – | – |
+
+## `ScriptMetricsReport.LabelMetrics`
+
+```text
+static final record ScriptMetricsReport.LabelMetrics
+```
+
+Metriken eines Labels.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Labelname |
+| `statements` | `int` | Label-Größe in Anweisungen |
+| `words` | `int` | Dialogwörter im Label |
+| `complexity` | `int` | zyklomatische Komplexität |
+| `outDegree` | `int` | verschiedene Sprung- und Aufrufziele |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LabelMetrics(String name, int statements, int words, int complexity, int outDegree)` | – | `name`<br>`statements`<br>`words`<br>`complexity`<br>`outDegree` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int statements()` | – | – | – | – |
+| `int words()` | – | – | – | – |
+| `int complexity()` | – | – | – | – |
+| `int outDegree()` | – | – | – | – |
+
+## `ScriptWordCountAnalyzer`
+
+```text
+final class ScriptWordCountAnalyzer
+```
+
+Computes dialogue line, word, character, and estimated reading-time statistics for a `VJavaAst.ProjectAst`. Recursively traverses `VJavaAst.SayStatement`s across all script labels, including nested `VJavaAst.IfStatement` and `VJavaAst.MenuStatement` branches, and strips inline `{...}` rich-text tags prior to counting words and characters.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `WORDS_PER_MINUTE` | `double` | `200.0` | Assumed reading speed in words per minute used to estimate reading time. |
+| `NARRATOR_SPEAKER_ID` | `String` | `"narrator"` | Canonical speaker ID assigned to narrator dialogue lines without an explicit speaker. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScriptWordCountAnalyzer()` | Creates a new `ScriptWordCountAnalyzer`. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ScriptWordCountAnalyzer.ScriptStatsReport analyze(VJavaAst.ProjectAst project)` | Analyzes all `VJavaAst.SayStatement`s across `project`. | `project`: unified project AST (must not be `null`) | immutable `ScriptStatsReport` | – |
+| `static String stripRichTextTags(String text)` | Strips KAGAYAKI inline `{...}` rich-text tags while preserving escaped `{{} / {@code }}` braces as single literal brace characters. | `text`: raw dialogue string (must not be `null`) | plain dialogue text with inline tags removed | – |
+
+## `ScriptWordCountAnalyzer.ScriptStatsReport`
+
+```text
+static final record ScriptWordCountAnalyzer.ScriptStatsReport
+```
+
+Immutable script word-count report across an entire project.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `totalLines` | `int` | total number of `VJavaAst.SayStatement` lines |
+| `totalWords` | `int` | total word count across all dialogue lines |
+| `totalCharacters` | `int` | total character count across all tag-stripped dialogue lines |
+| `estimatedReadingMinutes` | `double` | estimated reading duration in minutes (`totalWords / 200.0`) |
+| `perSpeaker` | `Map<String, ScriptWordCountAnalyzer.SpeakerStats>` | unmodifiable sorted map of speaker ID to `SpeakerStats` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ScriptStatsReport(int totalLines, int totalWords, int totalCharacters, double estimatedReadingMinutes, Map<String, ScriptWordCountAnalyzer.SpeakerStats> perSpeaker)` | Validates report totals and wraps `perSpeaker` in an unmodifiable sorted map. | `totalLines`<br>`totalWords`<br>`totalCharacters`<br>`estimatedReadingMinutes`<br>`perSpeaker` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Optional<ScriptWordCountAnalyzer.SpeakerStats> findSpeaker(String speakerId)` | Looks up statistics for a specific speaker identifier. | `speakerId`: speaker identifier to look up (must not be `null`) | matching `SpeakerStats`, if present | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int totalLines()` | – | – | – | – |
+| `int totalWords()` | – | – | – | – |
+| `int totalCharacters()` | – | – | – | – |
+| `double estimatedReadingMinutes()` | – | – | – | – |
+| `Map<String, ScriptWordCountAnalyzer.SpeakerStats> perSpeaker()` | – | – | – | – |
 
 ## `ScriptWordCountAnalyzer.SpeakerStats`
 
@@ -2336,591 +2912,3 @@ Statischer Erfüllbarkeitsprüfer für `ConditionGuard`-Ausdrücke an `ChoiceEdg
 | :--- | :--- | :--- | :--- | :--- |
 | `static List<StoryReachabilityAnalyzer.Diagnostic> analyze(StoryGraph graph, String entryKey)` | Prüft alle Kanten mit Bedingung, deren Quelle vom Startknoten aus erreichbar ist. | `graph`: Graph<br>`entryKey`: Schlüssel des Startknotens | je unerfüllbarer Kante eine Diagnose, sortiert nach Kanten-ID | – |
 | `static boolean isUnsatisfiable(ConditionGuard guard)` | Prüft, ob ein Ausdruck unter keiner booleschen Belegung wahr sein kann. | `guard`: Bedingung | `true`, wenn sicher unerfüllbar; `false` bei Erfüllbarkeit oder Unbekanntem | – |
-
-## `StoryPathSampler`
-
-```text
-final class StoryPathSampler
-```
-
-Monte-Carlo-Analyse einer Story (`#5408`): spielt das Projekt viele Male mit gleichverteilt zufälligen Menüentscheidungen in der echten `ScriptRuntime` und schätzt End-Häufigkeiten und Pfadlängen. Flags und Bedingungen wirken wie im Spiel. Für die ersten `{@value #QUASI_DIMENSIONS}` Entscheidungen kommt eine zufällig verschobene Halton-Folge zum Einsatz (randomisiertes Quasi-Monte-Carlo, deutlich kleinerer Schätzfehler als unabhängige Ziehungen), danach Pseudozufall. Ein „Ende“ ist das Label, in dem die Story endet. Eingaben erhalten den Vorgabewert, Zeitlimits laufen nicht ab.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `QUASI_DIMENSIONS` | `int` | `16` | Anzahl der Entscheidungen mit Halton-Folge. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StoryPathSampler(VJavaAst.ProjectAst project, String entryLabel)` | Erzeugt den Sampler. | `project`: geladenes Projekt<br>`entryLabel`: Startlabel | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `StoryPathSampler.Report sample(int samples, long seed)` | Zieht Stichproben. | `samples`: Anzahl Durchläufe (mindestens 1)<br>`seed`: Startwert; gleiche Werte liefern gleiche Ergebnisse | Schätzung | – |
-
-## `StoryPathSampler.Report`
-
-```text
-static final record StoryPathSampler.Report
-```
-
-Schätzung aus einer Stichprobe.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `samples` | `int` | Anzahl gespielter Durchläufe |
-| `endFrequencies` | `Map<String, Double>` | End-Label auf relative Häufigkeit |
-| `meanDecisions` | `double` | mittlere Zahl der Entscheidungen |
-| `meanSteps` | `double` | mittlere Zahl gezeigter Dialoge, Menüs und Eingaben |
-| `maxSteps` | `int` | längster Pfad in Schritten |
-| `unfinished` | `int` | Durchläufe, die das Entscheidungslimit erreichten (in keiner Häufigkeit enthalten) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(int samples, Map<String, Double> endFrequencies, double meanDecisions, double meanSteps, int maxSteps, int unfinished)` | – | `samples`<br>`endFrequencies`<br>`meanDecisions`<br>`meanSteps`<br>`maxSteps`<br>`unfinished` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int samples()` | – | – | – | – |
-| `Map<String, Double> endFrequencies()` | – | – | – | – |
-| `double meanDecisions()` | – | – | – | – |
-| `double meanSteps()` | – | – | – | – |
-| `int maxSteps()` | – | – | – | – |
-| `int unfinished()` | – | – | – | – |
-
-## `StoryPlaythroughFuzzer`
-
-```text
-final class StoryPlaythroughFuzzer
-```
-
-Deterministischer, grafikfreier Story-Fuzzer (`#4251`). Simuliert Playthroughs über einen `StoryGraph`: Ausgehend vom Einstiegsknoten wird pro Schritt eine ausgehende Kante gewählt, bis ein Ende (Knoten ohne Ausgang) oder das Schrittlimit erreicht ist. Jeder Playthrough hat einen eigenen, aus Startseed und Laufnummer abgeleiteten Zufallsstrom, daher ist der Bericht für gleiche Eingaben identisch. Jeder Lauf wird vollständig abgefangen; Fehler zählen als `failures`. Zwei Strategien: `Strategy#MONTE_CARLO` wählt gleichverteilt, `Strategy#COVERAGE_GUIDED` bevorzugt die bisher seltenste Kante und bricht Gleichstände zufällig.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StoryPlaythroughFuzzer.Report fuzz(StoryGraph graph, String entryKey, StoryPlaythroughFuzzer.Options options)` | Simuliert Playthroughs über den Graphen. | `graph`: Story-Graph<br>`entryKey`: Schlüssel des Einstiegsknotens<br>`options`: Parameter | Bericht | `IllegalArgumentException`: wenn der Einstiegsknoten fehlt |
-
-## `StoryPlaythroughFuzzer.Options`
-
-```text
-static final record StoryPlaythroughFuzzer.Options
-```
-
-Parameter eines Fuzz-Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `seed` | `long` | Startseed; gleiche Werte liefern gleiche Berichte |
-| `playthroughs` | `int` | Anzahl simulierter Playthroughs (positiv) |
-| `maxSteps` | `int` | Schrittlimit je Playthrough (positiv) |
-| `strategy` | `StoryPlaythroughFuzzer.Strategy` | Auswahlstrategie |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Options(long seed, int playthroughs, int maxSteps, StoryPlaythroughFuzzer.Strategy strategy)` | Prüft die Parameter. | `seed`<br>`playthroughs`<br>`maxSteps`<br>`strategy` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long seed()` | – | – | – | – |
-| `int playthroughs()` | – | – | – | – |
-| `int maxSteps()` | – | – | – | – |
-| `StoryPlaythroughFuzzer.Strategy strategy()` | – | – | – | – |
-
-## `StoryPlaythroughFuzzer.Report`
-
-```text
-static final record StoryPlaythroughFuzzer.Report
-```
-
-Ergebnis eines Fuzz-Laufs. Enthält keine Laufzeitwerte, damit der Bericht reproduzierbar bleibt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `playthroughs` | `int` | simulierte Playthroughs |
-| `completed` | `int` | Läufe, die ein Ende erreichten |
-| `capped` | `int` | Läufe, die das Schrittlimit erreichten |
-| `failures` | `int` | Läufe, die mit einem Fehler abbrachen |
-| `firstFailure` | `String` | Beschreibung des ersten Fehlers oder leer |
-| `steps` | `long` | Summe aller Schritte |
-| `nodesVisited` | `int` | besuchte Knoten |
-| `nodeCount` | `int` | Knoten im Graphen |
-| `edgesVisited` | `int` | besuchte Kanten |
-| `edgeCount` | `int` | Kanten im Graphen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(int playthroughs, int completed, int capped, int failures, String firstFailure, long steps, int nodesVisited, int nodeCount, int edgesVisited, int edgeCount)` | Setzt leeren Fehlertext als Standard. | `playthroughs`<br>`completed`<br>`capped`<br>`failures`<br>`firstFailure`<br>`steps`<br>`nodesVisited`<br>`nodeCount`<br>`edgesVisited`<br>`edgeCount` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int playthroughs()` | – | – | – | – |
-| `int completed()` | – | – | – | – |
-| `int capped()` | – | – | – | – |
-| `int failures()` | – | – | – | – |
-| `String firstFailure()` | – | – | – | – |
-| `long steps()` | – | – | – | – |
-| `int nodesVisited()` | – | – | – | – |
-| `int nodeCount()` | – | – | – | – |
-| `int edgesVisited()` | – | – | – | – |
-| `int edgeCount()` | – | – | – | – |
-
-## `StoryPlaythroughFuzzer.Strategy`
-
-```text
-static final enum StoryPlaythroughFuzzer.Strategy
-```
-
-Auswahlstrategie für ausgehende Kanten.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `MONTE_CARLO` | Gleichverteilte Zufallswahl unter den ausgehenden Kanten. |
-| `COVERAGE_GUIDED` | Bevorzugt die bisher am seltensten besuchte Kante (Coverage-Guided). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static StoryPlaythroughFuzzer.Strategy[] values()` | – | – | – | – |
-| `static StoryPlaythroughFuzzer.Strategy valueOf(String name)` | – | `name` | – | – |
-
-## `StoryReachabilityAnalyzer`
-
-```text
-final class StoryReachabilityAnalyzer
-```
-
-Erkennt unerreichbare Szenen, unbeabsichtigte Sackgassen und Fallen in einem `StoryGraph` (`#4228`). Die Analyse läuft per Breitensuche ab dem Startknoten (erreichbare Knoten) und per iterativem Tarjan-SCC-Verfahren (Zyklen ohne Ausgang). Diagnosen: • `{@value #CODE_UNREACHABLE}`: Ein vom Startknoten nicht erreichbarer, in sich zusammenhängender Teilgraph. Es wird eine Diagnose je Teilgraph gemeldet (ungerichteter Zusammenhang), nicht je Knoten. • `{@value #CODE_DEAD_END}`: Erreichbarer Knoten ohne ausgehende Kante, der kein Ending ist. • `{@value #CODE_TRAP}`: Erreichbare Zyklen-Komponente ohne Ausgang und ohne Ending. Ending-Konvention: vJava kennt kein eigenes Ending-Tag. Ein Ending ist eine `SceneNode`, deren Label mit `{@value #ENDING_PREFIX}` beginnt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `CODE_UNREACHABLE` | `String` | `"NAR001"` | Diagnosecode für unerreichbare Teilgraphen. |
-| `CODE_DEAD_END` | `String` | `"NAR002"` | Diagnosecode für erreichbare Sackgassen ohne Ending. |
-| `CODE_TRAP` | `String` | `"NAR003"` | Diagnosecode für erreichbare Fallen (Zyklus ohne Ausgang und ohne Ending). |
-| `ENDING_PREFIX` | `String` | `"ending"` | Label-Präfix, das ein Ending kennzeichnet. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<StoryReachabilityAnalyzer.Diagnostic> analyze(StoryGraph graph, String entryKey)` | Analysiert den Graphen ab dem Startknoten. | `graph`: zu prüfender Graph<br>`entryKey`: Schlüssel des Startknotens | Diagnosen, sortiert nach Code und Knotenschlüssel | `IllegalArgumentException`: wenn der Startknoten nicht existiert |
-
-## `StoryReachabilityAnalyzer.Diagnostic`
-
-```text
-static final record StoryReachabilityAnalyzer.Diagnostic
-```
-
-Eine Diagnose der Erreichbarkeitsanalyse.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `code` | `String` | Diagnosecode, z. B. `{@value #CODE_UNREACHABLE}` |
-| `nodeKey` | `String` | Schlüssel des ersten betroffenen Knotens |
-| `message` | `String` | menschenlesbare Beschreibung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Diagnostic(String code, String nodeKey, String message)` | Prüft die Komponenten. | `code`<br>`nodeKey`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String code()` | – | – | – | – |
-| `String nodeKey()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `StoryRouteWordCounter`
-
-```text
-final class StoryRouteWordCounter
-```
-
-Berechnet je Ending die minimale, maximale und mediane Wortanzahl aller Routen vom Start (`#4236`). Eine Route ist ein einfacher Pfad (kein Knoten wiederholt sich) vom Startknoten bis zu einem Ending; die Route endet am ersten Ending. Die Wortanzahl einer Route ist die Summe der Wortzahlen aller Knoten auf dem Pfad, einschließlich Start und Ending. Median-Definition (ganzzahlig): bei ungerader Routenzahl der mittlere Wert der sortierten Liste, bei gerader Routenzahl das abgerundete arithmetische Mittel der beiden mittleren Werte.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_ROUTES` | `int` | `100000` | Obergrenze der aufgezählten Routen; darüber bricht die Analyse mit einer Ausnahme ab. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StoryRouteWordCounter()` | Erzeugt einen zustandslosen Zähler. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `StoryRouteWordCounter.Report analyze(StoryGraph graph, String entryKey, Map<String, Integer> wordsByNodeKey, Set<String> endingKeys)` | Berechnet die Routenstatistik. | `graph`: Graph<br>`entryKey`: Schlüssel des Startknotens<br>`wordsByNodeKey`: Wortzahl je Knotenschlüssel; fehlende Schlüssel zählen als 0<br>`endingKeys`: Schlüssel aller Endings | Bericht | `IllegalArgumentException`: bei unbekanntem Start, negativen Wortzahlen oder kein Ending<br>`IllegalStateException`: wenn mehr als `MAX_ROUTES` Routen existieren |
-| `String toJson(StoryRouteWordCounter.Report report)` | Serialisiert einen Bericht als kompaktes JSON. | `report`: Bericht | JSON-Text mit Feldern `entryKey` und `endings` | – |
-
-## `StoryRouteWordCounter.EndingStats`
-
-```text
-static final record StoryRouteWordCounter.EndingStats
-```
-
-Statistik für ein Ending.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `endingKey` | `String` | Schlüssel des Endings |
-| `routeCount` | `int` | Anzahl der Routen zu diesem Ending |
-| `minWords` | `int` | kleinste Routenwortzahl |
-| `maxWords` | `int` | größte Routenwortzahl |
-| `medianWords` | `int` | ganzzahliger Median (siehe Klassen-Javadoc) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `EndingStats(String endingKey, int routeCount, int minWords, int maxWords, int medianWords)` | Prüft die Komponenten. | `endingKey`<br>`routeCount`<br>`minWords`<br>`maxWords`<br>`medianWords` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String endingKey()` | – | – | – | – |
-| `int routeCount()` | – | – | – | – |
-| `int minWords()` | – | – | – | – |
-| `int maxWords()` | – | – | – | – |
-| `int medianWords()` | – | – | – | – |
-
-## `StoryRouteWordCounter.Report`
-
-```text
-static final record StoryRouteWordCounter.Report
-```
-
-Gesamtbericht, sortiert nach Ending-Schlüssel.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `entryKey` | `String` | Schlüssel des Startknotens |
-| `endings` | `List<StoryRouteWordCounter.EndingStats>` | Statistik je Ending |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(String entryKey, List<StoryRouteWordCounter.EndingStats> endings)` | Prüft die Komponenten und macht die Liste unveränderlich. | `entryKey`<br>`endings` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String entryKey()` | – | – | – | – |
-| `List<StoryRouteWordCounter.EndingStats> endings()` | – | – | – | – |
-
-## `StrengthReductionPlugin`
-
-```text
-final class StrengthReductionPlugin implements CompilerPluginHost.Plugin
-```
-
-Beispiel-Plugin zur Compiler-Plugin-API (`#5344`): der Pass `strength-reduce` ersetzt die Ganzzahlmultiplikation `x * 2` durch `x + x`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `PASS` | `String` | `"strength-reduce"` | Name des Passes in Pipeline und KIR-Explorer. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StrengthReductionPlugin()` | Erzeugt das Plugin. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String id()` | – | – | – | – |
-| `void register(CompilerPluginHost.Registry registry)` | – | `registry` | – | – |
-
-## `StructuralAstReplace`
-
-```text
-final class StructuralAstReplace
-```
-
-Strukturelles Suchen-und-Ersetzen mit Pattern-Variablen wie `show $c at $pos` (`#1314`). Muster werden tokenweise gegen ganze Anweisungen verglichen: Leerraum, Einrückung und Zeilenumbrüche innerhalb von Klammern spielen keine Rolle. `$name` bindet einen Ausdruck (bis zum nächsten festen Token des Musters); ein alleinstehendes `$` ist wörtlich gemeint. Ersetzt wird nur der Trefferbereich, alles andere bleibt byteweise erhalten. Ergibt die Ersetzung keinen gültigen AST, wird nichts geändert.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StructuralAstReplace()` | Erzeugt den Dienst. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `StructuralAstReplace.Result replace(Path file, String source, String pattern, String template)` | Ersetzt alle Treffer von `pattern` durch `template`. | `file`: Dateipfad für Parsermeldungen<br>`source`: Quelltext<br>`pattern`: Muster mit Pattern-Variablen<br>`template`: Ersatz mit denselben Variablen | Ergebnis | `IllegalArgumentException`: bei leerem Muster oder unbekannter Variable im Ersatz |
-
-## `StructuralAstReplace.Result`
-
-```text
-static final record StructuralAstReplace.Result
-```
-
-Ergebnis einer Ersetzung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `source` | `String` | neuer Quelltext (bei Fehler unverändert) |
-| `matches` | `int` | Anzahl der Treffer |
-| `error` | `String` | Parserfehler oder `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(String source, int matches, String error)` | – | `source`<br>`matches`<br>`error` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String source()` | – | – | – | – |
-| `int matches()` | – | – | – | – |
-| `String error()` | – | – | – | – |
-
-## `Studio3DInspectorService`
-
-```text
-final class Studio3DInspectorService
-```
-
-Studio-only 3D authoring and inspection service (`#0323`, `#0324`, `#0325`, `#0327`, `#0331`). Provides a live `Camera3D` parameter inspector, X/Y/Z axis gizmo prop dragging with `.vjava` snippet formatting, live `Material3D` uniform editing and JSON export, and Studio-gated 3D nav-path debug line generation.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Studio3DInspectorService()` | Creates a new Studio 3D inspector service with debug visualization enabled. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setStudioDebugEnabled(boolean enabled)` | Enables or disables Studio-only 3D debug visualizations (`#0331`). | `enabled`: `true` when running inside Studio debug view | – | – |
-| `boolean isStudioDebugEnabled()` | Returns whether Studio 3D debug overlays are currently enabled. | – | `true` if Studio debug lines may be emitted | – |
-| `Studio3DInspectorService.CameraSnapshot inspectCamera(Camera3D camera)` | Captures live parameters from `camera` (`#0323`). | `camera`: active 3D camera | immutable `CameraSnapshot` | – |
-| `Studio3DInspectorService.CameraSnapshot applyCameraEdit(Camera3D camera, float x, float y, float z, float fovDegrees)` | Applies edited position and FOV values directly to `camera` in real time (`#0323`). | `camera`: target 3D camera<br>`x`: new world X<br>`y`: new world Y<br>`z`: new world Z<br>`fovDegrees`: new vertical FOV (clamped cleanly by `Camera3D`) | refreshed `CameraSnapshot` | – |
-| `Studio3DInspectorService.PropDragResult dragNodeAlongAxis(Scene3DWorld world, String nodeId, Studio3DInspectorService.GizmoAxis axis, float delta, float snapStep)` | Moves an existing prop node in `world` along a single gizmo axis with optional grid snapping and returns an updated `spawn3d` DSL snippet (`#0324`). | `world`: active 3D scene world<br>`nodeId`: identifier of the prop node to move<br>`axis`: selected gizmo axis<br>`delta`: signed distance delta in world units<br>`snapStep`: grid snap increment in world units (`<= 0` disables snapping) | `PropDragResult` with updated coordinates and DSL snippet | – |
-| `Material3D updateNodeMaterial(Scene3DWorld world, String nodeId, Material3D.ShaderStyle style, String albedoHex, Float metallic, Float roughness, Float emissiveFactor)` | Edits material shader style and uniform parameters on a 3D node at runtime (`#0325`). | `world`: active 3D scene world<br>`nodeId`: node identifier<br>`style`: optional new shader style (null preserves existing)<br>`albedoHex`: optional hex tint override (null preserves existing)<br>`metallic`: optional metallic override in `[0..1]` (null preserves existing)<br>`roughness`: optional roughness override in `[0..1]` (null preserves existing)<br>`emissiveFactor`: optional emissive multiplier (`>= 0`, null preserves existing) | updated `Material3D` instance attached to the node | – |
-| `String exportMaterialsJson(Scene3DWorld world)` | Serializes all node material configurations in `world` to formatted JSON (`#0325`). | `world`: source 3D scene world | pretty-printed JSON map keyed by node ID | – |
-| `List<Studio3DInspectorService.DebugLine3D> buildNavPathLines(List<Vector3f> waypoints, float halfWidth)` | Generates Studio-only debug segments for a 3D navigation path and waypoint markers (`#0331`). Returns an empty list when Studio debug visualization is disabled (e.g., standalone release builds). | `waypoints`: ordered 3D path points<br>`halfWidth`: corridor half-width indicator around waypoints | list of `DebugLine3D` segments, empty outside Studio debug mode | – |
-
-## `Studio3DInspectorService.CameraSnapshot`
-
-```text
-static final record Studio3DInspectorService.CameraSnapshot
-```
-
-Immutable snapshot of `Camera3D` parameters for live Studio UI binding (`#0323`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `float` | camera world X position |
-| `y` | `float` | camera world Y position |
-| `z` | `float` | camera world Z position |
-| `yawDegrees` | `float` | camera yaw angle in degrees |
-| `pitchDegrees` | `float` | camera pitch angle in degrees |
-| `fovDegrees` | `float` | vertical FOV in degrees |
-| `nearClip` | `float` | near plane distance |
-| `farClip` | `float` | far plane distance |
-| `projectionMode` | `Camera3D.ProjectionMode` | active projection mode |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CameraSnapshot(float x, float y, float z, float yawDegrees, float pitchDegrees, float fovDegrees, float nearClip, float farClip, Camera3D.ProjectionMode projectionMode)` | – | `x`<br>`y`<br>`z`<br>`yawDegrees`<br>`pitchDegrees`<br>`fovDegrees`<br>`nearClip`<br>`farClip`<br>`projectionMode` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String formatSummary()` | Formats a human-readable Studio inspector summary string. | – | formatted camera inspector text | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `float z()` | – | – | – | – |
-| `float yawDegrees()` | – | – | – | – |
-| `float pitchDegrees()` | – | – | – | – |
-| `float fovDegrees()` | – | – | – | – |
-| `float nearClip()` | – | – | – | – |
-| `float farClip()` | – | – | – | – |
-| `Camera3D.ProjectionMode projectionMode()` | – | – | – | – |
-
-## `Studio3DInspectorService.DebugLine3D`
-
-```text
-static final record Studio3DInspectorService.DebugLine3D
-```
-
-Debug line segment rendered exclusively in Studio for nav-path and collider inspection (`#0331`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `ax` | `float` | start X |
-| `ay` | `float` | start Y |
-| `az` | `float` | start Z |
-| `bx` | `float` | end X |
-| `by` | `float` | end Y |
-| `bz` | `float` | end Z |
-| `colorHex` | `String` | hex color tag |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DebugLine3D(float ax, float ay, float az, float bx, float by, float bz, String colorHex)` | – | `ax`<br>`ay`<br>`az`<br>`bx`<br>`by`<br>`bz`<br>`colorHex` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float ax()` | – | – | – | – |
-| `float ay()` | – | – | – | – |
-| `float az()` | – | – | – | – |
-| `float bx()` | – | – | – | – |
-| `float by()` | – | – | – | – |
-| `float bz()` | – | – | – | – |
-| `String colorHex()` | – | – | – | – |
-
-## `Studio3DInspectorService.GizmoAxis`
-
-```text
-static final enum Studio3DInspectorService.GizmoAxis
-```
-
-Gizmo translation axis for 3D prop dragging in Studio.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `X` | World X axis. |
-| `Y` | World Y axis. |
-| `Z` | World Z axis. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Studio3DInspectorService.GizmoAxis[] values()` | – | – | – | – |
-| `static Studio3DInspectorService.GizmoAxis valueOf(String name)` | – | `name` | – | – |
-
-## `Studio3DInspectorService.PropDragResult`
-
-```text
-static final record Studio3DInspectorService.PropDragResult
-```
-
-Result of dragging a 3D scene node along a gizmo axis (`#0324`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `nodeId` | `String` | moved node identifier |
-| `x` | `float` | updated world X position |
-| `y` | `float` | updated world Y position |
-| `z` | `float` | updated world Z position |
-| `vjavaSnippet` | `String` | copy-ready `spawn3d` line for scripts |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PropDragResult(String nodeId, float x, float y, float z, String vjavaSnippet)` | – | `nodeId`<br>`x`<br>`y`<br>`z`<br>`vjavaSnippet` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String nodeId()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `float z()` | – | – | – | – |
-| `String vjavaSnippet()` | – | – | – | – |

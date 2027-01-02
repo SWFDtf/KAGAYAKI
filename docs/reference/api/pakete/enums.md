@@ -2209,6 +2209,17 @@ Paket `de.swfdtf.ecs`. Feldart.
 | `DOUBLE` | `double`. |
 | `STRUCT` | Verschachtelter Struct. |
 
+## `AdaptiveCoopCamera.Mode`
+
+Paket `de.swfdtf.gameplay`. Aktiver Darstellungsmodus der Koop-Kamera.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SHARED` | Beide Spieler teilen sich eine gemeinsame Kamera. |
+| `SPLITSCREEN` | Beide Spieler erhalten eigene Splitscreen-Viewports. |
+
 ## `AtbTimeline.TimeModifier`
 
 Paket `de.swfdtf.gameplay`. Zeitmodifikator eines Teilnehmers. Der Faktor multipliziert die Füllrate.
@@ -2282,6 +2293,7 @@ Paket `de.swfdtf.gameplay`. Status-Effekte.
 | `VULNERABLE` | Erlittener Schaden × 3/2. |
 | `WEAK` | Ausgeteilter Schaden × 3/4. |
 | `POISON` | Schaden zu Zugbeginn. |
+| `STRENGTH` | Erhöht ausgeteilten Angriffsschaden additiv um die Stapelanzahl. |
 
 ## `CombatMode`
 
@@ -2308,6 +2320,18 @@ Paket `de.swfdtf.gameplay`. Phasen der `CombatEngine`-State-Machine (`#4025`).
 | `CHECK_VICTORY` | Sieg/Niederlage prüfen. |
 | `CLEANUP` | Aufräumen (Statuseffekte beenden, Ergebnis einfrieren). |
 | `FINISHED` | Kampf beendet. |
+
+## `CoopLobbyScreen.SlotPhase`
+
+Paket `de.swfdtf.gameplay`. Zustand eines Spielerslots in der Lobby.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `WAITING_FOR_JOIN` | Slot wartet auf Beitritt („Press Start“). |
+| `SELECTING_CHARACTER` | Spieler ist beigetreten und wählt einen Charakter. |
+| `READY` | Spieler hat die Charakterwahl bestätigt und ist bereit. |
 
 ## `CoopLobbySubsystem.State`
 
@@ -2411,6 +2435,21 @@ Paket `de.swfdtf.gameplay`. Affinität eines Ziels gegenüber einem Schadenstyp 
 | `IMMUNITY` | Immunität, Faktor 0,0. |
 | `ABSORPTION` | Absorption, Faktor -1,0: Schaden wird in Heilung umgewandelt. |
 
+## `DeckMapGenerator.NodeType`
+
+Paket `de.swfdtf.gameplay`. Knotenart auf der Deckbuilder-Pfadkarte.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `COMBAT` | Reguläre Gegnerbegegnung. |
+| `ELITE` | Starke Elite-Begegnung. |
+| `CAMPFIRE` | Lagerfeuer zum Heilen oder Karten-Upgrade. |
+| `EVENT` | Zufalls- oder Story-Ereignis. |
+| `TREASURE` | Schatztruhe (z. B. Relikt oder Gold). |
+| `BOSS` | Bosskampf am Gipfel der Karte. |
+
 ## `DispelCategory`
 
 Paket `de.swfdtf.gameplay`. Dispel-Kategorie eines temporären Effekts (`#4033`). Ein `BuffManager#dispel(DispelCategory)`-Aufruf entfernt ausschließlich Effekte, die diese Kategorie als Tag tragen.
@@ -2445,6 +2484,21 @@ Paket `de.swfdtf.gameplay`. Überladungsstufe.
 | `NORMAL` | Unter dem Schwellenwert, ohne Debuffs. |
 | `ENCUMBERED` | Über `encumberedAbove`. |
 | `OVERBURDENED` | Strikt über `overburdenedAbove`. |
+
+## `EnemyIntentPredictor.IntentType`
+
+Paket `de.swfdtf.gameplay`. Kategorie der geplanten Gegneraktion.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ATTACK` | Reiner Angriff. |
+| `BLOCK` | Reiner Verteidigungs-/Blockzug. |
+| `DEBUFF` | Belegt den Spieler mit einem Debuff. |
+| `ATTACK_AND_BLOCK` | Kombinierter Angriff und eigener Block. |
+| `ATTACK_AND_DEBUFF` | Kombinierter Angriff und Debuff. |
+| `BUFF` | Eigener Stärkungs-Buff (z. B. Strength). |
 
 ## `EquipmentLoadout.Slot`
 
@@ -2611,6 +2665,19 @@ Paket `de.swfdtf.gameplay`. Ergebnis eines Crafting-Versuchs.
 | `FAILED_ROLL` | Erfolgswürfel verfehlt; Zutaten verbraucht, kein Ergebnis. |
 | `OUTPUT_BLOCKED` | Ergebnis passt nicht ins Inventar; Inventar unverändert. |
 | `CRAFTED` | Erfolgreich hergestellt. |
+
+## `RelicEventBus.Hook`
+
+Paket `de.swfdtf.gameplay`. Lebenszyklus-Haken für passive Relikt-Effekte.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ON_COMBAT_START` | Zu Beginn eines Kampfes. |
+| `ON_CARD_PLAY` | Beim Ausspielen einer Karte. |
+| `ON_TURN_END` | Am Ende des Spielerzugs. |
+| `ON_SHUFFLE` | Beim Neumischen des Ablagestapels in den Nachziehstapel. |
 
 ## `RpgQuestTracker.Status`
 
@@ -7021,6 +7088,17 @@ Paket `de.swfdtf.tools`. Art eines Befunds.
 | `LICENSE` | Lizenz fehlt oder ist nicht erlaubt. |
 | `OUTDATED` | Es gibt eine neuere Version. |
 
+## `DetectiveCaseVerifier.Severity`
+
+Paket `de.swfdtf.tools`. Schweregrad einer Fall-Diagnose.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ERROR` | Blockierender Lösbarkeitsfehler. |
+| `WARNING` | Hinweis oder nicht-blockierender Befund. |
+
 ## `DeviceLogBridge.Level`
 
 Paket `de.swfdtf.tools`. Log-Pegel, aufsteigend nach Schwere.
@@ -7607,6 +7685,18 @@ Paket `de.swfdtf.tools`. Interpolationsart.
 | :--- | :--- |
 | `CATMULL_ROM` | Zentripetaler Catmull-Rom-Spline. |
 | `HERMITE` | Kubischer Hermite-Spline mit (optional) eigenen Tangenten. |
+
+## `RpgBalancePreview.ImbalanceKind`
+
+Paket `de.swfdtf.tools`. Art einer rechnerisch erkannten Balance-Unwucht.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ZERO_DAMAGE_HERO_HIT` | Held verursacht 0 Schaden pro Treffer — Gegner ist im regulären Kampf unbesiegbar. |
+| `UNWINNABLE_DAMAGE_CURVE` | Gegner besiegt den Helden schneller, als der Held den Gegner besiegen kann. |
+| `ZERO_DAMAGE_ENEMY_HIT` | Gegner verursacht 0 Schaden pro Treffer — Begegnung stellt keine Bedrohung dar. |
 
 ## `SavegameFuzzCorpus.Format`
 

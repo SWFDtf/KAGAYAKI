@@ -13,6 +13,13 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 - Gebaut, aber offen: #3252 und #3253 messen ohne echtes Rendern, #3260 misst den Start ohne Fenster,
   #3256 überschreitet auf der Cloud-Maschine die 2 ms (3,9 ms).
 
+## [Kapitel 11] Module für RPG-, Detektiv-, Koop- und Deckbuilder-Vorlage
+
+- Abgehakt: #3054, #3058, #3059, #3060, #3064, #3066, #3067, #3068. Beleg: je ein gleichnamiger Test.
+- Grenzen: Brett-Verknüpfung, Alibi-Zeitachse und Koop-Kamera sind Logik mit Anbindung an die Vorlage, noch ohne
+  eigene Darstellung. Die Netz-Synchronisation ist mit simulierter Leitung getestet.
+- Offen: #3065 (Lobby-Logik da, gezeichneter Screen fehlt), #3069 (Vorschauwert da, Anzeige über dem Gegner fehlt).
+
 ## [Kapitel 7] Speicherprofil, Routen-Poster und Kosmetik-Felder
 
 - Abgehakt: #2317, #2324, #2366. Beleg: `ProfilerPosterVisualTest`.
