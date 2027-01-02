@@ -93,6 +93,14 @@ eine Laufzeit mit globalem Partikelbudget, Prioritäts-Drosselung, CPU-/GPU-Plan
 | `VectorFieldModule` | `final class` | Kapitel 20 (`#4889`): Analytische Kraftfelder (Wirbel mit RK4, Attraktor, Drag) und trilineare 3D-Gitterabtastung. |
 | `PrewarmModule` | `final class` | Kapitel 20 (`#4900`): Deterministische Vorsimulation (Warm-Up) für `VfxWorld` in festen Zeitschritten. |
 | `VfxParameterBinding` (+ `Target`, `ColorRgba`, `Binding`) | `final class` | Kapitel 20 (`#4904`): Direkte State-Key-Bindung für Rate, Größenskalierung und RGBA-Tönung einer CPU-Effekt-Instanz. |
+| `ParticleAttributeLayout` (+ `AttributeType`, `AttributeSlot`, `Builder`) | `final class` | Kapitel 20 (`#4940`): SoA-Attribut-Schema mit Eliminierung ungenutzter Attribute (0 Bytes). |
+| `BlackbodyFireShading` | `final class` | Kapitel 20 (`#4946`): Planck-Schwarzkörper-Emission nach CIE 1931 / sRGB mit Rauch-Beer-Lambert-Dämpfung. |
+| `ParticleMorphTargets` | `final class` | Kapitel 20 (`#4948`): Deterministischer Smoothstep-Morph von Partikeln auf Zieloberflächenpunkte. |
+| `TextGlyphEmitter` (+ `ContourPoint`) | `final class` | Kapitel 20 (`#4949`): Kontur-Partikel-Emitter aus binären Glyphenmasken mit Rück-Rasterung. |
+| `AudioReactiveModule` (+ `BandEnergies`) | `final class` | Kapitel 20 (`#4950`): Hann-DFT-Bandanalyse (Bass/Mitten/Höhen) mit direkter Modulation einer `VfxWorld`-Instanz. |
+| `VfxSimCache` (+ `CachedFrame`) | `final class` | Kapitel 20 (`#4951`): Bitgenauer Simulations-Cache und Random-Access-Scrubbing für `VfxWorld`. |
+| `BoneTrailRenderer` (+ `SocketSample`, `RibbonSlice`) | `final class` | Kapitel 20 (`#4952`): Catmull-Rom-Unterteilung für glatte Waffen-Trails zwischen zwei Bone-Sockets. |
+| `WeatherVolumeEmitter` (+ `RoofHeightMap`) | `final class` | Kapitel 20 (`#4953`): Kamera-zentriertes Wettervolumen mit Dach-Okklusion per Höhenkarte. |
 | `VfxNoise` | `final class` (paketintern) | Wert-Rauschen und fBm für die prozeduralen Effekte (`#1577`, `#1578`, `#1592`, `#1547`). |
 
 Erweiterung `FluidSim2D#velocity(float, float, float[])` für die Geschwindigkeitsabtastung (`#1546`, `#1612`).

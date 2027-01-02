@@ -4,6 +4,24 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 20, Block 6] Anim-Graph-Linting, VFX-Attribut-Layout, Schwarzkörper, Morph, Cache & Diff
+
+- Implementiert & mit JUnit-Tests belegt (noch nicht lokal kompiliert/getestet, da in dieser Umgebung keine
+  Befehle ausgeführt wurden): `#4937` (`AnimGraphLinter` / `AnimGraphLinterTest`), `#4940`
+  (`ParticleAttributeLayout` / `ParticleAttributeLayoutTest`), `#4946` (`BlackbodyFireShading` /
+  `BlackbodyFireShadingTest`), `#4948` (`ParticleMorphTargets` / `ParticleMorphTargetsTest`), `#4949`
+  (`TextGlyphEmitter` / `TextGlyphEmitterTest`), `#4950` (`AudioReactiveModule` / `AudioReactiveModuleTest`),
+  `#4951` (`VfxSimCache` / `VfxSimCacheTest`), `#4952` (`BoneTrailRenderer` / `BoneTrailRendererTest`),
+  `#4953` (`WeatherVolumeEmitter` / `WeatherVolumeEmitterTest`), `#4956` (`VfxAssetDiff` / `VfxAssetDiffTest`).
+- Grenzen: Reine Java-Bausteine ohne Einbindung in `StudioWindowController`, den GPU-Partikelpfad oder den
+  Audio-Mixer. `#4946` nutzt den Wyman-Sloan-Shirley-Fit (2013) für CIE 1931 2°. `#4950` rechnet mit einer
+  reinen Java-DFT auf kurzen Hann-gefensterten PCM-Blöcken.
+- Offen: `#4936` (Viewport-Overlay), `#4938` (Profiler-Ansicht `< 5 %`), `#4939` (Kernel-äquivalenter Graph),
+  `#4941`–`#4945` (GPU-Grid, SPH, Fluid-Surface, Sparse-Smoke, OpenVDB), `#4947` (Fracture `< 20 ms`),
+  `#4954` (Mask `< 0,2 ms`), `#4955` (GPU-Readback-Inspektor), sowie weiterhin die offenen Ziele aus Block 1–5.
+
+---
+
 ## [Kapitel 20, Block 5] Interaktions-Ausrichtung, Weichteil/Muskel, Crowd, Streaming & Pose-Werkzeuge
 
 - Implementiert & mit JUnit-Tests belegt (noch nicht lokal kompiliert/getestet, da in dieser Umgebung keine

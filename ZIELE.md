@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.822** offene Ziele (`[ ]`) (**1.382** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.812** offene Ziele (`[ ]`) (**1.392** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 155 | 21 | 176 |
 | `[P1]` | 645 | 107 | 752 |
 | `[P2]` | 1.198 | 1.215 | 2.413 |
-| `[P3]` | 248 | 1.076 | 1.324 |
+| `[P3]` | 258 | 1.066 | 1.324 |
 | `[P4]` | 122 | 918 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.403** | **3.822** | **6.225** |
+| **Summe** | **2.413** | **3.812** | **6.225** |
 
 ## Legende
 
@@ -5128,26 +5128,26 @@
 - [ ] **#4934** `[P3]` `de.swfdtf.tools` — **Animations-Retargeting-Editor (`RetargetEditor`):** Visueller Vergleich von Quell- und Zielrig nebeneinander mit Bone-Mapping-Tabelle und Kettenkorrekturen. *Akzeptanz:* Änderung einer Kettenkorrektur aktualisiert die Zielvorschau in Echtzeit.
 - [x] **#4935** `[P3]` `de.swfdtf.tools` — **Pose-Bibliothek für 3D-Rigs (`RigPoseLibrary`):** Speichert Teilposen (Hände, Gesicht) und wendet sie mit Gewicht und Spiegelung auf die aktuelle Pose an. *Akzeptanz:* Gespiegelte Handpose wird korrekt auf die Gegenseite übertragen.
 - [ ] **#4936** `[P3]` `de.swfdtf.tools` — **Ghosting und Motion-Trails im Anim-Editor (`MotionPathOverlay`):** Zeigt Bewegungspfade von Bones und Geisterposen benachbarter Keyframes im 3D-Viewport. *Akzeptanz:* Pfad aktualisiert sich beim Verschieben eines Keyframes sofort.
-- [ ] **#4937** `[P3]` `de.swfdtf.tools` — **Anim-Graph-Validierung (`AnimGraphLinter`):** Erkennt unerreichbare Zustände, fehlende Übergänge, Zyklen ohne Ausgang und ungenutzte Parameter. *Akzeptanz:* Testgraph mit fünf eingebauten Fehlern meldet alle fünf.
+- [x] **#4937** `[P3]` `de.swfdtf.tools` — **Anim-Graph-Validierung (`AnimGraphLinter`):** Erkennt unerreichbare Zustände, fehlende Übergänge, Zyklen ohne Ausgang und ungenutzte Parameter. *Akzeptanz:* Testgraph mit fünf eingebauten Fehlern meldet alle fünf.
 - [ ] **#4938** `[P3]` `de.swfdtf.tools` — **Animations-Budget-Profiler (`AnimProfilerView`):** Zeigt Kosten pro Charakter und Knoten (Sampling, Blending, IK, Physik) als hierarchische Ansicht. *Akzeptanz:* Summe der Knotenkosten weicht weniger als 5 % von der gemessenen Gesamtzeit ab.
 - [ ] **#4939** `[P3]` `de.swfdtf.vfx` — **VFX-Graph als Knoteneditor (`VfxGraphDocument`):** Alternative zum Modul-Stack mit freiem Datenfluss-Graph für Spawn, Init, Update und Output mit eigenen Kontexten. *Akzeptanz:* Ein im Graph gebauter Effekt kompiliert zu identischem Kernel wie das entsprechende Modul-Setup.
-- [ ] **#4940** `[P3]` `de.swfdtf.vfx` — **Partikel-Attribut-Schema mit benutzerdefinierten Feldern (`ParticleAttributeLayout`):** Emitter deklarieren eigene Attribute, die automatisch in SoA-Buffern mit minimaler Größe gepackt werden. *Akzeptanz:* Ungenutzte Attribute werden eliminiert und belegen null Bytes.
+- [x] **#4940** `[P3]` `de.swfdtf.vfx` — **Partikel-Attribut-Schema mit benutzerdefinierten Feldern (`ParticleAttributeLayout`):** Emitter deklarieren eigene Attribute, die automatisch in SoA-Buffern mit minimaler Größe gepackt werden. *Akzeptanz:* Ungenutzte Attribute werden eliminiert und belegen null Bytes.
 - [ ] **#4941** `[P3]` `de.swfdtf.vfx` — **Partikel-Nachbarschaftssuche (`ParticleNeighborGrid`):** Räumliches Hash-Grid auf der GPU für Interaktionen zwischen Partikeln wie Flocking und Abstoßung. *Akzeptanz:* Nachbarschaftsabfrage für 500 000 Partikel dauert unter 1 ms.
 - [ ] **#4942** `[P3]` `de.swfdtf.vfx` — **SPH-Flüssigkeitspartikel (`SphFluidModule`):** Smoothed-Particle-Hydrodynamics für Spritzer und kleine Wassermengen mit Oberflächenspannung. *Akzeptanz:* Dammbruch-Test bleibt stabil und volumenerhaltend auf 5 % genau.
 - [ ] **#4943** `[P3]` `de.swfdtf.vfx` — **Screen-Space-Fluid-Rendering (`FluidSurfaceRenderer`):** Rendert Flüssigkeitspartikel über Tiefen-Splatting, bilaterale Glättung und Brechung als glatte Oberfläche. *Akzeptanz:* 100 000 Partikel erscheinen als zusammenhängende Wasseroberfläche ohne Kugelartefakte.
 - [ ] **#4944** `[P3]` `de.swfdtf.vfx` — **3D-Rauch-Simulation in Sparse-Grids (`SparseSmokeSolver`):** Eulersche 3D-Rauchsimulation mit Vorticity-Confinement in Sparse-Bricks auf der GPU. *Akzeptanz:* 128³-Simulation läuft unter 3 ms pro Schritt.
 - [ ] **#4945** `[P3]` `de.swfdtf.vfx` — **VDB-Volumen-Import und -Rendering (`OpenVdbVolumeAsset`):** Lädt OpenVDB-Sequenzen für Explosionen und Wolken und rendert sie per Raymarching mit Licht-Transmittanz. *Akzeptanz:* Explosions-Sequenz mit 60 Frames spielt mit unter 512 MiB VRAM ab.
-- [ ] **#4946** `[P3]` `de.swfdtf.vfx` — **Volumetrisches Feuer mit Temperatur-Schwarzkörper (`BlackbodyFireShading`):** Wandelt simulierte Temperatur in Schwarzkörper-Emission um und kombiniert sie mit Rauchdichte. *Akzeptanz:* Farbe bei 1500 K entspricht dem Planck-Referenzwert im sRGB-Raum.
+- [x] **#4946** `[P3]` `de.swfdtf.vfx` — **Volumetrisches Feuer mit Temperatur-Schwarzkörper (`BlackbodyFireShading`):** Wandelt simulierte Temperatur in Schwarzkörper-Emission um und kombiniert sie mit Rauchdichte. *Akzeptanz:* Farbe bei 1500 K entspricht dem Planck-Referenzwert im sRGB-Raum.
 - [ ] **#4947** `[P3]` `de.swfdtf.vfx` — **Zerstörungs-Effekte mit vorfrakturierten Meshes (`FractureDebrisEmitter`):** Spawnt Voronoi-vorfrakturierte Trümmerstücke mit Physik und Staubpartikeln bei Zerstörung. *Akzeptanz:* Wand mit 200 Bruchstücken zerfällt ohne Frame über 20 ms.
-- [ ] **#4948** `[P3]` `de.swfdtf.vfx` — **Partikel-zu-Mesh-Morphing (`ParticleMorphTargets`):** Partikel fliegen zu Oberflächenpunkten eines Ziel-Meshes und formen es, z. B. für Magie- und Logo-Effekte. *Akzeptanz:* Nach Morph-Dauer liegen 99 % der Partikel auf der Zieloberfläche.
-- [ ] **#4949** `[P3]` `de.swfdtf.vfx` — **Partikel-Text und Glyphen-Emitter (`TextGlyphEmitter`):** Spawnt Partikel entlang von Glyphenkonturen eines Textes für Titel- und Dialogeffekte. *Akzeptanz:* Partikel bilden lesbaren Text, verifiziert durch Rasterabgleich mit der Glyphenmaske.
-- [ ] **#4950** `[P3]` `de.swfdtf.vfx` — **Audio-reaktive Effekte (`AudioReactiveModule`):** Moduliert Spawn-Rate, Größe und Farbe nach FFT-Bändern der aktuellen Musik oder Stimme. *Akzeptanz:* Bass-Band moduliert Größe synchron mit unter 20 ms Latenz.
-- [ ] **#4951** `[P3]` `de.swfdtf.vfx` — **Partikel-Simulations-Caching (`VfxSimCache`):** Zeichnet Simulationen auf und spielt sie deterministisch ab, inklusive Scrubbing in Cutscenes. *Akzeptanz:* Abgespielter Cache stimmt bitgenau mit Live-Simulation überein.
-- [ ] **#4952** `[P3]` `de.swfdtf.vfx` — **Trails an Bones für Schwertschläge in 3D (`BoneTrailRenderer`):** Erzeugt Trails zwischen zwei Sockets einer Waffe mit Catmull-Rom-Unterteilung bei schnellen Bewegungen. *Akzeptanz:* Bei 1 Schlag pro 100 ms zeigt der Trail keine eckigen Segmente.
-- [ ] **#4953** `[P3]` `de.swfdtf.vfx` — **Wettersystem-Partikel mit Kamera-Volumen (`WeatherVolumeEmitter`):** Regen und Schnee nur in einem Volumen um die Kamera mit Okklusion unter Dächern per Höhenkarte. *Akzeptanz:* Unter einem Dach fallen null Regenpartikel.
+- [x] **#4948** `[P3]` `de.swfdtf.vfx` — **Partikel-zu-Mesh-Morphing (`ParticleMorphTargets`):** Partikel fliegen zu Oberflächenpunkten eines Ziel-Meshes und formen es, z. B. für Magie- und Logo-Effekte. *Akzeptanz:* Nach Morph-Dauer liegen 99 % der Partikel auf der Zieloberfläche.
+- [x] **#4949** `[P3]` `de.swfdtf.vfx` — **Partikel-Text und Glyphen-Emitter (`TextGlyphEmitter`):** Spawnt Partikel entlang von Glyphenkonturen eines Textes für Titel- und Dialogeffekte. *Akzeptanz:* Partikel bilden lesbaren Text, verifiziert durch Rasterabgleich mit der Glyphenmaske.
+- [x] **#4950** `[P3]` `de.swfdtf.vfx` — **Audio-reaktive Effekte (`AudioReactiveModule`):** Moduliert Spawn-Rate, Größe und Farbe nach FFT-Bändern der aktuellen Musik oder Stimme. *Akzeptanz:* Bass-Band moduliert Größe synchron mit unter 20 ms Latenz.
+- [x] **#4951** `[P3]` `de.swfdtf.vfx` — **Partikel-Simulations-Caching (`VfxSimCache`):** Zeichnet Simulationen auf und spielt sie deterministisch ab, inklusive Scrubbing in Cutscenes. *Akzeptanz:* Abgespielter Cache stimmt bitgenau mit Live-Simulation überein.
+- [x] **#4952** `[P3]` `de.swfdtf.vfx` — **Trails an Bones für Schwertschläge in 3D (`BoneTrailRenderer`):** Erzeugt Trails zwischen zwei Sockets einer Waffe mit Catmull-Rom-Unterteilung bei schnellen Bewegungen. *Akzeptanz:* Bei 1 Schlag pro 100 ms zeigt der Trail keine eckigen Segmente.
+- [x] **#4953** `[P3]` `de.swfdtf.vfx` — **Wettersystem-Partikel mit Kamera-Volumen (`WeatherVolumeEmitter`):** Regen und Schnee nur in einem Volumen um die Kamera mit Okklusion unter Dächern per Höhenkarte. *Akzeptanz:* Unter einem Dach fallen null Regenpartikel.
 - [ ] **#4954** `[P3]` `de.swfdtf.vfx` — **Partikel-Okklusion in Innenräumen (`ParticleOcclusionMask`):** Verwirft Wetterpartikel anhand einer Top-Down-Tiefenkarte, die bei Kamerabewegung aktualisiert wird. *Akzeptanz:* Aktualisierung der Maske kostet unter 0,2 ms pro Frame.
 - [ ] **#4955** `[P3]` `de.swfdtf.tools` — **VFX-Debugger mit Partikel-Inspektion (`ParticleInspector`):** Klick auf einen Partikel zeigt alle Attribute und deren Verlauf über die Lebenszeit. *Akzeptanz:* Attributwerte stimmen mit GPU-Readback exakt überein.
-- [ ] **#4956** `[P3]` `de.swfdtf.tools` — **VFX-Diff und Versionsvergleich (`VfxAssetDiff`):** Vergleicht zwei Versionen eines `.kagvfx` mit hervorgehobenen Modul- und Parameteränderungen. *Akzeptanz:* Diff zeigt geänderten Parameter mit altem und neuem Wert.
+- [x] **#4956** `[P3]` `de.swfdtf.tools` — **VFX-Diff und Versionsvergleich (`VfxAssetDiff`):** Vergleicht zwei Versionen eines `.kagvfx` mit hervorgehobenen Modul- und Parameteränderungen. *Akzeptanz:* Diff zeigt geänderten Parameter mit altem und neuem Wert.
 - [ ] **#4957** `[P3]` `de.swfdtf.tools` — **VFX-Timeline für Mehrstufige Effekte (`VfxSequenceEditor`):** Zeitleiste zum Orchestrieren mehrerer Emitter, Lichter, Kamera-Shakes und Sounds zu einem Gesamteffekt. *Akzeptanz:* Explosionssequenz startet alle Komponenten frame-genau zu den gesetzten Zeiten.
 - [ ] **#4958** `[P3]` `de.swfdtf.vfx` — **Kamera-Shake- und Screen-Effekt-Kopplung (`VfxCameraImpulse`):** Effekte erzeugen Kamera-Impulse und Post-Effekte (Chromatik, Vignette) mit Distanzabfall. *Akzeptanz:* Impulsstärke halbiert sich bei doppelter Distanz gemäß konfiguriertem Abfall.
 - [ ] **#4959** `[P3]` `de.swfdtf.vfx` — **Partikel-Ribbon-Renderer mit Breitenkurven (`RibbonOutputModule`):** Verbindet Partikel eines Emitters zu Bändern mit Breiten- und UV-Kurven sowie Twist. *Akzeptanz:* Band zeigt bei 180°-Drehungen keine Selbstüberschneidung durch Twist-Korrektur.
