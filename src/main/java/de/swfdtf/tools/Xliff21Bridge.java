@@ -321,9 +321,24 @@ public final class Xliff21Bridge {
      * @return XML-Dokument
      */
     public String export(List<Unit> units, String sourceLanguage, String targetLanguage) {
+        return export(units, sourceLanguage, targetLanguage, Map.of());
+    }
+
+    /**
+     * Wie {@link #export(List, String, String)}, mit Kontextbild je Label als {@code mda:metadata} ({@code #2732}).
+     *
+     * @param units          Einheiten
+     * @param sourceLanguage Ausgangssprache
+     * @param targetLanguage Zielsprache
+     * @param images         Label und Bild-URL
+     * @return XLIFF-Dokument
+     */
+    public String export(List<Unit> units, String sourceLanguage, String targetLanguage, Map<String, String> images) {
         StringBuilder sb = new StringBuilder();
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-        sb.append("<xliff xmlns=\"").append(NAMESPACE).append("\" version=\"").append(VERSION)
+        sb.append("<xliff xmlns=\"").append(NAMESPACE)
+                .append(images.isEmpty() ? "" : "\" xmlns:mda=\"urn:oasis:names:tc:xliff:metadata:2.0")
+                .append("\" version=\"").append(VERSION)
                 .append("\" srcLang=\"").append(attr(CldrPluralRules.normalizeLanguage(sourceLanguage)))
                 .append("\" trgLang=\"").append(attr(CldrPluralRules.normalizeLanguage(targetLanguage)))
                 .append("\">\n");
@@ -337,7 +352,8 @@ public final class Xliff21Bridge {
                     .append("\">\n");
             int unitIndex = 1;
             for (Unit unit : file.getValue()) {
-                appendUnit(sb, unit, unitIndex++);
+                appendUnit(sb, unit, unitIndex++, unit.notes().stream().filter(n -> "label".equals(n.category()))
+                        .map(n -> images.get(n.text())).filter(Objects::nonNull).findFirst().orElse(null));
             }
             sb.append("  </file>\n");
         }
@@ -345,8 +361,13 @@ public final class Xliff21Bridge {
         return sb.toString();
     }
 
-    private static void appendUnit(StringBuilder sb, Unit unit, int index) {
+    private static void appendUnit(StringBuilder sb, Unit unit, int index, String image) {
         sb.append("    <unit id=\"u").append(index).append("\" name=\"").append(attr(unit.id())).append("\">\n");
+        if (image != null) {
+            sb.append("      <mda:metadata>\n        <mda:metaGroup category=\"context\">\n          ")
+                    .append("<mda:meta type=\"image\">").append(text(image))
+                    .append("</mda:meta>\n        </mda:metaGroup>\n      </mda:metadata>\n");
+        }
         if (!unit.notes().isEmpty()) {
             sb.append("      <notes>\n");
             for (Note note : unit.notes()) {

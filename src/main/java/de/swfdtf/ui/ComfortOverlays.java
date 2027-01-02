@@ -175,6 +175,8 @@ final class ComfortOverlays {
                 () -> prefs.setPauseOnFocusLoss(!prefs.isPauseOnFocusLoss()));
         screen.addExtraRow("Weiter nur per Klick", () -> onOff(prefs.isResumeOnClick()),
                 () -> prefs.setResumeOnClick(!prefs.isResumeOnClick()));
+        screen.addExtraRow("Text vertonter Zeilen", () -> onOff(prefs.isVoiceSubtitles()),
+                () -> prefs.setVoiceSubtitles(!prefs.isVoiceSubtitles()));
     }
 
     private static String onOff(boolean on) {

@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Scrollable Dialogue History Backlog screen ({@code Z = 400}, modal) listing {@link HistoryLog}
@@ -95,6 +96,7 @@ public class HistoryLogScreen extends Screen {
     private final ScreenManager screenManager;
     private AudioEngine explicitAudioEngine;
 
+    private VerticalHistoryView verticalView;
     private final Viewport viewport;
     private final VBox entriesBox;
     private final List<HistoryRowView> rowViews = new ArrayList<>();
@@ -154,7 +156,20 @@ public class HistoryLogScreen extends Screen {
         setRoot(backdrop);
 
         addKeyBinding(GLFW.GLFW_KEY_ESCAPE, this::closeScreen);
+        addKeyBinding(GLFW.GLFW_KEY_PAGE_UP, () -> scrollVertical(-1));
+        addKeyBinding(GLFW.GLFW_KEY_PAGE_DOWN, () -> scrollVertical(1));
         refreshEntries();
+    }
+
+    private void scrollVertical(int columns) {
+        if (verticalView != null) {
+            verticalView.scrollColumns(columns);
+        }
+    }
+
+    /** Tategaki-Ansicht oder {@code null}. */
+    VerticalHistoryView verticalView() {
+        return verticalView;
     }
 
     @Override
@@ -172,6 +187,16 @@ public class HistoryLogScreen extends Screen {
         List<HistoryLog.HistoryEntry> entries = session.getHistoryLog().getEntries();
         if (entries.isEmpty()) {
             entriesBox.addChild(UiMediaSupport.createMutedText("No dialogue history recorded yet.", 22.0f));
+            return;
+        }
+
+        verticalView = null;
+        if (session.getPreferencesState().isVerticalTextActive()) {
+            verticalView = new VerticalHistoryView(entries.stream().map(entry -> entry.speakerName() == null
+                    || entry.speakerName().isBlank() ? entry.text() : entry.speakerName() + "「" + entry.text() + "」")
+                    .collect(Collectors.joining("\n")));
+            entriesBox.addChild(verticalView);
+            viewport.setScrollY(0.0f);
             return;
         }
 
