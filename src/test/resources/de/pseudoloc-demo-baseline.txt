@@ -90,6 +90,7 @@ TEXT_OVERFLOW	preferences/Frame[0]/Frame[0]/VBox[0]/Grid[1]/VBox[1]/HBox[8]/Text
 TEXT_OVERFLOW	preferences/Frame[0]/Frame[0]/VBox[0]/Grid[1]/VBox[1]/HBox[8]/TextWidget[0]
 TEXT_OVERFLOW	preferences/Frame[0]/Frame[0]/VBox[0]/Grid[1]/VBox[1]/HBox[9]/TextButton[1]
 TEXT_OVERFLOW	preferences/Frame[0]/Frame[0]/VBox[0]/HBox[0]/TextButton[1]
+TEXT_OVERFLOW	preferences/Frame[0]/Frame[0]/VBox[0]/HBox[0]/TextButton[2]
 TEXT_OVERFLOW	preferences/Frame[0]/Frame[0]/VBox[0]/HBox[0]/TextWidget[0]
 TEXT_OVERFLOW	quick_menu/Fixed[0]/FlexBox[0]/TextButton[0]
 TEXT_OVERFLOW	quick_menu/Fixed[0]/FlexBox[0]/TextButton[1]
