@@ -822,7 +822,7 @@ public final class PreferencesState {
      * @param value Wert
      */
     public synchronized void setLongPressMs(int value) {
-        this.longPressMs = value <= 0 ? 0 : Math.clamp(value, 200, 2000);
+        this.longPressMs = value <= 0 ? 0 : Math.clamp(value, 200, 3000);
     }
 
     /**

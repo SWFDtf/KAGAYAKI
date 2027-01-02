@@ -1,8 +1,34 @@
-# `de.swfdtf.ui`: UiResponsive.Kind bis ZenMode.TypewriterView
+# `de.swfdtf.ui`: UiResponsive bis ZenMode.TypewriterView
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `UiResponsive`
+
+```text
+final class UiResponsive
+```
+
+Responsive `@media`- und `@container`-Layout-Queries (`#1846`): schalten Flex-/Grid-Richtung, Schriftgrößen, Sichtbarkeit und Maße von Widgets anhand von Viewport-Aspect oder Breite des Elterncontainers um. In `.vjava` stehen die Regeln als Block innerhalb eines Widgets: flexbox direction=row: &#64;media (orientation: portrait): direction column &#64;container (max-width: 700): font\_size 18 Bedingungen sind `(feature: wert)`-Gruppen, mit `and` verknüpft. Features: `orientation` (`portrait`, `landscape`, `square`), `aspect`/`min-aspect`/`max-aspect` (Breite durch Höhe, geschrieben `9:16`, `9/16` oder als Dezimalzahl) sowie `min-width`, `max-width`, `min-height`, `max-height` in logischen Pixeln. `@media` wertet den Viewport aus, `@container` die Inhaltsfläche des Elternknotens. Überschreibbare Eigenschaften: `direction`, `wrap`, `gap` (Flexbox), `cols` (GridBox), `spacing` (VBox/HBox), `font_size` (Text, Button), `visible`, `alpha`, `width`, `height` (Pixel oder `%` des Elternknotens) sowie `xalign`/`yalign` (Kinder von `Fixed` mit Ausrichtung). Greift keine Regel mehr, kehrt der Knoten zu seinen ursprünglichen Werten zurück.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_PASSES` | `int` | `4` | Maximale Anzahl Layout-Durchläufe, bis die Regeln stabil sind. |
+| `PROPERTIES` | `Set<String>` | – | Eigenschaften, die Regeln überschreiben dürfen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String encodeKey(UiResponsive.Kind kind, String condition, String property)` | Kodiert eine Regel-Eigenschaft als Schlüssel der `ScreenItem`-Eigenschaften, z. B. `@media (orientation: portrait)\|direction`. | `kind`: Art<br>`condition`: Bedingung<br>`property`: Eigenschaft | Schlüssel | – |
+| `static boolean isRuleKey(String key)` | Liefert, ob der Schlüssel eine Regel kodiert. | `key`: Eigenschaftsschlüssel | `true` bei `@media`/`@container` | – |
+| `static Map<String, String> plainProperties(Map<String, String> properties)` | Entfernt alle Regel-Schlüssel aus einer Eigenschaftszuordnung. | `properties`: Widget-Eigenschaften | Zuordnung ohne Regeln | – |
+| `static List<UiResponsive.Rule> rulesOf(Map<String, String> properties)` | Dekodiert die Regeln aus Widget-Eigenschaften. | `properties`: Widget-Eigenschaften | Regeln in Reihenfolge der Bedingungen | `IllegalArgumentException`: bei ungültiger Bedingung oder Eigenschaft |
+| `static List<String> check(Map<String, String> properties)` | Prüft die Regeln eines Widgets ohne Aufbau (für den Linter). | `properties`: Widget-Eigenschaften | Fehlermeldungen; leer, wenn alles gültig ist | – |
+| `static boolean apply(UiNode root, float viewportWidth, float viewportHeight)` | Wertet die Regeln aller Knoten unterhalb von `root` aus und schreibt geänderte Eigenschaften. | `root`: Wurzel<br>`viewportWidth`: Viewport-Breite<br>`viewportHeight`: Viewport-Höhe | `true`, wenn sich mindestens eine Eigenschaft geändert hat (neues Layout nötig) | – |
 
 ## `UiResponsive.Kind`
 

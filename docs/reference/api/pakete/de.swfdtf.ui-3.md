@@ -1,4 +1,4 @@
-# `de.swfdtf.ui`: GalleryScreen bis ModLoadOrderScreen
+# `de.swfdtf.ui`: GalleryScreen bis ModBrowserScreen
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1115,6 +1115,29 @@ Halten-zum-Bestätigen-Button für kritische Aktionen (`#1878`). Die Aktion lös
 | `void press()` | Beginnt das Halten. | – | – | – |
 | `void release()` | Bricht das Halten ab. | – | – | – |
 | `double progress()` | Sichtbarer Ringfortschritt. | – | `[0, 1]` | – |
+| `void update(double dt)` | – | `dt` | – | – |
+
+## `HoldDeleteButton`
+
+```text
+final class HoldDeleteButton extends TextButton
+```
+
+Textknopf mit Bestätigungsbalken für unwiderrufliche Aktionen (`#2592`): Maus, Finger, Taste oder Gamepad-A müssen so lange halten, wie `InputTiming` vorgibt. `click()` löst sofort aus; so bedienen Verweil-Klick und Switch-Scan den Knopf, die nicht halten können.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HoldDeleteButton(String label, Runnable action)` | Erzeugt den Knopf. | `label`: Beschriftung<br>`action`: Aktion nach vollem Halten | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double holdSeconds()` | Nötige Haltedauer. | – | Sekunden | – |
+| `double progress()` | Füllstand des Balkens. | – | `[0, 1]` | – |
+| `void release()` | Bricht das Halten ab. | – | – | – |
 | `void update(double dt)` | – | `dt` | – | – |
 
 ## `Hotbar`
@@ -3155,34 +3178,3 @@ Mod-Browser im Spiel (`#5849`): je Mod Name, Bewertung, Größe, Kurzvorschau un
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `void refresh()` | Liest den Katalog neu ein und baut die Liste neu auf. | – | – | `IOException`: bei Zugriffsfehlern |
-
-## `ModLoadOrderScreen`
-
-```text
-final class ModLoadOrderScreen extends Screen
-```
-
-Mod-Manager (`#1984`): Umschalter, Reihenfolge per Ziehen, Warnung bei fehlenden Abhängigkeiten und Dateikonflikt-Marken. Erst „Anwenden“ schreibt in die `ModLibrary`. Zeilen heißen `mod-row-<id>`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"mod_load_order"` | Screen-Name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ModLoadOrderScreen(ModLibrary library, ScreenManager screens)` | Erzeugt den Screen. | `library`: installierte Mods<br>`screens`: Screen-Stapel | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void onShow()` | – | – | – | – |
-| `List<String> order()` | Reihenfolge der Arbeitskopie. | – | Mod-IDs, niedrigste Ebene zuerst | – |
-| `UiNode row(String id)` | Zeile eines Mods. | `id`: Mod-ID | Zeile oder `null` | – |
-| `TextButton applyButton()` | Anwenden-Knopf. | – | Knopf | – |
-| `void toggle(String id)` | Schaltet einen Mod in der Arbeitskopie um. | `id`: Mod-ID | – | – |
-| `void move(String id, int to)` | Verschiebt einen Mod. | `id`: Mod-ID<br>`to`: neue Position | – | – |

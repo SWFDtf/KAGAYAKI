@@ -1,8 +1,39 @@
-# `de.swfdtf.ui`: ModMenuScreen bis RubyAnnotationRenderer
+# `de.swfdtf.ui`: ModLoadOrderScreen bis RtlLayoutMirror
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ModLoadOrderScreen`
+
+```text
+final class ModLoadOrderScreen extends Screen
+```
+
+Mod-Manager (`#1984`): Umschalter, Reihenfolge per Ziehen, Warnung bei fehlenden Abhängigkeiten und Dateikonflikt-Marken. Erst „Anwenden“ schreibt in die `ModLibrary`. Zeilen heißen `mod-row-<id>`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"mod_load_order"` | Screen-Name. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ModLoadOrderScreen(ModLibrary library, ScreenManager screens)` | Erzeugt den Screen. | `library`: installierte Mods<br>`screens`: Screen-Stapel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onShow()` | – | – | – | – |
+| `List<String> order()` | Reihenfolge der Arbeitskopie. | – | Mod-IDs, niedrigste Ebene zuerst | – |
+| `UiNode row(String id)` | Zeile eines Mods. | `id`: Mod-ID | Zeile oder `null` | – |
+| `TextButton applyButton()` | Anwenden-Knopf. | – | Knopf | – |
+| `void toggle(String id)` | Schaltet einen Mod in der Arbeitskopie um. | `id`: Mod-ID | – | – |
+| `void move(String id, int to)` | Verschiebt einen Mod. | `id`: Mod-ID<br>`to`: neue Position | – | – |
 
 ## `ModMenuScreen`
 
@@ -2993,24 +3024,3 @@ Spiegelt einen fertig berechneten (LTR-)Layoutbaum bei rechts-nach-links-Sprache
 | :--- | :--- | :--- | :--- | :--- |
 | `static void apply(UiNode root, UiLayoutDirection direction)` | Wendet die Layoutrichtung auf einen frisch berechneten Baum an. | `root`: Wurzel des (LTR-)Layouts, darf `null` sein<br>`direction`: gewünschte Richtung; bei `UiLayoutDirection#LTR` werden nur Spiegel-Flags gelöscht | – | – |
 | `static String mirrorNavigationGlyphs(String text)` | Spiegelt eine reine Pfeil-Beschriftung (`<`, `>`, `◀`, `▶`, `←`, `→`, `‹`, `›`, `«`, `»`, auch wiederholt oder mit Leerzeichen). Text mit anderen Zeichen bleibt unverändert. | `text`: Beschriftung, darf `null` sein | gespiegelte Beschriftung oder der unveränderte Text | – |
-
-## `RubyAnnotationRenderer`
-
-```text
-class RubyAnnotationRenderer extends TextWidget
-```
-
-Textwidget für Furigana/Pinyin (`#1884`), Markup `{ruby:漢|かん}`. Zeilen mit Lesehilfe erhalten zusätzliche Kopfhöhe; Satz und Zeichnen übernimmt `StyledTextLayout`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RubyAnnotationRenderer(String markup)` | Erzeugt das Widget. | `markup`: Text mit Ruby-Markup | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String fromBrackets(String text)` | Wandelt die Untertitel-Kurzform `[漢字\|かんじ]` in Ruby-Markup um (`#2083`). | `text`: Text mit Kurzform | Text mit `{ruby:…\|…}` | – |
-| `List<StyledTextLayout.RubyLayout> annotations()` | Platzierte Lesehilfen. | – | je Basis-Glyphfolge eine zentrierte Anmerkung | – |

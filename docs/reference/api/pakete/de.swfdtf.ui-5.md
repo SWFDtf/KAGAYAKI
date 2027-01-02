@@ -1,8 +1,29 @@
-# `de.swfdtf.ui`: SafeAreaMaskScreen bis StudioKeymap.Stroke
+# `de.swfdtf.ui`: RubyAnnotationRenderer bis StudioKeymap.Conflict
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `RubyAnnotationRenderer`
+
+```text
+class RubyAnnotationRenderer extends TextWidget
+```
+
+Textwidget für Furigana/Pinyin (`#1884`), Markup `{ruby:漢|かん}`. Zeilen mit Lesehilfe erhalten zusätzliche Kopfhöhe; Satz und Zeichnen übernimmt `StyledTextLayout`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RubyAnnotationRenderer(String markup)` | Erzeugt das Widget. | `markup`: Text mit Ruby-Markup | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String fromBrackets(String text)` | Wandelt die Untertitel-Kurzform `[漢字\|かんじ]` in Ruby-Markup um (`#2083`). | `text`: Text mit Kurzform | Text mit `{ruby:…\|…}` | – |
+| `List<StyledTextLayout.RubyLayout> annotations()` | Platzierte Lesehilfen. | – | je Basis-Glyphfolge eine zentrierte Anmerkung | – |
 
 ## `SafeAreaMaskScreen`
 
@@ -2926,34 +2947,3 @@ Kollision zweier Belegungen.
 | `String action()` | – | – | – | – |
 | `String other()` | – | – | – | – |
 | `String chord()` | – | – | – | – |
-
-## `StudioKeymap.Stroke`
-
-```text
-static final record StudioKeymap.Stroke
-```
-
-Ein Anschlag.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `key` | `int` | GLFW-Taste |
-| `mods` | `int` | GLFW-Modifikatoren (Ctrl, Shift, Alt, Super) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Stroke(int key, int mods)` | – | `key`<br>`mods` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int key()` | – | – | – | – |
-| `int mods()` | – | – | – | – |
