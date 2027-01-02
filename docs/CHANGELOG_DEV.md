@@ -4,6 +4,10 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Text auf Bögen
+
+- In Screens setzt `text "…" path "x,y x,y x,y x,y"` den Text entlang einer Bézier-Kurve.
+
 ## [Kapitel 9] Furigana-Überhang
 
 - Überbreite Lesungen ragen über benachbarte Kana, statt eine Lücke um das Kanji zu reißen.
