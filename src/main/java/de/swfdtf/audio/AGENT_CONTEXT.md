@@ -36,6 +36,7 @@ LWJGL-3-/OpenAL-Audio-, DSP-, Lip-Sync- und Accessibility-TTS-Subsystem von KAGA
 | `VoicePlaybackBookmark` | `final class` | Begrenzter Verlauf zuletzt abgespielter Voice-Clips (`VoiceClipRecord`) mit Lookup nach `lineId` und Sprecher sowie aktivem Playback-Offset-Tracking. |
 | `OggVorbisStream` | `final class` | Chunk-basierter Streaming-Decoder für Ogg Vorbis (`STBVorbis`) mit konstant kleinem Puffer, Seeking und Rolling-RMS-/Spektrumanalyse. |
 | `AudioRuntimeServices` | `final class` | Wave-P2-6-Laufzeitdienste: `OpenAlErrorTranslator`, `SourcePoolManager`, `LocalizedVoiceResolver`, `SpatialVoicePanner`, `AdaptiveStemMixer`, `BeatSyncClock`, `AmbientRandomScheduler`, `HeartbeatPulseController`, `ReverbZoneController`, `MultiTrackVoiceManager`, `SfxCooldownGuard`, `BleepSynthesisCache`, `SubtitleAndLyricExporter`, `HeadlessAudioController`. |
+| `ForcedAlignment` | `final class` | `#2689`: Wort-Zeitstempel aus `TextGrid`/JSON (MFA, WhisperX) neben der Aufnahme; der ADV-Typewriter folgt ihnen. |
 | `DspNode` | `interface` | P0-Welle 11 (`#2022`): allokationsfreier DSP-Knoten (`process(input, output, frames)`, `setParameter`, `getParameter`). |
 | `DspNodes` | `final class` | Standardknoten `SineOscillator`, `Gain` (auch Summierer), `Lowpass` (RBJ-Biquad, Cutoff zur Laufzeit), `SoftClip`; Parameter-IDs `PARAM_GAIN`, `PARAM_FREQUENCY`. |
 | `AudioGraphCompiler` | `final class` | Baut DSP-Graphen (`addNode`, `connect`, `setOutput`) und kompiliert per Kahn-Topologiesortierung (Zyklenerkennung) in einen `CompiledAudioGraph`. |

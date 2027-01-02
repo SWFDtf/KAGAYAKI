@@ -95,6 +95,12 @@ public final class UserTemplateRepository {
         cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.TUTORIAL_5_MIN));
         cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.SANDBOX_2D_LAB));
         cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.TOP_DOWN_RPG));
+        cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.TURN_TACTICS));
+        cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.DETECTIVE_BOARD));
+        cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.ACTION_PLATFORMER_2D));
+        cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.COOP_LOCAL_ONLINE));
+        cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.CARD_DECKBUILDER));
+        cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.FARMING_LIFE_SIM));
         cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.STARTER));
         cards.add(builtInPreview(ProjectTemplateGenerator.TemplateType.MINIMAL));
 
@@ -195,6 +201,54 @@ public final class UserTemplateRepository {
                     "Dorf mit NPCs, Quest-Log, Inventar und Portal ins Dungeon.",
                     List.of("RPG", "Tilemap", "Quest-Log", "Inventar"),
                     "#f0883e",
+                    false
+            );
+            case TURN_TACTICS -> new TemplatePreviewCard(
+                    "TURN_TACTICS",
+                    "Rundenbasierte Taktik",
+                    "12x12-Schlachtfeld mit 3 Heldenklassen, Höhenstufen, AP und Gegner-KI.",
+                    List.of("Taktik", "12x12 Grid", "Höhenstufen", "KI"),
+                    "#58a6ff",
+                    false
+            );
+            case DETECTIVE_BOARD -> new TemplatePreviewCard(
+                    "DETECTIVE_BOARD",
+                    "Detektiv-Pinnwand",
+                    "Kriminalfall mit Tatort-Hotspots, 10 Indizien, Verhören und Pinnwand.",
+                    List.of("Detektiv", "Hotspots", "10 Indizien", "Pinnwand"),
+                    "#d29922",
+                    false
+            );
+            case ACTION_PLATFORMER_2D -> new TemplatePreviewCard(
+                    "ACTION_PLATFORMER_2D",
+                    "2D-Action-Platformer",
+                    "Side-Scrolling mit 3 Gegnertypen, Checkpoints, Plattformen und Endgegner.",
+                    List.of("Platformer", "Bewegliche Plattformen", "Checkpoints", "Boss"),
+                    "#3fb950",
+                    false
+            );
+            case COOP_LOCAL_ONLINE -> new TemplatePreviewCard(
+                    "COOP_LOCAL_ONLINE",
+                    "Zwei-Spieler-Koop",
+                    "Gemeinsames Schalter- und Tor-Rätsel im lokalen Splitscreen oder per Loopback-Session.",
+                    List.of("Koop", "Splitscreen", "Loopback", "Lobby"),
+                    "#58a6ff",
+                    false
+            );
+            case CARD_DECKBUILDER -> new TemplatePreviewCard(
+                    "CARD_DECKBUILDER",
+                    "Karten-Deckbuilder",
+                    "18 Starter-Karten, 3 Gegner-Begegnungen, Pfad-Auswahlkarte, Kartenshop und Bosskampf.",
+                    List.of("Deckbuilder", "18 Karten", "Map", "Shop & Boss"),
+                    "#bc8cff",
+                    false
+            );
+            case FARMING_LIFE_SIM -> new TemplatePreviewCard(
+                    "FARMING_LIFE_SIM",
+                    "Farming-Life-Sim",
+                    "24 Bodenfelder, 3 Saatgutsorten, Gießkanne, Versandkiste und zwei NPC-Tagespläne.",
+                    List.of("Farming", "24 Felder", "Tagesrhythmus", "2 NPCs"),
+                    "#3fb950",
                     false
             );
             case MINIMAL -> new TemplatePreviewCard(

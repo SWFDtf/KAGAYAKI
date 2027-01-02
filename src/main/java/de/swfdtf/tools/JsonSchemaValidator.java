@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
  */
 public final class JsonSchemaValidator {
 
+    private static final int MAX_DEPTH = 64;
     private static final Set<String> KNOWN = Set.of("$schema", "type", "required", "properties",
             "additionalProperties", "items", "minItems", "minLength", "enum", "pattern", "minimum", "maximum");
 
@@ -34,11 +35,14 @@ public final class JsonSchemaValidator {
      */
     public static List<String> validate(JsonElement value, JsonObject schema) {
         List<String> errors = new ArrayList<>();
-        check(value, schema, "$", errors);
+        check(value, schema, "$", errors, 0);
         return errors;
     }
 
-    private static void check(JsonElement value, JsonObject schema, String path, List<String> errors) {
+    private static void check(JsonElement value, JsonObject schema, String path, List<String> errors, int depth) {
+        if (depth > MAX_DEPTH) {
+            throw new IllegalArgumentException("JSON-Dokument oder Schema zu tief verschachtelt: " + path);
+        }
         for (String key : schema.keySet()) {
             if (!KNOWN.contains(key)) {
                 throw new IllegalArgumentException("Nicht unterstütztes Schema-Schlüsselwort: " + key);
@@ -52,7 +56,7 @@ public final class JsonSchemaValidator {
             errors.add(path + ": nicht erlaubter Wert " + value);
         }
         if (value.isJsonObject()) {
-            checkObject(value.getAsJsonObject(), schema, path, errors);
+            checkObject(value.getAsJsonObject(), schema, path, errors, depth);
         } else if (value.isJsonArray()) {
             if (schema.has("minItems") && value.getAsJsonArray().size() < schema.get("minItems").getAsInt()) {
                 errors.add(path + ": zu wenige Einträge");
@@ -60,7 +64,7 @@ public final class JsonSchemaValidator {
             if (schema.has("items")) {
                 for (int i = 0; i < value.getAsJsonArray().size(); i++) {
                     check(value.getAsJsonArray().get(i), schema.getAsJsonObject("items"), path + "[" + i + "]",
-                            errors);
+                            errors, depth + 1);
                 }
             }
         } else if (value.isJsonPrimitive()) {
@@ -68,7 +72,8 @@ public final class JsonSchemaValidator {
         }
     }
 
-    private static void checkObject(JsonObject object, JsonObject schema, String path, List<String> errors) {
+    private static void checkObject(JsonObject object, JsonObject schema, String path,
+                                    List<String> errors, int depth) {
         if (schema.has("required")) {
             for (JsonElement name : schema.getAsJsonArray("required")) {
                 if (!object.has(name.getAsString())) {
@@ -81,7 +86,7 @@ public final class JsonSchemaValidator {
         for (Map.Entry<String, JsonElement> entry : object.entrySet()) {
             if (properties.has(entry.getKey())) {
                 check(entry.getValue(), properties.getAsJsonObject(entry.getKey()), path + "." + entry.getKey(),
-                        errors);
+                        errors, depth + 1);
             } else if (closed) {
                 errors.add(path + ": unbekanntes Feld " + entry.getKey());
             }

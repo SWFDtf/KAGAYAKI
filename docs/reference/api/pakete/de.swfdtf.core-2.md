@@ -1,8 +1,472 @@
-# `de.swfdtf.core`: EngineKernel bis InputDeviceAndAccessibilityServices.KeyboardLayoutScancodeMapper.Layout
+# `de.swfdtf.core`: DwellClickController.DwellMode bis HotSwapPatchEngine
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `DwellClickController.DwellMode`
+
+```text
+static final enum DwellClickController.DwellMode
+```
+
+Aktionsmodus bei Ablauf der Verweildauer.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LEFT_CLICK` | Normaler primärer Linksklick. |
+| `RIGHT_CLICK` | Sekundärer Rechtsklick (Kontextmenü). |
+| `DRAG` | Umschalten zwischen Drag-Start und Drag-Ende. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DwellClickController.DwellMode[] values()` | – | – | – | – |
+| `static DwellClickController.DwellMode valueOf(String name)` | – | `name` | – | – |
+
+## `DwellClickController.PointerClick`
+
+```text
+static final record DwellClickController.PointerClick
+```
+
+Ausgelöstes Pointer-Aktivierungsereignis.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `float` | logische X-Koordinate des Klicks |
+| `y` | `float` | logische Y-Koordinate des Klicks |
+| `button` | `int` | GLFW-Maustasten-Code (`0` = links, `1` = rechts) |
+| `kind` | `DwellClickController.ClickKind` | konkrete Aktionsart |
+| `timestampNanos` | `long` | Zeitstempel der Auslösung in ns |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PointerClick(float x, float y, int button, DwellClickController.ClickKind kind, long timestampNanos)` | – | `x`<br>`y`<br>`button`<br>`kind`<br>`timestampNanos` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `int button()` | – | – | – | – |
+| `DwellClickController.ClickKind kind()` | – | – | – | – |
+| `long timestampNanos()` | – | – | – | – |
+
+## `DynamicBufferRing`
+
+```text
+final class DynamicBufferRing
+```
+
+Dreifach gepufferter Ring für dynamische Vertex-, Instanz- und Uniform-Daten (`#1753`). Jedes der drei Slots besitzt einen Fence, der signalisiert, sobald die GPU den letzten Frame mit diesem Slot fertig gelesen hat. `beginFrame()` wartet nie: Ist der Fence des nächsten Slots noch nicht signalisiert, wird der Speicher des Slots verwaist (`Backend#orphan(int)`), damit der Treiber frischen Speicher liefert. Die GPU liest dann weiter den alten Speicher, die CPU schreibt in den neuen. Die Anzahl der Verwaisungen (`orphanCount()`) ist die einzige Folge eines zurückliegenden GPU-Frames. Die Schnittstelle `Backend` enthält bewusst keine blockierende Wartefunktion. OpenGL-Implementierungen fragen Fences mit Timeout `0` ab. Persistent-gemappte Puffer (`glBufferStorage`) fehlen auf GL 4.1, dieser Pfad nutzt daher `glBufferSubData` und `glBufferData(null)`. Nicht thread-sicher; gedacht für den Render-Thread.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SLOTS` | `int` | `3` | Anzahl der Slots (dreifach gepuffert). |
+| `ALIGNMENT` | `int` | `16` | Alignment je Allokation in Bytes. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DynamicBufferRing(DynamicBufferRing.Backend backend, long slotBytes)` | Erzeugt einen Ring. | `backend`: Treiberanbindung<br>`slotBytes`: Kapazität je Slot in Bytes | `NullPointerException`: wenn `backend` `null` ist<br>`IllegalArgumentException`: wenn `slotBytes` nicht positiv ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void beginFrame()` | Beginnt einen Frame und wählt das nächste Slot. Wartet nie; ist das Slot noch in Benutzung, wird es verwaist. | – | – | `IllegalStateException`: wenn der vorige Frame nicht mit `endFrame()` beendet wurde |
+| `long allocate(long bytes)` | Reserviert Platz im aktuellen Slot. | `bytes`: Größe in Bytes | Byte-Offset im Slot | `IllegalStateException`: wenn kein Frame begonnen wurde oder das Slot voll ist<br>`IllegalArgumentException`: wenn `bytes` nicht positiv ist |
+| `long write(ByteBuffer data)` | Reserviert Platz und schreibt die Daten (`data.remaining()` Bytes) in das aktuelle Slot. | `data`: Daten | Byte-Offset im Slot | – |
+| `void endFrame()` | Beendet den Frame und setzt den Fence hinter die eingereihten GPU-Befehle. | – | – | `IllegalStateException`: wenn kein Frame begonnen wurde |
+| `int currentSlot()` | Liefert das aktuelle Slot. | – | Slot-Index im Bereich `[0, SLOTS)` | – |
+| `long orphanCount()` | Liefert die Anzahl der Verwaisungen seit Erzeugung. | – | Verwaisungen (jede entsteht statt einer Wartezeit) | – |
+
+## `DynamicBufferRing.Backend`
+
+```text
+static interface DynamicBufferRing.Backend
+```
+
+Speicher- und Synchronisationsoperationen des Treibers (ohne Warten).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void upload(int slot, long offset, ByteBuffer data)` | Schreibt Daten in den Speicher eines Slots. | `slot`: Slot-Index<br>`offset`: Byte-Offset im Slot<br>`data`: Daten (ab Position bis Limit) | – | – |
+| `void orphan(int slot)` | Verwaist den Speicher eines Slots: frischer Speicher, alter Inhalt bleibt für bereits eingereihte GPU-Befehle erhalten. | `slot`: Slot-Index | – | – |
+| `long fence()` | Setzt einen Fence hinter die bisher eingereihten GPU-Befehle. | – | Fence-Handle ungleich `0` | – |
+| `boolean signaled(long fence)` | Fragt einen Fence nicht blockierend ab. | `fence`: Handle | `true`, wenn die GPU den Fence passiert hat | – |
+| `void deleteFence(long fence)` | Gibt einen Fence frei. | `fence`: Handle | – | – |
+
+## `DynamicCodegenPolicy`
+
+```text
+final class DynamicCodegenPolicy
+```
+
+Simuliert eine Plattform ohne Erlaubnis zur dynamischen Codegenerierung (`#5522`). Im No-JIT-Modus dürfen Parser und Bytecode-Emitter keine Klassen zur Laufzeit erzeugen oder definieren (In-Memory-`javac`, Bytecode-Emission). Vorkompilierter Skript-Bytecode und der Interpreter-Pfad bleiben erlaubt. Der Schalter gilt prozessweit; `simulateNoJit()` aktiviert ihn für die Dauer eines try-with-resources-Blocks und stellt danach den vorherigen Zustand wieder her.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static DynamicCodegenPolicy.Scope simulateNoJit()` | Aktiviert den No-JIT-Modus bis zum Schließen des Bereichs. | – | Bereich, dessen `Scope#close()` den vorherigen Zustand wiederherstellt | – |
+| `static boolean isNoJit()` | Gibt an, ob der No-JIT-Modus aktiv ist. | – | `true` im No-JIT-Modus | – |
+| `static void requireAllowed(String operation)` | Prüft, ob ein Vorgang dynamische Codegenerierung auslösen darf. | `operation`: Name des Vorgangs für die Fehlermeldung, nicht `null` | – | `IllegalStateException`: wenn der No-JIT-Modus aktiv ist |
+
+## `DynamicCodegenPolicy.Scope`
+
+```text
+static interface DynamicCodegenPolicy.Scope extends AutoCloseable
+```
+
+Bereich eines aktivierten No-JIT-Modus.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void close()` | Stellt den vorherigen Zustand wieder her; wirft keine Ausnahme. | – | – | – |
+
+## `DynamicResolutionScaler`
+
+```text
+final class DynamicResolutionScaler
+```
+
+Dynamische Auflösungsskalierung (`#5480`): passt die interne Szenen-Renderauflösung anhand der gemessenen GPU-Frame-Zeit an (z. B. aus `GpuTimestampProfiler`); UI und Text bleiben nativ. Die Fragmentlast skaliert näherungsweise mit der Pixelzahl, also mit dem Quadrat des linearen Faktors. Aus der gemessenen Zeit `t` bei Faktor `s` folgt der Zielfaktor `s·√(Ziel·Reserve / t)`. Verkleinern geschieht sofort (Frame-Zeit-Überschreitungen sollen nicht anhalten), Vergrößern nur bei deutlichem Spielraum (`t < Ziel·0,85`) und in kleinen Schritten, damit die Auflösung nicht flackert. Der Faktor liegt immer in `[minScale, 1]` und wird auf Hundertstel quantisiert. UI nativ: Die Szene wird mit `sceneWidth(int)` × `sceneHeight(int)` in ein Offscreen-Ziel gerendert und auf die native Größe hochskaliert; UI, Textboxen und Text zeichnet die Pipeline danach mit `uiScale()` (`1,0`) in nativer Auflösung.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `TARGET_60HZ_NANOS` | `long` | `16600000` | Standard-Zielzeit für 60 Hz in Nanosekunden (16,6 ms). |
+| `DEFAULT_MIN_SCALE` | `float` | `0.7` | Kleinster Auflösungsfaktor der Szene. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DynamicResolutionScaler()` | Erzeugt einen Skalierer für 60 Hz mit Untergrenze 70 %. | – | – |
+| `DynamicResolutionScaler(long targetNanos, float minScale)` | Erzeugt einen Skalierer. | `targetNanos`: GPU-Frame-Zeit-Ziel in Nanosekunden (`> 0`)<br>`minScale`: Untergrenze des linearen Faktors in `(0, 1]` | `IllegalArgumentException`: bei ungültigen Werten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float update(long gpuFrameNanos)` | Meldet die gemessene GPU-Zeit des letzten Frames und liefert den Faktor für den nächsten. | `gpuFrameNanos`: gemessene GPU-Frame-Zeit in Nanosekunden; Werte `<= 0` (Messung nicht verfügbar) lassen den Faktor unverändert | neuer linearer Auflösungsfaktor in `[minScale, 1]` | – |
+| `float scale()` | Aktueller linearer Faktor der Szenenauflösung. | – | Faktor in `[minScale, 1]` | – |
+| `float uiScale()` | Faktor für UI und Text: immer nativ. | – | `1,0` | – |
+| `long targetNanos()` | Zielzeit. | – | Nanosekunden | – |
+| `int sceneWidth(int nativeWidth)` | Breite des Szenen-Renderziels. | `nativeWidth`: native Breite in Pixeln | skalierte Breite, mindestens 1 | – |
+| `int sceneHeight(int nativeHeight)` | Höhe des Szenen-Renderziels. | `nativeHeight`: native Höhe in Pixeln | skalierte Höhe, mindestens 1 | – |
+
+## `EdgePanner`
+
+```text
+final record EdgePanner
+```
+
+Kamerafahrt, wenn der Maus- oder Gamepad-Zeiger den Bildschirmrand berührt (`#2488`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `float` | logische Breite |
+| `height` | `float` | logische Höhe |
+| `margin` | `float` | Randbreite als Anteil, z. B. 0,04 |
+| `maxSpeed` | `float` | Geschwindigkeit ganz am Rand in Einheiten je Sekunde |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EdgePanner(float width, float height, float margin, float maxSpeed)` | – | `width`<br>`height`<br>`margin`<br>`maxSpeed` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static EdgePanner of(float width, float height, float maxSpeed)` | Rand von 4 % bei der gegebenen Auflösung. | `width`: logische Breite<br>`height`: logische Höhe<br>`maxSpeed`: Höchstgeschwindigkeit | Edge-Panner | – |
+| `Vector2f velocity(float x, float y)` | Liefert die Kamerageschwindigkeit für eine Zeigerposition. | `x`: Zeiger X<br>`y`: Zeiger Y | Geschwindigkeit, null innerhalb des Rands | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+| `float margin()` | – | – | – | – |
+| `float maxSpeed()` | – | – | – | – |
+
+## `EngineAPI`
+
+```text
+final class EngineAPI
+```
+
+Core public engine facade exposed to `@->{ ... }<<` Java script blocks (as `engine`), declarative UI screens, and Studio authoring tools. Provides unified access to logging, configuration, project metadata, deterministic clock, input state, lifecycle flags, dynamic engine properties, and a typed service registry so higher-level subsystems (`state`, `audio`, `scene`, `scriptRuntime`) can register themselves without introducing circular package dependencies.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ENGINE_VERSION` | `String` | `"KAGAYAKI 1.5.0-SNAPSHOT"` | Human-readable KAGAYAKI engine version string. |
+| `RENDER_BACKEND_NAME` | `String` | `"LWJGL 3 / OpenGL 3.3 Core"` | Graphics backend identification string. |
+| `RENDER_BACKEND_PROPERTY` | `String` | `"render.backend"` | Property key with which a non-desktop host names its own render backend. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EngineAPI(EngineConfig config)` | Creates an `EngineAPI` instance with default `EngineLogger`, `GameClock`, `InputManager`, and a default `ProjectDescriptor`. | `config`: immutable engine runtime configuration | – |
+| `EngineAPI(EngineConfig config, ProjectDescriptor projectDescriptor, EngineLogger logger, GameClock clock, InputManager input)` | Creates an `EngineAPI` instance with explicitly provided core subsystems. | `config`: immutable engine runtime configuration<br>`projectDescriptor`: active project descriptor (defaults to `"KAGAYAKI"` if null)<br>`logger`: structured engine logger<br>`clock`: deterministic fixed-timestep clock<br>`input`: input manager | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void logInfo(String message)` | Logs an informational message via the engine logger. | `message`: message text | – | – |
+| `void logWarn(String message)` | Logs a warning message via the engine logger. | `message`: message text | – | – |
+| `void logError(String message)` | Logs an error message via the engine logger. | `message`: message text | – | – |
+| `void logError(String message, Throwable throwable)` | Logs an error message and throwable stack trace via the engine logger. | `message`: message text<br>`throwable`: cause exception | – | – |
+| `void logDebug(String message)` | Logs a debug message via the engine logger. | `message`: message text | – | – |
+| `EngineConfig getConfig()` | Returns the active immutable engine configuration. | – | engine configuration | – |
+| `ProjectDescriptor getProjectDescriptor()` | Returns the currently loaded project metadata descriptor. | – | active project descriptor | – |
+| `void setProjectDescriptor(ProjectDescriptor descriptor)` | Replaces the active project metadata descriptor. | `descriptor`: new project descriptor (must not be null) | – | – |
+| `GameClock getClock()` | Returns the deterministic fixed-timestep simulation clock. | – | game clock | – |
+| `InputManager getInput()` | Returns the input manager tracking keyboard, mouse, and gamepad state. | – | input manager | – |
+| `EngineLogger getLogger()` | Returns the structured thread-safe engine logger. | – | engine logger | – |
+| `void requestQuit()` | Signals the main application loop to terminate gracefully at the end of the current frame. | – | – | – |
+| `boolean isQuitRequested()` | Returns whether a graceful shutdown has been requested. | – | `true` if quit was requested | – |
+| `void requestLiveReload()` | Requests a hot live-reload of `.vjava` scripts and project assets. | – | – | – |
+| `boolean consumeLiveReloadRequested()` | Atomically reads and clears any pending live-reload request. | – | `true` if a live-reload was pending | – |
+| `String getEngineVersion()` | Returns the KAGAYAKI engine version identifier. | – | `ENGINE_VERSION` | – |
+| `String getRenderBackendName()` | Returns the active render backend identifier string. | – | value of `RENDER_BACKEND_PROPERTY`, else `RENDER_BACKEND_NAME` | – |
+| `Object getProperty(String key)` | Retrieves a dynamic runtime property by key. | `key`: property key (must not be null) | stored value or `null` if absent | – |
+| `void setProperty(String key, Object value)` | Stores or removes a dynamic runtime property. Passing `null` for `value` removes the property entry. | `key`: property key (must not be null)<br>`value`: property value, or `null` to remove | – | – |
+| `Object removeProperty(String key)` | Removes a dynamic runtime property. | `key`: property key (must not be null) | previous value or `null` if none existed | – |
+| `Map<String, Object> getPropertiesSnapshot()` | Returns an unmodifiable snapshot of all currently set dynamic properties. | – | immutable property map copy | – |
+| `<T> void registerService(Class<T> serviceType, T instance)` | Registers a typed subsystem service instance in the engine service locator. | `serviceType`: interface or base class key<br>`instance`: service implementation instance | – | – |
+| `<T> T getService(Class<T> serviceType)` | Retrieves a registered service instance, or `null` if no service is registered for `serviceType`. | `serviceType`: interface or base class key | registered service instance or `null` | – |
+| `<T> T requireService(Class<T> serviceType)` | Retrieves a registered service instance, throwing `IllegalStateException` if absent. | `serviceType`: interface or base class key | registered service instance | – |
+| `boolean hasService(Class<?> serviceType)` | Returns whether a service is currently registered for `serviceType`. | `serviceType`: interface or base class key | `true` if registered | – |
+| `void unregisterService(Class<?> serviceType)` | Unregisters a previously registered service type. | `serviceType`: interface or base class key | – | – |
+
+## `EngineApplication`
+
+```text
+final class EngineApplication implements AutoCloseable
+```
+
+Top-level KAGAYAKI runtime coordinator managing initialization, the deterministic fixed-timestep update loop, 2D/3D render pipeline switching, input routing, Dual-Window Studio coordination, and Standalone Game execution.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EngineApplication(EngineConfig config)` | Creates an `EngineApplication` from the given runtime configuration. | `config`: immutable engine configuration | – |
+| `EngineApplication(EngineConfig config, StudioBridge studioBridge)` | Creates an `EngineApplication` with an optional explicitly supplied `StudioBridge`. | `config`: immutable engine configuration<br>`studioBridge`: optional studio bridge (if `null` in studio mode, loaded dynamically if present) | – |
+| `EngineApplication(EngineConfig config, StudioBridge studioBridge, GameHost gameHost)` | Creates an `EngineApplication` with optional explicit `StudioBridge` and `GameHost`. | `config`: immutable engine configuration<br>`studioBridge`: optional studio bridge<br>`gameHost`: optional game host | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void initialize()` | Initializes windows (unless headless), input bindings, active render pipeline, and optional Studio bridge. | – | – | – |
+| `void setStartupOverlay(StartupOverlay overlay)` | Installiert den Startbildschirm (`#5621d`); muss vor `initialize()` aufgerufen werden. Er wird ab dem ersten gerenderten Frame nach der Fenstererzeugung gezeichnet und blockiert weder Simulation noch Eingabe. | `overlay`: Startbildschirm oder `null` für keinen | – | – |
+| `StartupOverlay getStartupOverlay()` | Liefert den installierten Startbildschirm. | – | Startbildschirm oder `null` | – |
+| `void run()` | Runs the main fixed-timestep and render loop until quit or smoke-test completion. | – | – | – |
+| `void stepOnce(double realDeltaSeconds)` | Executes a single frame iteration (event polling, fixed-timestep simulation, and rendering). Exposed publicly for deterministic headless tests and external drivers. | `realDeltaSeconds`: elapsed wall-clock time since the previous frame | – | – |
+| `void setOrientation(ScreenOrientation target)` | Wechselt zwischen Quer- und Hochformat (`#5592`); Skript- und Dialogzustand bleiben unberührt. | `target`: neue Ausrichtung | – | – |
+| `void switchRenderPipeline(RenderMode mode)` | Switches the active rendering backend between `RenderMode#MODE_2D` and `RenderMode#MODE_3D`. | `mode`: target render mode | – | – |
+| `void addUpdatable(EngineApplication.Updatable updatable)` | Registers a fixed-timestep `Updatable` callback. | `updatable`: updatable component | – | – |
+| `void registerFrameArena(FrameLinearArena arena)` | Registers a frame arena that is automatically reset at the end of every fixed-timestep tick (`#3426`). | `arena`: frame arena (confined arenas must be owned by the engine loop thread) | – | – |
+| `void unregisterFrameArena(FrameLinearArena arena)` | Unregisters a previously registered frame arena. | `arena`: frame arena | – | – |
+| `void removeUpdatable(EngineApplication.Updatable updatable)` | Removes a previously registered `Updatable`. | `updatable`: updatable component | – | – |
+| `EngineAPI getApi()` | Returns the core engine API facade. | – | core engine API facade | – |
+| `SceneGraph getSceneGraph()` | Returns the root scene graph. | – | root scene graph | – |
+| `WindowManager getWindowManager()` | Returns the GLFW window manager. | – | GLFW window manager | – |
+| `IRenderPipeline getActivePipeline()` | Returns the currently active render pipeline. | – | currently active render pipeline | – |
+| `boolean isInitialized()` | Returns whether `initialize()` has completed. | – | `true` if `initialize()` has completed | – |
+| `GameHost getGameHost()` | Returns the active `GameHost`. | – | active `GameHost`, or `null` if no project host was loaded | – |
+| `void close()` | – | – | – | – |
+
+## `EngineApplication.Updatable`
+
+```text
+static interface EngineApplication.Updatable
+```
+
+Functional hook for fixed-timestep engine subsystems.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void update(double fixedDeltaSeconds)` | Advances subsystem state by a deterministic fixed timestep. | `fixedDeltaSeconds`: fixed delta in seconds (`1.0 / 60.0`) | – | – |
+
+## `EngineCommand`
+
+```text
+interface EngineCommand
+```
+
+Reversible command contract for Studio editing and engine state mutations managed by `CommandStack`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String description()` | Returns a concise human-readable description of this command for undo/redo history UI. | – | command description | – |
+| `void execute()` | Applies (or re-applies) the command action. | – | – | – |
+| `void undo()` | Reverts the changes previously applied by `execute()`. | – | – | – |
+
+## `EngineConfig`
+
+```text
+final record EngineConfig
+```
+
+Immutable runtime configuration for the KAGAYAKI engine.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `engineMode` | `EngineMode` | execution mode (`EngineMode#STUDIO_DUAL_WINDOW` or `EngineMode#STANDALONE_GAME`) |
+| `renderModeName` | `String` | active render backend mode (`"2D"` or `"3D"`) |
+| `projectDir` | `Path` | root directory of the active `.vjava` project |
+| `logicalWidth` | `int` | logical canvas width (default `1920`) |
+| `logicalHeight` | `int` | logical canvas height (default `1080`) |
+| `vsync` | `boolean` | whether vertical synchronization is enabled (default `true`) |
+| `targetFps` | `int` | render frame cap when VSync is disabled (default `120`) |
+| `smokeTest` | `boolean` | whether to run automated initialization/smoke verification and exit cleanly |
+| `headless` | `boolean` | whether to skip creating native GLFW/OpenGL windows |
+| `vpakKey` | `String` | optional decryption key for encrypted `.vpak` archives |
+| `startLabel` | `String` | label the game starts at instead of the main menu (empty: normal start, `#5286`) |
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_LOGICAL_WIDTH` | `int` | `1920` | Default logical canvas width (16:9 HD). |
+| `DEFAULT_LOGICAL_HEIGHT` | `int` | `1080` | Default logical canvas height (16:9 HD). |
+| `DEFAULT_TARGET_FPS` | `int` | `120` | Default render frame rate target. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EngineConfig(EngineMode engineMode, String renderModeName, Path projectDir, int logicalWidth, int logicalHeight, boolean vsync, int targetFps, boolean smokeTest, boolean headless)` | Backwards-compatible 9-argument constructor without a decryption key. | `engineMode`: execution mode<br>`renderModeName`: active render backend mode<br>`projectDir`: project root directory<br>`logicalWidth`: logical canvas width<br>`logicalHeight`: logical canvas height<br>`vsync`: whether vertical synchronization is enabled<br>`targetFps`: render frame cap<br>`smokeTest`: whether smoke test mode is enabled<br>`headless`: whether headless mode is enabled | – |
+| `EngineConfig(EngineMode engineMode, String renderModeName, Path projectDir, int logicalWidth, int logicalHeight, boolean vsync, int targetFps, boolean smokeTest, boolean headless, String vpakKey)` | Backwards-compatible 10-argument constructor without a start label. | `engineMode`: execution mode<br>`renderModeName`: active render backend mode<br>`projectDir`: project root directory<br>`logicalWidth`: logical canvas width<br>`logicalHeight`: logical canvas height<br>`vsync`: whether vertical synchronization is enabled<br>`targetFps`: render frame cap<br>`smokeTest`: whether smoke test mode is enabled<br>`headless`: whether headless mode is enabled<br>`vpakKey`: decryption key for `.vpak` archives | – |
+| `EngineConfig(EngineMode engineMode, String renderModeName, Path projectDir, int logicalWidth, int logicalHeight, boolean vsync, int targetFps, boolean smokeTest, boolean headless, String vpakKey, String startLabel)` | Compact canonical constructor enforcing invariants and normalizing defaults. | `engineMode`<br>`renderModeName`<br>`projectDir`<br>`logicalWidth`<br>`logicalHeight`<br>`vsync`<br>`targetFps`<br>`smokeTest`<br>`headless`<br>`vpakKey`<br>`startLabel` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static EngineConfig defaults()` | Returns an `EngineConfig` populated with standard defaults. | – | default engine configuration | – |
+| `static EngineConfig.Builder builder()` | Creates a new mutable `Builder` initialized with engine defaults. | – | new config builder | – |
+| `EngineConfig.Builder toBuilder()` | Creates a `Builder` pre-populated with values from this configuration. | – | builder initialized from this config | – |
+| `static EngineConfig fromArgs(String[] args)` | Parses command-line arguments into an immutable `EngineConfig`. Supported flags include: `--studio`, `--standalone [projectDir]`, `--project <dir>`, `--mode <2D\|3D>`, `--render-mode <2D\|3D>`, `--2d`, `--3d`, `--width <px>`, `--height <px>`, `--vsync`, `--no-vsync`, `--fps <n>`, `--target-fps <n>`, `--smoke-test`, `--headless`. | `args`: CLI argument array (may be `null` or empty) | parsed engine configuration | – |
+| `boolean isStudioMode()` | Returns whether the engine is running in Dual-Window Studio mode. | – | `true` for `EngineMode#STUDIO_DUAL_WINDOW` | – |
+| `boolean isStandaloneMode()` | Returns whether the engine is running in Standalone Game mode. | – | `true` for `EngineMode#STANDALONE_GAME` | – |
+| `boolean is3DMode()` | Returns whether the configured render mode is `"3D"`. | – | `true` when `"3D"` is selected | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `EngineMode engineMode()` | – | – | – | – |
+| `String renderModeName()` | – | – | – | – |
+| `Path projectDir()` | – | – | – | – |
+| `int logicalWidth()` | – | – | – | – |
+| `int logicalHeight()` | – | – | – | – |
+| `boolean vsync()` | – | – | – | – |
+| `int targetFps()` | – | – | – | – |
+| `boolean smokeTest()` | – | – | – | – |
+| `boolean headless()` | – | – | – | – |
+| `String vpakKey()` | – | – | – | – |
+| `String startLabel()` | – | – | – | – |
+
+## `EngineConfig.Builder`
+
+```text
+static final class EngineConfig.Builder
+```
+
+Fluent builder for creating immutable `EngineConfig` instances.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `EngineConfig.Builder engineMode(EngineMode engineMode)` | Sets the execution mode. | `engineMode`: studio or standalone mode | this builder | – |
+| `EngineConfig.Builder renderModeName(String renderModeName)` | Sets the render mode name (`"2D"` or `"3D"`). | `renderModeName`: render mode string | this builder | – |
+| `EngineConfig.Builder projectDir(Path projectDir)` | Sets the project root directory. | `projectDir`: path to the project directory | this builder | – |
+| `EngineConfig.Builder logicalWidth(int logicalWidth)` | Sets the logical render width. | `logicalWidth`: width in logical pixels | this builder | – |
+| `EngineConfig.Builder logicalHeight(int logicalHeight)` | Sets the logical render height. | `logicalHeight`: height in logical pixels | this builder | – |
+| `EngineConfig.Builder vsync(boolean vsync)` | Sets whether vertical sync is enabled. | `vsync`: VSync toggle | this builder | – |
+| `EngineConfig.Builder targetFps(int targetFps)` | Sets the target frame rate limit. | `targetFps`: target FPS | this builder | – |
+| `EngineConfig.Builder smokeTest(boolean smokeTest)` | Sets whether automated smoke-test mode is enabled. | `smokeTest`: smoke test flag | this builder | – |
+| `EngineConfig.Builder headless(boolean headless)` | Sets whether headless execution (no GLFW window) is enabled. | `headless`: headless flag | this builder | – |
+| `EngineConfig.Builder vpakKey(String vpakKey)` | Sets the optional decryption key for encrypted `.vpak` archives. | `vpakKey`: decryption key string (empty or `null` when unused) | this builder | – |
+| `EngineConfig.Builder startLabel(String startLabel)` | Sets the label the game starts at instead of showing the main menu (`#5286`). | `startLabel`: label name (empty or `null` for the normal start) | this builder | – |
+| `EngineConfig build()` | Builds an immutable `EngineConfig`. | – | validated engine configuration | – |
+
+## `EngineEvent`
+
+```text
+interface EngineEvent
+```
+
+Marker and timing contract for all events dispatched through `EngineEventBus`. Implementations should be immutable value types or records representing a single engine, UI, or gameplay occurrence.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long timestampNanos()` | Returns the monotonic timestamp in nanoseconds when this event was created. | – | event timestamp in nanoseconds from `System#nanoTime()` | – |
+
+## `EngineEventBus`
+
+```text
+final class EngineEventBus
+```
+
+Thread-safe typed publish/subscribe event bus supporting priority-ordered dispatch and per-listener exception isolation. Listeners with higher numeric `priority` values are invoked first; listeners with equal priority preserve their registration order. Exceptions thrown by one listener are caught (and logged if an `EngineLogger` was supplied) so remaining listeners still receive the event.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EngineEventBus()` | Creates an `EngineEventBus` without an attached `EngineLogger`. | – | – |
+| `EngineEventBus(EngineLogger logger)` | Creates an `EngineEventBus` that logs listener exceptions to the supplied logger. | `logger`: engine logger for reporting listener failures (must not be null) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Optional<EngineLogger> getLogger()` | Returns the optional logger used to record listener exceptions during dispatch. | – | optional `EngineLogger` | – |
+| `<T extends EngineEvent> EventSubscription subscribe(Class<T> eventType, Consumer<T> listener)` | Subscribes a listener for events assignable to `eventType` with default priority `0`. | `eventType`: event class or interface to observe<br>`listener`: callback invoked when matching events are published | subscription handle for cancelling registration | – |
+| `<T extends EngineEvent> EventSubscription subscribe(Class<T> eventType, Consumer<T> listener, int priority)` | Subscribes a listener for events assignable to `eventType` with an explicit dispatch priority. | `eventType`: event class or interface to observe<br>`listener`: callback invoked when matching events are published<br>`priority`: dispatch priority (higher values execute first) | subscription handle for cancelling registration | – |
+| `void publish(EngineEvent event)` | Publishes `event` synchronously to all matching active listeners in priority order. | `event`: event instance to dispatch (must not be null) | – | – |
+| `int listenerCount(Class<? extends EngineEvent> eventType)` | Returns the number of currently active listeners registered directly for `eventType`. | `eventType`: exact event class or interface key | active listener count | – |
+| `void clear()` | Removes all registered listeners and marks all outstanding `EventSubscription`s inactive. | – | – | – |
 
 ## `EngineKernel`
 
@@ -422,6 +886,65 @@ Betriebssystem-Aufrufe per Foreign Function API statt eigener JNI-Hilfsbibliothe
 | `static Optional<String> dbusVersion()` | Version der installierten D-Bus-Bibliothek (`dbus_get_version`). | – | z. B. `1.16.2`, leer ohne `libdbus-1` | – |
 | `static Optional<Boolean> dwmCompositionEnabled()` | Ob die Desktop-Komposition aktiv ist (`DwmIsCompositionEnabled`). | – | Ergebnis, leer außerhalb von Windows oder bei Fehler | – |
 
+## `FovSensitivity`
+
+```text
+final record FovSensitivity
+```
+
+Blickempfindlichkeit getrennt nach Hüftfeuer, Zoom und freier Kamera, angepasst an das Sichtfeld (`#2492`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `baseFovDegrees` | `float` | Sichtfeld ohne Zoom |
+| `hipFire` | `float` | Faktor ohne Zoom |
+| `aimDownSights` | `float` | Faktor im Zoom |
+| `freeCamera` | `float` | Faktor der freien Kamera |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FovSensitivity(float baseFovDegrees, float hipFire, float aimDownSights, float freeCamera)` | Prüft das Basis-Sichtfeld. | `baseFovDegrees`<br>`hipFire`<br>`aimDownSights`<br>`freeCamera` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float scale(float delta, FovSensitivity.Mode mode, float fovDegrees)` | Skaliert ein Maus- oder Stick-Delta. | `delta`: Rohdelta<br>`mode`: Kameramodus<br>`fovDegrees`: aktuelles Sichtfeld, wird auf `[1, 179]` begrenzt | skaliertes Delta | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float baseFovDegrees()` | – | – | – | – |
+| `float hipFire()` | – | – | – | – |
+| `float aimDownSights()` | – | – | – | – |
+| `float freeCamera()` | – | – | – | – |
+
+## `FovSensitivity.Mode`
+
+```text
+static final enum FovSensitivity.Mode
+```
+
+Kameramodus.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HIP_FIRE` | Ohne Zoom. |
+| `AIM_DOWN_SIGHTS` | Gezoomt zielen. |
+| `FREE_CAMERA` | Freie Kamera. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FovSensitivity.Mode[] values()` | – | – | – | – |
+| `static FovSensitivity.Mode valueOf(String name)` | – | `name` | – | – |
+
 ## `FrameClock`
 
 ```text
@@ -823,6 +1346,102 @@ Discrete UI navigation events emitted by `GamepadNavigationRouter`.
 | :--- | :--- | :--- | :--- | :--- |
 | `static GamepadNavigationRouter.NavigationDirection[] values()` | – | – | – | – |
 | `static GamepadNavigationRouter.NavigationDirection valueOf(String name)` | – | `name` | – | – |
+
+## `GazeAwayPause`
+
+```text
+final class GazeAwayPause
+```
+
+Hält den Auto-Timer an, wenn der Blick länger als 1,2 s neben dem Bildschirm liegt (`#2570`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GazeAwayPause()` | Erzeugt den Zustand mit leerem Timer. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void update(boolean offScreen, double dtSeconds)` | Einmal pro Tick aufrufen. | `offScreen`: Blick neben dem Bildschirm<br>`dtSeconds`: Tick-Dauer | – | – |
+| `boolean isPaused()` | Liefert den Pausenzustand. | – | ob angehalten ist | – |
+| `double autoSeconds()` | Liefert den Timerstand. | – | gezählte Sekunden | – |
+
+## `GazeDensityGrid`
+
+```text
+final class GazeDensityGrid
+```
+
+Dichtekarte der Blickpunkte in 1920×1080 (`#2538`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `WIDTH` | `int` | `1920` | Breite des Rasters. |
+| `HEIGHT` | `int` | `1080` | Höhe des Rasters. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GazeDensityGrid()` | Erzeugt ein leeres Raster. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void add(float x, float y)` | Trägt eine Probe als weichen Fleck ein; Punkte außerhalb entfallen. | `x`: Blick X<br>`y`: Blick Y | – | – |
+| `float[] export()` | Liefert eine Kopie der Zellen, zeilenweise. | – | `WIDTH * HEIGHT` Werte | – |
+
+## `GazeScrollMenu`
+
+```text
+final class GazeScrollMenu
+```
+
+Auswahl der Dwell-Aktion über ein kleines Menü (`#2548`). Im Modus `Mode#SCROLL` verschiebt die senkrechte Blickposition die Liste, statt zu klicken.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GazeScrollMenu()` | Erzeugt das Menü mit Linksklick als Vorgabe. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void select(GazeScrollMenu.Mode selected)` | Wählt die Aktion. | `selected`: gewählte Aktion | – | – |
+| `GazeScrollMenu.Mode mode()` | Liefert: gewählte Aktion. | – | gewählte Aktion | – |
+| `float scrollDelta(float gazeY, float viewTop, float viewHeight, double dtSeconds)` | Liefert: Scroll-Strecke in Pixeln: negativ am oberen Rand, positiv am unteren, sonst `0`. | `gazeY`: Blickposition<br>`viewTop`: Oberkante der Liste<br>`viewHeight`: Höhe der Liste<br>`dtSeconds`: Zeit seit dem letzten Aufruf | Scroll-Strecke in Pixeln: negativ am oberen Rand, positiv am unteren, sonst `0` | – |
+
+## `GazeScrollMenu.Mode`
+
+```text
+static final enum GazeScrollMenu.Mode
+```
+
+Wählbare Aktionen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `LEFT_CLICK` | Linksklick. |
+| `RIGHT_CLICK` | Rechtsklick. |
+| `DOUBLE_CLICK` | Doppelklick. |
+| `SCROLL` | Blickgesteuertes Scrollen. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GazeScrollMenu.Mode[] values()` | – | – | – | – |
+| `static GazeScrollMenu.Mode valueOf(String name)` | – | `name` | – | – |
 
 ## `GcProfileSelector`
 
@@ -1563,6 +2182,27 @@ Instrumentierte Render-Pässe.
 | `static GpuTimestampProfiler.Pass[] values()` | – | – | – | – |
 | `static GpuTimestampProfiler.Pass valueOf(String name)` | – | `name` | – | – |
 
+## `GyroCalibrator`
+
+```text
+final class GyroCalibrator
+```
+
+Misst in Ruhephasen den Nullpunktfehler des Gyroskops und speichert ihn je Controller (`#2457`). Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GyroCalibrator()` | Erstellt den Kalibrator ohne gespeicherte Werte. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Vector3f process(String controllerId, Vector3f rate, double dtSeconds)` | Verarbeitet eine Messung und liefert die bereinigte Drehrate. | `controllerId`: UUID des Controllers<br>`rate`: Rohwerte in rad/s<br>`dtSeconds`: Abstand zur vorigen Messung | Rohwerte abzüglich des bekannten Nullpunktfehlers | – |
+| `Vector3f bias(String controllerId)` | Liefert den gespeicherten Fehler. | `controllerId`: UUID | Nullpunktfehler, null ohne Messung | – |
+
 ## `GyroClutchController`
 
 ```text
@@ -1728,6 +2368,50 @@ Gedämpftes Gyro-Kameradelta eines Frames.
 | `double gain()` | – | – | – | – |
 | `boolean paused()` | – | – | – | – |
 
+## `GyroPointer`
+
+```text
+final class GyroPointer
+```
+
+Zeigersteuerung allein durch Kippen des Controllers, mit Zentriertaste (`#2476`). Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GyroPointer(float width, float height, float pixelsPerRadian)` | Erstellt den Zeiger in der Bildmitte. | `width`: logische Breite<br>`height`: logische Höhe<br>`pixelsPerRadian`: Weg je Bogenmaß Drehung | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Vector2f move(float yawDelta, float pitchDelta)` | Bewegt den Zeiger. | `yawDelta`: Drehung seit dem letzten Aufruf in Bogenmaß, positiv nach rechts<br>`pitchDelta`: Neigung in Bogenmaß, positiv nach oben | neue Position, auf den Bildschirm begrenzt | – |
+| `void recenter()` | Setzt den Zeiger in die Bildmitte. | – | – | – |
+| `Vector2f position()` | Liefert die Position. | – | Kopie der Position | – |
+
+## `GyroRollYawMix`
+
+```text
+final class GyroRollYawMix
+```
+
+Mischt Yaw (Lenkrad) und Roll (Steuerhorn) zur horizontalen Drehung (`#2545`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GyroRollYawMix(float mix)` | Erzeugt die Instanz. | `mix`: `0` = nur Yaw, `1` = nur Roll | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setMix(float mix)` | Legt die Mischung fest. | `mix`: Anteil von Roll in `[0, 1]` | – | – |
+| `float mix()` | Liefert: Anteil von Roll. | – | Anteil von Roll | – |
+| `float horizontal(float yawDegrees, float rollDegrees)` | Liefert: horizontale Drehung in Grad. | `yawDegrees`: Drehung um die Hochachse<br>`rollDegrees`: Kippen um die Blickachse | horizontale Drehung in Grad | – |
+
 ## `GyroRwsScaler`
 
 ```text
@@ -1847,6 +2531,102 @@ Paketierter Stereo-Haptik-Frame bei 3 kHz für DualSense Voice-Coil-Aktuatoren.
 | `long sourceTimestampNanos()` | – | – | – | – |
 | `long emittedTimestampNanos()` | – | – | – | – |
 
+## `HapticClip`
+
+```text
+final class HapticClip
+```
+
+Haptik-Sequenz aus einer `.vhap`-Datei im JSON-Format (`#2473`): Stützpunkte für beide Motoren, zwischen denen linear interpoliert wird.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static HapticClip parse(String json)` | Liest eine Sequenz. | `json`: Inhalt der Datei, etwa `{"keys":[{"ms":0,"low":1,"high":0}]}` | Sequenz | `IllegalArgumentException`: bei leeren, ungeordneten oder ungültigen Stützpunkten |
+| `int durationMillis()` | Liefert die Dauer. | – | Zeit des letzten Stützpunkts in Millisekunden | – |
+| `float[] sample(double ms)` | Liefert die Motorstärken zu einem Zeitpunkt. | `ms`: Zeit seit Beginn | `[low, high]`, nach dem Ende und davor `0` | – |
+
+## `HapticClip.Key`
+
+```text
+static final record HapticClip.Key
+```
+
+Stützpunkt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `ms` | `int` | Zeit seit Beginn |
+| `low` | `float` | großer Motor in `[0, 1]` |
+| `high` | `float` | kleiner Motor in `[0, 1]` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Key(int ms, float low, float high)` | – | `ms`<br>`low`<br>`high` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int ms()` | – | – | – | – |
+| `float low()` | – | – | – | – |
+| `float high()` | – | – | – | – |
+
+## `HeadsetWatcher`
+
+```text
+final class HeadsetWatcher
+```
+
+Meldet Wechsel des Headset-Bits an den `EngineEventBus` (`#2584`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HeadsetWatcher(EngineEventBus bus)` | Erzeugt die Instanz. | `bus`: Ereignisbus | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void update(boolean headsetBit)` | Wertet das Bit eines Reports aus. | `headsetBit`: aktueller Zustand | – | – |
+
+## `HoldToTrigger`
+
+```text
+final class HoldToTrigger
+```
+
+Kritische Kurzbefehle lösen erst nach durchgehendem Halten aus (`#2535`). Nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_HOLD_MS` | `long` | `400` | Standard-Haltedauer. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HoldToTrigger()` | Erstellt die Sperre mit 400 ms. | – | – |
+| `HoldToTrigger(long holdMs)` | Erstellt die Sperre. | `holdMs`: Haltedauer | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean update(boolean held, long timeMs)` | Verarbeitet den Zustand. | `held`: Taste oder Akkord vollständig gehalten<br>`timeMs`: monotone Zeit | `true` einmal je Halten, sobald die Dauer erreicht ist | – |
+
 ## `HostCallbackFrameDriver`
 
 ```text
@@ -1873,6 +2653,74 @@ Host-getriebener `FrameDriver` (`#5427`): Der Host (Browser, iOS, Android) ruft 
 | `boolean onAnimationFrame(double timestampMillis)` | Browser-Frame (`requestAnimationFrame`-Rückruf). | `timestampMillis`: `DOMHighResTimeStamp` in Millisekunden | `true`, wenn `requestAnimationFrame` erneut aufgerufen werden soll | – |
 | `boolean onDisplayLink(double timestampSeconds)` | iOS-Frame (`CADisplayLink.timestamp`). | `timestampSeconds`: Zeitstempel in Sekunden | `true`, wenn der Display-Link aktiv bleiben soll | – |
 
+## `HotasThrottleMapper`
+
+```text
+final record HotasThrottleMapper
+```
+
+Schubregler mit Nullpunkt-Raste, Schubumkehr und Nachbrenner sowie Dreh-Seitenruder (`#2483`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `reverseDetent` | `float` | Rohwert der Raste in `(-1, 1)` |
+| `detentZone` | `float` | Totzone beiderseits der Raste |
+| `afterburner` | `float` | Vorwärtsschub, ab dem der Nachbrenner zündet, in `(0, 1]` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HotasThrottleMapper(float reverseDetent, float detentZone, float afterburner)` | Prüft die Wertebereiche. | `reverseDetent`<br>`detentZone`<br>`afterburner` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `HotasThrottleMapper.Thrust thrust(float raw)` | Wertet den Schubregler aus. | `raw`: Rohwert in `[-1, 1]` | Schub | – |
+| `static float rudder(float raw, float deadzone)` | Bereinigt die Drehachse des Sticks (Seitenruder). | `raw`: Rohwert in `[-1, 1]`<br>`deadzone`: Totzone in `[0, 1)` | Seitenruder in `[-1, 1]` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float reverseDetent()` | – | – | – | – |
+| `float detentZone()` | – | – | – | – |
+| `float afterburner()` | – | – | – | – |
+
+## `HotasThrottleMapper.Thrust`
+
+```text
+static final record HotasThrottleMapper.Thrust
+```
+
+Ausgewerteter Schub.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `forward` | `float` | Vorwärtsschub in `[0, 1]` |
+| `reverse` | `float` | Rückwärtsschub in `[0, 1]` |
+| `afterburner` | `boolean` | `true` über der Nachbrenner-Schwelle |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Thrust(float forward, float reverse, boolean afterburner)` | – | `forward`<br>`reverse`<br>`afterburner` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float forward()` | – | – | – | – |
+| `float reverse()` | – | – | – | – |
+| `boolean afterburner()` | – | – | – | – |
+
 ## `HotSwapPatchEngine`
 
 ```text
@@ -1895,776 +2743,3 @@ Hot-Swap-Patch-Engine für `.vjava`-Statements und `@->{...}<<`-Blöcke im Live-
 | `boolean hasPending()` | Prüft, ob ein Patch auf die nächste Step-Grenze wartet. | – | `true` bei wartendem Patch | – |
 | `Optional<HotSwapPatchEngine.PatchReport> applyAtStepBoundary()` | Spielt einen wartenden Patch ein; aufzurufen unmittelbar vor dem nächsten Skript-Step. | – | Bericht, oder leer, wenn kein Patch wartet | – |
 | `long generation()` | Liefert die Anzahl erfolgreich eingespielter Patches. | – | Patch-Generation | – |
-
-## `HotSwapPatchEngine.PatchApplier`
-
-```text
-static interface HotSwapPatchEngine.PatchApplier<P>
-```
-
-Spielt einen Patch atomar in die laufende Instanz ein.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void apply(P payload, Set<String> changedUnits)` | Kompiliert und tauscht die geänderten Einheiten ein. | `payload`: Patch-Nutzlast<br>`changedUnits`: geänderte, neue und entfernte Einheiten | – | `Exception`: wenn der Patch nicht eingespielt werden kann (Stand bleibt unverändert) |
-
-## `HotSwapPatchEngine.PatchReport`
-
-```text
-static final record HotSwapPatchEngine.PatchReport
-```
-
-Ergebnis eines Patch-Versuchs an einer Step-Grenze.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `generation` | `long` | Patch-Generation nach dem Versuch |
-| `changedUnits` | `Set<String>` | Einheiten mit geändertem Inhalt |
-| `addedUnits` | `Set<String>` | neu hinzugekommene Einheiten |
-| `removedUnits` | `Set<String>` | entfernte Einheiten |
-| `applied` | `boolean` | `true`, wenn der Patch eingespielt wurde |
-| `error` | `String` | Fehlermeldung bei Misserfolg, sonst leer |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PatchReport(long generation, Set<String> changedUnits, Set<String> addedUnits, Set<String> removedUnits, boolean applied, String error)` | Erzwingt unveränderliche Mengen und eine nicht-leere Fehlerzeichenkette. | `generation`<br>`changedUnits`<br>`addedUnits`<br>`removedUnits`<br>`applied`<br>`error` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long generation()` | – | – | – | – |
-| `Set<String> changedUnits()` | – | – | – | – |
-| `Set<String> addedUnits()` | – | – | – | – |
-| `Set<String> removedUnits()` | – | – | – | – |
-| `boolean applied()` | – | – | – | – |
-| `String error()` | – | – | – | – |
-
-## `HttpVfsSource`
-
-```text
-final class HttpVfsSource implements VfsSource
-```
-
-Schreibgeschützte `VfsSource` über HTTP-Fetch (Web-Ziel: `fetch()` relativ zur Spiel-URL) (`#5424`). Der eigentliche Transport ist über `Fetcher` austauschbar (Browser-`fetch`, Mock in Tests, `urlConnectionFetcher(Duration)` auf dem Desktop). Erfolgreich geladene Dateien werden im Speicher zwischengespeichert. HTTP-Quellen sind nicht auflistbar; `list(String)` liefert nur bereits geladene Dateien.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `HttpVfsSource(URI baseUri, HttpVfsSource.Fetcher fetcher)` | Erzeugt eine HTTP-Quelle. | `baseUri`: Basis-URI (wird um `/` ergänzt, falls nötig)<br>`fetcher`: Transport | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static HttpVfsSource.Fetcher urlConnectionFetcher(Duration timeout)` | Transport über `HttpURLConnection` (`java.base`, keine Zusatzmodule). | `timeout`: Verbindungs- und Lese-Timeout | Fetcher | – |
-| `URI baseUri()` | Basis-URI. | – | Basis-URI mit abschließendem `/` | – |
-| `String describe()` | – | – | – | – |
-| `boolean exists(String path)` | – | `path` | – | `IOException` |
-| `byte[] read(String path)` | – | `path` | – | `IOException` |
-| `List<String> list(String directory)` | – | `directory` | – | – |
-
-## `HttpVfsSource.Fetcher`
-
-```text
-static interface HttpVfsSource.Fetcher
-```
-
-Transport-Abstraktion für einen einzelnen GET-Abruf.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Optional<byte[]> fetch(URI uri)` | Lädt eine Ressource. | `uri`: absolute URI | Inhalt oder leer bei HTTP 404 | `IOException`: bei anderen Fehlern |
-
-## `IdleFrameThrottler`
-
-```text
-final class IdleFrameThrottler
-```
-
-Leerlauf-Bildratendrosselung (`#5479`): erkennt statische Dialogszenen ohne Animation und lässt nur bei Zustandsänderung neu rendern. Pro Frame fragt die Render-Schleife `shouldRender(long, boolean)` mit einem Hash des sichtbaren Szenenzustands (Text, Sprites, Cursor-Phase …) und einem Flag, ob irgendeine Animation, Transition, ein Video oder Partikel läuft. Antwort `false` heißt: das zuletzt gerenderte Bild ist weiterhin gültig, die Schleife überspringt das GPU-Rendering (und kann schlafen). Gerendert wird beim ersten Frame, bei Animation, bei geändertem Hash, nach `invalidate()` (z. B. Resize, Fokusgewinn, verlorener Kontext) und optional nach höchstens `maxSkippedFrames` aufeinanderfolgenden Auslassungen (Keep-Alive). Die Klasse ist nicht thread-sicher; sie gehört dem Render-Thread.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `IdleFrameThrottler()` | Erzeugt eine Drossel ohne Keep-Alive. | – | – |
-| `IdleFrameThrottler(int maxSkippedFrames)` | Erzeugt eine Drossel mit Keep-Alive. | `maxSkippedFrames`: höchstens so viele aufeinanderfolgende Frames werden übersprungen, danach wird zwingend gerendert; `0` = unbegrenzt | `IllegalArgumentException`: bei negativem Wert |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean shouldRender(long stateHash, boolean animating)` | Entscheidet für den aktuellen Frame, ob gerendert werden muss. | `stateHash`: Hash des sichtbaren Szenenzustands<br>`animating`: `true`, wenn Animation, Transition, Video, Partikel o. Ä. aktiv sind | `true`, wenn neu gerendert werden muss; `false`, wenn das letzte Bild weiterverwendet wird | – |
-| `void invalidate()` | Erzwingt das Rendern des nächsten Frames (Resize, Fokusgewinn, Kontextverlust). | – | – | – |
-| `long renderedFrames()` | Anzahl gerenderter Frames. | – | Zähler | – |
-| `long skippedFrames()` | Anzahl übersprungener Frames. | – | Zähler | – |
-| `double skippedRatio()` | Anteil übersprungener Frames an allen Entscheidungen. | – | Wert in `[0, 1]`; `0`, wenn noch nichts entschieden wurde | – |
-
-## `ImuFusionEstimator`
-
-```text
-final class ImuFusionEstimator
-```
-
-6-DoF-IMU-Sensorfusion (`#2426`): Madgwick-Gradientenabstiegsfilter (IMU-Variante, Madgwick 2010) auf JOML-`Quaternionf` mit zwei Erweiterungen. • Driftkompensation: erkennt Stillstand (Beschleunigungsbetrag ≈ 1 g, kleine Drehrate über `Config#stationarySamples()` Samples) und schätzt den Gyro-Bias aller drei Achsen per exponentiellem Mittel (zunächst schnell mit `Config#biasTauFast()`, nach einer Sekunde Stillstand langsam mit `Config#biasTauSlow()`). Damit bleibt auch die per Beschleunigung nicht beobachtbare Gierachse stabil. • Adaptive Korrekturverstärkung: liegt die gemessene Schwerkraftrichtung im Stillstand mehr als `Config#fastThresholdDeg()` von der Schätzung entfernt (z. B. nach Neuinitialisierung oder Stoß), wird `beta` stetig um `Config#fastGain()` · (Fehler − Schwelle) in rad erhöht; bei Bewegung und kleinem Fehler gilt `Config#beta()`. Konventionen: Gyroskop in rad/s, Beschleunigung in g, beides im Sensorrahmen; die Orientierung `q` bildet Sensor- auf Weltkoordinaten ab (Welt-Z = oben). `playerOrientation(Quaternionf)` liefert die Orientierung relativ zur per `recenter()` festgelegten Blickrichtung (Gier-Referenz).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ImuFusionEstimator()` | Erzeugt einen Schätzer mit `Config#defaults()`. | – | – |
-| `ImuFusionEstimator(ImuFusionEstimator.Config config)` | Erzeugt einen Schätzer. | `config`: Parameter | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void reset()` | Setzt den Schätzer zurück; die erste Messung initialisiert die Neigung aus der Beschleunigung. | – | – | – |
-| `void reset(Quaternionfc orientation)` | Setzt die Orientierung explizit (z. B. aus einem gespeicherten Zustand); Bias bleibt erhalten. | `orientation`: Sensor→Welt-Orientierung | – | – |
-| `void update(float gx, float gy, float gz, float ax, float ay, float az, float dt)` | Verarbeitet ein Sample. | `gx`: Drehrate X (rad/s)<br>`gy`: Drehrate Y (rad/s)<br>`gz`: Drehrate Z (rad/s)<br>`ax`: Beschleunigung X (g)<br>`ay`: Beschleunigung Y (g)<br>`az`: Beschleunigung Z (g)<br>`dt`: Zeitschritt (s, `> 0`) | – | – |
-| `void recenter()` | Legt die aktuelle Gier-Richtung als Player-Vorwärtsrichtung fest. | – | – | – |
-| `float yawRadians()` | Gierwinkel der Welt-Orientierung (um Welt-Z). | – | Gier in rad | – |
-| `Quaternionf worldOrientation(Quaternionf dest)` | Welt-Orientierung (Sensor → Welt). | `dest`: Ziel | `dest` | – |
-| `Quaternionf playerOrientation(Quaternionf dest)` | Player-Space-Orientierung relativ zur `recenter()`-Referenz. | `dest`: Ziel | `dest` | – |
-| `Vector3f gyroBias(Vector3f dest)` | Geschätzter Gyro-Bias. | `dest`: Ziel | `dest` in rad/s | – |
-| `boolean isStationary()` | Ob aktuell Stillstand erkannt ist. | – | `true` bei Stillstand | – |
-| `float gravityErrorDeg()` | Winkel zwischen gemessener und geschätzter Schwerkraftrichtung beim letzten Sample. | – | Grad | – |
-| `boolean isInitialized()` | Ob die Orientierung initialisiert ist. | – | `true`, sobald eine gültige Beschleunigung verarbeitet oder `reset(Quaternionfc)` aufgerufen wurde | – |
-| `static float angleBetweenDeg(Quaternionfc a, Quaternionfc b)` | Winkelabstand zweier Orientierungen. | `a`: erste Orientierung<br>`b`: zweite Orientierung | Winkel in Grad (`0..180`) | – |
-
-## `ImuFusionEstimator.Config`
-
-```text
-static final record ImuFusionEstimator.Config
-```
-
-Filterparameter.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `beta` | `float` | Basis-Verstärkung des Gradientenschritts |
-| `fastGain` | `float` | proportionale Zusatzverstärkung oberhalb der Fehlerschwelle (pro rad) |
-| `fastThresholdDeg` | `float` | Fehlerschwelle in Grad, ab der die adaptive Verstärkung greift |
-| `stationaryGyro` | `float` | maximale Drehrate (rad/s) für Stillstand |
-| `stationaryAccel` | `float` | maximale Abweichung des Beschleunigungsbetrags von 1 g für Stillstand |
-| `stationarySamples` | `int` | aufeinanderfolgende Samples bis zur Stillstandserkennung |
-| `biasTauFast` | `float` | Zeitkonstante (s) der Bias-Schätzung in der ersten Sekunde Stillstand |
-| `biasTauSlow` | `float` | Zeitkonstante (s) der Bias-Schätzung danach |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Config(float beta, float fastGain, float fastThresholdDeg, float stationaryGyro, float stationaryAccel, int stationarySamples, float biasTauFast, float biasTauSlow)` | – | `beta`<br>`fastGain`<br>`fastThresholdDeg`<br>`stationaryGyro`<br>`stationaryAccel`<br>`stationarySamples`<br>`biasTauFast`<br>`biasTauSlow` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ImuFusionEstimator.Config defaults()` | Standardwerte für Consumer-MEMS-IMUs mit 100–1000 Hz. | – | Konfiguration | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float beta()` | – | – | – | – |
-| `float fastGain()` | – | – | – | – |
-| `float fastThresholdDeg()` | – | – | – | – |
-| `float stationaryGyro()` | – | – | – | – |
-| `float stationaryAccel()` | – | – | – | – |
-| `int stationarySamples()` | – | – | – | – |
-| `float biasTauFast()` | – | – | – | – |
-| `float biasTauSlow()` | – | – | – | – |
-
-## `InMemoryVfsSource`
-
-```text
-final class InMemoryVfsSource implements VfsSource
-```
-
-Thread-sichere, beschreibbare `VfsSource` im Speicher (`#5424`). Dient als Speicher für Plattformen ohne persistenten Schreibzugriff (Web: IndexedDB-/OPFS-Ersatz) und als Fallback, wenn `PlatformCapabilities` keinen Schreibzugriff meldet (`#5425`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `InMemoryVfsSource(String name)` | Erzeugt eine leere Quelle. | `name`: Name für `describe()` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String describe()` | – | – | – | – |
-| `boolean exists(String path)` | – | `path` | – | – |
-| `byte[] read(String path)` | – | `path` | – | `NoSuchFileException` |
-| `List<String> list(String directory)` | – | `directory` | – | – |
-| `boolean writable()` | – | – | – | – |
-| `void write(String path, byte[] data)` | – | `path`<br>`data` | – | – |
-| `boolean delete(String path)` | – | `path` | – | – |
-
-## `InputActionContext`
-
-```text
-sealed interface InputActionContext
-```
-
-Gemeinsamer Vertrag eines Input-Kontexts im `InputActionStack` (`#2422`): entweder ein gestapeltes `InputActionSet` (Gameplay, UI, Fahrzeug, Dialog …) oder ein additiver `InputActionLayer`, der einzelne Aktionen seines Eltern-Sets überschattet.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String name()` | Eindeutiger Name des Kontexts. | – | Name | – |
-| `int priority()` | Priorität; höhere Werte werden zuerst aufgelöst. | – | Priorität | – |
-| `Map<String, List<String>> bindings()` | Aktionen in Deklarationsreihenfolge mit ihren Steuer-IDs (siehe `InputActionStack#key(int)` u. a.). | – | unveränderliche Zuordnung Aktion → Steuer-IDs | – |
-| `boolean consumesInput()` | Ob ausgelöste Aktionen ihre Steuerelemente für tiefere Kontexte verbrauchen (Consume-Semantik). | – | `true`, wenn verbraucht wird | – |
-
-## `InputActionLayer`
-
-```text
-final record InputActionLayer implements InputActionContext
-```
-
-Additiver Input-Layer (z. B. `AimingLayer`), der über einem Eltern-`InputActionSet` liegt und nur die selbst definierten Aktionen überschattet (`#2422`). Alle übrigen Aktionen des Eltern-Sets bleiben aktiv. Ein Layer wirkt nur, solange sein Eltern-Set im `InputActionStack` liegt.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | eindeutiger Name |
-| `parentSet` | `String` | Name des Eltern-Sets |
-| `priority` | `int` | Priorität unter den Layern desselben Sets (höher = weiter oben) |
-| `bindings` | `Map<String, List<String>>` | Aktion → Steuer-IDs in Deklarationsreihenfolge |
-| `consumesInput` | `boolean` | ob ausgelöste Aktionen ihre Steuerelemente verbrauchen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `InputActionLayer(String name, String parentSet, int priority, Map<String, List<String>> bindings, boolean consumesInput)` | Validiert und kopiert die Bindungen defensiv. | `name`: eindeutiger Name<br>`parentSet`: Eltern-Set<br>`priority`: Priorität<br>`bindings`: Aktion → Steuer-IDs<br>`consumesInput`: Consume-Semantik | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static InputActionLayer.Builder builder(String name, String parentSet)` | Startet einen Builder (Priorität 0, verbrauchend). | `name`: Name des Layers<br>`parentSet`: Name des Eltern-Sets | Builder | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `String parentSet()` | – | – | – | – |
-| `int priority()` | – | – | – | – |
-| `Map<String, List<String>> bindings()` | – | – | – | – |
-| `boolean consumesInput()` | – | – | – | – |
-
-## `InputActionLayer.Builder`
-
-```text
-static final class InputActionLayer.Builder
-```
-
-Fluent-Builder für `InputActionLayer`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `InputActionLayer.Builder priority(int value)` | Setzt die Priorität. | `value`: Priorität | dieser Builder | – |
-| `InputActionLayer.Builder consumesInput(boolean value)` | Setzt die Consume-Semantik. | `value`: `true`, wenn ausgelöste Aktionen Steuerelemente verbrauchen | dieser Builder | – |
-| `InputActionLayer.Builder bind(String action, String... controls)` | Bindet eine Aktion an ein oder mehrere Steuerelemente (weitere Aufrufe ergänzen). | `action`: Aktionsname<br>`controls`: Steuer-IDs | dieser Builder | – |
-| `InputActionLayer build()` | Erzeugt den Layer. | – | unveränderlicher Layer | – |
-
-## `InputActionSet`
-
-```text
-final record InputActionSet implements InputActionContext
-```
-
-Gestapelter Input-Kontext (z. B. `Gameplay`, `UI`, `Vehicle`, `Dialogue`) für den `InputActionStack` (`#2422`). Ein Set ist entweder durchlässig (nicht definierte Aktionen werden an tiefere Sets weitergereicht) oder blockierend (tiefere Sets erhalten nichts mehr, typisch für modale Dialoge).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | eindeutiger Name |
-| `priority` | `int` | Priorität (höher = weiter oben; bei Gleichstand gewinnt das zuletzt gepushte Set) |
-| `bindings` | `Map<String, List<String>>` | Aktion → Steuer-IDs in Deklarationsreihenfolge |
-| `consumesInput` | `boolean` | ob ausgelöste Aktionen ihre Steuerelemente verbrauchen |
-| `blocking` | `boolean` | ob tiefere Sets blockiert werden |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `InputActionSet(String name, int priority, Map<String, List<String>> bindings, boolean consumesInput, boolean blocking)` | Validiert und kopiert die Bindungen defensiv. | `name`: eindeutiger Name<br>`priority`: Priorität<br>`bindings`: Aktion → Steuer-IDs<br>`consumesInput`: Consume-Semantik<br>`blocking`: blockierend | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static InputActionSet.Builder builder(String name)` | Startet einen Builder (Priorität 0, verbrauchend, durchlässig). | `name`: Name des Sets | Builder | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `int priority()` | – | – | – | – |
-| `Map<String, List<String>> bindings()` | – | – | – | – |
-| `boolean consumesInput()` | – | – | – | – |
-| `boolean blocking()` | – | – | – | – |
-
-## `InputActionSet.Builder`
-
-```text
-static final class InputActionSet.Builder
-```
-
-Fluent-Builder für `InputActionSet`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `InputActionSet.Builder priority(int value)` | Setzt die Priorität. | `value`: Priorität | dieser Builder | – |
-| `InputActionSet.Builder consumesInput(boolean value)` | Setzt die Consume-Semantik. | `value`: `true`, wenn ausgelöste Aktionen Steuerelemente verbrauchen | dieser Builder | – |
-| `InputActionSet.Builder blocking(boolean value)` | Markiert das Set als blockierend. | `value`: `true` für blockierend | dieser Builder | – |
-| `InputActionSet.Builder bind(String action, String... controls)` | Bindet eine Aktion an ein oder mehrere Steuerelemente (weitere Aufrufe ergänzen). | `action`: Aktionsname<br>`controls`: Steuer-IDs | dieser Builder | – |
-| `InputActionSet build()` | Erzeugt das Set. | – | unveränderliches Set | – |
-
-## `InputActionStack`
-
-```text
-final class InputActionStack
-```
-
-Hierarchische Action-Set- und Layer-Stack-Engine (`#2422`). Auflösung pro Frame (`resolve(ControlReader)`), deterministisch und unabhängig von Hash-Reihenfolgen: • Sets werden nach Priorität absteigend sortiert, bei Gleichstand gewinnt das später gepushte Set. • Direkt über jedem Set liegen seine aktiven `InputActionLayer` (Priorität absteigend, bei Gleichstand der später aktivierte zuerst). • Die Kontexte werden von oben nach unten durchlaufen. Die erste Definition einer Aktion besitzt sie (Überschattung); tiefere Definitionen derselben Aktion werden ignoriert, alle anderen Aktionen werden weitergereicht. • Löst eine Aktion eines verbrauchenden Kontexts aus, sind ihre betätigten Steuerelemente für alle tieferen Kontexte verbraucht (Consume-Semantik), z. B. Bestätigen im UI vs. Springen im Gameplay. • Ein blockierendes Set beendet die Auflösung nach sich selbst. Steuer-IDs sind Zeichenketten der Form `key:<glfw>`, `mouse:<glfw>`, `pad:<glfw>`, `axis:<glfw>`, `axis+:<glfw>` bzw. `axis-:<glfw>` (nur positive/negative Halbachse) oder beliebige virtuelle IDs, die ein eigener `ControlReader` beantwortet.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_ACTIVATION_THRESHOLD` | `float` | `0.25` | Standard-Schwelle, ab der ein Steuerwert eine Aktion auslöst. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `InputActionStack()` | Erzeugt einen leeren Stack mit `DEFAULT_ACTIVATION_THRESHOLD`. | – | – |
-| `InputActionStack(float activationThreshold)` | Erzeugt einen leeren Stack. | `activationThreshold`: Schwelle in `(0, 1]` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String key(int glfwKey)` | Steuer-ID einer GLFW-Taste. | `glfwKey`: GLFW-Tastencode | Steuer-ID | – |
-| `static String mouseButton(int glfwButton)` | Steuer-ID einer GLFW-Maustaste. | `glfwButton`: GLFW-Maustaste | Steuer-ID | – |
-| `static String gamepadButton(int glfwButton)` | Steuer-ID einer Gamepad-Taste des aktiven Gamepads. | `glfwButton`: GLFW-Gamepad-Taste | Steuer-ID | – |
-| `static String gamepadAxis(int glfwAxis)` | Steuer-ID einer vollen Gamepad-Achse (`-1..1`). | `glfwAxis`: GLFW-Gamepad-Achse | Steuer-ID | – |
-| `void pushSet(InputActionSet set)` | Pusht ein Set (Namen müssen im Stack eindeutig sein). | `set`: Set | – | `IllegalStateException`: wenn ein Set gleichen Namens bereits liegt |
-| `InputActionSet popSet()` | Entfernt das zuletzt gepushte Set. | – | entferntes Set | `IllegalStateException`: wenn der Stack leer ist |
-| `boolean removeSet(String name)` | Entfernt ein Set per Namen. | `name`: Set-Name | `true`, wenn entfernt | – |
-| `void enableLayer(InputActionLayer layer)` | Aktiviert einen Layer (ein bereits aktiver Layer gleichen Namens wird ersetzt und rückt nach oben). | `layer`: Layer | – | – |
-| `boolean disableLayer(String name)` | Deaktiviert einen Layer. | `name`: Layer-Name | `true`, wenn er aktiv war | – |
-| `boolean isLayerEnabled(String name)` | Ob ein Layer aktiv ist. | `name`: Layer-Name | `true`, wenn aktiv | – |
-| `List<InputActionContext> effectiveContexts()` | Wirksame Kontexte von oben nach unten (Layer ohne liegendes Eltern-Set entfallen; nach einem blockierenden Set wird abgeschnitten). | – | Kontexte in Auflösungsreihenfolge | – |
-| `InputActionStack.Resolution resolve(InputActionStack.ControlReader reader)` | Löst alle Aktionen für den aktuellen Frame auf und aktualisiert die Flanken-Erkennung. | `reader`: Steuerwerte dieses Frames | Auflösung | – |
-| `int setCount()` | Anzahl gepushter Sets. | – | Anzahl | – |
-
-## `InputActionStack.ControlReader`
-
-```text
-static interface InputActionStack.ControlReader
-```
-
-Liefert den aktuellen Wert eines Steuerelements (`0` = unbetätigt, digital `1`, analog `-1..1`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float value(String controlId)` | Wert eines Steuerelements. | `controlId`: Steuer-ID | aktueller Wert | – |
-| `static InputActionStack.ControlReader of(Map<String, Float> values)` | Reader über einer festen Zuordnung (fehlende IDs = 0). | `values`: Steuer-ID → Wert | Reader | – |
-| `static InputActionStack.ControlReader of(InputManager input)` | Reader über dem `InputManager` (Tastatur, Maus, aktives Gamepad). | `input`: Input-Manager | Reader | – |
-
-## `InputActionStack.Resolution`
-
-```text
-static final record InputActionStack.Resolution
-```
-
-Ergebnis einer Auflösung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `actions` | `Map<String, InputActionStack.ResolvedAction>` | Aktionen in Auflösungsreihenfolge |
-| `contextOrder` | `List<String>` | durchlaufene Kontexte von oben nach unten |
-| `consumedControls` | `Set<String>` | in diesem Frame verbrauchte Steuer-IDs |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Resolution(Map<String, InputActionStack.ResolvedAction> actions, List<String> contextOrder, Set<String> consumedControls)` | Kopiert die Bestandteile unveränderlich. | `actions`: Aktionen<br>`contextOrder`: Kontexte<br>`consumedControls`: verbrauchte Steuer-IDs | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isActive(String action)` | Ob die Aktion aktiv ist. | `action`: Aktionsname | `true`, wenn aktiv | – |
-| `boolean justPressed(String action)` | Ob die Aktion in diesem Frame aktiv wurde. | `action`: Aktionsname | `true`, wenn gerade gedrückt | – |
-| `float value(String action)` | Wert der Aktion (0, wenn nicht definiert). | `action`: Aktionsname | Wert | – |
-| `String owner(String action)` | Besitzender Kontext der Aktion oder `null`, wenn keine Ebene sie definiert bzw. sie blockiert ist. | `action`: Aktionsname | Kontextname oder `null` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Map<String, InputActionStack.ResolvedAction> actions()` | – | – | – | – |
-| `List<String> contextOrder()` | – | – | – | – |
-| `Set<String> consumedControls()` | – | – | – | – |
-
-## `InputActionStack.ResolvedAction`
-
-```text
-static final record InputActionStack.ResolvedAction
-```
-
-Aufgelöster Zustand einer Aktion in einem Frame.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `action` | `String` | Aktionsname |
-| `owner` | `String` | Name des besitzenden Kontexts |
-| `value` | `float` | stärkster nicht verbrauchter Steuerwert (vorzeichenbehaftet) |
-| `active` | `boolean` | ob die Aktivierungsschwelle überschritten ist |
-| `justPressed` | `boolean` | ob die Aktion in diesem Frame aktiv wurde |
-| `justReleased` | `boolean` | ob die Aktion in diesem Frame inaktiv wurde |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ResolvedAction(String action, String owner, float value, boolean active, boolean justPressed, boolean justReleased)` | – | `action`<br>`owner`<br>`value`<br>`active`<br>`justPressed`<br>`justReleased` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String action()` | – | – | – | – |
-| `String owner()` | – | – | – | – |
-| `float value()` | – | – | – | – |
-| `boolean active()` | – | – | – | – |
-| `boolean justPressed()` | – | – | – | – |
-| `boolean justReleased()` | – | – | – | – |
-
-## `InputDeviceAndAccessibilityServices`
-
-```text
-final class InputDeviceAndAccessibilityServices
-```
-
-Input device buffering, UI key-repeat timing, touch/pen gestures, one-hand accessibility profiles, physical keyboard scancode layout mapping, OS shortcut translation, gamepad hardware profiles, cursor/focus lifecycle management, and clipboard abstraction (`#0601`, `#0604`–`#0615`, `#0619`, `#0620`, `#0623`, `#0627`, `#0630`–`#0632`, `#0635`, `#0640`, `#0644`, `#0646`, `#0647`, `#0660`, `#0662`, `#0668`, `#0669`, `#0671`, `#0672`, `#0674`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static InputDeviceAndAccessibilityServices.StickVector scaleCameraLook(double deltaX, double deltaY, float sensitivity, boolean invertY, double dtSeconds)` | Scales pointer/look deltas in a frame-rate independent manner with Y-invert preference (`#0622`, `#0623`). | `deltaX`: horizontal movement or stick rate<br>`deltaY`: vertical movement or stick rate<br>`sensitivity`: user sensitivity multiplier clamped to `[0.2, 3.0]`<br>`invertY`: invert Y flag<br>`dtSeconds`: frame delta time in seconds | scaled `StickVector` | – |
-| `static List<InputManager.TimestampedInputEvent> snapshotEvents(InputManager input)` | Returns immutable view list of recent sub-frame events from `input` safely for tooling tests. | `input`: source `InputManager` | list of `InputManager.TimestampedInputEvent` | – |
-
-## `InputDeviceAndAccessibilityServices.AccessibilityHoldController`
-
-```text
-static final class InputDeviceAndAccessibilityServices.AccessibilityHoldController
-```
-
-Handles accessibility hold-vs-mash, toggle-vs-hold skip/sprint, 0.7 s hold-to-confirm bars, 300 ms gamepad skip delay, and hold-key paced auto-advance (`#0609`, `#0627`, `#0630`, `#0660`, `#0668`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `AccessibilityHoldController()` | Creates an `AccessibilityHoldController`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double updateMashOrHold(boolean simplifyHoldInputs, boolean isHeld, boolean justPressed, double dtSeconds)` | Updates QTE/mash progress under either normal rapid tapping or accessibility hold (`#0609`). | `simplifyHoldInputs`: preference flag replacing mashing with hold<br>`isHeld`: whether action button is currently held<br>`justPressed`: whether action button transitioned to pressed this frame<br>`dtSeconds`: frame delta seconds | normalized completion progress in `[0.0, 1.0]` | – |
-| `boolean updateSkipState(boolean toggleMode, boolean held, boolean justPressed)` | Evaluates hold-vs-toggle skip state (`#0603`, `#0627`). | `toggleMode`: whether toggle mode is active in preferences<br>`held`: whether skip key/bumper is held<br>`justPressed`: whether skip key/bumper was pressed this frame | `true` while skip mode is active | – |
-| `boolean updateGamepadSkipWithDelay(boolean triggerHeld, double dtSeconds)` | Evaluates gamepad skip activation with a mandatory 300 ms hold threshold (`#0660`). | `triggerHeld`: whether gamepad skip trigger/bumper is held<br>`dtSeconds`: frame delta seconds | `true` only after held for `>= 0.300 s` | – |
-| `boolean updateHoldToConfirm(boolean held, double dtSeconds)` | Updates destructive action confirmation hold bar (0.7 s required; cancels cleanly on early release) (`#0630`). | `held`: whether confirm button is held<br>`dtSeconds`: frame delta seconds | `true` only at the frame hold reaches 100% | – |
-| `double getHoldConfirmProgress()` | Returns current normalized hold-to-confirm bar progress in `[0, 1]`. | – | progress fraction | – |
-| `boolean updateHoldKeyAutoAdvance(boolean held, int wordCount, double wordsPerSec, double dtSeconds)` | Advances accessible paced auto-advance while Advance key is held, paced by word count (`#0668`). | `held`: whether Space/mouse hold auto-advance is active<br>`wordCount`: word count of visible line<br>`wordsPerSec`: configured reading pace (e.g. `4.0`)<br>`dtSeconds`: frame delta seconds | `true` when reading interval elapses and dialogue should advance once | – |
-
-## `InputDeviceAndAccessibilityServices.ActionInputBuffer`
-
-```text
-static final class InputDeviceAndAccessibilityServices.ActionInputBuffer
-```
-
-Action buffering queue retaining recent jump/menu button presses for 120 ms so inputs pressed right before landing or screen activation trigger cleanly (`#0604`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_BUFFER_WINDOW_SECONDS` | `double` | `0.12` | Default action buffer lifetime (120 ms). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ActionInputBuffer()` | Creates an `ActionInputBuffer` with the default 120 ms window. | – | – |
-| `ActionInputBuffer(double bufferWindowSeconds)` | Creates an `ActionInputBuffer` with custom retention duration. | `bufferWindowSeconds`: positive buffer window in seconds | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void enqueue(String action)` | Enqueues `action` with full buffer lifetime. | `action`: action identifier (e.g. `"jump"`, `"confirm"`) | – | – |
-| `void update(double dtSeconds)` | Advances timers by `dtSeconds` and expires elapsed actions. | `dtSeconds`: delta time in seconds | – | – |
-| `boolean consume(String action)` | Consumes `action` immediately when present in the active buffer window. | `action`: action identifier | `true` if buffered action was consumed | – |
-
-## `InputDeviceAndAccessibilityServices.ClipboardBridge`
-
-```text
-static interface InputDeviceAndAccessibilityServices.ClipboardBridge
-```
-
-Platform clipboard abstraction without `I`-prefix supporting native GLFW or headless RAM mocks (`#0669`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String getClipboardString()` | Reads current clipboard UTF-8 string. | – | clipboard text (never null; empty if blank) | – |
-| `void setClipboardString(String text)` | Writes UTF-8 string into clipboard. | `text`: clipboard content | – | – |
-
-## `InputDeviceAndAccessibilityServices.ControllerGlyphStyle`
-
-```text
-static final enum InputDeviceAndAccessibilityServices.ControllerGlyphStyle
-```
-
-Controller family glyph sets auto-detected from USB VID/PID or device names (`#0672`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `XBOX` | Microsoft Xbox buttons (A/B/X/Y). |
-| `PLAYSTATION` | Sony DualSense/DualShock PlayStation buttons (Cross/Circle/Square/Triangle). |
-| `NINTENDO` | Nintendo Switch Pro buttons (B/A/Y/X). |
-| `GENERIC_ABXY` | Generic ABXY fallback. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static InputDeviceAndAccessibilityServices.ControllerGlyphStyle[] values()` | – | – | – | – |
-| `static InputDeviceAndAccessibilityServices.ControllerGlyphStyle valueOf(String name)` | – | `name` | – | – |
-
-## `InputDeviceAndAccessibilityServices.CursorAndFocusPolicy`
-
-```text
-static final class InputDeviceAndAccessibilityServices.CursorAndFocusPolicy
-```
-
-Manages HiDPI retina letterbox coordinates, idle cursor auto-hide on gamepad, 3D cursor lock &amp; guaranteed shutdown unlock, mouse hover takeover suppression, window focus cleanup, fullscreen geometry restore, and dual-window focus requests (`#0613`–`#0615`, `#0631`, `#0632`, `#0635`, `#0662`, `#0674`, `#0678`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CursorAndFocusPolicy()` | Creates a `CursorAndFocusPolicy`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean updateCursorAutoHide(boolean hideCursorOnGamepad, double mouseDeltaPx, boolean gamepadUsed, double dtSeconds)` | Updates cursor visibility: hides cursor after 2 s without mouse motion when using gamepad, and reveals immediately once cursor delta exceeds 4 px (`#0614`). | `hideCursorOnGamepad`: preference toggle<br>`mouseDeltaPx`: cursor movement distance in logical px this frame<br>`gamepadUsed`: whether gamepad input occurred recently<br>`dtSeconds`: frame delta time | `true` if OS cursor should be hidden | – |
-| `static boolean shouldMouseHoverTakeFocus(double mouseDeltaPx)` | Evaluates whether mouse hover may hijack keyboard focus (only when mouse intentionally moves over a widget, never when idle) (`#0635`). | `mouseDeltaPx`: mouse movement in pixels this frame | `true` if mouse cursor should take widget focus | – |
-| `boolean updateRelativeMouseLock(boolean inWasd3dMode, boolean pauseOrMenuOpen)` | Configures relative 3D pointer lock, releasing immediately when menus/pause are open (`#0615`). | `inWasd3dMode`: whether 3D exploration mode is active<br>`pauseOrMenuOpen`: whether pause/escape modal is open | `true` if cursor should be disabled/locked (`GLFW_CURSOR_DISABLED`) | – |
-| `void forceReleaseCursor()` | Guaranteed `finally`-safe release restoring normal visible OS cursor mode (`#0674`). | – | – | – |
-| `boolean isRelativeMouseLocked()` | Returns whether relative 3D cursor lock is currently active. | – | `true` if locked | – |
-| `Optional<InputDeviceAndAccessibilityServices.CursorAndFocusPolicy.WindowBounds> toggleFullscreen(InputDeviceAndAccessibilityServices.CursorAndFocusPolicy.WindowBounds currentBounds)` | Toggles fullscreen state while preserving windowed position and size for restore (`#0662`). | `currentBounds`: current window bounds when transitioning out of windowed mode | target `WindowBounds` when returning to windowed mode, or empty when entering fullscreen | – |
-| `boolean isFullscreen()` | Returns whether fullscreen mode is currently active. | – | `true` if fullscreen | – |
-
-## `InputDeviceAndAccessibilityServices.CursorAndFocusPolicy.WindowBounds`
-
-```text
-static final record InputDeviceAndAccessibilityServices.CursorAndFocusPolicy.WindowBounds
-```
-
-Saved windowed rectangle for clean F11/Alt+Enter fullscreen restoration (`#0662`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `int` | window X position |
-| `y` | `int` | window Y position |
-| `width` | `int` | window width in pixels |
-| `height` | `int` | window height in pixels |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `WindowBounds(int x, int y, int width, int height)` | – | `x`<br>`y`<br>`width`<br>`height` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-
-## `InputDeviceAndAccessibilityServices.GamepadDeviceProfiles`
-
-```text
-static final class InputDeviceAndAccessibilityServices.GamepadDeviceProfiles
-```
-
-SDL\_GameControllerDB mapping registry, proportional left-stick WASD vector scaling, trigger normalization `[-1..1] -> [0..1]`, D-Pad/Stick same-frame edge debouncing, controller glyph detection, disconnect auto-pause, and clamped haptics (`#0601`, `#0610`, `#0620`, `#0640`, `#0646`, `#0647`, `#0672`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GamepadDeviceProfiles()` | Creates a `GamepadDeviceProfiles` manager. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int loadSdlMappings(String dbText)` | Parses and registers SDL\_GameControllerDB lines (`#0610`). | `dbText`: text containing comma-separated SDL controller mapping lines | count of parsed controller mappings | – |
-| `Optional<InputDeviceAndAccessibilityServices.GamepadDeviceProfiles.SdlControllerMapping> findByGuid(String guid)` | Looks up a loaded SDL controller mapping by GUID. | `guid`: controller GUID | matching `SdlControllerMapping` if present | – |
-| `static InputDeviceAndAccessibilityServices.StickVector readProportionalLeftStick(InputManager input)` | Computes proportional WASD velocity vector from GLFW left analog stick respecting radial deadzone (`#0601`). | `input`: input manager | `StickVector` scaled linearly in `[0, 1]` magnitude (0.5 stick -&gt; 0.5 speed) | – |
-| `static float normalizeTrigger(float rawTriggerAxis)` | Normalizes GLFW analog trigger axis from `[-1.0, 1.0]` into `[0.0, 1.0]` (`#0640`). | `rawTriggerAxis`: GLFW axis reading (`-1` unpressed, `+1` fully pressed) | normalized trigger travel in `[0.0, 1.0]` | – |
-| `static InputDeviceAndAccessibilityServices.ControllerGlyphStyle detectGlyphStyle(int vendorId, int productId, String deviceName)` | Detects controller glyph style using standard USB Vendor/Product IDs or device name (`#0672`). | `vendorId`: USB vendor ID (e.g. `0x054C` Sony, `0x045E` Microsoft, `0x057E` Nintendo)<br>`productId`: USB product ID<br>`deviceName`: optional device name fallback | detected `ControllerGlyphStyle` | – |
-| `static boolean shouldAutoPauseOnDisconnect(boolean wasGamepadActiveBefore, boolean isGamepadConnectedNow, boolean inActionOrWasdScene)` | Evaluates whether active gameplay/WASD should auto-pause upon controller disconnect (`#0646`). | `wasGamepadActiveBefore`: previous frame gamepad active status<br>`isGamepadConnectedNow`: current frame gamepad active status<br>`inActionOrWasdScene`: whether an interactive arena or timed scene is running | `true` if pause should activate immediately | – |
-| `boolean pollCombinedDirectionEdge(boolean dpadDown, boolean stickActive, int dirIndex)` | Combines simultaneous D-Pad and left-stick navigation inputs with edge debouncing so pressing both in the same frame triggers at most ONE navigation step (`#0647`). | `dpadDown`: D-pad button state<br>`stickActive`: analog stick past threshold<br>`dirIndex`: 0=UP, 1=DOWN, 2=LEFT, 3=RIGHT | `true` on rising edge only | – |
-
-## `InputDeviceAndAccessibilityServices.GamepadDeviceProfiles.SdlControllerMapping`
-
-```text
-static final record InputDeviceAndAccessibilityServices.GamepadDeviceProfiles.SdlControllerMapping
-```
-
-Parsed SDL GameControllerDB entry (`#0610`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `guid` | `String` | controller GUID string |
-| `name` | `String` | device display name |
-| `rawLine` | `String` | normalized SDL mapping line |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SdlControllerMapping(String guid, String name, String rawLine)` | – | `guid`<br>`name`<br>`rawLine` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String guid()` | – | – | – | – |
-| `String name()` | – | – | – | – |
-| `String rawLine()` | – | – | – | – |
-
-## `InputDeviceAndAccessibilityServices.InMemoryClipboardBridge`
-
-```text
-static final class InputDeviceAndAccessibilityServices.InMemoryClipboardBridge implements InputDeviceAndAccessibilityServices.ClipboardBridge
-```
-
-Pure-RAM `ClipboardBridge` for deterministic headless tests (`#0669`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `InMemoryClipboardBridge()` | Creates an empty `InMemoryClipboardBridge`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String getClipboardString()` | – | – | – | – |
-| `void setClipboardString(String text)` | – | `text` | – | – |
-
-## `InputDeviceAndAccessibilityServices.KeyboardLayoutScancodeMapper`
-
-```text
-static final class InputDeviceAndAccessibilityServices.KeyboardLayoutScancodeMapper
-```
-
-Scancode-aware logical keyboard layout profiles mapping physical WASD positions across QWERTY, QWERTZ, AZERTY (`ZQSD`), and DVORAK (`,AOE`) (`#0611`) plus platform shortcuts (`#0619`, `#0644`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `KeyboardLayoutScancodeMapper()` | Creates a `KeyboardLayoutScancodeMapper`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Map<String, Integer> resolveDirectionalKeys(InputDeviceAndAccessibilityServices.KeyboardLayoutScancodeMapper.Layout layout)` | Returns default movement keys (up, left, down, right) for the given keyboard layout (`#0611`). | `layout`: target keyboard layout | immutable map of `"up"`, `"left"`, `"down"`, `"right"` to GLFW key codes | – |
-| `static boolean isPlatformCommandDown(InputManager input, String osName)` | Checks whether the platform Studio command modifier (`Ctrl` or macOS `Super/Cmd`) is active (`#0619`). | `input`: input manager<br>`osName`: operating system name (`System.getProperty("os.name")`) | `true` if platform command modifier is pressed | – |
-| `static boolean isStickyKeyFriendly(int binding, boolean requiresSimultaneousChord)` | Verifies sticky-key friendliness: gameplay action lists stay single-key without forced chords (`#0644`). | `binding`: action key code<br>`requiresSimultaneousChord`: whether caller wants a simultaneous multi-key chord | `true` when compliant with single-key sticky-key accessibility | – |
-
-## `InputDeviceAndAccessibilityServices.KeyboardLayoutScancodeMapper.Layout`
-
-```text
-static final enum InputDeviceAndAccessibilityServices.KeyboardLayoutScancodeMapper.Layout
-```
-
-Supported physical layout presets.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `QWERTY` | Standard US QWERTY layout. |
-| `QWERTZ` | German QWERTZ layout. |
-| `AZERTY` | French AZERTY layout (ZQSD). |
-| `DVORAK` | Dvorak layout (,AOE). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static InputDeviceAndAccessibilityServices.KeyboardLayoutScancodeMapper.Layout[] values()` | – | – | – | – |
-| `static InputDeviceAndAccessibilityServices.KeyboardLayoutScancodeMapper.Layout valueOf(String name)` | – | `name` | – | – |

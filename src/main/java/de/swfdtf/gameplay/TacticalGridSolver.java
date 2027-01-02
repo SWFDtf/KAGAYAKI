@@ -113,6 +113,75 @@ public final class TacticalGridSolver {
     }
 
     /**
+     * Liefert die Rasterbreite.
+     *
+     * @return Breite in Feldern
+     */
+    public int width() {
+        return width;
+    }
+
+    /**
+     * Liefert die Rasterhöhe.
+     *
+     * @return Höhe in Feldern
+     */
+    public int height() {
+        return height;
+    }
+
+    /**
+     * Prüft, ob auf dem Feld ein Gegner steht.
+     *
+     * @param x Spalte
+     * @param y Zeile
+     * @return {@code true}, wenn ein Gegner dort steht
+     */
+    public boolean isEnemy(int x, int y) {
+        return enemies.get(index(x, y));
+    }
+
+    /**
+     * Liefert eine Kopie der Gegner-Bitmaske ({@code y * width + x}).
+     *
+     * @return Bitmaske aller Gegnerpositionen
+     */
+    public BitSet enemyMask() {
+        return (BitSet) enemies.clone();
+    }
+
+    /**
+     * Liefert eine Bitmaske aller Felder, die aktuell in einer gegnerischen Kontrollzone liegen.
+     *
+     * @return Bitmaske der Kontrollzonen ({@code y * width + x})
+     */
+    public BitSet zoneOfControlMask() {
+        BitSet mask = new BitSet(enemyNeighbours.length);
+        for (int i = 0; i < enemyNeighbours.length; i++) {
+            if (enemyNeighbours[i] > 0) {
+                mask.set(i);
+            }
+        }
+        return mask;
+    }
+
+    /**
+     * Stellt die Gegnerbelegung und alle daraus abgeleiteten Kontrollzonen bitgenau aus einem Schnappschuss
+     * wieder her.
+     *
+     * @param snapshot zuvor mit {@link #enemyMask()} erfasste Bitmaske
+     */
+    public void restoreEnemies(BitSet snapshot) {
+        int size = width * height;
+        for (int i = 0; i < size; i++) {
+            boolean expected = snapshot.get(i);
+            if (enemies.get(i) != expected) {
+                setEnemy(i % width, i / width, expected);
+            }
+        }
+    }
+
+    /**
      * Prüft, ob ein Feld in einer gegnerischen Kontrollzone liegt.
      *
      * @param x Spalte

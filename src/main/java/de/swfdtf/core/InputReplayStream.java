@@ -23,7 +23,9 @@ public final class InputReplayStream {
         /** Gewählter Choice-Index. */
         CHOICE,
         /** Vom deterministischen PRNG gelieferter 64-Bit-Wert. */
-        RANDOM
+        RANDOM,
+        /** Fingerabdruck des Turnier-Regelsatzes ({@code #2510}). */
+        RULESET
     }
 
     /**

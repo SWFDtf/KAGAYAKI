@@ -121,7 +121,13 @@ public final class DocSnippetVerifier {
                         continue;
                     }
                     checked++;
-                    String error = check(snippet, scratch);
+                    String fence = lines.get(snippet.line() - 1);
+                    int indent = fence.length() - fence.stripLeading().length();
+                    Snippet normalized = indent > 0
+                            ? new Snippet(snippet.file(), snippet.line(), snippet.lang(),
+                                    dedent(snippet.code(), indent))
+                            : snippet;
+                    String error = check(normalized, scratch);
                     if (error != null) {
                         failures.add(new Failure(snippet, error));
                     }
@@ -215,6 +221,18 @@ public final class DocSnippetVerifier {
      * @param index Index der Zeile vor dem öffnenden Fence
      * @return {@code true}, wenn der Marker dort steht
      */
+    private static String dedent(String code, int indent) {
+        StringBuilder out = new StringBuilder();
+        for (String line : code.split("\\R", -1)) {
+            int strip = 0;
+            while (strip < indent && strip < line.length() && line.charAt(strip) == ' ') {
+                strip++;
+            }
+            out.append(line, strip, line.length()).append('\n');
+        }
+        return out.toString();
+    }
+
     private static boolean isSkipped(List<String> lines, int index) {
         return index >= 0 && index < lines.size() && lines.get(index).trim().startsWith(SKIP_MARKER);
     }

@@ -1,8 +1,42 @@
-# `de.swfdtf.graphics`: Ragdoll2D bis Scene3DWorld.Scene3DPreloader
+# `de.swfdtf.graphics`: RadianceCascadesGlPass bis Scene3DWorld.InspectItemOverlay
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `RadianceCascadesGlPass`
+
+```text
+final class RadianceCascadesGlPass implements AutoCloseable
+```
+
+Echter OpenGL-Pfad (GL 4.1 Core, Fragment-Shader statt Compute) der 2D-Radiance-Cascades-GI (`#1424`). Bildet `RadianceCascadesGI` 1:1 auf der GPU ab: gleiche Sondenraster (`2^i`), Richtungen (`4·4^i`), Intervalle und Bilinear-Fix-Merge; der Sonden-Atlas je Kaskade liegt als `RGBA16F`-Textur im Layout `texel = sonde · seite + (strahl mod seite, strahl / seite)` (Ping-Pong zwischen zwei Texturen). Die Segmentverfolgung ist dieselbe exakte DDA-Zellentraversierung wie in der CPU-Referenz, beschleunigt durch ein per Jump-Flooding (JFA + 1) erzeugtes Distanzfeld: Ist die nächste deckende Zelle mindestens `SKIP_MIN_DISTANCE` Zellen entfernt, springt der Strahl um `Distanz − (SKIP_MIN_DISTANCE − 1)` Zellen (Sicherheitsabstand für Zellausdehnung und JFA-Ungenauigkeit), sonst geht er Zelle für Zelle weiter. Mehrfachstreuung wie `RadianceCascadesGI#compute(RadianceCascadesGI.Scene, int)`. Alle Methoden verlangen einen aktuellen GL-Kontext.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SKIP_MIN_DISTANCE` | `float` | `4.0` | Mindestdistanz (Zellen), ab der das Distanzfeld zum Überspringen genutzt wird. |
+| `CASCADE_FRAGMENT_GLSL` | `String` | `"#version 410 core uniform sampler2D uScene; uniform sampler2D uSdf; uniform sampler2D uUpper; uniform ivec2 uSize; uniform int uCascade; uniform int uCascadeCount; uniform ivec2 uProbeCount; uniform ivec2 uUpperProbeCount; uniform float uSkipMin; out vec4 fragColor; const float TAU = 6.283185307179586; const float INF = 1e30; vec4 traceSeg(vec2 a, vec2 b) { vec2 d = b - a; vec2 size = vec2(uSize); float tMin = 0.0; float tMax = 1.0; if (d.x != 0.0) { float ta = -a.x / d.x; float tb = (size.x - a.x) / d.x; tMin = max(tMin, min(ta, tb)); tMax = min(tMax, max(ta, tb)); } else if (a.x < 0.0 \|\| a.x >= size.x) { return vec4(0.0); } if (d.y != 0.0) { float ta = -a.y / d.y; float tb = (size.y - a.y) / d.y; tMin = max(tMin, min(ta, tb)); tMax = min(tMax, max(ta, tb)); } else if (a.y < 0.0 \|\| a.y >= size.y) { return vec4(0.0); } if (tMin > tMax) { return vec4(0.0); } vec2 s = a + d * tMin; ivec2 c = clamp(ivec2(floor(s)), ivec2(0), uSize - 1); ivec2 st = ivec2(d.x > 0.0 ? 1 : -1, d.y > 0.0 ? 1 : -1); vec2 inv = vec2(d.x == 0.0 ? 0.0 : 1.0 / d.x, d.y == 0.0 ? 0.0 : 1.0 / d.y); float nextX = d.x == 0.0 ? INF : (float(c.x + (d.x > 0.0 ? 1 : 0)) - a.x) * inv.x; float nextY = d.y == 0.0 ? INF : (float(c.y + (d.y > 0.0 ? 1 : 0)) - a.y) * inv.y; float deltaX = d.x == 0.0 ? INF : abs(inv.x); float deltaY = d.y == 0.0 ? INF : abs(inv.y); float invLen = 1.0 / max(length(d), 1e-6); float t = tMin; for (int i = 0; i < 16384; i++) { vec4 cell = texelFetch(uScene, c, 0); if (cell.a > 0.5) { return vec4(cell.rgb, 1.0); } float dist = texelFetch(uSdf, c, 0).r; if (dist >= uSkipMin) { t += (dist - (uSkipMin - 1.0)) * invLen; if (t > tMax) { return vec4(0.0); } c = clamp(ivec2(floor(a + d * t)), ivec2(0), uSize - 1); nextX = d.x == 0.0 ? INF : (float(c.x + (d.x > 0.0 ? 1 : 0)) - a.x) * inv.x; nextY = d.y == 0.0 ? INF : (float(c.y + (d.y > 0.0 ? 1 : 0)) - a.y) * inv.y; continue; } if (nextX < nextY) { if (nextX > tMax) { return vec4(0.0); } t = nextX; c.x += st.x; if (c.x < 0 \|\| c.x >= uSize.x) { return vec4(0.0); } nextX += deltaX; } else { if (nextY > tMax) { return vec4(0.0); } t = nextY; c.y += st.y; if (c.y < 0 \|\| c.y >= uSize.y) { return vec4(0.0); } nextY += deltaY; } } return vec4(0.0); } void main() { ivec2 texel = ivec2(gl_FragCoord.xy); int side = 2 << uCascade; int rays = side * side; ivec2 probe = texel / side; ivec2 local = texel - probe * side; if (probe.x >= uProbeCount.x \|\| probe.y >= uProbeCount.y) { fragColor = vec4(0.0); return; } int ray = local.y * side + local.x; float spacing = float(1 << uCascade); vec2 p = (vec2(probe) + 0.5) * spacing; float t0 = float((1 << (2 * uCascade)) - 1) / 3.0; float t1 = float((1 << (2 * uCascade + 2)) - 1) / 3.0; if (uCascade == uCascadeCount - 1) { float ang = (float(ray) + 0.5) * TAU / float(rays); vec2 dir = vec2(cos(ang), sin(ang)); fragColor = vec4(traceSeg(p + dir * t0, p + dir * t1).rgb, 1.0); return; } vec2 g = p / (2.0 * spacing) - 0.5; ivec2 q0 = ivec2(floor(g)); vec2 f = g - vec2(q0); int upperSide = side * 2; vec3 sum = vec3(0.0); for (int k = 0; k < 4; k++) { int sub = ray * 4 + k; float ang = (float(sub) + 0.5) * TAU / float(rays * 4); vec2 dir = vec2(cos(ang), sin(ang)); vec2 a = p + dir * t0; for (int n = 0; n < 4; n++) { ivec2 o = ivec2(n & 1, n >> 1); float w = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y); if (w <= 0.0) { continue; } ivec2 q = clamp(q0 + o, ivec2(0), uUpperProbeCount - 1); vec2 qc = (vec2(q) + 0.5) * 2.0 * spacing; vec4 seg = traceSeg(a, qc + dir * t1); if (seg.a > 0.5) { sum += w * seg.rgb; } else { ivec2 ut = q * upperSide + ivec2(sub % upperSide, sub / upperSide); sum += w * texelFetch(uUpper, ut, 0).rgb; } } } fragColor = vec4(sum * 0.25, 1.0); } "` | GLSL-4.10-Fragment-Shader: Verfolgen und Zusammenführen einer Kaskade (Bilinear-Fix, DDA + Distanzsprung). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RadianceCascadesGlPass(int width, int height, int cascadeCount)` | Erzeugt alle Texturen und Shader. | `width`: Breite in Pixeln<br>`height`: Höhe in Pixeln<br>`cascadeCount`: Kaskaden (`1..8`) | `IllegalArgumentException`: bei ungültigen Parametern |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void uploadScene(RadianceCascadesGI.Scene scene)` | Lädt eine Szene (Emission + Deckung, Albedo) hoch und baut das Distanzfeld neu auf. | `scene`: Szene gleicher Größe | – | `IllegalArgumentException`: bei abweichender Größe |
+| `void buildDistanceField()` | Baut das Distanzfeld der deckenden Zellen per Jump-Flooding (Schritte `2^k … 1`, plus ein zusätzlicher 1er-Schritt) auf. | – | – | – |
+| `void compute(int bounces)` | Berechnet die Fluenz wie `RadianceCascadesGI#compute(RadianceCascadesGI.Scene, int)` für die zuletzt hochgeladene Szene (Distanzfeld muss aktuell sein). | `bounces`: zusätzliche Streurunden (`0` = nur direktes Licht) | – | `IllegalArgumentException`: bei negativen Runden |
+| `void solveCascades()` | Führt den eigentlichen GI-Pass aus: alle Kaskaden von oben nach unten, dann die Fluenz-Reduktion. Verwendet die aktuelle Strahlungstextur (nach `compute(int)` bzw. `initRadiating()`). | – | – | – |
+| `void initRadiating()` | Setzt die Strahlungstextur auf die reine Emission (Runde 0). | – | – | – |
+| `int lastPasses()` | Liefert die Anzahl der Fullscreen-Pässe des letzten Aufrufs von `solveCascades()` bzw. `buildDistanceField()`. | – | Pässe | – |
+| `float[] readFluence()` | Liest die Fluenz zurück (Zeile 0 = Pixelzeile 0). | – | RGB-Fluenz je Pixel (`width * height * 3`) | – |
+| `void close()` | – | – | – | – |
 
 ## `Ragdoll2D`
 
@@ -70,6 +104,55 @@ Starre Gliedmaße (dünner Stab).
 | `double mass()` | Masse. | – | Masse | – |
 | `double inertia()` | Trägheitsmoment um den Schwerpunkt. | – | Trägheit | – |
 | `void applyImpulse(double ix, double iy, double px, double py)` | Trifft die Gliedmaße mit einem Impuls an einem Weltpunkt. | `ix`: Impuls X<br>`iy`: Impuls Y<br>`px`: Angriffspunkt X<br>`py`: Angriffspunkt Y | – | – |
+
+## `RaggednessAnalyzer`
+
+```text
+final class RaggednessAnalyzer
+```
+
+Satzbild eines umgebrochenen Absatzes (`#2718`): wie ungleich die Zeilen sind und ob ein einzelnes Wort allein in der ersten oder letzten Zeile steht.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static RaggednessAnalyzer.Result analyze(StyledTextLayout layout, float maxWidth)` | Misst einen Absatz. | `layout`: Umbruch des sichtbaren Texts<br>`maxWidth`: Breite des Satzspiegels | Befund | – |
+
+## `RaggednessAnalyzer.Result`
+
+```text
+static final record RaggednessAnalyzer.Result
+```
+
+Befund.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `raggedness` | `float` | mittlere Abweichung der Zeilenfüllung ohne letzte Zeile, 0 (glatt) bis 1 |
+| `widow` | `boolean` | letzte Zeile besteht aus einem einzelnen Wort |
+| `orphan` | `boolean` | erste Zeile besteht aus einem einzelnen Wort |
+| `lines` | `int` | Zeilenzahl |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Result(float raggedness, boolean widow, boolean orphan, int lines)` | – | `raggedness`<br>`widow`<br>`orphan`<br>`lines` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float raggedness()` | – | – | – | – |
+| `boolean widow()` | – | – | – | – |
+| `boolean orphan()` | – | – | – | – |
+| `int lines()` | – | – | – | – |
 
 ## `RailGrindController2D`
 
@@ -2346,152 +2429,3 @@ Modal 360-degree item inspection state isolating object rotation &amp; zoom from
 | `String getItemId()` | Returns inspected item ID. | – | item ID | – |
 | `float getYawDegrees()` | Returns current rotation yaw. | – | yaw degrees | – |
 | `float getZoom()` | Returns current inspection zoom. | – | zoom multiplier | – |
-
-## `Scene3DWorld.Light3D`
-
-```text
-static final record Scene3DWorld.Light3D
-```
-
-3D scene light source (directional sun/moon or attenuated local point/spot light).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | unique light ID |
-| `directional` | `boolean` | `true` for infinite sun/moon light, `false` for local point/spot |
-| `posOrDir` | `Vector3f` | world position (point) or direction (directional) |
-| `colorRgb` | `float[]` | straight RGB color |
-| `radius` | `float` | influence radius (ignored when directional) |
-| `intensity` | `float` | brightness multiplier |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Light3D(String id, boolean directional, Vector3f posOrDir, float[] colorRgb, float radius, float intensity)` | – | `id`<br>`directional`<br>`posOrDir`<br>`colorRgb`<br>`radius`<br>`intensity` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `boolean directional()` | – | – | – | – |
-| `Vector3f posOrDir()` | – | – | – | – |
-| `float[] colorRgb()` | – | – | – | – |
-| `float radius()` | – | – | – | – |
-| `float intensity()` | – | – | – | – |
-
-## `Scene3DWorld.Minimap3DProjector`
-
-```text
-static final record Scene3DWorld.Minimap3DProjector
-```
-
-Projects world XZ coordinates onto a 2D HUD minimap rectangle accurate to within 1 pixel.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `worldMinX` | `float` | world X lower bound |
-| `worldMaxX` | `float` | world X upper bound |
-| `worldMinZ` | `float` | world Z lower bound |
-| `worldMaxZ` | `float` | world Z upper bound |
-| `mapX` | `float` | HUD minimap left X |
-| `mapY` | `float` | HUD minimap top Y |
-| `mapWidth` | `float` | HUD minimap width in px |
-| `mapHeight` | `float` | HUD minimap height in px |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Minimap3DProjector(float worldMinX, float worldMaxX, float worldMinZ, float worldMaxZ, float mapX, float mapY, float mapWidth, float mapHeight)` | – | `worldMinX`<br>`worldMaxX`<br>`worldMinZ`<br>`worldMaxZ`<br>`mapX`<br>`mapY`<br>`mapWidth`<br>`mapHeight` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float[] projectWorldXzToMap(float worldX, float worldZ)` | Maps world `(x, z)` to 2D minimap `[px, py]` coordinates. | `worldX`: world X<br>`worldZ`: world Z | 2-element `[mapPx, mapPy]` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float worldMinX()` | – | – | – | – |
-| `float worldMaxX()` | – | – | – | – |
-| `float worldMinZ()` | – | – | – | – |
-| `float worldMaxZ()` | – | – | – | – |
-| `float mapX()` | – | – | – | – |
-| `float mapY()` | – | – | – | – |
-| `float mapWidth()` | – | – | – | – |
-| `float mapHeight()` | – | – | – | – |
-
-## `Scene3DWorld.Node3D`
-
-```text
-static final class Scene3DWorld.Node3D
-```
-
-Clickable/interactive 3D stage node wrapping a `Mesh3D`, transform, material, LOD tier, optional 2.5D character billboard mode, optional collision AABB, and polygon-offset decal metadata.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Node3D(String id, Mesh3D mesh, Material3D material)` | Creates a named `Node3D`. | `id`: unique identifier<br>`mesh`: mesh geometry<br>`material`: surface material (defaults to white PBR if null) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Scene3DWorld.Node3D setPosition(float x, float y, float z)` | Sets world position. | `x`: world X position<br>`y`: world Y position<br>`z`: world Z position | this node for chaining | – |
-| `Scene3DWorld.Node3D setRotationDeg(float rx, float ry, float rz)` | Sets Euler rotation in degrees. | `rx`: X rotation in degrees<br>`ry`: Y rotation in degrees<br>`rz`: Z rotation in degrees | this node for chaining | – |
-| `Scene3DWorld.Node3D setScale(float sx, float sy, float sz)` | Sets scale multiplier. | `sx`: X scale factor<br>`sy`: Y scale factor<br>`sz`: Z scale factor | this node for chaining | – |
-| `Matrix4f computeModelMatrix()` | Computes world transform matrix. | – | JOML model matrix | – |
-| `Vector3f computeBillboardNormalTowardCamera(Vector3f cameraPos)` | Computes billboard model matrix orienting the sprite quad normal cleanly toward `cameraPos`. | `cameraPos`: active camera position | world-space billboard normal direction | – |
-| `Mesh3D.BoundingBox3D computeWorldAabb()` | Evaluates world-space AABB scaled and translated from local mesh bounds. | – | world AABB | – |
-| `void configureLod(Mesh3D lowMesh, float switchDist, float hysteresisBand)` | Configures lower-poly LOD mesh with anti-popping hysteresis band. | `lowMesh`: simplified mesh for distant rendering<br>`switchDist`: transition distance<br>`hysteresisBand`: hysteresis width avoiding boundary flickering | – | – |
-| `int selectLod(float distanceToCamera)` | Updates active LOD tier with hysteresis buffer. | `distanceToCamera`: camera distance | active LOD tier index (`0` = high, `1` = low) | – |
-| `Mesh3D getActiveMesh()` | Returns active mesh (high or low LOD). | – | selected `Mesh3D` | – |
-| `String getId()` | Returns node ID. | – | id | – |
-| `Mesh3D getMesh()` | Returns base mesh. | – | mesh | – |
-| `Material3D getMaterial()` | Returns material. | – | material | – |
-| `void setMaterial(Material3D material)` | Replaces material override. | `material`: new material | – | – |
-| `Vector3f getPosition()` | Returns world position copy. | – | position | – |
-| `Scene3DWorld.Node3D setBillboard2d(boolean billboard2d)` | Marks 2.5D character billboard behavior. | `billboard2d`: `true` for camera-facing billboard | this node for chaining | – |
-| `boolean isBillboard2d()` | Returns whether 2.5D billboard orientation is active. | – | billboard flag | – |
-| `void setHoveredHighlight(boolean hovered)` | Marks whether pick3d ray hit is highlighting this node. | `hovered`: true if aimed at | – | – |
-| `boolean isHoveredHighlight()` | Returns hover highlight state. | – | true if highlighted | – |
-| `Scene3DWorld.Node3D setClickLabelTarget(String labelTarget)` | Sets script label jumped to on `pick3d` click. | `labelTarget`: target label name | this node for chaining | – |
-| `String getClickLabelTarget()` | Returns target click label. | – | target label or null | – |
-| `Scene3DWorld.Node3D setCollisionSolid(boolean solid)` | Sets collision solidity for 3D exploration sliding. | `solid`: `true` if solid collider | this node for chaining | – |
-| `boolean isCollisionSolid()` | Returns whether solid collision is active. | – | true if solid | – |
-| `Scene3DWorld.Node3D setPolygonOffsetFactor(float factor)` | Configures decal polygon offset to prevent Z-fighting on floors. | `factor`: polygon offset factor | this node for chaining | – |
-| `float getPolygonOffsetFactor()` | Returns polygon offset factor. | – | offset factor | – |
-| `Scene3DWorld.Node3D setAttached2dSceneTag(String sceneTag)` | Binds a live 2D stage texture tag to project onto this 3D mesh surface. | `sceneTag`: 2D surface tag | this | – |
-| `String getAttached2dSceneTag()` | Returns attached 2D render-to-texture surface tag. | – | tag or null | – |
-
-## `Scene3DWorld.Scene3DPreloader`
-
-```text
-static final class Scene3DWorld.Scene3DPreloader
-```
-
-Monotonic 3D scene preloading progress tracker (`0.0f -> 1.0f`) driving loading screens.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Scene3DPreloader(int totalAssets)` | Creates a preloader for `totalAssets` items. | `totalAssets`: item count | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void markAssetLoaded()` | Advances completed item count by 1. | – | – | – |
-| `float getProgress()` | Returns monotonic progress in `[0.0f, 1.0f]`. | – | normalized progress | – |

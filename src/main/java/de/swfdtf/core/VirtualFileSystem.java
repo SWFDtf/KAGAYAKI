@@ -91,6 +91,12 @@ public final class VirtualFileSystem {
      * @throws IllegalArgumentException bei absoluten Pfaden, Laufwerksbuchstaben oder {@code ..}-Segmenten
      */
     public static String normalizePath(String path) {
+        if (path == null) {
+            throw new IllegalArgumentException("VFS-Pfad darf nicht null sein");
+        }
+        if (path.indexOf('\0') >= 0) {
+            throw new IllegalArgumentException("Null-Byte ist in VFS-Pfaden nicht erlaubt");
+        }
         String unified = path.replace('\\', '/');
         if (unified.startsWith("/") || unified.matches("^[A-Za-z]:.*")) {
             throw new IllegalArgumentException("VFS-Pfade müssen relativ sein: " + path);

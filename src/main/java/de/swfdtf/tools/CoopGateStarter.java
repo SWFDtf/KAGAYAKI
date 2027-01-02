@@ -1,17 +1,28 @@
 package de.swfdtf.tools;
 
+import de.swfdtf.audio.AudioDecoder;
 import de.swfdtf.gameplay.CoopLobbySubsystem;
+import de.swfdtf.gameplay.CoopSplitScreenDirector;
+import de.swfdtf.graphics.SceneController;
+import de.swfdtf.graphics.TextureManager;
+import de.swfdtf.state.StateStore;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 /**
- * Spielkern des Starter-Templates {@code COOP_LOCAL_ONLINE} ({@code #3036}): ein Zwei-Spieler-Koop-Level mit einem
- * Schalter-Rätsel. Die Lobby läuft über {@link CoopLobbySubsystem}. Danach stehen zwei Spieler auf je einer
- * Druckplatte, und das Tor öffnet sich, sobald beide gleichzeitig darauf stehen.
+ * Spielkern und Vorlagen-Generator des Starter-Templates {@code COOP_LOCAL_ONLINE} ({@code #3036}): ein
+ * Zwei-Spieler-Koop-Level mit einem gemeinsamen Schalter- und Tor-Rätsel, wahlweise im lokalen Splitscreen über
+ * {@link CoopSplitScreenDirector} oder als Loopback-Netzwerk-Session über {@link CoopLobbySubsystem}.
  *
- * <p>Die Sitzung läuft als Loopback-Simulation im selben Prozess: ein autoritativer {@link Server} erhält die
- * Eingaben der beiden {@link Client}s und sendet jeden Tick einen {@link Snapshot} an beide zurück. Clients sehen
- * den Zustand nur über diese Snapshots.</p>
+ * <p>Im Netzwerkmodus läuft die Sitzung als Loopback-Simulation im selben Prozess: ein autoritativer {@link Server}
+ * erhält die Eingaben der beiden {@link Client}s und sendet jeden Tick einen {@link Snapshot} an beide zurück.
+ * Clients sehen den Zustand nur über diese Snapshots.</p>
  */
 public final class CoopGateStarter {
 
@@ -25,6 +36,27 @@ public final class CoopGateStarter {
     public static final int STEP = 4;
     /** Obergrenze für Lobby und Rätsel zusammen. */
     public static final int MAX_TICKS = 600;
+
+    private static final int BG_WIDTH = 640;
+    private static final int BG_HEIGHT = 360;
+    private static final int SPRITE_SIZE = 64;
+    private static final int AUDIO_RATE = 22_050;
+    private static final int KEY_A = 65;
+    private static final int KEY_D = 68;
+    private static final int KEY_W = 87;
+    private static final int KEY_S = 83;
+    private static final int KEY_RIGHT = 262;
+    private static final int KEY_LEFT = 263;
+    private static final int KEY_DOWN = 264;
+    private static final int KEY_UP = 265;
+
+    /** Spielmodus des Zwei-Spieler-Koop-Levels. */
+    public enum Mode {
+        /** Lokaler Splitscreen mit getrennten Kameras und Eingabeprofilen. */
+        LOCAL_SPLITSCREEN,
+        /** Loopback-Netzwerk-Session mit Lobby und zwei virtuellen Clients. */
+        LOOPBACK_ONLINE
+    }
 
     /**
      * Zustand, den der Server je Tick an alle Clients sendet.
@@ -47,6 +79,260 @@ public final class CoopGateStarter {
     public record Result(int gateOpenTick, String lobbyState, boolean clientsAgree) {
     }
 
+    /**
+     * Schrittweise spielbare Sitzung des Koop-Schalter-Levels für {@code @->{ ... }<<}-Skriptblöcke und
+     * reproduzierbare Save/Load-Zustände ({@code #3036}).
+     */
+    public static final class Session {
+
+        private final Mode mode;
+        private final CoopLobbySubsystem lobby;
+        private final CoopSplitScreenDirector splitScreen;
+        private final Server server;
+        private final Client first;
+        private final Client second;
+        private int tick;
+        private int gateOpenTick = -1;
+        private Snapshot lastSnapshot;
+        private boolean clientsAgree = true;
+        private boolean viewportsNonOverlapping;
+
+        /**
+         * Stellt eine Sitzung aus dem im {@link StateStore} gespeicherten Zustand wieder her oder startet eine neue
+         * Loopback-Sitzung, falls noch kein Zustand vorliegt.
+         *
+         * @param state Spielzustand
+         * @return wiederhergestellte oder neue Sitzung
+         */
+        public static Session fromState(StateStore state) {
+            String encoded = state.getString("coop_state", "");
+            if (encoded == null || encoded.isBlank()) {
+                return new Session(Mode.LOOPBACK_ONLINE);
+            }
+            String[] parts = encoded.split(";", -1);
+            if (parts.length < 2) {
+                return new Session(Mode.LOOPBACK_ONLINE);
+            }
+            Mode parsedMode = Mode.LOCAL_SPLITSCREEN.name().equals(parts[0])
+                    ? Mode.LOCAL_SPLITSCREEN : Mode.LOOPBACK_ONLINE;
+            int savedTicks = Math.max(0, Math.min(MAX_TICKS, Integer.parseInt(parts[1])));
+            Session session = new Session(parsedMode);
+            if (savedTicks > 0) {
+                session.advanceTicks(savedTicks);
+            }
+            return session;
+        }
+
+        /**
+         * Erzeugt eine neue Koop-Sitzung im gewünschten Modus.
+         *
+         * @param mode lokaler Splitscreen oder Loopback-Netzwerk-Session
+         */
+        public Session(Mode mode) {
+            this.mode = Objects.requireNonNull(mode, "mode");
+            this.lobby = new CoopLobbySubsystem();
+            this.lobby.initialize(36L);
+            this.lobby.execute("join", List.of("player1"));
+            this.lobby.execute("join", List.of("player2"));
+            this.lobby.execute("ready", List.of("player1", "true"));
+            this.lobby.execute("ready", List.of("player2", "true"));
+            if (mode == Mode.LOCAL_SPLITSCREEN) {
+                for (int i = 0; i < CoopLobbySubsystem.COUNTDOWN_TICKS; i++) {
+                    this.lobby.tick();
+                }
+            }
+            this.splitScreen = new CoopSplitScreenDirector(1920, 1080);
+            this.splitScreen.assign(CoopSplitScreenDirector.Player.ONE, new CoopSplitScreenDirector.Profile(
+                    CoopSplitScreenDirector.DeviceKind.KEYBOARD, 0, Map.of(
+                            KEY_A, CoopSplitScreenDirector.Action.LEFT,
+                            KEY_D, CoopSplitScreenDirector.Action.RIGHT,
+                            KEY_W, CoopSplitScreenDirector.Action.UP,
+                            KEY_S, CoopSplitScreenDirector.Action.DOWN)));
+            this.splitScreen.assign(CoopSplitScreenDirector.Player.TWO, new CoopSplitScreenDirector.Profile(
+                    CoopSplitScreenDirector.DeviceKind.KEYBOARD, 0, Map.of(
+                            KEY_LEFT, CoopSplitScreenDirector.Action.LEFT,
+                            KEY_RIGHT, CoopSplitScreenDirector.Action.RIGHT,
+                            KEY_UP, CoopSplitScreenDirector.Action.UP,
+                            KEY_DOWN, CoopSplitScreenDirector.Action.DOWN)));
+            this.server = new Server();
+            this.first = new Client(true, PLATE_LEFT);
+            this.second = new Client(false, PLATE_RIGHT);
+            this.lastSnapshot = this.server.snapshot(0);
+            this.first.receive(this.lastSnapshot);
+            this.second.receive(this.lastSnapshot);
+            updateSplitScreen();
+        }
+
+        /**
+         * Führt bis zu {@code steps} synchrone Simulationsticks aus (höchstens bis das Tor öffnet oder
+         * {@link #MAX_TICKS} erreicht ist).
+         *
+         * @param steps Anzahl Ticks ({@code >= 0})
+         * @return aktueller Snapshot
+         */
+        public Snapshot advanceTicks(int steps) {
+            int remaining = Math.max(0, steps);
+            for (int i = 0; i < remaining && tick < MAX_TICKS && gateOpenTick < 0; i++) {
+                if (mode == Mode.LOOPBACK_ONLINE && lobby.state() != CoopLobbySubsystem.State.IN_GAME) {
+                    lobby.tick();
+                    tick++;
+                    lastSnapshot = server.snapshot(tick);
+                    first.receive(lastSnapshot);
+                    second.receive(lastSnapshot);
+                } else {
+                    tick++;
+                    if (mode == Mode.LOCAL_SPLITSCREEN) {
+                        stepLocalInputs();
+                    } else {
+                        first.sendIntent(server);
+                        second.sendIntent(server);
+                    }
+                    lastSnapshot = server.step(tick);
+                    first.receive(lastSnapshot);
+                    second.receive(lastSnapshot);
+                    if (lastSnapshot.gateOpen()) {
+                        gateOpenTick = tick;
+                    }
+                }
+                updateSplitScreen();
+                clientsAgree = lastSnapshot.equals(first.view()) && lastSnapshot.equals(second.view());
+            }
+            return lastSnapshot;
+        }
+
+        private void stepLocalInputs() {
+            splitScreen.dispatch(CoopSplitScreenDirector.DeviceKind.KEYBOARD, 0, KEY_D, true);
+            splitScreen.dispatch(CoopSplitScreenDirector.DeviceKind.KEYBOARD, 0, KEY_LEFT, true);
+            if (splitScreen.actions(CoopSplitScreenDirector.Player.ONE)
+                    .contains(CoopSplitScreenDirector.Action.RIGHT)) {
+                first.sendIntent(server);
+            }
+            if (splitScreen.actions(CoopSplitScreenDirector.Player.TWO)
+                    .contains(CoopSplitScreenDirector.Action.LEFT)) {
+                second.sendIntent(server);
+            }
+            splitScreen.dispatch(CoopSplitScreenDirector.DeviceKind.KEYBOARD, 0, KEY_D, false);
+            splitScreen.dispatch(CoopSplitScreenDirector.DeviceKind.KEYBOARD, 0, KEY_LEFT, false);
+        }
+
+        private void updateSplitScreen() {
+            splitScreen.follow(server.leftX(), 540.0, server.rightX(), 540.0);
+            CoopSplitScreenDirector.Viewport leftVp = splitScreen.viewport(CoopSplitScreenDirector.Player.ONE);
+            CoopSplitScreenDirector.Viewport rightVp = splitScreen.viewport(CoopSplitScreenDirector.Player.TWO);
+            viewportsNonOverlapping = !leftVp.overlaps(rightVp);
+        }
+
+        /**
+         * Überträgt den Sitzungsstand in den {@link StateStore} und aktualisiert die Bühnen-Sprites.
+         *
+         * @param state Spielzustand
+         * @param scene Bühnencontroller (optional {@code null})
+         */
+        public void syncToStage(StateStore state, SceneController scene) {
+            state.set("coop_mode", mode.name());
+            state.set("lobby_state", lobbyState());
+            state.set("coop_ticks", tick);
+            state.set("p1_x", lastSnapshot.leftX());
+            state.set("p2_x", lastSnapshot.rightX());
+            state.set("plate_left_active", lastSnapshot.leftX() == PLATE_LEFT);
+            state.set("plate_right_active", lastSnapshot.rightX() == PLATE_RIGHT);
+            state.set("gate_open", lastSnapshot.gateOpen());
+            state.set("clients_agree", clientsAgree);
+            state.set("split_non_overlapping", viewportsNonOverlapping);
+            state.set("split_layout", splitScreen.split().name());
+            state.set("coop_state", mode.name() + ";" + tick);
+            if (scene == null) {
+                return;
+            }
+            scene.moveSprite("player_1", 260.0f + lastSnapshot.leftX() * 1.4f, 640.0f);
+            scene.moveSprite("player_2", 260.0f + lastSnapshot.rightX() * 1.4f, 640.0f);
+            if (lastSnapshot.gateOpen()) {
+                scene.hideSprite("gate_door", null);
+            }
+        }
+
+        /**
+         * Liefert den Spielmodus.
+         *
+         * @return Spielmodus
+         */
+        public Mode mode() {
+            return mode;
+        }
+
+        /**
+         * Liefert die verstrichenen Simulationsticks.
+         *
+         * @return Tickzähler
+         */
+        public int tick() {
+            return tick;
+        }
+
+        /**
+         * Liefert den Tick, an dem das Tor geöffnet wurde, oder {@code -1}.
+         *
+         * @return Öffnungstick oder {@code -1}
+         */
+        public int gateOpenTick() {
+            return gateOpenTick;
+        }
+
+        /**
+         * Liefert den aktuellen Lobby-Zustand.
+         *
+         * @return Zustandsname
+         */
+        public String lobbyState() {
+            return lobby.state().name();
+        }
+
+        /**
+         * Gibt an, ob beide Clients denselben Snapshot wie der Server sehen.
+         *
+         * @return {@code true} bei Synchronität
+         */
+        public boolean clientsAgree() {
+            return clientsAgree;
+        }
+
+        /**
+         * Gibt an, ob beide Splitscreen-Viewports überlappungsfrei sind.
+         *
+         * @return {@code true} ohne Überlappung
+         */
+        public boolean viewportsNonOverlapping() {
+            return viewportsNonOverlapping;
+        }
+
+        /**
+         * Liefert den {@link CoopSplitScreenDirector} der Sitzung.
+         *
+         * @return Splitscreen-Director
+         */
+        public CoopSplitScreenDirector splitScreen() {
+            return splitScreen;
+        }
+
+        /**
+         * Liefert den letzten Snapshot.
+         *
+         * @return letzter Snapshot
+         */
+        public Snapshot snapshot() {
+            return lastSnapshot;
+        }
+
+        /**
+         * Liefert das Ergebnis der Sitzung im Format {@link Result}.
+         *
+         * @return Laufergebnis
+         */
+        public Result result() {
+            return new Result(gateOpenTick, lobbyState(), clientsAgree);
+        }
+    }
+
     /** Erzeugt den Spielkern. */
     public CoopGateStarter() {
     }
@@ -57,39 +343,300 @@ public final class CoopGateStarter {
      * @return Ergebnis des Laufs
      */
     public Result run() {
-        CoopLobbySubsystem lobby = new CoopLobbySubsystem();
-        lobby.initialize(36L);
-        lobby.execute("join", List.of("player1"));
-        lobby.execute("join", List.of("player2"));
-        lobby.execute("ready", List.of("player1", "true"));
-        lobby.execute("ready", List.of("player2", "true"));
-        int tick = 0;
-        while (lobby.state() != CoopLobbySubsystem.State.IN_GAME && tick < MAX_TICKS) {
-            lobby.tick();
-            tick++;
-        }
-        if (lobby.state() != CoopLobbySubsystem.State.IN_GAME) {
-            return new Result(-1, lobby.state().name(), false);
-        }
+        Session session = new Session(Mode.LOOPBACK_ONLINE);
+        session.advanceTicks(MAX_TICKS);
+        return session.result();
+    }
 
-        Server server = new Server();
-        Client first = new Client(true, PLATE_LEFT);
-        Client second = new Client(false, PLATE_RIGHT);
-        int gateOpenTick = -1;
-        Snapshot last = server.snapshot(tick);
-        while (tick < MAX_TICKS && gateOpenTick < 0) {
-            tick++;
-            first.sendIntent(server);
-            second.sendIntent(server);
-            last = server.step(tick);
-            first.receive(last);
-            second.receive(last);
-            if (last.gateOpen()) {
-                gateOpenTick = tick;
+    /**
+     * Schreibt Skripte, HUD, englische Übersetzung und prozedurale Assets für {@code COOP_LOCAL_ONLINE}.
+     *
+     * @param root  Projektwurzel
+     * @param title Projekttitel
+     * @throws IOException bei Schreibfehlern
+     */
+    static void write(Path root, String title) throws IOException {
+        writeUtf8(root.resolve("main.vjava"), mainScript());
+        writeUtf8(root.resolve("ui/screens.vjava"), screensScript(title.replace("\"", "'")));
+        writeUtf8(root.resolve("tl/english/translations.vjava"), englishScript());
+        TextureManager.writePng(root.resolve("assets/images/bg/bg_coop_chamber.png"),
+                BG_WIDTH, BG_HEIGHT, renderChamberBg());
+        TextureManager.writePng(root.resolve("assets/images/ui/dialog_frame.png"),
+                256, 96, renderDialogFrame(256, 96));
+        writeCircleSprite(root.resolve("assets/images/sprites/player_1.png"), 0x58a6ff, 0xe6edf3);
+        writeCircleSprite(root.resolve("assets/images/sprites/player_2.png"), 0xf0883e, 0xfff3d6);
+        writePlateSprite(root.resolve("assets/images/sprites/plate_left.png"), 0x39c5cf);
+        writePlateSprite(root.resolve("assets/images/sprites/plate_right.png"), 0xd29922);
+        writeGateSprite(root.resolve("assets/images/sprites/gate_door.png"));
+        writeTone(root.resolve("assets/audio/coop_theme.wav"), new double[] {220.0, 277.18, 329.63}, 1.2);
+        writeTone(root.resolve("assets/audio/switch_click.wav"), new double[] {587.33, 880.0}, 0.20);
+        writeTone(root.resolve("assets/audio/victory.wav"), new double[] {523.25, 659.25, 783.99}, 0.45);
+    }
+
+    private static String mainScript() {
+        return """
+                // Datei: main.vjava (COOP_LOCAL_ONLINE Starter-Template)
+                :: Koop-Imports @->{
+                    import de.swfdtf.tools.CoopGateStarter;
+                }<<
+
+                define guide = Character("Koop-Leitung", color="#58a6ff")
+                define player1 = Character("Spieler 1", color="#79c0ff")
+                define player2 = Character("Spieler 2", color="#f0883e")
+
+                default coop_mode = "LOOPBACK_ONLINE"
+                default lobby_state = "OPEN"
+                default coop_ticks = 0
+                default p1_x = 0
+                default p2_x = 1000
+                default plate_left_active = false
+                default plate_right_active = false
+                default gate_open = false
+                default clients_agree = true
+                default split_non_overlapping = true
+                default split_layout = "VERTICAL"
+                default coop_state = ""
+                default puzzles_solved = 0
+                default loopback_solved = 0
+                default splitscreen_solved = 0
+                default last_gate_open_tick = 0
+                default last_clients_agree = false
+                default last_lobby_state = "OPEN"
+                default last_coop_mode = ""
+                default last_split_non_overlapping = false
+
+                image bg_coop_chamber = "assets/images/bg/bg_coop_chamber.png"
+                image player_1 = "assets/images/sprites/player_1.png"
+                image player_2 = "assets/images/sprites/player_2.png"
+                image plate_left = "assets/images/sprites/plate_left.png"
+                image plate_right = "assets/images/sprites/plate_right.png"
+                image gate_door = "assets/images/sprites/gate_door.png"
+
+                label start:
+                    scene bg_coop_chamber with dissolve(0.3)
+                    play music "assets/audio/coop_theme.wav" loop
+                    show plate_left
+                    scale plate_left 0.14
+                    move plate_left to 540 700
+                    show plate_right
+                    scale plate_right 0.14
+                    move plate_right to 1380 700
+                    show gate_door
+                    scale gate_door 0.18
+                    move gate_door to 960 460
+                    show player_1
+                    scale player_1 0.12
+                    show player_2
+                    scale player_2 0.12
+                    :: Koop-Startzustand zurücksetzen @->{
+                        CoopGateStarter.Session session = new CoopGateStarter.Session(
+                                CoopGateStarter.Mode.LOOPBACK_ONLINE);
+                        session.syncToStage(state, scene);
+                    }<<
+                    guide "Zwei-Spieler-Koop-Kammer bereit! Wählt lokalen Splitscreen oder Loopback-Netzwerk-Session."
+                    jump mode_select
+
+                label mode_select:
+                    menu:
+                        "Lokaler Splitscreen (Spieler 1 & 2 am selben Gerät)" -> jump play_splitscreen
+                        "Loopback-Netzwerk-Session (2 virtuelle Clients)" -> jump play_loopback
+
+                label play_splitscreen:
+                    :: Lokale Splitscreen-Sitzung über CoopSplitScreenDirector starten @->{
+                        CoopGateStarter.Session session = new CoopGateStarter.Session(
+                                CoopGateStarter.Mode.LOCAL_SPLITSCREEN);
+                        session.syncToStage(state, scene);
+                    }<<
+                    player1 "Splitscreen aktiv ([split_layout]): Wir bewegen uns gleichzeitig auf beide Druckplatten!"
+                    jump puzzle_step
+
+                label play_loopback:
+                    :: Loopback-Netzwerk-Sitzung mit Lobby und zwei Clients starten @->{
+                        CoopGateStarter.Session session = new CoopGateStarter.Session(
+                                CoopGateStarter.Mode.LOOPBACK_ONLINE);
+                        session.syncToStage(state, scene);
+                    }<<
+                    player2 "Loopback-Lobby bereit ([lobby_state]): Beide Clients synchronisieren jeden Tick!"
+                    jump puzzle_step
+
+                label puzzle_step:
+                    if gate_open:
+                        jump gate_opened
+                    menu:
+                        "Beide Spieler synchron Richtung Druckplatten bewegen (+40 Ticks)" -> jump step_fast
+                        "Feinschritt beider Spieler ausführen (+20 Ticks)" -> jump step_fine
+
+                label step_fast:
+                    :: 40 synchrone Ticks ausführen @->{
+                        CoopGateStarter.Session session = CoopGateStarter.Session.fromState(state);
+                        session.advanceTicks(40);
+                        session.syncToStage(state, scene);
+                    }<<
+                    play sound "assets/audio/switch_click.wav"
+                    player1 "Tick [coop_ticks] ([lobby_state]): P1=[p1_x], P2=[p2_x], Synchron=[clients_agree]."
+                    jump puzzle_step
+
+                label step_fine:
+                    :: 20 synchrone Ticks ausführen @->{
+                        CoopGateStarter.Session session = CoopGateStarter.Session.fromState(state);
+                        session.advanceTicks(20);
+                        session.syncToStage(state, scene);
+                    }<<
+                    play sound "assets/audio/switch_click.wav"
+                    player2 "Tick [coop_ticks] ([lobby_state]): P1=[p1_x], P2=[p2_x], Tor offen=[gate_open]."
+                    jump puzzle_step
+
+                label gate_opened:
+                    $ puzzles_solved = puzzles_solved + 1
+                    $ last_gate_open_tick = coop_ticks
+                    $ last_clients_agree = clients_agree
+                    $ last_lobby_state = lobby_state
+                    $ last_coop_mode = coop_mode
+                    $ last_split_non_overlapping = split_non_overlapping
+                    if coop_mode == "LOOPBACK_ONLINE":
+                        $ loopback_solved = loopback_solved + 1
+                    else:
+                        $ splitscreen_solved = splitscreen_solved + 1
+                    play sound "assets/audio/victory.wav"
+                    guide "Koop-Tor geöffnet bei Tick [coop_ticks] im Modus [coop_mode]! Beide Druckplatten aktiv."
+                    stop music fadeout 0.8
+                    return
+                """;
+    }
+
+    private static String screensScript(String title) {
+        return """
+                // Datei: ui/screens.vjava (COOP_LOCAL_ONLINE)
+                screen coop_hud():
+                    zorder 50
+                    frame:
+                        xalign 0.02
+                        yalign 0.02
+                        background "assets/images/ui/dialog_frame.png"
+                        vbox:
+                            spacing 6
+                            text "%s - [coop_mode]" size 20
+                            text "Lobby: [lobby_state] | Tick: [coop_ticks] | Split: [split_layout]" size 16
+                            text "P1: [p1_x] | P2: [p2_x] | Tor: [gate_open] | Sync: [clients_agree]" size 15
+                """.formatted(title);
+    }
+
+    private static String englishScript() {
+        return """
+                // Datei: tl/english/translations.vjava (COOP_LOCAL_ONLINE)
+                translate english strings:
+                    old "Zwei-Spieler-Koop-Kammer bereit! Wählt lokalen Splitscreen oder Loopback-Netzwerk-Session."
+                    new "Two-player co-op chamber ready! Choose local splitscreen or loopback network session."
+                    old "Splitscreen aktiv ([split_layout]): Wir bewegen uns gleichzeitig auf beide Druckplatten!"
+                    new "Splitscreen active ([split_layout]): Let us move onto both pressure plates together!"
+                    old "Loopback-Lobby bereit ([lobby_state]): Beide Clients synchronisieren jeden Tick!"
+                    new "Loopback lobby ready ([lobby_state]): Both clients stay synchronized every tick!"
+                    old "Tick [coop_ticks] ([lobby_state]): P1=[p1_x], P2=[p2_x], Synchron=[clients_agree]."
+                    new "Tick [coop_ticks] ([lobby_state]): P1=[p1_x], P2=[p2_x], Sync=[clients_agree]."
+                    old "Tick [coop_ticks] ([lobby_state]): P1=[p1_x], P2=[p2_x], Tor offen=[gate_open]."
+                    new "Tick [coop_ticks] ([lobby_state]): P1=[p1_x], P2=[p2_x], Gate open=[gate_open]."
+                    old "Koop-Tor geöffnet bei Tick [coop_ticks] im Modus [coop_mode]! Beide Druckplatten aktiv."
+                    new "Co-op gate opened at tick [coop_ticks] in mode [coop_mode]! Both pressure plates active."
+                """;
+    }
+
+    private static byte[] renderChamberBg() {
+        byte[] rgba = new byte[BG_WIDTH * BG_HEIGHT * 4];
+        int mid = BG_WIDTH / 2;
+        for (int y = 0; y < BG_HEIGHT; y++) {
+            for (int x = 0; x < BG_WIDTH; x++) {
+                boolean divider = Math.abs(x - mid) <= 2;
+                boolean floor = y >= 245;
+                boolean arch = Math.abs(x - mid) < 42 && y >= 110 && y < 245;
+                int rgb;
+                if (divider) {
+                    rgb = 0x58a6ff;
+                } else if (arch) {
+                    rgb = 0x2a354d;
+                } else if (floor) {
+                    boolean tile = ((x / 24 + y / 24) & 1) == 0;
+                    rgb = x < mid ? (tile ? 0x22384f : 0x1b2d40) : (tile ? 0x453022 : 0x38261b);
+                } else {
+                    float t = y / (float) BG_HEIGHT;
+                    int r = Math.clamp(Math.round((x < mid ? 14 : 26) + 18 * t), 0, 255);
+                    int g = Math.clamp(Math.round((x < mid ? 22 : 20) + 18 * t), 0, 255);
+                    int b = Math.clamp(Math.round((x < mid ? 42 : 34) + 24 * t), 0, 255);
+                    rgb = (r << 16) | (g << 8) | b;
+                }
+                putPixel(rgba, BG_WIDTH, x, y, rgb, 255);
             }
         }
-        boolean agree = last.equals(first.view()) && last.equals(second.view());
-        return new Result(gateOpenTick, lobby.state().name(), agree);
+        return rgba;
+    }
+
+    private static void writeCircleSprite(Path file, int fillRgb, int innerRgb) {
+        byte[] rgba = new byte[SPRITE_SIZE * SPRITE_SIZE * 4];
+        int cx = SPRITE_SIZE / 2;
+        int cy = SPRITE_SIZE / 2;
+        int r = SPRITE_SIZE / 2 - 4;
+        for (int y = 0; y < SPRITE_SIZE; y++) {
+            for (int x = 0; x < SPRITE_SIZE; x++) {
+                int dx = x - cx;
+                int dy = y - cy;
+                int d2 = dx * dx + dy * dy;
+                if (d2 <= r * r) {
+                    putPixel(rgba, SPRITE_SIZE, x, y, d2 <= (r / 2) * (r / 2) ? innerRgb : fillRgb, 255);
+                }
+            }
+        }
+        TextureManager.writePng(file, SPRITE_SIZE, SPRITE_SIZE, rgba);
+    }
+
+    private static void writePlateSprite(Path file, int accentRgb) {
+        byte[] rgba = new byte[SPRITE_SIZE * SPRITE_SIZE * 4];
+        for (int y = 24; y < SPRITE_SIZE - 8; y++) {
+            for (int x = 4; x < SPRITE_SIZE - 4; x++) {
+                boolean top = y < 32;
+                putPixel(rgba, SPRITE_SIZE, x, y, top ? accentRgb : 0x3b4454, 255);
+            }
+        }
+        TextureManager.writePng(file, SPRITE_SIZE, SPRITE_SIZE, rgba);
+    }
+
+    private static void writeGateSprite(Path file) {
+        byte[] rgba = new byte[SPRITE_SIZE * SPRITE_SIZE * 4];
+        for (int y = 4; y < SPRITE_SIZE - 4; y++) {
+            for (int x = 10; x < SPRITE_SIZE - 10; x++) {
+                boolean bar = (x % 8) < 3 || y < 12 || y > SPRITE_SIZE - 12;
+                putPixel(rgba, SPRITE_SIZE, x, y, bar ? 0x8b949e : 0x242c38, 255);
+            }
+        }
+        TextureManager.writePng(file, SPRITE_SIZE, SPRITE_SIZE, rgba);
+    }
+
+    private static byte[] renderDialogFrame(int w, int h) {
+        byte[] rgba = new byte[w * h * 4];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                boolean border = x < 2 || y < 2 || x >= w - 2 || y >= h - 2;
+                putPixel(rgba, w, x, y, border ? 0x58a6ff : 0x101828, border ? 245 : 220);
+            }
+        }
+        return rgba;
+    }
+
+    private static void putPixel(byte[] rgba, int width, int x, int y, int rgb, int a) {
+        int idx = (y * width + x) * 4;
+        rgba[idx] = (byte) ((rgb >> 16) & 0xFF);
+        rgba[idx + 1] = (byte) ((rgb >> 8) & 0xFF);
+        rgba[idx + 2] = (byte) (rgb & 0xFF);
+        rgba[idx + 3] = (byte) a;
+    }
+
+    private static void writeTone(Path file, double[] freqs, double seconds) throws IOException {
+        AudioDecoder.DecodedAudio audio = AudioDecoder.synthesizeChord(freqs, seconds, AUDIO_RATE, 0.24f);
+        Files.createDirectories(file.getParent());
+        Files.write(file, AudioDecoder.encodeWav(audio.pcm16(), audio.channels(), audio.sampleRate()));
+    }
+
+    private static void writeUtf8(Path file, String content) throws IOException {
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, content, StandardCharsets.UTF_8);
     }
 
     /** Autoritativer Server der Loopback-Sitzung; besitzt die Positionen und den Torzustand. */

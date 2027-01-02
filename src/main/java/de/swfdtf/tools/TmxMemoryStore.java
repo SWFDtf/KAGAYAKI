@@ -1,5 +1,6 @@
 package de.swfdtf.tools;
 
+import org.xml.sax.Attributes;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
@@ -525,10 +526,26 @@ public final class TmxMemoryStore {
         private final List<String> errors;
         private boolean inExternalSubset;
         private boolean sawDtd;
+        private int depth;
 
         DtdHandler(byte[] dtd, List<String> errors) {
             this.dtd = dtd;
             this.errors = errors;
+        }
+
+        @Override
+        public void startElement(String uri, String localName, String qName, Attributes attributes)
+                throws SAXException {
+            if (++depth > MAX_DEPTH) {
+                throw new SAXException("TMX zu tief verschachtelt");
+            }
+        }
+
+        @Override
+        public void endElement(String uri, String localName, String qName) {
+            if (depth > 0) {
+                depth--;
+            }
         }
 
         @Override

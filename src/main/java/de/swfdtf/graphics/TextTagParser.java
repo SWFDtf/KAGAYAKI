@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -49,6 +50,27 @@ public final class TextTagParser {
         /** {@code {fast}} — reveal all characters prior to this tag instantaneously. */
         FAST
     }
+
+    /** Betonungszeichen für {@code {em=...}} ({@code #2657}). */
+    static final Map<String, String> EMPHASIS_MARKS = Map.of("dot", "\u2022", "circle", "\u25CB", "sesame", "\uFE45");
+
+    /** OpenType-Merkmalsmarke für {@code {raw-layout}}: feste Zellen, kein Kerning, kein Umbruch ({@code #2782}). */
+    static final String RAW_FEATURE = "rawl";
+
+    /** Merkmalsmarke für {@code {underline=wave}} ({@code #2722}). */
+    static final String WAVY_FEATURE = "wavy";
+
+    /** Merkmalsmarke für {@code {frac}}: Zähler hoch, Bruchstrich, Nenner klein ({@code #2666}). */
+    static final String FRACTION_FEATURE = "frac";
+
+    /** Zähler eines {@code {frac}}, vom Layout aus {@link #FRACTION_FEATURE} abgeleitet. */
+    static final String NUMERATOR_FEATURE = "numr";
+
+    /** Lesungs-Marke für {@code {warichu}}: zwei halbhohe Zeilen statt Ruby ({@code #2658}). */
+    static final String WARICHU_MARK = "\uFFF9warichu";
+
+    /** Lesungs-Marke eines leeren Spans für {@code {dropcap=N}}, gefolgt von der Zeilenzahl ({@code #2668}). */
+    static final String DROPCAP_MARK = "\uFFF9dropcap";
 
     /**
      * Immutable active style state attached to a {@link TextSpan}.
@@ -119,6 +141,20 @@ public final class TextTagParser {
                 null,
                 null
         );
+
+        /** Derselbe Stil in fett. */
+        TextStyle asBold() {
+            return new TextStyle(true, italic, underline, strikethrough, smallCaps, colorHex, alpha, fontSize,
+                    sizeDelta, fontPath, kerning, cps, wave, jitter, gradientStartHex, gradientEndHex,
+                    hyperlinkTarget, otFeatures, axisSettings);
+        }
+
+        /** Derselbe Stil mit anderem Zeichenabstand. */
+        TextStyle withKerning(float value) {
+            return new TextStyle(bold, italic, underline, strikethrough, smallCaps, colorHex, alpha, fontSize,
+                    sizeDelta, fontPath, value, cps, wave, jitter, gradientStartHex, gradientEndHex,
+                    hyperlinkTarget, otFeatures, axisSettings);
+        }
 
         /**
          * Liefert die aktiven OpenType-Features dieses Stils ({@code #2649}).
@@ -600,6 +636,7 @@ public final class TextTagParser {
         private int rubyBaseSpanStart = -1;
         private int rubyBaseSpanEnd = -1;
         private String shorthandRubyReading = null;
+        private String emphasisMark;
 
         private boolean inRubyReading = false;
         private final StringBuilder rubyReadingBuffer = new StringBuilder();
@@ -617,8 +654,55 @@ public final class TextTagParser {
             if (currentRun.length() == 0) {
                 return;
             }
-            spans.add(new TextSpan(currentRun.toString(), currentStyle(), shorthandRubyReading, null));
+            if (emphasisMark == null || shorthandRubyReading != null) {
+                spans.add(new TextSpan(currentRun.toString(), currentStyle(), shorthandRubyReading, null));
+            } else {
+                // #2657: je Zeichencluster ein Punkt, mittig darüber.
+                for (String cluster : marked(currentRun)) {
+                    spans.add(new TextSpan(cluster, currentStyle(), cluster.isBlank() ? null : emphasisMark, null));
+                }
+            }
             currentRun.setLength(0);
+        }
+
+        // Zeichen samt angehängten Marken. Ohne BreakIterator, den der Web-Build nicht kennt.
+        private static List<String> marked(CharSequence text) {
+            List<String> clusters = new ArrayList<>();
+            StringBuilder cluster = new StringBuilder();
+            text.codePoints().forEach(cp -> {
+                int type = Character.getType(cp);
+                boolean joins = type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK
+                        || type == Character.ENCLOSING_MARK || cp == 0x200D
+                        || cluster.length() > 0 && cluster.charAt(cluster.length() - 1) == '\u200D';
+                if (!joins && cluster.length() > 0) {
+                    clusters.add(cluster.toString());
+                    cluster.setLength(0);
+                }
+                cluster.appendCodePoint(cp);
+            });
+            if (cluster.length() > 0) {
+                clusters.add(cluster.toString());
+            }
+            return clusters;
+        }
+
+        private boolean handleEmphasisStart(String arg) {
+            String mark = arg == null ? null : EMPHASIS_MARKS.get(arg);
+            if (mark == null) {
+                return false;
+            }
+            flushSpan();
+            emphasisMark = mark;
+            return true;
+        }
+
+        private boolean handleEmphasisEnd(String arg) {
+            if (arg != null || emphasisMark == null) {
+                return false;
+            }
+            flushSpan();
+            emphasisMark = null;
+            return true;
         }
 
         TextStyle currentStyle() {
@@ -692,15 +776,29 @@ public final class TextTagParser {
                 case "/rb" -> handleRubyBaseEnd(arg);
                 case "rt" -> handleRubyReadingStart(arg);
                 case "/rt" -> handleRubyReadingEnd(arg);
+                case "em" -> handleEmphasisStart(arg);
+                case "/em" -> handleEmphasisEnd(arg);
                 case "ruby" -> handleRubyShorthandStart(arg);
                 case "/ruby" -> handleRubyShorthandEnd(arg);
                 case "image" -> handleInlineImage(arg);
+                case "icon" -> arg != null && arg.matches("[A-Za-z0-9_-]+")
+                        && handleInlineImage("assets/images/icons/" + arg + ".png");
                 case "a" -> handleNonBlankPush(hyperlinkStack, arg);
                 case "/a" -> popStack(hyperlinkStack, arg);
                 case "ot" -> handleNonBlankPush(otStack, arg);
                 case "/ot" -> popStack(otStack, arg);
                 case "axis" -> handleAxis(arg);
                 case "/axis" -> popStack(axisStack, arg);
+
+                case "raw-layout" -> arg == null && handleNonBlankPush(otStack, RAW_FEATURE);
+                case "/raw-layout" -> popStack(otStack, arg);
+                case "underline" -> "wave".equals(arg) && handleWavyStart();
+                case "/underline" -> arg == null && handleWavyEnd();
+                case "frac" -> arg == null && handleNonBlankPush(otStack, FRACTION_FEATURE);
+                case "/frac" -> popStack(otStack, arg);
+                case "warichu" -> arg == null && handleRubyShorthandStart(WARICHU_MARK);
+                case "/warichu" -> handleRubyShorthandEnd(arg);
+                case "dropcap" -> handleDropCap(arg);
 
                 case "wave" -> pushFlag(() -> waveDepth++);
                 case "/wave" -> arg == null && popFlag(() -> waveDepth = Math.max(0, waveDepth - 1));
@@ -947,6 +1045,28 @@ public final class TextTagParser {
             }
             flushSpan();
             shorthandRubyReading = null;
+            return true;
+        }
+
+        private boolean handleWavyStart() {
+            handleNonBlankPush(otStack, WAVY_FEATURE);
+            underlineDepth++;
+            return true;
+        }
+
+        private boolean handleWavyEnd() {
+            popStack(otStack, null);
+            underlineDepth = Math.max(0, underlineDepth - 1);
+            return true;
+        }
+
+        // Leerer Marker-Span: das nächste Zeichen wird zur Initiale (#2668).
+        private boolean handleDropCap(String arg) {
+            if (arg == null || !arg.matches("[2-6]")) {
+                return false;
+            }
+            flushSpan();
+            spans.add(new TextSpan("", currentStyle(), DROPCAP_MARK + arg, null));
             return true;
         }
 
