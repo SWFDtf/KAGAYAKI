@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -95,5 +97,29 @@ class DisplayScaleTrackerTest {
         DisplayScaleTracker tracker = new DisplayScaleTracker(10, 10, 1f, 10);
         tracker.onContentScaleChanged(0f, Float.NaN);
         assertEquals(0, tracker.beginFrame().generation());
+    }
+
+    @Test
+    void concurrentScaleCallbacksAlwaysYieldPixelExactStates() throws InterruptedException {
+        DisplayScaleTracker tracker = new DisplayScaleTracker(1280, 720, 1.0f, 16);
+        AtomicBoolean done = new AtomicBoolean(false);
+        CountDownLatch started = new CountDownLatch(1);
+        Thread callbackThread = new Thread(() -> {
+            started.countDown();
+            for (int i = 0; i < 500; i++) {
+                float s = (i % 2 == 0) ? 2.0f : 1.0f;
+                tracker.onContentScaleChanged(s, s);
+            }
+            done.set(true);
+        }, "scale-callback-test");
+        callbackThread.start();
+        started.await();
+        while (!done.get()) {
+            DisplayScaleTracker.State current = tracker.beginFrame();
+            assertTrue(current.pixelExact());
+            assertEquals(Math.max(1, Math.round(16 * current.scale())), current.fontRasterPixels());
+        }
+        callbackThread.join();
+        assertTrue(tracker.beginFrame().pixelExact());
     }
 }

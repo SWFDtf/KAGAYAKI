@@ -1,8 +1,610 @@
-# `de.swfdtf.tools`: IdeSetup bis LocalizationWorkspace.Status
+# `de.swfdtf.tools`: GlossaryStemmer bis LintAutofixer
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `GlossaryStemmer`
+
+```text
+final enum GlossaryStemmer
+```
+
+Sprachspezifische, lemmagestützte Stammformerkennung für den `GlossaryVerifier` (`#2640`). Statt Wörter blind auf einen Stamm zu kürzen (was „Messe“ und „Messer“ zusammenwirft), werden zu jeder bekannten Benennung die erlaubten Flexionsformen und die plausiblen, aber falschen Formen gebildet. Deutsch kennt Genus-Paradigmen (Genitiv, Dativ Plural, n-Deklination, Umlautplural), Englisch Plural und Genitiv.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `GERMAN` | Deutsch. |
+| `ENGLISH` | Englisch. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GlossaryStemmer[] values()` | – | – | – | – |
+| `static GlossaryStemmer valueOf(String name)` | – | `name` | – | – |
+| `static GlossaryStemmer forLanguage(String language)` | Wählt den Stemmer zu einem Sprachcode. | `language`: Sprachcode wie `de-DE` oder `en` | Stemmer | `IllegalArgumentException`: für andere Sprachen |
+| `Set<String> validForms(String lemma, String plural, String gender)` | Liefert die korrekt gebeugten Formen eines Substantivs (kleingeschrieben). | `lemma`: Grundform<br>`plural`: Pluralform oder `null` (dann werden alle regelmäßigen Plurale akzeptiert)<br>`gender`: Genus oder `null` | erlaubte Formen | – |
+| `boolean isInflectionOf(String token, String lemma, String plural)` | Prüft, ob ein Wort wie eine Flexionsform des Lemmas aussieht – ob korrekt oder nicht. | `token`: Wort (kleingeschrieben)<br>`lemma`: Grundform<br>`plural`: Pluralform oder `null` | `true`, wenn Stamm plus Flexionsendung vorliegt | – |
+| `Boolean attributeForm(String token, String lemma)` | Prüft ein Attribut (Adjektiv) einer Mehrwortbenennung. | `token`: Wort (kleingeschrieben)<br>`lemma`: Adjektiv der Benennung | `TRUE` korrekt gebeugt, `FALSE` gleicher Stamm mit unzulässiger Endung, `null` anderes Wort | – |
+
+## `GlossaryVerifier`
+
+```text
+final class GlossaryVerifier
+```
+
+LQA-Prüfung übersetzter Zeilen gegen ein `TbxGlossary` (`#2640`). Verbotenes Synonym: Eine als veraltet/verboten markierte Benennung kommt in irgendeiner Flexionsform vor. Falsch gebeugt: Ein Wort besteht aus dem Stamm einer erlaubten Benennung und einer Flexionsendung, gehört aber nicht zu deren Paradigma (z. B. „des Schwertens“, „die Baume“ bei Plural „Bäume“). Zusammensetzungen und fremde Wörter mit gleichem Anfang werden nicht gemeldet; im Deutschen zählen Substantive nur großgeschrieben. Nicht erkannt werden Fehler, die selbst eine gültige Form desselben Wortes sind (z. B. falscher Kasus bei korrekter Form).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlossaryVerifier(TbxGlossary glossary, String language)` | Bereitet die Prüfung für eine Zielsprache vor. | `glossary`: Glossar<br>`language`: Zielsprache, `de*` oder `en*` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<GlossaryVerifier.Finding> verify(String text)` | Prüft eine Zeile. | `text`: übersetzter Text | Befunde in Textreihenfolge | – |
+
+## `GlossaryVerifier.Finding`
+
+```text
+static final record GlossaryVerifier.Finding
+```
+
+Ein Befund.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `GlossaryVerifier.Kind` | Art |
+| `found` | `String` | gefundene Textstelle |
+| `start` | `int` | Position im Text |
+| `entryId` | `String` | Kennung des Begriffseintrags |
+| `suggestion` | `String` | zu verwendende Benennung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Finding(GlossaryVerifier.Kind kind, String found, int start, String entryId, String suggestion)` | – | `kind`<br>`found`<br>`start`<br>`entryId`<br>`suggestion` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `GlossaryVerifier.Kind kind()` | – | – | – | – |
+| `String found()` | – | – | – | – |
+| `int start()` | – | – | – | – |
+| `String entryId()` | – | – | – | – |
+| `String suggestion()` | – | – | – | – |
+
+## `GlossaryVerifier.Kind`
+
+```text
+static final enum GlossaryVerifier.Kind
+```
+
+Art eines Befunds.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FORBIDDEN_SYNONYM` | Verbotene Benennung. |
+| `WRONG_INFLECTION` | Falsch gebeugte Fachbenennung. |
+| `SPELLING_VARIANT` | Abweichende Umschrift eines Namens, z. B. `Kagajaki` (`#2741`). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GlossaryVerifier.Kind[] values()` | – | – | – | – |
+| `static GlossaryVerifier.Kind valueOf(String name)` | – | `name` | – | – |
+
+## `GlShaderPipelineFactory`
+
+```text
+final class GlShaderPipelineFactory implements ShaderHotReloader.PipelineFactory<ShaderProgram>
+```
+
+Pipeline-Fabrik des `ShaderHotReloader` für OpenGL (`#4650`): kompiliert und linkt `ShaderProgram`s auf dem Hintergrund-Thread in einem eigenen, mit dem Render-Kontext geteilten GLFW-Kontext, damit der Render-Thread nicht blockiert. Das fertige Programm wird mit `glFinish()` sichtbar gemacht und vom Render-Thread bei `destroy` gelöscht. Das versteckte Fenster des geteilten Kontexts muss auf dem Haupt-Thread erzeugt werden (macOS); siehe `createSharedContext(long)`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlShaderPipelineFactory(long sharedWindow)` | Erzeugt die Fabrik. | `sharedWindow`: GLFW-Fenster, das mit dem Render-Kontext Objekte teilt (aus `createSharedContext`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static long createSharedContext(long share)` | Erzeugt ein verstecktes Fenster, dessen Kontext die Objekte des Kontexts von `share` teilt. Muss auf dem Haupt-Thread aufgerufen werden. | `share`: Render-Fenster | Fensterhandle für `GlShaderPipelineFactory(long)` | – |
+| `ShaderProgram create(ShaderHotReloader.Program program)` | – | `program` | – | `ShaderHotReloader.ShaderCompileException` |
+| `void destroy(ShaderProgram pipeline)` | – | `pipeline` | – | – |
+
+## `GltfAssetImporter`
+
+```text
+final class GltfAssetImporter implements AssetImporter
+```
+
+Importer `kagayaki.model.gltf` (`#5631`) für glTF-2.0-JSON-Dateien. Der Importer validiert Version und Struktur und legt die Zusammenfassung `{@value #ARTIFACT}` ab. Er liest ausschließlich die übergebenen Bytes (keine Dateizugriffe). GLB-Container werden abgelehnt. Jede Änderung am Ausgabeformat erhöht `VERSION`; dadurch werden nur glTF-Assets beim nächsten Import neu erzeugt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ID` | `String` | `"kagayaki.model.gltf"` | Stabile Importer-ID. |
+| `ARTIFACT` | `String` | `"model.summary"` | Artefaktname der Zusammenfassung. |
+| `VERSION` | `int` | `1` | Aktuelle Importer-Version. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GltfAssetImporter()` | Erzeugt den Importer. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String id()` | – | – | – | – |
+| `int version()` | – | – | – | – |
+| `void importAsset(byte[] source, ImportSettings settings, ImportContext context)` | – | `source`<br>`settings`<br>`context` | – | – |
+
+## `GlyphCoverageHeatmap`
+
+```text
+final class GlyphCoverageHeatmap
+```
+
+Codepoint-Bedarf je Sprache und geschätzte Ersparnis durch Subsetting als CSV (`#2694`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String csv(OpenTypeFontFile font, long fontBytes, Map<String, SortedSet<Integer>> required)` | Zählt die Abdeckung je Sprache als CSV. | `font`: Schrift<br>`fontBytes`: Größe der Schriftdatei<br>`required`: Codepoints je Sprache, z. B. aus `FontCoverage#requiredByLanguage` | CSV `language,codepoints,missing,used_glyphs,estimated_saving_bytes`, letzte Zeile über alle | – |
+
+## `GoapPlanInspector`
+
+```text
+final class GoapPlanInspector extends VBox
+```
+
+Suchbaum einer GOAP-Planung im Studio-Overlay (`#4460`): je Knoten eine Zeile mit g, h und f, der gewählte Minimalpfad hervorgehoben, verworfene Aktionen mit der fehlenden Vorbedingung.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GoapPlanInspector(GoapTrace trace, IntFunction<String> factName)` | Baut die Anzeige aus einem Suchprotokoll. | `trace`: Protokoll einer Suche<br>`factName`: Name eines Faktbits | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `List<GoapPlanInspector.Row> rows()` | Zeilen in Anzeigereihenfolge (Tiefensuche). | – | Zeilen | – |
+
+## `GoapPlanInspector.Row`
+
+```text
+static final record GoapPlanInspector.Row
+```
+
+Eine Zeile der Anzeige.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `depth` | `int` | Tiefe im Suchbaum |
+| `text` | `String` | Beschriftung |
+| `chosen` | `boolean` | Teil des gewählten Pfads |
+| `rejected` | `boolean` | verworfene Aktion |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Row(int depth, String text, boolean chosen, boolean rejected)` | – | `depth`<br>`text`<br>`chosen`<br>`rejected` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int depth()` | – | – | – | – |
+| `String text()` | – | – | – | – |
+| `boolean chosen()` | – | – | – | – |
+| `boolean rejected()` | – | – | – | – |
+
+## `GpuInfoInspector`
+
+```text
+final class GpuInfoInspector
+```
+
+Geräte-Inspektor für GPU-Informationen (`#5587`), der prüfbare Teil: Renderer, Treiberversion, Extensions und Limits aus den Rohwerten einer GL-Abfrage. Die Abfrage selbst und die Studio-Anzeige sind nicht enthalten; die Extension-Zeichenkette ist das Ergebnis von `glGetString(GL_EXTENSIONS)` bzw. der Einzelabfragen mit `glGetStringi`.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static GpuInfoInspector.GpuInfo parse(String renderer, String vendor, String version, String extensionsRaw, Map<String, Long> limits)` | Baut die Inspektor-Sicht aus den Rohwerten. Leerraum trennt Extensions; doppelte Namen werden entfernt. | `renderer`: Renderer-Name<br>`vendor`: Hersteller<br>`version`: Treiberversion<br>`extensionsRaw`: Extension-Zeichenkette, durch Leerraum getrennt; `null` gilt als leer<br>`limits`: benannte Limits | Inspektor-Sicht | – |
+| `static String render(GpuInfoInspector.GpuInfo info)` | Textdarstellung für den Inspektor: Kopfzeilen, Limits und jede Extension in einer Zeile. | `info`: Inspektor-Sicht | mehrzeiliger Text | – |
+
+## `GpuInfoInspector.GpuInfo`
+
+```text
+static final record GpuInfoInspector.GpuInfo
+```
+
+Gesammelte GPU-Informationen eines Geräts.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `renderer` | `String` | Renderer-Name |
+| `vendor` | `String` | Hersteller |
+| `version` | `String` | Treiberversion als Zeichenkette |
+| `extensions` | `List<String>` | sortierte, eindeutige Extension-Namen |
+| `limits` | `Map<String, Long>` | benannte Limits mit ihrem Wert, sortiert nach Name |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GpuInfo(String renderer, String vendor, String version, List<String> extensions, Map<String, Long> limits)` | Kompakter Konstruktor: kopiert Listen und Map unveränderlich. | `renderer`<br>`vendor`<br>`version`<br>`extensions`<br>`limits` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String renderer()` | – | – | – | – |
+| `String vendor()` | – | – | – | – |
+| `String version()` | – | – | – | – |
+| `List<String> extensions()` | – | – | – | – |
+| `Map<String, Long> limits()` | – | – | – | – |
+
+## `GrammarRailroadDocs`
+
+```text
+final class GrammarRailroadDocs
+```
+
+Erzeugt Railroad-Diagramme (SVG) aller Grammatikregeln für die Sprachreferenz (`#5367`): die Kernsprache aus `vjava.ungram` und die Story-DSL aus den `ebnf`-Blöcken von `docs/VJAVA_EBNF.md`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `OUTPUT` | `String` | `"docs/grammatik-diagramme.html"` | Zieldatei relativ zur Repository-Wurzel. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String generate(String ungram, String ebnfDoc)` | Baut die Referenzseite. | `ungram`: Inhalt von `vjava.ungram`<br>`ebnfDoc`: Inhalt von `docs/VJAVA_EBNF.md` | vollständiges HTML-Dokument | – |
+| `static String generate(Path repoRoot)` | Erzeugt die Seite aus dem Repository-Stand. | `repoRoot`: Repository-Wurzel | HTML | `IOException`: bei Lesefehlern |
+| `static void main(String[] args)` | Schreibt `{@value #OUTPUT}`. | `args`: optional die Repository-Wurzel | – | `IOException`: bei Ein-/Ausgabefehlern |
+
+## `HiddenCharSanitizer`
+
+```text
+final class HiddenCharSanitizer
+```
+
+Findet unsichtbare Zeichen aus Word oder Google Docs (`#2738`) und bringt `.vjava`-Dateien auf NFC mit `LF` (`#2760`). Aufruf: `HiddenCharSanitizer <ordner> [--fix]`; Exit-Code 1, solange Befunde offen sind.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QaFinding> scan(String text)` | Sucht versteckte Zeichen, NFD und CR. | `text`: Dateiinhalt | ein Befund je verstecktem Zeichen mit Zeile und Spalte, dazu NFD und `CR` | – |
+| `static String strip(String text)` | Bereinigt einen Text. | `text`: Dateiinhalt | ohne unsichtbare Zeichen, Sonderleerzeichen als Leerzeichen, NFC und `LF` | – |
+| `static List<String> run(Path root, boolean fix)` | Prüft alle `.vjava`-Dateien unter `root`. | `root`: Projektordner<br>`fix`: Dateien bereinigen | Befunde als `Datei: Meldung`, vor dem Bereinigen | `IOException`: bei Lese- oder Schreibfehlern |
+| `static void main(String[] args)` | Kommandozeile. | `args`: Ordner und wahlweise `--fix` | – | `IOException`: bei Lese- oder Schreibfehlern |
+
+## `HotFontWatcher`
+
+```text
+final class HotFontWatcher implements Runnable
+```
+
+Lädt im laufenden Studio geänderte Projektschriften neu (`#2795`). Geprüft werden die Änderungszeiten unter `fonts/` und `assets/fonts/`; ein `WatchService` meldet unter macOS erst nach Sekunden. `run()` gehört auf den Render-Thread, weil das Neuladen Texturen freigibt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HotFontWatcher(Path projectRoot, FontManager fonts)` | Merkt sich den jetzigen Stand; nur spätere Änderungen werden geladen. | `projectRoot`: Projektwurzel<br>`fonts`: Schriftverwaltung der Engine | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void run()` | – | – | – | – |
+
+## `HotReloadChangeSet`
+
+```text
+final class HotReloadChangeSet
+```
+
+Änderungserkennung für das drahtlose Hot-Reload auf Mobilgeräten (`#5489`). Erzeugt aus einem Verzeichnis einen Snapshot (`relativer Pfad -> SHA-256`) und ermittelt daraus, welche Dateien hinzugekommen, geändert oder entfernt wurden. Nur die geänderten Dateien sollen anschließend an das Gerät gesendet werden. Der WebSocket-Transport und das Einspielen auf einem laufenden Mobil-Build sind hier nicht enthalten. Das Akzeptanzkriterium (Änderung auf dem Gerät in unter 2 s) braucht ein echtes Gerät im selben Netz.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Map<String, String> snapshot(Path root)` | Erstellt einen Snapshot aller regulären Dateien unterhalb der Wurzel. Versteckte Verzeichnisse werden übersprungen. | `root`: Projekt- oder Asset-Wurzel | sortierte Zuordnung relativer Pfad zu SHA-256 in Hex | `IOException`: wenn eine Datei nicht gelesen werden kann |
+| `static List<HotReloadChangeSet.Change> diff(Map<String, String> before, Map<String, String> after)` | Vergleicht zwei Snapshots. | `before`: Snapshot vor der Änderung<br>`after`: Snapshot nach der Änderung | Änderungen, sortiert nach Pfad; leer, wenn nichts geändert wurde | – |
+
+## `HotReloadChangeSet.Change`
+
+```text
+static final record HotReloadChangeSet.Change
+```
+
+Eine Dateiänderung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `path` | `String` | relativer Pfad mit `/` als Trenner |
+| `kind` | `HotReloadChangeSet.Kind` | Art der Änderung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Change(String path, HotReloadChangeSet.Kind kind)` | – | `path`<br>`kind` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String path()` | – | – | – | – |
+| `HotReloadChangeSet.Kind kind()` | – | – | – | – |
+
+## `HotReloadChangeSet.Kind`
+
+```text
+static final enum HotReloadChangeSet.Kind
+```
+
+Art einer Änderung.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `ADDED` | Datei neu hinzugekommen. |
+| `CHANGED` | Datei geändert. |
+| `REMOVED` | Datei entfernt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static HotReloadChangeSet.Kind[] values()` | – | – | – | – |
+| `static HotReloadChangeSet.Kind valueOf(String name)` | – | `name` | – | – |
+
+## `HotSwapCompatibilityCheck`
+
+```text
+final class HotSwapCompatibilityCheck
+```
+
+Prüft vor dem Anwenden eines Patches, ob nahtloser Hot-Swap möglich ist oder ein Soft-Reset nötig wird (`#1297`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HotSwapCompatibilityCheck()` | Erzeugt die Prüfung. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `HotSwapCompatibilityCheck.Report check(VJavaAst.ProjectAst oldProject, VJavaAst.ProjectAst newProject, Set<String> activeLabels)` | Vergleicht zwei Stände. | `oldProject`: laufender AST<br>`newProject`: neuer AST<br>`activeLabels`: Labels im Callstack einschließlich des aktuellen | Bericht | – |
+| `HotSwapCompatibilityCheck.Report applyIfSafe(ScriptSession session, VJavaAst.ProjectAst running, VJavaAst.ProjectAst newProject)` | Wendet den Patch nur an, wenn er nahtlos möglich ist; sonst bleibt die Sitzung unverändert. | `session`: laufende Sitzung<br>`running`: AST, den die Sitzung ausführt<br>`newProject`: neuer AST | Bericht mit Hinweisen | – |
+
+## `HotSwapCompatibilityCheck.Report`
+
+```text
+static final record HotSwapCompatibilityCheck.Report
+```
+
+Ergebnis der Prüfung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `warnings` | `List<String>` | Gründe für einen Soft-Reset; leer = nahtlos |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(List<String> warnings)` | – | `warnings` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean seamless()` | Ob der Patch nahtlos angewendet werden kann. | – | `true` ohne Warnungen | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<String> warnings()` | – | – | – | – |
+
+## `HumanoidAvatarMapper`
+
+```text
+final class HumanoidAvatarMapper
+```
+
+Automatische Humanoid-Avatar-Zuordnung anhand von Bone-Namen und Hierarchie (`#4881`). Erkennt gängige Benennungsschemata (Mixamo `mixamorig:*`, Unity/VRM, Unreal, Blender `.L/.R`, generische Präfixe) sowie Pflicht-Bones und liefert ein validiertes Mapping auf `HumanoidBone`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HumanoidAvatarMapper()` | Erzeugt einen neuen Mapper. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `HumanoidAvatarMapper.AvatarMapping map(SkeletonAsset skeleton)` | Ordnet die Bones eines Skeletts automatisch den Standard-Humanoid-Bones zu. | `skeleton`: zu analysierendes Skelett | Mapping inklusive Liste fehlender Pflicht-Bones | – |
+
+## `HumanoidAvatarMapper.AvatarMapping`
+
+```text
+static final record HumanoidAvatarMapper.AvatarMapping
+```
+
+Ergebnis einer automatischen Avatar-Zuordnung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `mapping` | `Map<HumanoidAvatarMapper.HumanoidBone, Integer>` | zugeordnete Bone-Indizes im `SkeletonAsset` |
+| `missingRequired` | `List<HumanoidAvatarMapper.HumanoidBone>` | Liste fehlender Pflicht-Bones (leer bei vollständigem Humanoid) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AvatarMapping(Map<HumanoidAvatarMapper.HumanoidBone, Integer> mapping, List<HumanoidAvatarMapper.HumanoidBone> missingRequired)` | – | `mapping`<br>`missingRequired` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isComplete()` | Prüft, ob alle Pflicht-Bones erfolgreich zugeordnet wurden. | – | `true`, wenn vollständig | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<HumanoidAvatarMapper.HumanoidBone, Integer> mapping()` | – | – | – | – |
+| `List<HumanoidAvatarMapper.HumanoidBone> missingRequired()` | – | – | – | – |
+
+## `HumanoidAvatarMapper.HumanoidBone`
+
+```text
+static final enum HumanoidAvatarMapper.HumanoidBone
+```
+
+Standardisierte Pflicht-Bones eines Humanoid-Avatars.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `HIPS` | Hüfte / Becken (Wurzel). |
+| `SPINE` | Wirbelsäule. |
+| `HEAD` | Kopf. |
+| `LEFT_UPPER_ARM` | Linker Oberarm. |
+| `LEFT_LOWER_ARM` | Linker Unterarm. |
+| `LEFT_HAND` | Linke Hand. |
+| `RIGHT_UPPER_ARM` | Rechter Oberarm. |
+| `RIGHT_LOWER_ARM` | Rechter Unterarm. |
+| `RIGHT_HAND` | Rechte Hand. |
+| `LEFT_UPPER_LEG` | Linker Oberschenkel. |
+| `LEFT_LOWER_LEG` | Linker Unterschenkel. |
+| `LEFT_FOOT` | Linker Fuß. |
+| `RIGHT_UPPER_LEG` | Rechter Oberschenkel. |
+| `RIGHT_LOWER_LEG` | Rechter Unterschenkel. |
+| `RIGHT_FOOT` | Rechter Fuß. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static HumanoidAvatarMapper.HumanoidBone[] values()` | – | – | – | – |
+| `static HumanoidAvatarMapper.HumanoidBone valueOf(String name)` | – | `name` | – | – |
+
+## `IcuMigrationCli`
+
+```text
+final class IcuMigrationCli
+```
+
+Codemod für alte Mehrzahl-Behelfe (`#2730`): `[n] Münze(n)` und `[n] Kind/Kinder` werden zu ICU-`plural`. Ohne `--write` nur Vorschläge; zu jedem gehören die erwarteten Ausgaben für 1 und 2.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String convert(String text, Path file, int line, List<IcuMigrationCli.Change> changes)` | Wandelt eine Zeile um und sammelt die Vorschläge. | `text`: Quellzeile<br>`file`: Datei für den Bericht<br>`line`: Zeilennummer<br>`changes`: nimmt die Vorschläge auf | umgewandelte Zeile | – |
+| `static List<IcuMigrationCli.Change> migrate(Path root, boolean write)` | Durchsucht alle `.vjava`-Dateien. | `root`: Projektordner<br>`write`: Dateien ändern | Vorschläge | `IOException`: bei Lese- oder Schreibfehlern |
+| `static void main(String[] args)` | Aufruf: `IcuMigrationCli <projekt> [--write]`. | `args`: Argumente | – | `IOException`: bei Lese- oder Schreibfehlern |
+
+## `IcuMigrationCli.Change`
+
+```text
+static final record IcuMigrationCli.Change
+```
+
+Ein Vorschlag mit Testfall.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `file` | `Path` | Datei |
+| `line` | `int` | Zeile ab 1 |
+| `before` | `String` | alter Text |
+| `after` | `String` | ICU-Ausdruck |
+| `variable` | `String` | Zählvariable |
+| `one` | `String` | erwartete Ausgabe für 1 |
+| `other` | `String` | erwartete Ausgabe für 2 |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Change(Path file, int line, String before, String after, String variable, String one, String other)` | – | `file`<br>`line`<br>`before`<br>`after`<br>`variable`<br>`one`<br>`other` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Path file()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String before()` | – | – | – | – |
+| `String after()` | – | – | – | – |
+| `String variable()` | – | – | – | – |
+| `String one()` | – | – | – | – |
+| `String other()` | – | – | – | – |
 
 ## `IdeSetup`
 
@@ -671,6 +1273,7 @@ AST-zu-KIR-Lowering (`#5249`): senkt Kontrollfluss, `menu`-Konstrukte, Pattern-M
 | `static KagayakiIr.Module lowerSource(String sourceFile, String source)` | Prüft und senkt eine Kernsprachen-Quelle. | `sourceFile`: Dateiname für Positionen<br>`source`: vJava-Quelltext (Modulkopf `module name`) | KIR-Modul aller Funktionen mit skalarer Signatur | `IllegalArgumentException`: bei Typfehlern<br>`UnsupportedConstructException`: bei nicht senkbaren Konstrukten |
 | `static KagayakiIr.Module lower(VJavaTypeChecker.Result checked, String module)` | Senkt alle Funktionen mit skalarer Signatur (`Int`/`Float`/`Bool`/`Unit`) eines typgeprüften Moduls. Funktionen mit anderen Signaturen (Records, Strings, Generics) werden übersprungen. | `checked`: typgeprüftes Programm ohne Fehler<br>`module`: Modulname | KIR-Modul | `UnsupportedConstructException`: bei nicht senkbaren Konstrukten in einer skalaren Funktion |
 | `static IrLowering.LoweredScript lowerScript(VJavaAst.ProjectAst project, String entryLabel)` | Senkt ein VN-Skript ab dem Einstiegslabel (nur von dort erreichbare Labels). | `project`: gescanntes Projekt<br>`entryLabel`: Einstiegslabel | KIR-Modul `script` mit Funktion `main` und Texttabelle | `UnsupportedConstructException`: bei nicht senkbaren Anweisungen |
+| `static IrLowering.LoweredScript lowerScriptForFlow(VJavaAst.ProjectAst project, String entryLabel)` | Senkt ein vollständiges VN-Projekt ab dem Einstiegslabel in ein verifizierbares Kontrollfluss-KIR (`#5306`): Präsentations-, Audio-, Bewegungs- und Java-Block-Anweisungen werden als opake Host-Builtins mit erhaltenem Quellanker abgebildet, dynamische Bedingungen als `flow_cond`-Builtins und Sprung-/Aufruf-/Kollisions-/Timeout-Kanten als explizite KIR-Kontrollflusskanten. | `project`: gescanntes Projekt<br>`entryLabel`: Einstiegslabel | KIR-Modul `script` mit Funktion `main` und Texttabelle | `UnsupportedConstructException`: wenn das Einstiegslabel unbekannt ist |
 
 ## `IrLowering.LoweredScript`
 
@@ -2679,529 +3282,26 @@ GitHub-Linguist-Sprachdefinition für vJava (`#5368`): Eintrag für `languages.y
 | `static String gitattributesLine()` | Zeile für `.gitattributes` eines Repositorys. | – | Attributzeile | – |
 | `static void write(Path dir)` | Schreibt `languages.yml` und `gitattributes` in ein Verzeichnis. | `dir`: Zielverzeichnis | – | `IOException`: bei Schreibfehlern |
 
-## `LiveDirectorOverlay`
+## `LintAutofixer`
 
 ```text
-class LiveDirectorOverlay extends Screen
+final class LintAutofixer
 ```
 
-In-engine Live Director overlay (`Z = 1000`, toggleable via `D`) for inspecting active stage sprites, interactively adjusting transform properties (`xpos`, `ypos`, `zoom`, `alpha`) and attributes, and atomically writing edits back into the originating `.vjava` source script.
+Automatische Lint-Fixes für `vjlint --fix` (`#5312`): wendet sichere, idempotente Korrekturen projektweit über alle `.vjava`-Dateien auf Basis von `VJavaLintEngine` an. Behebt sicher und deterministisch: • unbekannte Sprecher (`UNDEFINED_SPEAKER` / `VJ0037`) durch `Character`-Definitionen, • fehlende Sprung-, Aufruf-, Menü-, Kollisions-, Timer-, Trigger-, Event-, Interaktions-, Overlap-, Cutscene-, Timeout-, Tween-End- und Einstiegs-Labels (`MISSING_*_TARGET`, `MISSING_ENTRY_LABEL`) durch Stub-Labels mit `return`, • negative Fade-Dauern (`NEGATIVE_FADE_DURATION` / `VJ0031`) durch Klemmen auf `0.0`.
 
 **Felder und Konstanten**
 
 | Name | Typ | Wert | Beschreibung |
 | :--- | :--- | :--- | :--- |
-| `SCREEN_NAME` | `String` | `"live_director"` | Canonical screen registry name. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LiveDirectorOverlay(ScriptSession session)` | Creates a `LiveDirectorOverlay` bound to `session` without a `ScreenManager`. | `session`: active script session | – |
-| `LiveDirectorOverlay(ScriptSession session, ScreenManager screenManager)` | Creates a `LiveDirectorOverlay` bound to `session` and optional `ScreenManager`. | `session`: active script session<br>`screenManager`: UI screen manager (nullable) | – |
+| `AUTO_FIXABLE_LINT_CODES` | `Set<String>` | – | Interne Lint-Codes, für die eine sichere automatische Korrektur existiert. |
+| `AUTO_FIXABLE_CODES` | `Set<String>` | – | Katalog-Codes (`VJxxxx`), die zu `AUTO_FIXABLE_LINT_CODES` gehören. |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `boolean toggle()` | Toggles visibility of the Live Director overlay and refreshes stage state when opened. | – | new visibility state (`true` if now visible) | – |
-| `Screen setVisible(boolean visible)` | – | `visible` | – | – |
-| `void onShow()` | – | – | – | – |
-| `boolean triggerKeyBindings(int key, int mods)` | – | `key`<br>`mods` | – | – |
-| `void refreshFromStage()` | Synchronizes sprite tabs, transform sliders, and attribute controls from `SceneController`. | – | – | – |
-| `void selectSprite(String tag)` | Selects an active stage sprite by semantic tag and loads its transform and attributes into controls. | `tag`: active sprite tag | – | – |
-| `boolean commitCurrentSpriteEdit(String tag)` | Writes the live sprite's current attributes and transform back into the active `.vjava` script file at the `VJavaAst.ShowStatement` associated with `tag`. | `tag`: semantic sprite tag on stage | `true` if the source file was located and atomically updated | – |
-| `static boolean updateShowLineInScript(Path vjavaFile, int oneBasedLine, String tag, List<String> attributes, String positionExpr)` | Atomically updates a matching `show <tag>...` statement in `vjavaFile`, preserving exact leading indentation, trailing `with <transition>` clauses, and trailing comments while replacing attributes, `at <pos>`, and/or inline ATL properties. | `vjavaFile`: target `.vjava` script file path<br>`oneBasedLine`: 1-based hint line number (nearest matching `show <tag>` line is preferred)<br>`tag`: semantic sprite tag<br>`attributes`: replacement attribute list (may be empty or `null`)<br>`positionExpr`: replacement position expression or inline ATL properties (may be `null`) | `true` if a matching `show <tag>` statement was found and written atomically | – |
-| `String getLastGeneratedSnippet()` | Returns the most recently generated `move ... xpos ... ypos ...` transform snippet. | – | last generated transform snippet (empty string if none yet) | – |
-| `ScriptSession getSession()` | Returns the bound script session. | – | bound `ScriptSession` | – |
-| `void setSession(ScriptSession session)` | Rebinds this overlay to an updated `ScriptSession` (e.g. after Live Reload). | `session`: new script session | – | – |
-| `String getSelectedSpriteTag()` | Returns the currently selected stage sprite tag. | – | currently selected stage sprite tag, or `null` | – |
-| `WindowBox getPanelBox()` | Returns the root inspector panel window box. | – | root `WindowBox` inspector panel | – |
-| `Slider getXposSlider()` | Returns the `xpos` slider control. | – | `xpos` slider control | – |
-| `Slider getYposSlider()` | Returns the `ypos` slider control. | – | `ypos` slider control | – |
-| `Slider getZoomSlider()` | Returns the `zoom` slider control. | – | `zoom` slider control | – |
-| `Slider getAlphaSlider()` | Returns the `alpha` slider control. | – | `alpha` slider control | – |
-| `TextInput getAttributesInput()` | Returns the attributes text input field. | – | attributes text input field | – |
-| `TextButton getApplyButton()` | Returns the Apply &amp; Write button. | – | `Apply & Write to .vjava` button | – |
-| `TextButton getRefreshButton()` | Returns the stage refresh button. | – | stage refresh button | – |
-| `TextWidget getStatusLabel()` | Returns the status feedback text widget. | – | status feedback text widget | – |
-| `List<TextButton> getSpriteButtons()` | Returns an immutable view of active sprite selection buttons. | – | immutable view of active sprite selection buttons | – |
-
-## `LocaleCollation`
-
-```text
-final class LocaleCollation
-```
-
-Sortierung alphabetischer Listen nach den Regeln der Sprache statt nach Codepoints (`#2796`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<String> sort(List<String> values, Locale locale)` | Sortiert mit dem `Collator` der Sprache. | `values`: Werte<br>`locale`: Sprache | neue sortierte Liste | – |
-
-## `LocaleSmokeRunner`
-
-```text
-final class LocaleSmokeRunner
-```
-
-Sprach-Smoke-Test ohne Fenster (`#2693`): öffnet je Sprache alle eingebauten Screens und meldet fehlende Glyphen und nicht aufgelöste Schlüssel, in den Screens und in den Übersetzungen des Projekts. Die Sprache `pseudo` verlängert alle Texte. Ausnahmen aus Screens brechen den Lauf ab.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<LocaleSmokeRunner.Finding> run(Path projectDir, List<OpenTypeFontFile> fonts, List<String> locales)` | Läuft über alle Sprachen. | `projectDir`: Projekt<br>`fonts`: Schriften des Spiels in Fallback-Reihenfolge<br>`locales`: Namen der `translate`-Blöcke, dazu optional `pseudo` | Befunde ohne Doppelte; leer heißt bestanden | `IOException`: wenn das Projekt nicht lesbar ist |
-
-## `LocaleSmokeRunner.Finding`
-
-```text
-static final record LocaleSmokeRunner.Finding
-```
-
-Ein Befund.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `locale` | `String` | Sprache |
-| `where` | `String` | Screen oder Übersetzung |
-| `problem` | `String` | `MissingGlyph U+....` oder `MissingKey ...` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(String locale, String where, String problem)` | – | `locale`<br>`where`<br>`problem` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String locale()` | – | – | – | – |
-| `String where()` | – | – | – | – |
-| `String problem()` | – | – | – | – |
-
-## `LocalizationAudit`
-
-```text
-final class LocalizationAudit
-```
-
-Vollständigkeits- und Platzhalter-Audit für Lokalisierungsdateien (`#3262`). Vergleicht alle gefundenen Zielsprachen in `VJavaAst.ProjectAst#translations()` gegen die Basis-Locale (Dialogzeilen, Menütexte, Eingabeaufforderungen und Basis-Übersetzungsblöcke) auf: • fehlende Übersetzungsschlüssel (`IssueKind#MISSING_KEY`), • verwaiste Einträge ohne Gegenstück in der Basis-Locale (`IssueKind#ORPHAN_KEY`), • fehlende/zusätzliche Format-Platzhalter (`IssueKind#PLACEHOLDER_MISSING`, `IssueKind#PLACEHOLDER_EXTRA`), • Typfehler in Format-Platzhaltern (`IssueKind#PLACEHOLDER_TYPE_MISMATCH`) sowie • ungültige ICU-MessageFormat-Ausdrücke (`IssueKind#ICU_ERROR`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static LocalizationAudit.AuditReport audit(Path projectDir)` | Scannt und prüft ein Projektverzeichnis. | `projectDir`: Projektwurzel | Audit-Bericht | – |
-| `static LocalizationAudit.AuditReport audit(VJavaAst.ProjectAst project)` | Prüft einen bereits gescannten Projekt-AST. | `project`: Projekt-AST | Audit-Bericht | – |
-| `static int runCli(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `<projectDir> [--json]`<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | Exit-Code (`0` bestanden, `1` Befunde, `2` falscher Aufruf) | – |
-| `static void main(String[] args)` | Einstieg für Gradle-Task `auditLocalization`. | `args`: `<projectDir> [--json]` | – | – |
-
-## `LocalizationAudit.AuditReport`
-
-```text
-static final record LocalizationAudit.AuditReport
-```
-
-Gesamtergebnis eines Lokalisierungs-Audits.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `baseLanguage` | `String` | Basis-Locale |
-| `baseKeyCount` | `int` | Anzahl eindeutiger Schlüssel in der Basis-Locale |
-| `languages` | `List<LocalizationAudit.LanguageSummary>` | Zusammenfassungen je Zielsprache |
-| `findings` | `List<LocalizationAudit.Finding>` | alle Befunde |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `AuditReport(String baseLanguage, int baseKeyCount, List<LocalizationAudit.LanguageSummary> languages, List<LocalizationAudit.Finding> findings)` | Kopiert Listen unveränderlich. | `baseLanguage`<br>`baseKeyCount`<br>`languages`<br>`findings` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int missingKeyCount()` | Anzahl fehlender Übersetzungsschlüssel über alle Zielsprachen. | – | Anzahl `IssueKind#MISSING_KEY` | – |
-| `int orphanKeyCount()` | Anzahl verwaister Einträge über alle Zielsprachen. | – | Anzahl `IssueKind#ORPHAN_KEY` | – |
-| `int placeholderErrorCount()` | Anzahl inkonsistenter oder fehlerhafter Platzhalter und ICU-Ausdrücke. | – | Anzahl Platzhalter-/ICU-Befunde | – |
-| `boolean passed()` | Liefert `true`, wenn keine fehlenden Schlüssel und keine Platzhalter-/ICU-Fehler vorliegen. | – | `true` bei bestandenem Audit | – |
-| `String toJson()` | Serialisiert den Bericht als JSON. | – | formatiertes JSON | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String baseLanguage()` | – | – | – | – |
-| `int baseKeyCount()` | – | – | – | – |
-| `List<LocalizationAudit.LanguageSummary> languages()` | – | – | – | – |
-| `List<LocalizationAudit.Finding> findings()` | – | – | – | – |
-
-## `LocalizationAudit.Finding`
-
-```text
-static final record LocalizationAudit.Finding
-```
-
-Einzelner Audit-Befund.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `LocalizationAudit.IssueKind` | Befundart |
-| `language` | `String` | Zielsprache |
-| `key` | `String` | betroffener Schlüssel bzw. Quelltext |
-| `sourceFile` | `String` | Quelldatei (leer falls projektweit) |
-| `lineNumber` | `int` | 1-basierte Zeilennummer (`<= 0` falls unbekannt) |
-| `message` | `String` | menschenlesbare Beschreibung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(LocalizationAudit.IssueKind kind, String language, String key, String sourceFile, int lineNumber, String message)` | Prüft Pflichtfelder und normalisiert Texte. | `kind`<br>`language`<br>`key`<br>`sourceFile`<br>`lineNumber`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `LocalizationAudit.IssueKind kind()` | – | – | – | – |
-| `String language()` | – | – | – | – |
-| `String key()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `int lineNumber()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `LocalizationAudit.IssueKind`
-
-```text
-static final enum LocalizationAudit.IssueKind
-```
-
-Art eines Audit-Befunds.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `MISSING_KEY` | Schlüssel aus der Basis-Locale fehlt oder ist leer. |
-| `ORPHAN_KEY` | Eintrag in der Zielsprache existiert nicht in der Basis-Locale. |
-| `PLACEHOLDER_MISSING` | Platzhalter aus der Quelle fehlt in der Übersetzung. |
-| `PLACEHOLDER_EXTRA` | Übersetzung enthält einen zusätzlichen Platzhalter ohne Quelle. |
-| `PLACEHOLDER_TYPE_MISMATCH` | Format- oder ICU-Typ eines Platzhalters weicht von der Quelle ab. |
-| `ICU_ERROR` | Ungültige ICU-Syntax in der Übersetzung. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static LocalizationAudit.IssueKind[] values()` | – | – | – | – |
-| `static LocalizationAudit.IssueKind valueOf(String name)` | – | `name` | – | – |
-
-## `LocalizationAudit.LanguageSummary`
-
-```text
-static final record LocalizationAudit.LanguageSummary
-```
-
-Zusammenfassung für eine einzelne Zielsprache.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `language` | `String` | Sprachkennung |
-| `baseKeys` | `int` | Anzahl der Basisschlüssel |
-| `targetKeys` | `int` | Anzahl der übersetzten Schlüssel |
-| `missingKeys` | `int` | Anzahl fehlender Schlüssel |
-| `orphanKeys` | `int` | Anzahl verwaister Einträge |
-| `placeholderErrors` | `int` | Anzahl Platzhalter-/ICU-Fehler |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LanguageSummary(String language, int baseKeys, int targetKeys, int missingKeys, int orphanKeys, int placeholderErrors)` | – | `language`<br>`baseKeys`<br>`targetKeys`<br>`missingKeys`<br>`orphanKeys`<br>`placeholderErrors` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String language()` | – | – | – | – |
-| `int baseKeys()` | – | – | – | – |
-| `int targetKeys()` | – | – | – | – |
-| `int missingKeys()` | – | – | – | – |
-| `int orphanKeys()` | – | – | – | – |
-| `int placeholderErrors()` | – | – | – | – |
-
-## `LocalizationTextChecks`
-
-```text
-final class LocalizationTextChecks
-```
-
-Textprüfungen des Linters für Lokalisierung: geschützte Token (`#2678`), Zeilenumbrüche und Randleerzeichen (`#2677`), BiDi-Isolate (`#2676`), gemischte Schriftsysteme (`#2711`) und zusammengesetzte Sätze (`#2675`).
-
-## `LocalizationToolingServices`
-
-```text
-final class LocalizationToolingServices
-```
-
-Chapter 9 localization QA tooling: pseudo-localization stress generator, per-chapter translator worklist splitting, missing source word counts, real-time &gt;130% length warnings, LQA note extraction, unclosed inline tag / escape / hardcoded UI string validators, translated full-text search, localized marketing screenshot path layout, and DE/EN demo audit verification (`#0703`, `#0706`, `#0713`, `#0716`, `#0721`, `#0722`, `#0731`, `#0736`, `#0746`, `#0752`, `#0753`, `#0757`, `#0761`, `#0765`).
-
-## `LocalizationToolingServices.PseudoLocalizationGenerator`
-
-```text
-static final class LocalizationToolingServices.PseudoLocalizationGenerator
-```
-
-Generates pseudo-localized strings `[!! ... !!]` with accented Latin characters and ~40% length expansion while keeping `[var]` and formatting tags intact (`#0703`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PseudoLocalizationGenerator()` | Creates a `PseudoLocalizationGenerator`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static String pseudoLocalize(String sourceText)` | Converts source text into expanded accented pseudo-localization preserving `[var]` and inline rich tags verbatim (`#0703`). | `sourceText`: source English/German string | accented +40% padded pseudo-localized string | – |
-
-## `LocalizationToolingServices.TranslationStaticValidator`
-
-```text
-static final class LocalizationToolingServices.TranslationStaticValidator
-```
-
-Static translation syntax/tag validation, bilingual translated search, screenshot export paths, and DE/EN demo completeness verification (`#0706`, `#0713`, `#0721`, `#0746`, `#0752`, `#0753`, `#0757`, `#0761`, `#0765`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TranslationStaticValidator()` | Creates a `TranslationStaticValidator`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<LocalizationToolingServices.TranslationStaticValidator.ValidationIssue> validateTranslationLines(List<String> translationLines)` | Checks text entries or `tl/` script lines for unclosed inline tags and broken escape or quote syntax (`#0713`, `#0753`, `#0761`). | `translationLines`: ordered script lines from a `tl/<lang>/*.vjava` file | list of `ValidationIssue`s with 1-based line numbers | – |
-| `static List<LocalizationToolingServices.TranslationStaticValidator.ValidationIssue> warnHardcodedUiStrings(List<String> uiSourceLines)` | Flags potential hardcoded UI string literals outside localization tables (`#0706`). | `uiSourceLines`: Java/script UI lines | list of warnings with line numbers | – |
-| `static List<LocalizationToolingServices.TranslationStaticValidator.BilingualSearchHit> searchTranslatedEntries(String language, Map<String, String> labelById, List<TranslationEntry> entries, String query)` | Searches translated entries matching `query` and returns bilingual hits showing source label and source text (`#0757`). | `language`: target language<br>`labelById`: map of entryId to enclosing label name<br>`entries`: target language translation entries<br>`query`: search term | matching `BilingualSearchHit`s | – |
-| `static Path resolveLocalizedScreenshotPath(Path distRoot, String language, String sceneName)` | Builds per-language marketing screenshot output path `dist/screenshots/<lang>/<scene>.png` (`#0752`). | `distRoot`: distribution root directory<br>`language`: language directory segment<br>`sceneName`: normalized screenshot scene name | resolved screenshot target path | – |
-| `static List<String> verifyMultiLanguageCompleteness(LocalizationManager localization, List<String> requiredKeys, List<String> languages)` | Audits bilingual DE/EN completeness across registered keys using `LocalizationManager` (`#0721`, `#0746`, `#0765`). | `localization`: populated `LocalizationManager`<br>`requiredKeys`: UI &amp; dialogue keys that must resolve to non-blank strings in both DE &amp; EN<br>`languages`: languages to verify (e.g. `List.of("deutsch", "english")`) | list of missing `lang:key` errors (empty if 100% localized) | – |
-
-## `LocalizationToolingServices.TranslationStaticValidator.BilingualSearchHit`
-
-```text
-static final record LocalizationToolingServices.TranslationStaticValidator.BilingualSearchHit
-```
-
-Bilingual search match linking translated text back to source label (`#0757`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `language` | `String` | language identifier |
-| `labelName` | `String` | originating label name |
-| `entryId` | `String` | entry ID |
-| `translatedText` | `String` | matched target text |
-| `sourceText` | `String` | corresponding source text |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `BilingualSearchHit(String language, String labelName, String entryId, String translatedText, String sourceText)` | – | `language`<br>`labelName`<br>`entryId`<br>`translatedText`<br>`sourceText` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String language()` | – | – | – | – |
-| `String labelName()` | – | – | – | – |
-| `String entryId()` | – | – | – | – |
-| `String translatedText()` | – | – | – | – |
-| `String sourceText()` | – | – | – | – |
-
-## `LocalizationToolingServices.TranslationStaticValidator.ValidationIssue`
-
-```text
-static final record LocalizationToolingServices.TranslationStaticValidator.ValidationIssue
-```
-
-Issue reported by translation linter (`#0706`, `#0713`, `#0753`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `lineNumber` | `int` | 1-based line number |
-| `code` | `String` | issue code |
-| `message` | `String` | human-readable diagnostic |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ValidationIssue(int lineNumber, String code, String message)` | – | `lineNumber`<br>`code`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int lineNumber()` | – | – | – | – |
-| `String code()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `LocalizationToolingServices.TranslatorWorklistAndStatsService`
-
-```text
-static final class LocalizationToolingServices.TranslatorWorklistAndStatsService
-```
-
-Translator worklist splitting per chapter, missing word count estimation (Dialogue vs UI), live &gt;130% length ratio traffic-light warning, and `## LQA Note:` extraction (`#0716`, `#0722`, `#0731`, `#0736`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TranslatorWorklistAndStatsService()` | Creates a `TranslatorWorklistAndStatsService`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Map<String, List<LocalizationAdvancedServices.TranslationKeyAndMacroServices.ExtractedSourceEntry>> buildUntranslatedWorklistByChapter(List<LocalizationAdvancedServices.TranslationKeyAndMacroServices.ExtractedSourceEntry> entries, Set<String> existingTargets)` | Groups untranslated entries cleanly by chapter without introducing duplicate entry IDs (`#0716`). | `entries`: extracted project entries<br>`existingTargets`: already translated entry IDs | map of chapter/label name to deduplicated untranslated entries | – |
-| `static LocalizationToolingServices.TranslatorWorklistAndStatsService.MissingWordStats computeMissingWordStats(List<TranslationEntry> allEntries, Map<String, String> translatedById)` | Sums missing words separated by Dialogue vs UI context (`#0736`). | `allEntries`: ordered entries in project<br>`translatedById`: completed translations keyed by entry ID | `MissingWordStats` | – |
-| `static String evaluateLengthTrafficLight(String originalText, String translatedText)` | Evaluates live translation expansion traffic light: warns above 130% original length (`#0731`). | `originalText`: source text<br>`translatedText`: candidate translation | `"WARN_OVER_130_PERCENT"` or `"OK"` | – |
-| `static List<String> extractLqaNotes(String scriptText)` | Extracts special `## LQA Note: ...` comments for translators while ignoring standard `//` developer comments (`#0722`). | `scriptText`: raw `.vjava` script content | list of extracted LQA note strings | – |
-
-## `LocalizationToolingServices.TranslatorWorklistAndStatsService.MissingWordStats`
-
-```text
-static final record LocalizationToolingServices.TranslatorWorklistAndStatsService.MissingWordStats
-```
-
-Missing word summary split cleanly between dialogue and UI strings (`#0736`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `missingDialogueWords` | `int` | missing dialogue source word count |
-| `missingUiWords` | `int` | missing UI source word count |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MissingWordStats(int missingDialogueWords, int missingUiWords)` | – | `missingDialogueWords`<br>`missingUiWords` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int totalMissingWords()` | Returns total missing words across dialogue and UI. | – | total missing word count | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int missingDialogueWords()` | – | – | – | – |
-| `int missingUiWords()` | – | – | – | – |
-
-## `LocalizationWorkspace`
-
-```text
-final class LocalizationWorkspace
-```
-
-Arbeitsstand der Übersetzungs-Ansicht im Studio (`#2747`): Zeilen, Vorschläge, Glossar, Lektor-Hinweise und Speichern nach `tl/`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `COMMENTS_FILE` | `String` | `"lqa-comments.json"` | Datei mit den Hinweisen externer Lektoren (`#2763`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static LocalizationWorkspace open(Path root, String language)` | Öffnet ein Projekt für eine Zielsprache. | `root`: Projektordner<br>`language`: Name des `translate`-Blocks | Arbeitsstand | `IOException`: bei Lesefehlern |
-| `String language()` | Zielsprache. | – | Name des `translate`-Blocks | – |
-| `List<LocalizationWorkspace.Row> rows()` | Alle Zeilen. | – | Zeilen in Skriptreihenfolge | – |
-| `int nextOpen(int from, int step)` | Nächste oder vorige Zeile ohne Übersetzung (`#2798`), am Ende von vorn. | `from`: Ausgangszeile<br>`step`: `1` oder `-1` | Index; `from`, wenn nichts offen ist | – |
-| `void edit(int index, String text)` | Setzt die Übersetzung als Entwurf. | `index`: Zeile<br>`text`: Übersetzung | – | – |
-| `List<TranslationFuzzyIndex.Suggestion> suggestions(int index)` | Die drei besten Vorschläge aus den übrigen übersetzten Zeilen (`#2699`). | `index`: Zeile | Vorschläge, bester zuerst | – |
-| `Map<String, String> terms(int index, String sourceLanguage, String targetLanguage)` | Glossarbegriffe der Zeile. | `index`: Zeile<br>`sourceLanguage`: Sprachcode der Quelle<br>`targetLanguage`: Sprachcode der Übersetzung | Quellbegriff auf Zielbegriff | – |
-| `static Map<String, String> variables(String text)` | Variablen der ICU-Blöcke eines Texts und ihre Art (`#2751`). | `text`: Text | Name auf `plural`, `selectordinal` oder `select` | – |
-| `void loadComments()` | Liest `{@value #COMMENTS_FILE}` neu; jeder Hinweis erscheint als Marke an seiner Zeile. | – | – | `IOException`: bei unlesbarer Datei |
-| `void importComments(String json)` | Übernimmt eine von einem Lektor heruntergeladene Datei in das Projekt. | `json`: Liste aus `{"id": …, "comment": …}` | – | `IOException`: bei ungültigem Inhalt |
-| `int save()` | Schreibt Entwürfe nach `tl/`: vorhandene `new`-Zeilen werden ersetzt, neue Einträge stehen in `tl/<sprache>/studio.vjava`. | – | Zahl der geschriebenen Zeilen | `IOException`: bei Lese- oder Schreibfehlern |
-
-## `LocalizationWorkspace.Row`
-
-```text
-static final class LocalizationWorkspace.Row
-```
-
-Eine Zeile des Spiels.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String id()` | Zeilen-ID. | – | ID wie im Sprecher-Drehbuch | – |
-| `String speaker()` | Sprecher. | – | Anzeigename | – |
-| `String source()` | Quelltext. | – | Text mit Tags | – |
-| `String target()` | Übersetzung. | – | Text, leer wenn offen | – |
-| `LocalizationWorkspace.Status status()` | Stand. | – | Stand | – |
-| `List<String> comments()` | Offene Hinweise von Lektoren. | – | Hinweise | – |
-
-## `LocalizationWorkspace.Status`
-
-```text
-static final enum LocalizationWorkspace.Status
-```
-
-Bearbeitungsstand einer Zeile.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `OPEN` | Noch ohne Übersetzung. |
-| `DRAFT` | Übernommen oder geändert, noch zu prüfen. |
-| `DONE` | Aus den Projektdateien. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static LocalizationWorkspace.Status[] values()` | – | – | – | – |
-| `static LocalizationWorkspace.Status valueOf(String name)` | – | `name` | – | – |
+| `static boolean isAutoFixable(VJavaDiagnostic diagnostic)` | Prüft, ob eine Diagnose aus `VJavaLintEngine` automatisch sicher behebbar ist. | `diagnostic`: Diagnose | `true`, wenn ein sicherer Auto-Fix existiert | – |
+| `static LintAutofixer.FixResult fixProject(Path projectRoot)` | Wendet alle sicheren Korrekturen projektweit an und lintet danach erneut. | `projectRoot`: Projektwurzelverzeichnis | Ergebnis mit angewandten Korrekturen und verbleibenden Diagnosen | `IOException`: wenn das Verzeichnis fehlt oder Dateien nicht gelesen/geschrieben werden können |
+| `static int runCli(String[] args, PrintStream out, PrintStream err)` | Kommandozeileneinstieg für `vjlint [--fix] <projektverzeichnis>`. | `args`: Argumente<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | Exit-Code: `0` fehlerfrei, `1` bei verbleibenden Fehlern, `2` bei Aufruffehlern | – |
+| `static void main(String[] args)` | Hauptmethode für den direkten Aufruf als `vjlint`-CLI. | `args`: Kommandozeilenargumente | – | – |

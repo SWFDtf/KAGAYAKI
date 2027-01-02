@@ -1,4 +1,4 @@
-# `de.swfdtf.tools`: ActionPlatformerStarter bis ClassObfuscator
+# `de.swfdtf.tools`: ActionPlatformerStarter bis ChurnHeatMap
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -626,6 +626,117 @@ Visueller Knoteneditor für Animations-Graphen (`#4838`): zeigt die Knoten eines
 | `Rect2f nodeBounds(String nodeId)` | Liefert die Fläche eines Knotenkastens. | `nodeId`: ID | Rechteck oder `null` | – |
 | `boolean save()` | Prüft das Dokument gegen den Host, schreibt die Datei atomar und lädt den Graphen im laufenden Spiel nach. | – | `true`, wenn gespeichert und nachgeladen wurde; sonst stehen die Fehler in `problems()` | `IOException`: bei Schreibfehlern |
 | `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+
+## `AnimGraphLinter`
+
+```text
+final class AnimGraphLinter
+```
+
+Statische Validierung für `AnimGraphDocument`-Graphen (`#4937`). Erkennt unerreichbare Knoten und Zustände, fehlende oder defekte Übergänge, Zustandszyklen ohne Ausgang (SCCs ohne ausgehende Kante) sowie deklarierte, aber ungenutzte Parameter.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AnimGraphLinter()` | Erzeugt einen neuen Animations-Graph-Linter. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `AnimGraphLinter.Report lint(AnimGraphDocument doc)` | Prüft das übergebene `AnimGraphDocument` auf strukturelle und semantische Fehler. | `doc`: zu prüfendes Dokument | Lint-Bericht | – |
+
+## `AnimGraphLinter.Issue`
+
+```text
+static final record AnimGraphLinter.Issue
+```
+
+Einzelner Diagnosefund.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `kind` | `AnimGraphLinter.IssueKind` | Fehlerart |
+| `target` | `String` | betroffener Knoten-, Zustands- oder Parametername |
+| `message` | `String` | verständliche Fehlerbeschreibung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Issue(AnimGraphLinter.IssueKind kind, String target, String message)` | – | `kind`<br>`target`<br>`message` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `AnimGraphLinter.IssueKind kind()` | – | – | – | – |
+| `String target()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `AnimGraphLinter.IssueKind`
+
+```text
+static final enum AnimGraphLinter.IssueKind
+```
+
+Art eines gefundenen Graph-Fehlers.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MISSING_OUTPUT` | Kein Ausgangsknoten definiert oder Ausgang existiert nicht. |
+| `UNREACHABLE_NODE` | Knoten ist vom Ausgang nicht erreichbar. |
+| `UNREACHABLE_STATE` | Zustand ist vom Startzustand nicht erreichbar. |
+| `MISSING_TRANSITION` | Übergang fehlt oder referenziert einen unbekannten Zustand. |
+| `CYCLE_WITHOUT_EXIT` | Stark zusammenhängende Komponente von Zuständen besitzt keinen Ausgang. |
+| `UNUSED_PARAMETER` | Deklarierter Parameter wird nirgends referenziert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static AnimGraphLinter.IssueKind[] values()` | – | – | – | – |
+| `static AnimGraphLinter.IssueKind valueOf(String name)` | – | `name` | – | – |
+
+## `AnimGraphLinter.Report`
+
+```text
+static final record AnimGraphLinter.Report
+```
+
+Zusammenfassung eines Lint-Laufs.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `issues` | `List<AnimGraphLinter.Issue>` | gefundene Probleme (unveränderlich) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(List<AnimGraphLinter.Issue> issues)` | Kopiert die Befundliste unveränderlich. | `issues`: Liste der Befunde | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isClean()` | Prüft, ob keine Fehler gefunden wurden. | – | `true` bei sauberem Graph | – |
+| `long count(AnimGraphLinter.IssueKind kind)` | Zählt alle Befunde einer bestimmten Art. | `kind`: Fehlerart | Anzahl | – |
+| `boolean hasIssue(AnimGraphLinter.IssueKind kind)` | Prüft, ob mindestens ein Befund der angegebenen Art vorliegt. | `kind`: Fehlerart | `true` bei Treffer | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<AnimGraphLinter.Issue> issues()` | – | – | – | – |
 
 ## `AnimGraphLiveHost`
 
@@ -3069,80 +3180,3 @@ Färbt Dateien nach Git-Churn im gewählten Zeitfenster ein (`#1367`, Datenmodel
 | :--- | :--- | :--- | :--- | :--- |
 | `static List<ChurnHeatMap.Commit> parseGitLog(String output)` | Liest die Ausgabe von `git log --name-only --format=@%ct`. | `output`: Ausgabe des Git-Befehls | Commits in Eingabereihenfolge | `IllegalArgumentException`: wenn ein Pfad vor dem ersten Commit steht oder der Zeitstempel fehlt |
 | `static Map<String, ChurnHeatMap.Heat> heat(List<ChurnHeatMap.Commit> commits, Instant now, Duration window)` | Berechnet die Heat-Stufen aller Dateien mit Commits im Fenster. | `commits`: Commits, beliebige Reihenfolge<br>`now`: Bezugszeitpunkt (Fensterende)<br>`window`: Fensterlänge, etwa `Duration.ofDays(7)` | Heat je Datei; ohne Treffer leer | – |
-
-## `ChurnHeatMap.Commit`
-
-```text
-static final record ChurnHeatMap.Commit
-```
-
-Ein Commit mit Zeitpunkt und geänderten Pfaden.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `time` | `Instant` | Commit-Zeitpunkt |
-| `files` | `List<String>` | geänderte Pfade |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Commit(Instant time, List<String> files)` | Macht die Dateiliste unveränderlich. | `time`<br>`files` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Instant time()` | – | – | – | – |
-| `List<String> files()` | – | – | – | – |
-
-## `ChurnHeatMap.Heat`
-
-```text
-static final record ChurnHeatMap.Heat
-```
-
-Heat-Eintrag einer Datei.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `commits` | `int` | Commits im Fenster |
-| `level` | `int` | Stufe 1 bis `LEVELS`, relativ zur aktivsten Datei im Fenster |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Heat(int commits, int level)` | – | `commits`<br>`level` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int commits()` | – | – | – | – |
-| `int level()` | – | – | – | – |
-
-## `ClassObfuscator`
-
-```text
-final class ClassObfuscator
-```
-
-Benennt eine Menge von Klassendateien um und entfernt Debug-Angaben. Kein Ersatz für ProGuard: kein Entfernen ungenutzten Codes, keine Verschleierung des Kontrollflusses. Neue Namen hängen nur vom alten Namen ab (Hash), bleiben also über Builds gleich. Namen behalten: Blocktypen (`VJavaUserTypes`, sie stehen in Spielständen), `@Keep`, `@VJava`-Methoden, `@Save`-Felder, Namen von Klassen mit Annotationen aus `de.swfdtf.game` samt Unterklassen, Enum- und Record-Zugriffe sowie alles, was eine Methode außerhalb der Menge überschreibt. Methoden- und Feldnamen werden global je Name behandelt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ClassObfuscator.Result obfuscate(Map<String, byte[]> classes, Set<String> keep, ClassLoader external)` | Benennt Klassen um und entfernt Debug-Angaben. | `classes`: Binärname zu Klassendatei; nur diese Klassen werden verändert<br>`keep`: zusätzliche Klassen (Binärnamen), die samt Mitgliedern bleiben<br>`external`: Lader für Oberklassen und Schnittstellen außerhalb der Menge | umbenannte Klassen und Zuordnung | – |
-| `static ClassObfuscator.Result obfuscate(Map<String, byte[]> classes, Set<String> keep, Set<String> data, ClassLoader external)` | Wie `obfuscate(Map, Set, ClassLoader)`; fuer `data` bleiben ausserdem Klassen-, Feld- und Parameternamen (sie werden gespeichert), nur Methoden ohne Annotation werden umbenannt. | `classes`: Binärname zu Klassendatei<br>`keep`: Klassen, die samt Mitgliedern bleiben<br>`data`: Klassen, deren Daten ueber Namen gefunden werden (eigene `.java`-Klassen)<br>`external`: Lader für Oberklassen und Schnittstellen außerhalb der Menge | umbenannte Klassen und Zuordnung | – |

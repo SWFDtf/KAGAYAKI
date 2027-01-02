@@ -2803,6 +2803,7 @@ Merkt sich Position, Größe und Monitor der Studio-Fenster und korrigiert sie, 
 | `void save(Map<String, WindowPlacement> placements)` | Schreibt alle Platzierungen. | `placements`: Zuordnung von Fensterkennung zu Platzierung | – | `IOException`: wenn die Datei nicht geschrieben werden kann |
 | `Map<String, WindowPlacement> load()` | Liest die Platzierungen. Fehlt die Datei oder ist sie unlesbar, wird eine leere Zuordnung geliefert. | – | Zuordnung von Fensterkennung zu Platzierung | `IOException`: wenn die Datei existiert, aber nicht gelesen werden kann |
 | `static WindowPlacement resolve(WindowPlacement stored, List<DisplayBackend.Monitor> monitors)` | Liefert eine auf einem vorhandenen Monitor sichtbare Platzierung. | `stored`: gespeicherte Platzierung<br>`monitors`: aktuell angeschlossene Monitore; Index 0 ist der Hauptmonitor | Platzierung, die vollständig auf einem Monitor liegt | `IllegalArgumentException`: wenn keine Monitore übergeben werden |
+| `static Map<String, WindowPlacement> resolveAll(Map<String, WindowPlacement> stored, List<DisplayBackend.Monitor> monitors)` | Löst alle gespeicherten Fensterplatzierungen gegen die aktuell angeschlossenen Monitore auf. | `stored`: gespeicherte Platzierungen je Fensterkennung<br>`monitors`: aktuell angeschlossene Monitore; Index 0 ist der Hauptmonitor | unveränderliche Zuordnung sichtbarer Platzierungen in Eingabereihenfolge | `IllegalArgumentException`: wenn keine Monitore übergeben werden |
 
 ## `WindowsJumpList`
 

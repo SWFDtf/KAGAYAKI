@@ -26,6 +26,16 @@ public enum VulkanObjectType {
     SEMAPHORE,
     /** {@code VkCommandPool}. */
     COMMAND_POOL,
+    /** {@code VkCommandBuffer}. */
+    COMMAND_BUFFER,
+    /** {@code VkQueue}. */
+    QUEUE,
+    /** {@code VkEvent}. */
+    EVENT,
+    /** {@code VkShaderModule}. */
+    SHADER_MODULE,
+    /** {@code VkDescriptorSet}. */
+    DESCRIPTOR_SET,
     /** {@code VkRenderPass} — wird von KAGAYAKI dank Dynamic Rendering nie erzeugt. */
     RENDER_PASS,
     /** {@code VkFramebuffer} — wird von KAGAYAKI dank Dynamic Rendering nie erzeugt. */

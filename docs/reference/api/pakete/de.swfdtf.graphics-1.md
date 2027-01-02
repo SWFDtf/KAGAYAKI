@@ -1,4 +1,4 @@
-# `de.swfdtf.graphics`: AdaptiveFallbackGraph bis AutoTileMeshBuilder.Mesh
+# `de.swfdtf.graphics`: AdaptiveFallbackGraph bis AudioSpectrumTexture
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1215,6 +1215,154 @@ Verknüpfung einer Ebene mit der darunterliegenden Pose.
 | `static AnimLayerStack.Mode[] values()` | – | – | – | – |
 | `static AnimLayerStack.Mode valueOf(String name)` | – | `name` | – | – |
 
+## `AnimMontage`
+
+```text
+final class AnimMontage
+```
+
+Abschnittbasiertes Montage-System für Einmal-Aktionen wie Angriffe, Combos und Emotes (`#4872`). Eine Montage gliedert einen `PoseSource`-Clip in benannte Abschnitte (`Section`) mit einem Slot-Layer, Blend-In-/Blend-Out-Zeiten sowie Eingabefenstern für Verzweigungen. Eine Combo-Eingabe über `Playback#triggerBranch(String)` wird nur innerhalb des aktiven Fensters akzeptiert und springt am Abschnittsübergang (oder sofort) deterministisch in den Zielabschnitt.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AnimMontage(PoseSource source, String slotName, float blendInSeconds, float blendOutSeconds, List<AnimMontage.Section> sections)` | Erzeugt eine Montage über einem `PoseSource`-Clip. | `source`: Quell-Clip<br>`slotName`: Slot-Layer-Name (z. B. `"UpperBody"` oder `"FullBody"`)<br>`blendInSeconds`: Einblenddauer in Sekunden (&ge; 0)<br>`blendOutSeconds`: Ausblenddauer in Sekunden (&ge; 0)<br>`sections`: geordnete Abschnittsliste (mindestens 1) | `IllegalArgumentException`: bei ungültigen Parametern, Duplikaten oder fehlendem Verweisziel |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `AnimMontage.Playback play(String startSection)` | Startet die Montage am angegebenen Abschnitt. | `startSection`: Name des Startabschnitts | neue Wiedergabe-Instanz | `IllegalArgumentException`: bei unbekanntem Abschnitt |
+| `String slotName()` | Liefert den Slot-Layer-Namen. | – | Slot-Name | – |
+| `Map<String, AnimMontage.Section> sections()` | Liefert alle Abschnitte der Montage. | – | unveränderliche Map nach Name | – |
+
+## `AnimMontage.Playback`
+
+```text
+final class AnimMontage.Playback
+```
+
+Laufzeitzustand einer abgespielten Montage-Instanz.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `AnimMontage.Section currentSection()` | Liefert den aktuell aktiven Abschnitt. | – | Abschnitt oder `null`, wenn beendet | – |
+| `float localTime()` | Liefert die lokale Abspielzeit innerhalb des aktuellen Abschnitts. | – | Zeit in Sekunden | – |
+| `boolean isFinished()` | Prüft, ob die Montage abgeschlossen ist. | – | `true`, sobald beendet | – |
+| `boolean isInBranchWindow()` | Prüft, ob die aktuelle Zeit innerhalb des Eingabe-/Combo-Fensters liegt. | – | `true` im Fenster | – |
+| `boolean triggerBranch(String targetSection)` | Versucht innerhalb des Eingabefensters in den angegebenen Abschnitt zu verzweigen. | `targetSection`: Name des Zielabschnitts | `true`, falls die Eingabe im Fenster lag und vorgemerkt wurde | `IllegalArgumentException`: bei unbekanntem Zielabschnitt |
+| `void jumpTo(String targetSection)` | Springt sofort in einen benannten Abschnitt. | `targetSection`: Zielabschnitt | – | `IllegalArgumentException`: bei unbekanntem Abschnitt |
+| `void advance(float dt)` | Schreitet die Montage-Wiedergabe um `dt` Sekunden fort. | `dt`: Zeitschritt in Sekunden (&ge; 0) | – | – |
+| `float blendWeight()` | Liefert das aktuelle Blend-Gewicht der Montage in `[0, 1]`. | – | Gewicht | – |
+| `void sample(PoseBuffer out, int poseIndex)` | Tastet die aktuelle Montage-Pose in den übergebenen Puffer ab. | `out`: Zielpuffer<br>`poseIndex`: Pose-Index | – | – |
+
+## `AnimMontage.Section`
+
+```text
+static final record AnimMontage.Section
+```
+
+Definition eines Montage-Abschnitts.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | eindeutiger Abschnittsname |
+| `startTime` | `float` | Startzeit im Quell-Clip in Sekunden (&ge; 0) |
+| `endTime` | `float` | Endzeit im Quell-Clip in Sekunden (&gt; `startTime`) |
+| `defaultNext` | `String` | Standard-Folgeabschnitt oder `null`, falls die Montage hier endet |
+| `windowStart` | `float` | Beginn des Eingabefensters relativ zum Abschnittsstart in Sekunden (&ge; 0) |
+| `windowEnd` | `float` | Ende des Eingabefensters relativ zum Abschnittsstart in Sekunden (&ge; `windowStart`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Section(String name, float startTime, float endTime, String defaultNext, float windowStart, float windowEnd)` | Validiert Name und Zeitgrenzen des Abschnitts. | `name`: Abschnittsname<br>`startTime`: Startzeit<br>`endTime`: Endzeit<br>`defaultNext`: optionaler Folgeabschnitt<br>`windowStart`: Beginn des Fensters<br>`windowEnd`: Ende des Fensters | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float duration()` | Liefert die Dauer dieses Abschnitts in Sekunden. | – | Dauer | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `float startTime()` | – | – | – | – |
+| `float endTime()` | – | – | – | – |
+| `String defaultNext()` | – | – | – | – |
+| `float windowStart()` | – | – | – | – |
+| `float windowEnd()` | – | – | – | – |
+
+## `AnimSetSelector`
+
+```text
+final class AnimSetSelector
+```
+
+Gameplay-Tag-basierte Auswahl von Animations-Varianten ohne Duplikation des Anim-Graphen (`#4911`). Je Slot (z. B. `"walk"`, `"idle"`) können Varianten mit benötigten Gameplay-Tags (z. B. `weapon_sword`, `injured`, `mood_sad`) und Priorität registriert werden. Beim Wechsel eines Tags überblendet der Selektor weich von der vorherigen auf die neue Variante.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AnimSetSelector()` | Erzeugt einen Selektor mit Standard-Überblenddauer von `0.15 s`. | – | – |
+| `AnimSetSelector(float defaultBlendDuration)` | Erzeugt einen Selektor mit konfigurierbarer Überblenddauer. | `defaultBlendDuration`: Dauer des Clip-Übergangs in Sekunden (&ge; 0) | `IllegalArgumentException`: bei negativer Dauer |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `AnimSetSelector register(String slot, String variantId, PoseSource source, Set<String> requiredTags, int priority)` | Registriert eine Variante für einen Slot. | `slot`: Slot-Name (z. B. `"walk"`)<br>`variantId`: eindeutige ID der Variante<br>`source`: Animationsquelle<br>`requiredTags`: benötigte Tags (leer = Fallback-Default)<br>`priority`: Priorität | `this` | – |
+| `AnimSetSelector.Variant resolve(String slot, Set<String> activeTags)` | Wählt die beste passende Variante anhand der aktiven Tags ohne Zustandsänderung. | `slot`: Slot-Name<br>`activeTags`: aktive Gameplay-Tags | ausgewählte Variante | `IllegalArgumentException`: wenn der Slot unbekannt ist oder keine Variante passt |
+| `AnimSetSelector.Variant select(String slot, Set<String> activeTags)` | Aktualisiert die aktive Variante eines Slots und startet bei Wechsel einen weichen Übergang. | `slot`: Slot-Name<br>`activeTags`: aktive Gameplay-Tags | nun aktive Variante | – |
+| `void update(float dt)` | Schreibt die Überblend-Timer aller Slots um `dt` fort. | `dt`: Zeitschritt in Sekunden (&ge; 0) | – | – |
+| `float blendProgress(String slot)` | Liefert den aktuellen Blend-Fortschritt `[0, 1]` eines Slots (`1` = Übergang abgeschlossen). | `slot`: Slot-Name | Blend-Fortschritt | – |
+| `boolean isBlending(String slot)` | Prüft, ob ein Slot sich gerade im Übergang befindet. | `slot`: Slot-Name | `true` während des Überblendens | – |
+| `AnimSetSelector.Variant activeVariant(String slot)` | Liefert die aktuell aktive Variante eines Slots oder `null`, wenn noch keine gewählt wurde. | `slot`: Slot-Name | aktive Variante oder `null` | – |
+| `void sample(String slot, float time, PoseBuffer out, int poseIndex, PoseBuffer scratch)` | Tastet die aktive Variante eines Slots ab und blendet bei laufendem Wechsel nahtlos mit der vorherigen. | `slot`: Slot-Name<br>`time`: Clip-Zeit in Sekunden<br>`out`: Ziel-Pose-Puffer<br>`poseIndex`: Ziel-Pose-Index<br>`scratch`: Hilfs-Pose-Puffer für den vorherigen Clip (gleiche Bone-Anzahl) | – | – |
+
+## `AnimSetSelector.Variant`
+
+```text
+static final record AnimSetSelector.Variant
+```
+
+Einzelne Clip-Variante für einen Animations-Slot.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `variantId` | `String` | eindeutige Varianten-ID innerhalb des Slots |
+| `source` | `PoseSource` | zugehörige `PoseSource` |
+| `requiredTags` | `Set<String>` | Tags, die alle gesetzt sein müssen |
+| `priority` | `int` | Priorität (höher gewinnt; bei Gleichstand gewinnt die spezifischere Regel) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Variant(String variantId, PoseSource source, Set<String> requiredTags, int priority)` | Validiert Felder und kopiert Tags unveränderlich. | `variantId`: Varianten-ID<br>`source`: Animationsquelle<br>`requiredTags`: benötigte Tags<br>`priority`: Priorität | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean matches(Set<String> activeTags)` | Prüft, ob alle benötigten Tags im aktiven Tag-Satz enthalten sind. | `activeTags`: aktive Gameplay-Tags | `true` bei Treffer | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String variantId()` | – | – | – | – |
+| `PoseSource source()` | – | – | – | – |
+| `Set<String> requiredTags()` | – | – | – | – |
+| `int priority()` | – | – | – | – |
+
 ## `AnimStateMachine2D`
 
 ```text
@@ -1526,6 +1674,67 @@ Linien- oder Kapsellicht.
 | `double y2()` | – | – | – | – |
 | `double height()` | – | – | – | – |
 | `double radius()` | – | – | – | – |
+
+## `ArkitFaceMapper`
+
+```text
+final class ArkitFaceMapper
+```
+
+Abbildung der 52 Apple-ARKit-Gesichtsblendshapes auf ein Engine-Gesichts-Rig (`#4868`). Stellt die kanonische Liste aller 52 ARKit-Kanäle bereit, bietet ein vollständiges Standard-Mapping (1:1-Identitätsnamen, überschreibbar) und liest einfache Live-Link-CSV-Aufnahmen zum direkten Abspielen ein.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ARKIT_52_CHANNELS` | `List<String>` | – | Kanonische Namen aller 52 Apple-ARKit-Gesichtskanäle. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ArkitFaceMapper()` | Erzeugt einen Mapper mit vollständiger 1:1-Standardzuordnung aller 52 ARKit-Kanäle. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setMapping(String arkitChannel, String targetBlendshape)` | Überschreibt den Ziel-Blendshape-Namen eines ARKit-Kanals. | `arkitChannel`: Name eines der 52 ARKit-Kanäle<br>`targetBlendshape`: Zielname im Engine-Rig | – | `IllegalArgumentException`: bei unbekanntem ARKit-Kanal |
+| `Map<String, String> mappings()` | Liefert die aktuelle unveränderliche Zuordnungstabelle. | – | Map von ARKit-Kanal auf Ziel-Blendshape | – |
+| `List<String> unmappedChannels()` | Liefert alle ARKit-Kanäle, die noch keinem gültigen Ziel zugeordnet sind. | – | Liste fehlender Kanäle (leer bei vollständigem Mapping) | – |
+| `Map<String, Float> mapFrame(float[] arkitValues)` | Überträgt ein Kanal-Werte-Array (52 Einträge) auf Ziel-Blendshape-Namen (geklemmt auf `[0, 1]`). | `arkitValues`: Werte in Reihenfolge `ARKIT_52_CHANNELS` | Map aus Ziel-Blendshape-Namen und Gewicht | – |
+| `static List<ArkitFaceMapper.LiveLinkFrame> parseLiveLinkCsv(String csv)` | Parst eine Live-Link-CSV-Aufnahme mit Kopfzeile (`Time,eyeBlinkLeft,...`) und Datenzeilen. | `csv`: CSV-Inhalt | geladene Frames in Dateireihenfolge | `IllegalArgumentException`: bei fehlenden ARKit-Spalten oder ungültigen Zahlen |
+
+## `ArkitFaceMapper.LiveLinkFrame`
+
+```text
+static final record ArkitFaceMapper.LiveLinkFrame
+```
+
+Ein einzelner Live-Link-Aufnahme-Frame.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `timeSeconds` | `float` | Zeitstempel in Sekunden |
+| `values` | `float[]` | Werte aller Kanäle (Länge `52`, in Reihenfolge `ARKIT_52_CHANNELS`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LiveLinkFrame(float timeSeconds, float[] values)` | Kopiert das Werte-Array defensiv. | `timeSeconds`: Zeitstempel<br>`values`: 52 Kanalwerte | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float timeSeconds()` | – | – | – | – |
+| `float[] values()` | – | – | – | – |
 
 ## `AsciiArtPostPass`
 
@@ -2430,194 +2639,3 @@ Audio-reaktive Spektrum-Textur (`#1537`): Mixer-Samples werden per `submit` in e
 | `int binOf(float hz)` | Bin-Index einer Frequenz. | `hz`: Frequenz | nächstgelegener Bin | – |
 | `int upload()` | Analysiert und lädt in die 1D-Textur hoch (GL-Kontext erforderlich). | – | Texturname | – |
 | `void close()` | – | – | – | – |
-
-## `AutoExposurePass`
-
-```text
-final class AutoExposurePass
-```
-
-HDR-Luminanz-Histogramm und adaptive Belichtung (`#1434`). Die Luminanz (Rec.&nbsp;709) jedes Pixels wird in ein 256-Bin-Histogramm über `log2(L)` im Bereich `[minEv, maxEv]` einsortiert; Bin 0 nimmt Pixel unterhalb der Mindestluminanz auf und zählt nicht zum Mittelwert. Aus dem (optional an den Rändern beschnittenen) Histogramm ergibt sich die mittlere Log-Luminanz und daraus der Ziel-EV `log2(Lavg / keyValue) + Kompensation`. Die Eye-Adaptation nähert den aktuellen EV exponentiell dem Ziel an (framerate-unabhängig, getrennte Raten für hell und dunkel); der Belichtungsfaktor ist `2^(−EV)`. `HISTOGRAM_COMPUTE_GLSL` enthält den Compute-Shader (GLSL 4.30) der GPU-Variante, `HISTOGRAM_POINT_VERTEX_GLSL` die für OpenGL 4.1 ohne Compute-Shader taugliche Scatter-Variante (ein Punkt je Pixel, additives Blending in ein `256×1`-`R32F`-Ziel). Beide teilen `binOf`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `BINS` | `int` | `256` | Anzahl der Histogramm-Bins. |
-| `HISTOGRAM_COMPUTE_GLSL` | `String` | `"#version 430 layout(local_size_x = 16, local_size_y = 16) in; layout(binding = 0, rgba16f) uniform readonly image2D uHdr; layout(std430, binding = 1) buffer Histogram { uint bins[256]; }; uniform float uMinEv; uniform float uInvRangeEv; shared uint localBins[256]; void main() { localBins[gl_LocalInvocationIndex] = 0u; barrier(); ivec2 size = imageSize(uHdr); if (gl_GlobalInvocationID.x < uint(size.x) && gl_GlobalInvocationID.y < uint(size.y)) { vec3 c = imageLoad(uHdr, ivec2(gl_GlobalInvocationID.xy)).rgb; float lum = dot(c, vec3(0.2126, 0.7152, 0.0722)); uint bin = 0u; if (lum > 1e-9) { float t = clamp((log2(lum) - uMinEv) * uInvRangeEv, 0.0, 1.0); bin = uint(t * 254.0 + 1.0); } atomicAdd(localBins[bin], 1u); } barrier(); atomicAdd(bins[gl_LocalInvocationIndex], localBins[gl_LocalInvocationIndex]); } "` | Compute-Shader (GLSL 4.30): Histogramm mit Workgroup-lokalem Zwischenhistogramm. |
-| `HISTOGRAM_POINT_VERTEX_GLSL` | `String` | `"#version 330 core uniform sampler2D uHdr; uniform float uMinEv; uniform float uInvRangeEv; void main() { ivec2 size = textureSize(uHdr, 0); ivec2 p = ivec2(gl_VertexID % size.x, gl_VertexID / size.x); vec3 c = texelFetch(uHdr, p, 0).rgb; float lum = dot(c, vec3(0.2126, 0.7152, 0.0722)); float bin = 0.0; if (lum > 1e-9) { float t = clamp((log2(lum) - uMinEv) * uInvRangeEv, 0.0, 1.0); bin = floor(t * 254.0 + 1.0); } gl_Position = vec4((bin + 0.5) / 256.0 * 2.0 - 1.0, 0.0, 0.0, 1.0); gl_PointSize = 1.0; } "` | Vertex-Shader (GLSL 3.30) der Scatter-Variante: ein Punkt je Texel, Position = Bin im 256×1-Ziel. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `AutoExposurePass()` | Erzeugt den Pass mit Standardwerten: Bereich `−9..+9` EV, Adaptionsraten 8 /s (heller) und 4 /s (dunkler), keine Histogramm-Beschneidung, keine Kompensation. | – | – |
-| `AutoExposurePass(double minEv, double maxEv, double speedUp, double speedDown, double lowPercent, double highPercent, double compensationEv)` | Erzeugt den Pass mit eigener Konfiguration. | `minEv`: untere Grenze der Log2-Luminanz<br>`maxEv`: obere Grenze der Log2-Luminanz<br>`speedUp`: Adaptionsrate in `1/s`, wenn die Szene heller wird<br>`speedDown`: Adaptionsrate in `1/s`, wenn die Szene dunkler wird<br>`lowPercent`: untere Beschneidung (Anteil `0..1` der dunkelsten Pixel, die ignoriert werden)<br>`highPercent`: obere Grenze (Anteil `0..1`; `0,95` ignoriert die hellsten 5 %)<br>`compensationEv`: Belichtungskorrektur in EV | `IllegalArgumentException`: bei ungültigem Bereich oder Raten |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double luminance(double r, double g, double b)` | Liefert die Rec.-709-Luminanz. | `r`: Rot (linear)<br>`g`: Grün (linear)<br>`b`: Blau (linear) | Luminanz | – |
-| `int binOf(double lum)` | Ordnet eine Luminanz einem Bin zu (identisch zur GLSL-Variante). | `lum`: Luminanz (linear) | Bin `0..255` (0 = praktisch schwarz) | – |
-| `double binCenterEv(int bin)` | Liefert den Log2-Luminanzwert der Mitte eines Bins. | `bin`: Bin `1..255` | `log2(L)` der Bin-Mitte | – |
-| `int[] buildHistogram(float[] rgb, int stride, int pixelCount)` | Baut das Histogramm aus RGB-Pixeln. | `rgb`: linearer HDR-Puffer `r,g,b` je Pixel (oder `r,g,b,a` mit `stride 4`)<br>`stride`: Kanäle je Pixel (`3` oder `4`)<br>`pixelCount`: Anzahl der Pixel | Histogramm mit `{@value #BINS}` Zählern | – |
-| `double averageLogLuminanceEv(int[] hist)` | Berechnet die mittlere Log2-Luminanz (EV) aus dem Histogramm ohne Bin 0 und mit Beschneidung. | `hist`: Histogramm mit `{@value #BINS}` Zählern | mittlere `log2(L)`; `minEv`, wenn alle Pixel schwarz sind | – |
-| `double targetEvOf(int[] hist)` | Berechnet den Ziel-EV einer Szene: `log2(Lavg / 0,18) + Kompensation`. | `hist`: Histogramm | Ziel-EV | – |
-| `double update(int[] hist, double dt)` | Führt einen Adaptionsschritt aus. Der erste Aufruf springt direkt auf das Ziel. | `hist`: Histogramm der aktuellen Szene<br>`dt`: Frame-Zeit in Sekunden | aktueller (adaptierter) EV | – |
-| `double targetEv()` | Liefert den aktuellen Ziel-EV der letzten Messung. | – | Ziel-EV | – |
-| `double currentEv()` | Liefert den adaptierten EV. | – | aktueller EV | – |
-| `double exposureMultiplier()` | Liefert den Belichtungsfaktor, mit dem die HDR-Farbe multipliziert wird. | – | `2^(−EV)` | – |
-| `double minEv()` | Liefert die untere Grenze der Log2-Luminanz. | – | `minEv` | – |
-| `double maxEv()` | Liefert die obere Grenze der Log2-Luminanz. | – | `maxEv` | – |
-
-## `AutoPivotAnalyzer`
-
-```text
-final class AutoPivotAnalyzer
-```
-
-Ermittelt die unterste solide Pixelzeile eines Charakters als Fuß-Pivot (`#1589`). Ein Pixel gilt als solide, wenn sein Alpha-Wert den Schwellwert erreicht. Der Pivot liegt auf der untersten solchen Zeile, horizontal auf der Mitte der soliden Pixel dieser Zeile. Dort wird der Kontaktschatten gesetzt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Optional<AutoPivotAnalyzer.Pivot> findPivot(int[] argb, int width, int height, int alphaThreshold)` | Sucht den Fuß-Pivot in einem `ARGB`-Pixelfeld. | `argb`: Pixel als `ARGB`, zeilenweise<br>`width`: Breite in Pixeln, positiv<br>`height`: Höhe in Pixeln, positiv<br>`alphaThreshold`: Mindest-Alpha für ein solides Pixel, `0..255` | Pivot, leer wenn kein solides Pixel existiert | – |
-| `static List<AutoPivotAnalyzer.Result> analyzeFolder(Path folder, int alphaThreshold)` | Analysiert alle PNG-Dateien eines Ordners in alphabetischer Reihenfolge. | `folder`: Ordner mit Charakter-Sprites im PNG-Format<br>`alphaThreshold`: Mindest-Alpha für ein solides Pixel, `0..255` | ein Ergebnis je Datei | `IOException`: wenn der Ordner oder eine Datei nicht gelesen werden kann |
-
-## `AutoPivotAnalyzer.Pivot`
-
-```text
-static final record AutoPivotAnalyzer.Pivot
-```
-
-Fuß-Pivot eines Sprites.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `int` | horizontale Mitte der untersten soliden Zeile |
-| `y` | `int` | Index der untersten soliden Zeile |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Pivot(int x, int y)` | – | `x`<br>`y` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-
-## `AutoPivotAnalyzer.Result`
-
-```text
-static final record AutoPivotAnalyzer.Result
-```
-
-Ergebnis für eine Datei.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `file` | `Path` | analysierte Datei |
-| `pivot` | `Optional<AutoPivotAnalyzer.Pivot>` | gefundener Pivot, leer wenn kein solides Pixel existiert |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(Path file, Optional<AutoPivotAnalyzer.Pivot> pivot)` | – | `file`<br>`pivot` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path file()` | – | – | – | – |
-| `Optional<AutoPivotAnalyzer.Pivot> pivot()` | – | – | – | – |
-
-## `AutoTileMeshBuilder`
-
-```text
-final class AutoTileMeshBuilder
-```
-
-Baut aus 47-Tile-Blob-Masken ein einziges indiziertes Dreiecksnetz mit abgeschrägten Außenecken (`#1523`). Eingabe sind kanonische 8-Nachbar-Masken (Bits N=1, NE=2, E=4, SE=8, S=16, SW=32, W=64, NW=128, wie `world.BlobAutoTiler`); `-1` bedeutet leere Zelle. Eine Ecke wird abgeschrägt, wenn beide angrenzenden Kanten-Nachbarn fehlen. Vertex: `x, y, u, v` (y nach unten).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `VERTEX_FLOATS` | `int` | `4` | Floats je Vertex. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static AutoTileMeshBuilder.Mesh build(int[] masks, int width, int height, float tileSize, float bevel, IntUnaryOperator maskToTile, int atlasCols, int atlasRows)` | Trianguliert ein Raster. | `masks`: Masken zeilenweise (`width * height`), `-1` = leer<br>`width`: Spalten<br>`height`: Zeilen<br>`tileSize`: Kachelgröße in Welteinheiten<br>`bevel`: Abschrägung als Anteil der Kachel (`0..0.5`)<br>`maskToTile`: kanonische Maske → Kachelindex im Atlas<br>`atlasCols`: Atlas-Spalten<br>`atlasRows`: Atlas-Zeilen | Netz | – |
-
-## `AutoTileMeshBuilder.GpuBuffer`
-
-```text
-static final class AutoTileMeshBuilder.GpuBuffer implements AutoCloseable
-```
-
-Statische GPU-Puffer eines Netzes; Attribut 0 = Position, Attribut 1 = UV.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GpuBuffer(AutoTileMeshBuilder.Mesh mesh)` | Lädt ein Netz als `GL_STATIC_DRAW` hoch. | `mesh`: Netz | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void draw()` | Zeichnet das gesamte Netz mit genau einem Draw-Call. | – | – | – |
-| `void close()` | – | – | – | – |
-
-## `AutoTileMeshBuilder.Mesh`
-
-```text
-static final record AutoTileMeshBuilder.Mesh
-```
-
-Fertiges Netz.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `vertices` | `float[]` | Vertexdaten |
-| `indices` | `int[]` | Dreiecksindizes |
-| `tiles` | `int` | Zahl der belegten Zellen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Mesh(float[] vertices, int[] indices, int tiles)` | – | `vertices`<br>`indices`<br>`tiles` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `float[] vertices()` | – | – | – | – |
-| `int[] indices()` | – | – | – | – |
-| `int tiles()` | – | – | – | – |

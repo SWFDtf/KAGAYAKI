@@ -409,12 +409,35 @@ public final class ScriptSession {
                 runtime.toSavedPosition(),
                 historyLog.snapshot(),
                 voiceBookmark,
-                java.util.List.of(),
+                getActiveMods(),
                 journal
         );
     }
 
     private String journal = "";
+    private java.util.function.Supplier<java.util.List<SaveSlotData.SavedMod>> activeModsSupplier =
+            java.util.List::of;
+
+    /**
+     * Hinterlegt die Quelle der aktuell aktiven Mods, die in jedem Spielstand gesichert werden ({@code #5850}).
+     *
+     * @param supplier Lieferant der aktiven Mods ({@code null} setzt auf leer zurück)
+     */
+    public void setActiveModsSupplier(
+            java.util.function.Supplier<java.util.List<SaveSlotData.SavedMod>> supplier
+    ) {
+        this.activeModsSupplier = supplier != null ? supplier : java.util.List::of;
+    }
+
+    /**
+     * Liefert die aktuell aktiven Mods im Spielstand-Format ({@code #5850}).
+     *
+     * @return unveränderliche Mod-Liste
+     */
+    public java.util.List<SaveSlotData.SavedMod> getActiveMods() {
+        java.util.List<SaveSlotData.SavedMod> mods = activeModsSupplier.get();
+        return mods != null ? java.util.List.copyOf(mods) : java.util.List.of();
+    }
 
     /**
      * Notizblock des Spielers ({@code #1972}); er wandert mit jedem Spielstand mit und liegt nicht im Rollback.

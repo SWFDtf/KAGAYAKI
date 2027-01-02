@@ -13,6 +13,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 - `de.swfdtf.state` (`StateStore`, `PersistentAccess`, `PreferencesState`, `LocalizationManager`, `SaveManager`, `SaveSlotData`, `HistoryLog`, `GalleryManager`, `EndingsManager`, `AchievementManager`; `SignalNode`, `SignalBinding` in `UiSignalBindings`)
 - `de.swfdtf.audio` (`AudioEngine`, `LipSyncAnalyzer`, `TextToSpeechService`)
 - `de.swfdtf.liveops` (`InstalledMod`, `ModConflicts`, `ModLibrary`, `ModOverlay` in `ModMenuScreen`)
+- `de.swfdtf.ai` (`AiCreditsSection` in `CreditsScreen` für `#6043`)
 - Externe Bibliotheken: `org.lwjgl.glfw.GLFW`, `org.lwjgl.opengl.GL11`, `org.lwjgl.stb.STBImage`, `org.lwjgl.system.*`, `com.google.gson.*`.
 
 ## Enthaltene Typen
@@ -213,8 +214,11 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `MainMenuScreen` | `class` | Dark-Slate-Hauptmenü (`Z = 400`, modal) mit Projekt-Banner, `Start`, automatisch ermitteltem `Continue`, `Load`, `Gallery`, `Music Room`, `Endings`, `Achievements`, `Preferences`, `Controls`, `About` und `Quit`. |
 | `ModMenuScreen` | `final class` | Mod-Menü mit Umschaltern und Konfliktwarnungen über `de.swfdtf.liveops` (`#5845`). |
 | `ModBrowserScreen` | `final class` | Mod-Browser mit Name, Bewertung, Größe, Vorschautext und Installationsknopf; Fehler als Text (`#5849`). Noch nicht über einen Menüpunkt erreichbar. |
-| `SaveModMismatchPanel` | `final class` | Aktive Mods in Spielstand-Form (`activeMods`) und Warn-Panel beim Laden (`#5850`). Noch nicht in den Lade-Fluss von `SaveLoadScreen` verdrahtet. |
+| `SaveModMismatchPanel` | `final class` | Aktive Mods in Spielstand-Form (`activeMods`) und Warn-Panel beim Laden; im Lade-Fluss von `SaveLoadScreen` verdrahtet (`#5850`). |
 | `NewsFeedPanel` | `final class` | Textelemente für Ankündigungen aus dem signierten Feed, ID `news-item` (`#5851`). Noch nicht im `MainMenuScreen` eingebunden. |
+| `PrivacyMenuScreen` | `final class` | Datenschutzmenü für Auskunft (Art. 15), Löschung (Art. 17) und ID-Reset über `PrivacyRequests`; aus `PreferencesScreen` erreichbar (`#5829`). |
+| `CrashReportDialogScreen` | `final class` | Absturzdialog mit exakter Datenvorschau, optionalem Kommentarfeld und Wahl „Senden“/„Verwerfen“ über `CrashDialogModel` (`#5833`). |
+| `FirstRunConsentDialogScreen` | `final class` | Gleichwertiger Erststart-Einwilligungsdialog mit gleich großen, gleich prominenten Schaltflächen und ohne vorausgewählte Optionen (`#5852`). |
 | `SaveLoadScreen` | `class` | Dual-Mode Save/Load-Screen (`Z = 400`, modal) mit 5×6-Slot-Raster (`MANUAL`/`QUICK`/`AUTO`-Tabs), Custom-Namen, STB-PNG-Thumbnail-Vorschau, Metadaten und Slot-Löschung. |
 | `SaveLoadScreen.Mode`, `FilterTab` & `SlotCardView` | `enum` / `static final class` | Interaktionsmodus (`SAVE`/`LOAD`), Filter-Tab (`MANUAL`/`QUICK`/`AUTO`) und Slot-Karten-View-Model. |
 | `PreferencesScreen` | `class` | Einstellungs-Screen (`Z = 400`, modal) mit 5 Audio-Pegel-, Textgeschwindigkeits-, Auto-Delay- und UI-Scale-Slidern, Skip-/Fullscreen-Toggles, `ADV`/`NVL`/`BUBBLE`-, Sprach- (`LocalizationManager`), `2D`/`3D`- sowie TTS-/Dyslexie-Umschaltern. |
@@ -235,7 +239,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `WrapBox` | `class` | Responsiver Flexbox-ähnlicher Wrap-Container (`#0376`) für automatische Zeilenumbrüche über `horizontalSpacing`/`verticalSpacing`. |
 | `SegmentedControl` | `class` | Animiertes Segmented Control (`#0407`) für mehrstufige Optionen (`Windowed/Fullscreen`, `2D/3D`) mit `reduceMotion`-Support. |
 | `ContextMenuOverlay` | `class` | Rechtsklick-Kontextmenü-Overlay (`#0421`) innerhalb von `1920x1080` mit sofortiger Schließung bei Klick außerhalb oder `Escape`. |
-| `CreditsScreen` | `class` | Vertikal scrollender Credits-Screen (`#0374`) mit 4x-Fast-Forward und automatischem Rückkehr-Callback. |
+| `CreditsScreen` | `class` | Vertikal scrollender Credits-Screen (`#0374`) mit 4x-Fast-Forward, automatischem Rückkehr-Callback und automatischem `AiCreditsSection`-Abschnitt aus `.vmeta`-Herkunftsdaten (`#6043`, in `GameRuntimeCoordinator` registriert). |
 | `SplashScreen` | `class` | Kaltstart-Lade- und Splash-Overlay (`#0382`) mit KAGAYAKI-Banner, `EngineVersion`, Fortschrittsbalken und Skip-Option. |
 | `ChapterBannerOverlay` | `class` | Transiente Kapitel-Titel-Einblendung (`#0366`) mit automatischem Fade-Out und Skip-Abbruch. |
 | `ProgressSpinnerModal` | `class` | Modales Asynchron-Fortschritts-Overlay (`#0404`) für lange Export-/Scan-Aufgaben ohne Loop-Blockierung. |

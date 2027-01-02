@@ -726,6 +726,7 @@ JSON-RPC-2.0-Verbindung mit LSP-Basisprotokoll-Framing (`Content-Length`-Header,
 | `INVALID_PARAMS` | `int` | `-32602` | JSON-RPC: ungültige Parameter. |
 | `INTERNAL_ERROR` | `int` | `-32603` | JSON-RPC: interner Fehler. |
 | `SERVER_NOT_INITIALIZED` | `int` | `-32002` | LSP: Server noch nicht initialisiert. |
+| `REQUEST_CANCELLED` | `int` | `-32800` | LSP: Anfrage per `$/cancelRequest` abgebrochen (`#5261`). |
 
 **Konstruktoren**
 
@@ -1788,6 +1789,99 @@ Eine Verwendung des Symbols.
 | `int column()` | – | – | – | – |
 | `String preview()` | – | – | – | – |
 
+## `SaveCompatChecker`
+
+```text
+final class SaveCompatChecker
+```
+
+Speicherstand-Kompatibilitätsprüfung (`#5317`): warnt, wenn Änderungen an Labels oder Variablen bestehende Spielstände (`.ksav`) ungültig machen würden, und liefert konkrete Migrationsvorschläge. Liest echte GZIP-komprimierte JSON-`.ksav`-Spielstände direkt (ohne Paketzyklus zu `state`) und sammelt aktive Labels, gespeicherte Rücksprungpunkte im `callStack` sowie gespeicherte Spielvariablen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CODE_LABEL_REMOVED` | `String` | `"SAVE_LABEL_REMOVED"` | Befundcode für ein entferntes, gespeichert referenziertes Label. |
+| `CODE_VARIABLE_REMOVED` | `String` | `"SAVE_VARIABLE_REMOVED"` | Befundcode für eine entfernte, in Spielständen gespeicherte Variable. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<SaveCompatChecker.Warning> check(Map<String, String> oldFiles, Map<String, String> newFiles, Set<String> savedLabels)` | Vergleicht zwei Stände eines Projekts hinsichtlich gespeicherter Label-Rücksprungpunkte. | `oldFiles`: Dateien des bisherigen Stands (Pfad zu Quelltext)<br>`newFiles`: Dateien des neuen Stands<br>`savedLabels`: Labels, die gespeicherte Rücksprungpunkte referenzieren | Warnungen in Label-Reihenfolge | – |
+| `static List<SaveCompatChecker.Warning> checkWithSaves(Map<String, String> oldFiles, Map<String, String> newFiles, SaveCompatChecker.SaveReferences saves)` | Vergleicht zwei Projektstände gegen aus `.ksav`-Spielständen gelesene Label- und Variablenreferenzen. | `oldFiles`: Dateien des bisherigen Stands<br>`newFiles`: Dateien des neuen Stands<br>`saves`: gespeicherte Referenzen aus `readSaveDirectory(Path)` oder `readSaveFile(Path)` | Warnungen für entfernte Labels und Variablen | – |
+| `static List<SaveCompatChecker.Warning> checkWorkspaceAgainstSaves(Map<String, String> currentFiles, Path savesDir)` | Prüft den aktuellen Projektstand direkt gegen alle `.ksav`-Dateien in einem Speicherordner. | `currentFiles`: aktuelle Quelldateien (Pfad/URI zu Quelltext)<br>`savesDir`: Verzeichnis mit `.ksav`-Dateien | Warnungen für alle in Spielständen referenzierten, aber im Projekt fehlenden Labels und Variablen | `IOException`: bei Lesefehlern |
+| `static SaveCompatChecker.SaveReferences readSaveDirectory(Path savesDir)` | Liest alle `.ksav`-Dateien eines Speicherordners aus. | `savesDir`: Speicherordner (darf fehlen) | vereinigte Label- und Variablenreferenzen | `IOException`: bei Lesefehlern |
+| `static SaveCompatChecker.SaveReferences readSaveFile(Path ksavFile)` | Liest eine einzelne `.ksav`-Datei (GZIP-komprimiertes JSON oder unkomprimiertes JSON). | `ksavFile`: Pfad zur Spielstanddatei | extrahierte Label- und Variablenreferenzen | `IOException`: bei Lese- oder Dekompressionsfehlern |
+| `static Set<String> labelsOf(Map<String, String> files)` | Alle Label-Namen der Quellen, sortiert und ohne Dubletten. | `files`: Dateien (Pfad/URI zu Quelltext) | sortierte Label-Menge | – |
+| `static Set<String> variablesOf(Map<String, String> files)` | Alle deklarierten oder zugewiesenen Spielvariablen (`default`/`$`) der Quellen. | `files`: Dateien (Pfad/URI zu Quelltext) | sortierte Variablenmenge | – |
+
+## `SaveCompatChecker.SaveReferences`
+
+```text
+static final record SaveCompatChecker.SaveReferences
+```
+
+Aus `.ksav`-Dateien gelesene Referenzen auf Labels und Variablen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `labels` | `Set<String>` | referenzierte Labels (aktuelles Label und Rücksprungpunkte im `callStack`) |
+| `variables` | `Set<String>` | gespeicherte Variablennamen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SaveReferences(Set<String> labels, Set<String> variables)` | Kopiert die Mengen unveränderlich und sortiert. | `labels`: Label-Referenzen<br>`variables`: Variablen-Referenzen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Set<String> labels()` | – | – | – | – |
+| `Set<String> variables()` | – | – | – | – |
+
+## `SaveCompatChecker.Warning`
+
+```text
+static final record SaveCompatChecker.Warning
+```
+
+Eine Kompatibilitätswarnung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `code` | `String` | Befundcode (`{@value #CODE_LABEL_REMOVED}` oder `{@value #CODE_VARIABLE_REMOVED}`) |
+| `label` | `String` | das entfernte Label bzw. der entfernte Variablenname |
+| `message` | `String` | Begründung |
+| `suggestion` | `String` | Migrationsvorschlag als vJava-Ausschnitt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Warning(String code, String label, String message, String suggestion)` | – | `code`<br>`label`<br>`message`<br>`suggestion` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String code()` | – | – | – | – |
+| `String label()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+| `String suggestion()` | – | – | – | – |
+
 ## `ServerHealthMonitor`
 
 ```text
@@ -2005,6 +2099,40 @@ static sealed interface SharedEditingSession.Op
 
 Operation einer Replik.
 
+## `SharedLspRoom`
+
+```text
+final class SharedLspRoom
+```
+
+Kollaborativer Sitzungsraum über dem RGA-CRDT (`SharedEditingSession`) für mehrere an den `VJavaLanguageServer` angeschlossene Editoren (`#5327`). Jeder Editor meldet sich mit einer eindeutigen Site-Kennung für eine Dokument-URI an (`{@value #METHOD_JOIN}`) und erhält eine eigene `SharedEditingSession`-Replik. Änderungen (`{@value #METHOD_EDIT}`) und Cursorbewegungen (`{@value #METHOD_CURSOR}`) werden als CRDT-Operationen ausgetauscht — wahlweise sofort oder verzögert (`deferSync: true` mit anschließendem `{@value #METHOD_SYNC}`), um gleichzeitige Edits ohne Konflikte zusammenzuführen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `METHOD_JOIN` | `String` | `"vjava/collab/join"` | LSP-Methode zum Beitreten einer kollaborativen Sitzung für eine URI. |
+| `METHOD_EDIT` | `String` | `"vjava/collab/edit"` | LSP-Methode für eine CRDT-Einfüge- oder Löschoperation. |
+| `METHOD_CURSOR` | `String` | `"vjava/collab/cursor"` | LSP-Methode zum Verschieben des eigenen Cursors. |
+| `METHOD_SYNC` | `String` | `"vjava/collab/sync"` | LSP-Methode zum Austauschen ausstehender Operationen zwischen allen Repliken. |
+| `METHOD_STATE` | `String` | `"vjava/collab/state"` | LSP-Methode zum Abfragen von Text und Cursorpositionen einer Replik. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SharedLspRoom()` | Erzeugt einen leeren kollaborativen Raum. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `JsonObject join(String uri, String site, String initialText, Consumer<String> onDocumentChanged)` | Tritt dem Raum einer Dokument-URI bei und liefert den aktuellen Text samt Cursorpositionen. | `uri`: Dokument-URI<br>`site`: eindeutige Kennung des Editors<br>`initialText`: Anfangstext (nur verwendet, wenn der Raum neu ist)<br>`onDocumentChanged`: Rückruf bei Textänderungen in dieser Replik (kann `null` sein) | JSON-Zustand (`text`, `cursors`) | – |
+| `JsonObject edit(String uri, String site, String kind, int index, String text, int length, boolean deferSync)` | Führt eine lokale Einfüge- oder Löschoperation aus. | `uri`: Dokument-URI<br>`site`: Editor-Kennung<br>`kind`: `"insert"` oder `"delete"`<br>`index`: sichtbare Zeichenposition<br>`text`: einzufügender Text (bei `"insert"`)<br>`length`: Anzahl zu löschender Zeichen (bei `"delete"`)<br>`deferSync`: `true`, um die Zustellung an andere Repliken bis `sync(String)` aufzuschieben | aktualisierter Zustand dieser Replik | – |
+| `JsonObject moveCursor(String uri, String site, int index, boolean deferSync)` | Aktualisiert die Cursorposition eines Editors. | `uri`: Dokument-URI<br>`site`: Editor-Kennung<br>`index`: sichtbare Cursorposition<br>`deferSync`: `true`, um die Zustellung bis `sync(String)` aufzuschieben | aktualisierter Zustand dieser Replik | – |
+| `JsonObject sync(String uri)` | Tauscht alle ausstehenden Operationen zwischen sämtlichen Repliken einer URI aus und aktualisiert alle registrierten Server-Dokumente. | `uri`: Dokument-URI | konvergierter Text samt Cursorpositionen | – |
+| `JsonObject state(String uri, String site)` | Liefert den aktuellen Zustand (Text und Cursorpositionen) einer Replik. | `uri`: Dokument-URI<br>`site`: Editor-Kennung | JSON-Zustand | – |
+
 ## `SignatureHelpProvider`
 
 ```text
@@ -2057,6 +2185,62 @@ Signatur des innersten Aufrufs.
 | `String label()` | – | – | – | – |
 | `List<String> parameters()` | – | – | – | – |
 | `int activeParameter()` | – | – | – | – |
+
+## `StructuralSearchService`
+
+```text
+final class StructuralSearchService
+```
+
+Semantische Workspace-Suche (`#5313`): LSP-Erweiterung `{@value #METHOD}` für AST-/Anweisungsmuster mit Platzhaltern über das gesamte Projekt. Platzhalter der Form `$name` stehen für genau ein Wort; tritt derselbe Platzhalter mehrfach im Muster auf, müssen alle Vorkommen dasselbe Wort binden. Kommentarzeilen (`#`, `//`) und eingebettete Java-Blöcke (`@->{ ... }<<`) werden ignoriert. Bereits in der `AnalysisDatabase` gehaltene Dokumente werden direkt im Speicher durchsucht, übrige Dateien unterhalb der Workspace-Wurzeln parallel gelesen und über Literal-Vorfilter schnell abgeglichen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `METHOD` | `String` | `"vjava/structuralSearch"` | LSP-Erweiterungsmethode für die strukturelle Suche. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<StructuralSearchService.Match> search(List<Path> roots, String pattern)` | Durchsucht alle `.vjava`-Dateien unterhalb der Wurzelordner nach einem Muster mit Platzhaltern. | `roots`: Wurzelordner des Arbeitsbereichs<br>`pattern`: Suchmuster (z. B. `show $c at left`) | Treffer sortiert nach URI und Zeile | `IOException`: bei Lesefehlern<br>`IllegalArgumentException`: bei leerem Muster |
+| `static List<StructuralSearchService.Match> search(AnalysisDatabase db, List<Path> roots, String pattern)` | Durchsucht alle bekannten Dokumente der `AnalysisDatabase` sowie noch nicht geladene `.vjava`-Dateien unterhalb der Wurzelordner. | `db`: optionale Analyse-Datenbank (kann `null` sein)<br>`roots`: Wurzelordner des Arbeitsbereichs<br>`pattern`: Suchmuster (z. B. `show $c at left`) | Treffer sortiert nach URI und Zeile | `IOException`: bei Lesefehlern<br>`IllegalArgumentException`: bei leerem Muster |
+| `static JsonArray request(JsonObject params, AnalysisDatabase db, List<Path> roots)` | Beantwortet eine `{@value #METHOD}`-LSP-Anfrage. | `params`: Parameterobjekt mit `pattern`<br>`db`: Analyse-Datenbank des Servers<br>`roots`: Wurzelordner des Arbeitsbereichs | JSON-Array mit Treffern (`uri`, `line`, `text`) | `UncheckedIOException`: bei Lesefehlern |
+| `static List<String> tokens(String text)` | Zerlegt Muster oder Anweisungszeile in Wörter und Satzzeichen. | `text`: Text | Token-Liste | – |
+
+## `StructuralSearchService.Match`
+
+```text
+static final record StructuralSearchService.Match
+```
+
+Ein Treffer im Arbeitsbereich.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `uri` | `String` | Dokument-URI |
+| `line` | `int` | 1-basierte Zeilennummer |
+| `text` | `String` | bereinigte Anweisungszeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Match(String uri, int line, String text)` | Prüft die Pflichtfelder. | `uri`: Dokument-URI<br>`line`: 1-basierte Zeilennummer<br>`text`: Anweisungstext | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String uri()` | – | – | – | – |
+| `int line()` | – | – | – | – |
+| `String text()` | – | – | – | – |
 
 ## `SymbolIndex`
 
@@ -2234,6 +2418,7 @@ Eigenständiger vJava-Language-Server nach LSP 3.17 über JSON-RPC (`#5222`). Re
 | :--- | :--- | :--- | :--- |
 | `NAME` | `String` | `"kagayaki-vjava-language-server"` | Servername in `serverInfo`. |
 | `VERSION` | `String` | `"1.0.0"` | Serverversion in `serverInfo`. |
+| `DEFAULT_HEAP_BUDGET_BYTES` | `long` | `1073741824` | Standard-Heap-Budget des Servers in Byte (1 GiB, `#5264`). |
 
 **Konstruktoren**
 
@@ -2248,6 +2433,11 @@ Eigenständiger vJava-Language-Server nach LSP 3.17 über JSON-RPC (`#5222`). Re
 | :--- | :--- | :--- | :--- | :--- |
 | `VJavaLanguageServer enableSpeculativeAnalysis()` | Schaltet die vorausschauende Vorab-Analyse ein (`#5421`). | – | dieser Server | – |
 | `VJavaLanguageServer liveValues(LiveValueOverlay overlay)` | Zeigt die Werte eines laufenden Spiels als Inlay-Hints an (`#5418`). Nach jedem Durchlauf fordert der Server den Editor per `workspace/inlayHint/refresh` zum Neuladen auf. | `overlay`: an die Laufzeit angeschlossenes Overlay | dieser Server | – |
+| `VJavaLanguageServer attachLabelPlayer(Predicate<String> player)` | Verbindet den Code-Lens-Befehl „Ab hier abspielen“ (`kagayaki.playFromLabel`) mit der Spielvorschau, z.&nbsp;B. `studioBridge::playFromLabel` (`#5253`). | `player`: springt zum Label und meldet den Erfolg, oder `null` zum Trennen | dieser Server | – |
+| `VJavaLanguageServer withHeapBudget(long heapBudgetBytes)` | Setzt das Heap-Budget des Servers für den `ServerHealthMonitor` (`#5264`). | `heapBudgetBytes`: Budget in Byte (mindestens 1) | dieser Server | – |
+| `ServerHealthMonitor healthMonitor()` | Liefert den Gesundheits- und Speicher-Monitor des Servers (`#5264`). | – | Monitor für Heap, Cache und Anfragezeiten | – |
+| `VJavaLanguageServer attachSharedRoom(SharedLspRoom room)` | Verbindet den Server mit einem gemeinsamen CRDT-Raum für kollaborative Sitzungen (`#5327`). | `room`: kollaborativer Raum oder `null` zum Trennen | dieser Server | – |
+| `CompletableFuture<Integer> scheduleBackgroundIndexing(Path directory)` | Startet eine priorisierte Hintergrundindexierung eines Verzeichnisses über den `RequestScheduler` (`#5261`). Interaktive Anfragen wie `textDocument/completion` unterbrechen die Indexierung am nächsten Datei-Checkpoint. | `directory`: zu indexierendes Verzeichnis | Zukunft mit der Anzahl indexierter Dateien | `IllegalStateException`: wenn der Server nicht läuft |
 | `VJavaLanguageServer withIndexDirectory(Path directory)` | Aktiviert die persistente Indexablage (`#5246`): Symbol- und Referenzindex der Arbeitsbereiche werden in diesem Verzeichnis gehalten und beim nächsten Start per Hash-Vergleich nur für geänderte Dateien neu berechnet. Ohne Aufruf arbeitet der Server rein im Speicher. | `directory`: Verzeichnis für die Indexdateien | dieser Server | – |
 | `static void main(String[] args)` | Startpunkt: `--stdio` (Standard), `--socket <port>` (lauscht auf Loopback und bedient einen Client) oder `--connect <host>:<port>`. | `args`: Argumente | – | `IOException`: bei Transportfehlern |
 | `AnalysisDatabase database()` | Liefert die Analyse-Datenbank. | – | Datenbank | – |

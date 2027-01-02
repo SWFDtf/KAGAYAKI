@@ -1,4 +1,4 @@
-# `de.swfdtf.core`: RenderSnapshotBuffer bis SwitchScanEngine.FocusGraph
+# `de.swfdtf.core`: RenderSnapshotBuffer bis SwitchScanEngine.Config
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1988,13 +1988,23 @@ Entkopplungsschnittstelle für den Startbildschirm (`#5621d`): `EngineApplicatio
 final class StateHashDivergence
 ```
 
-Findet den ersten divergierenden Tick zwischen zwei Referenzläufen (`#5499`). Meldet Tick und die erste abweichende Variable, damit CI-Berichte die Ursache benennen. Der Vergleich ist rein datengetrieben. Das Laden goldener Referenzdateien und das CI-Gate sind nicht Teil dieser Klasse.
+Findet den ersten divergierenden Tick zwischen zwei Referenzläufen (`#5499`). Meldet Tick und die erste abweichende Variable, damit CI-Berichte die Ursache benennen. Goldene Referenzdateien nutzen ein deterministisches UTF-8-Zeilenformat (`{@value #GOLDEN_HEADER}`). Das eigentliche CI-Workflow-Gate und Referenzläufe auf Fremdplattformen liegen außerhalb dieser Klasse.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `GOLDEN_HEADER` | `String` | `"KAGAYAKI-STATE-HASH-V1"` | Formatkennung goldener Referenzdateien. |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `static Optional<StateHashDivergence.Divergence> firstDivergence(long[] expectedHashes, long[] actualHashes, List<Map<String, String>> expectedVars, List<Map<String, String>> actualVars)` | Vergleicht Hash-Sequenzen und liefert die erste Abweichung. | `expectedHashes`: Hashes der Referenz pro Tick<br>`actualHashes`: Hashes des aktuellen Laufs pro Tick<br>`expectedVars`: Variablenzustand der Referenz pro Tick (Name zu kanonischem Wert)<br>`actualVars`: Variablenzustand des aktuellen Laufs pro Tick | erste Abweichung oder leer, wenn alle Ticks übereinstimmen | `IllegalArgumentException`: bei ungleich langen Eingaben |
+| `static void writeGolden(Path file, long[] hashes, List<Map<String, String>> variables)` | Schreibt einen Referenzlauf deterministisch als UTF-8-Datei (`{@value #GOLDEN_HEADER}`). | `file`: Zieldatei<br>`hashes`: Hashes pro Tick<br>`variables`: Variablenzustand pro Tick | – | `IOException`: wenn die Datei nicht geschrieben werden kann<br>`IllegalArgumentException`: bei ungleich langen Eingaben |
+| `static StateHashDivergence.GoldenRun readGolden(Path file)` | Liest eine goldene Referenzdatei (`{@value #GOLDEN_HEADER}`). | `file`: Quelldatei | geladener Referenzlauf | `IOException`: bei Lesefehlern oder ungültigem Format |
+| `static Optional<StateHashDivergence.Divergence> compareWithGolden(Path goldenFile, long[] actualHashes, List<Map<String, String>> actualVars)` | Vergleicht einen aktuellen Lauf gegen eine goldene Referenzdatei. | `goldenFile`: Pfad zur Referenzdatei<br>`actualHashes`: Hashes des aktuellen Laufs<br>`actualVars`: Variablenzustand des aktuellen Laufs | erste Abweichung oder leer bei vollständiger Übereinstimmung | `IOException`: bei Lese- oder Formatfehlern<br>`IllegalArgumentException`: bei ungleich langen Eingaben |
+| `static String formatReport(StateHashDivergence.Divergence divergence)` | Formatiert eine Abweichung als einzeilige CI-Fehlermeldung mit Tick, Variable und Hashes. | `divergence`: gefundene Abweichung | formatierte Meldung | – |
 
 ## `StateHashDivergence.Divergence`
 
@@ -2030,6 +2040,37 @@ Erster Unterschied zwischen zwei Läufen.
 | `String variable()` | – | – | – | – |
 | `long expectedHash()` | – | – | – | – |
 | `long actualHash()` | – | – | – | – |
+
+## `StateHashDivergence.GoldenRun`
+
+```text
+static final record StateHashDivergence.GoldenRun
+```
+
+Aus einer Referenzdatei geladener Vergleichslauf.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `hashes` | `long[]` | Referenz-Hashes pro Tick |
+| `variables` | `List<Map<String, String>>` | Variablenzustand pro Tick (Name zu kanonischem Wert) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GoldenRun(long[] hashes, List<Map<String, String>> variables)` | Validiert Längen und kopiert Array sowie Listen defensiv. | `hashes`<br>`variables` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long[] hashes()` | Liefert eine Kopie der Referenz-Hashes. | – | Array der Hashes pro Tick | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<Map<String, String>> variables()` | – | – | – | – |
 
 ## `StaticPluginRegistry`
 
@@ -2652,6 +2693,7 @@ Decoupling bridge interface connecting `EngineApplication` in the core runtime w
 | `void dispose()` | Releases all resources owned by the Studio window controller. | – | – | – |
 | `void attachStartupOverlay(StartupOverlay overlay)` | Übergibt den Startbildschirm (`#5621d`), den das Studio-Fenster A in seinen Frames über die Studio-Oberfläche zeichnet, solange `StartupOverlay#isActive()` gilt. Standard: ignoriert. | `overlay`: Startbildschirm (nie `null`) | – | – |
 | `boolean confirmQuit()` | Wird aufgerufen, wenn der Nutzer das Beenden anfordert (Cmd+Q, Fenster schließen, Menü „Beenden“) (`#5455`). Liegen ungespeicherte Änderungen vor, zeigt das Studio den Speichern-Dialog und gibt `false` zurück; die Engine verwirft die Schließanfrage dann und läuft weiter. Nach der Antwort des Nutzers beendet das Studio über `EngineAPI#requestQuit()`. Standard: sofort beenden. | – | `true`, wenn die Engine sofort beenden darf | – |
+| `boolean playFromLabel(String label)` | Startet bzw. springt die laufende Spielvorschau über die Studio-Bridge direkt zum angegebenen Label (`#5253`). Standard: nicht unterstützt (`false`). | `label`: Name des Ziel-Labels | `true`, wenn die Laufzeit zum Label gesprungen ist | – |
 
 ## `SweptCollision2D`
 
@@ -2886,55 +2928,3 @@ Konfiguration der `SwitchScanEngine`.
 | `int loopLimit()` | – | – | – | – |
 | `boolean pauseSlotEnabled()` | – | – | – | – |
 | `double debounceSeconds()` | – | – | – | – |
-
-## `SwitchScanEngine.Config.Builder`
-
-```text
-static final class SwitchScanEngine.Config.Builder
-```
-
-Fluent-Builder für `Config`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SwitchScanEngine.Config.Builder mode(SwitchScanEngine.ScanMode value)` | Setzt den Bedienmodus. | `value`: Modus | dieser Builder | – |
-| `SwitchScanEngine.Config.Builder strategy(SwitchScanEngine.ScanStrategy value)` | Setzt die Scan-Strategie. | `value`: Strategie | dieser Builder | – |
-| `SwitchScanEngine.Config.Builder scanIntervalSeconds(double value)` | Setzt das Auto-Scan-Intervall in Sekunden. | `value`: Intervall in Sekunden | dieser Builder | – |
-| `SwitchScanEngine.Config.Builder loopLimit(int value)` | Setzt das Loop-Limit (`0` = unbegrenzt). | `value`: Durchläufe | dieser Builder | – |
-| `SwitchScanEngine.Config.Builder pauseSlotEnabled(boolean value)` | Aktiviert oder deaktiviert den Pause-/Zurück-Slot am Durchlaufende. | `value`: `true` für Pause-Slot | dieser Builder | – |
-| `SwitchScanEngine.Config.Builder debounceSeconds(double value)` | Setzt die Taster-Entprellzeit in Sekunden. | `value`: Entprellzeit in Sekunden | dieser Builder | – |
-| `SwitchScanEngine.Config build()` | Erzeugt die Konfiguration. | – | Konfiguration | – |
-
-## `SwitchScanEngine.FocusGraph`
-
-```text
-static final record SwitchScanEngine.FocusGraph
-```
-
-Strukturierter UI-Fokus-Graph für die Switch-Steuerung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `rows` | `List<SwitchScanEngine.ScanRow>` | Zeilen des Graphen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `FocusGraph(List<SwitchScanEngine.ScanRow> rows)` | Kopiert die Zeilen unveränderlich. | `rows`: Zeilen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SwitchScanEngine.FocusGraph linear(List<SwitchScanEngine.ScanTarget> items)` | Erzeugt einen einzeiligen linearen Graphen. | `items`: Ziele in Scan-Reihenfolge | Fokus-Graph | – |
-| `static SwitchScanEngine.FocusGraph matrix(List<SwitchScanEngine.ScanRow> rows)` | Erzeugt einen Matrix-Graphen aus expliziten Zeilen. | `rows`: Zeilen | Fokus-Graph | – |
-| `static SwitchScanEngine.FocusGraph fromPositioned(List<SwitchScanEngine.PositionedTarget> targets, float rowTolerancePx)` | Gruppiert positionierte UI-Widgets anhand ihrer Y-Koordinate in Zeilen und sortiert jede Zeile nach X. | `targets`: positionierte Ziele<br>`rowTolerancePx`: maximaler Y-Abstand derselben Zeile in logischen Pixeln | Matrix-Graph | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<SwitchScanEngine.ScanRow> rows()` | – | – | – | – |

@@ -123,6 +123,18 @@ keine Verschlüsselung; `RollbackSession` nur für zwei Spieler ohne Frame-Vorsp
 | `ServerTimeSync` | `final class` | `#5842`: Ed25519-signierte Serverzeit mit Nonce, Anker an der monotonen Uhr, `isUnlocked` nur gegen vertrauenswürdige Zeit (fail closed), `isSystemClockTampered`, Replay-/Rückwärts-Schutz. |
 | `WebSocketTransport` / `WebSocketTransport.Host` | `final class` | `DatagramLink` über WebSocket (eine Binärnachricht je Datagramm) unter `KagTransport`. |
 | `WebRtcSignalingServer` | `final class` | ICE-Signalisierung über `LobbyService` (zwei Mitglieder je Raum). |
+| `TransformQuantizer` | `final class` | Kapitel 21 (`#5053`): 1-mm-Positionsgitter, 12-Bit-Smallest-Three-Quaternion-Kompression und mehrstufiges Vorhersage-Delta (`Transform`, `predict`, `encodeDelta`/`decodeDelta`). |
+| `AdaptiveRangeCoder` | `final class` | Kapitel 21 (`#5054`): 32-Bit-Range-/Arithmetik-Coding mit adaptiven Fenwick-Feldmodellen und automatischer Reskalierung (`AdaptiveModel`, `Encoder`, `Decoder`, `encodeRecords`/`decodeRecords`). |
+| `AdaptiveInputDelay` | `final class` | Kapitel 21 (`#5061`): Dynamisches Input-Delay-Autotuning anhand asymmetrisch geglätteter RTT, Jitter-Marge, Hysterese und beobachteter Rollback-Tiefe (`Config`, `updateRtt`, `recordObservedRollback`). |
+| `TimeSyncNegotiator` | `final class` | Kapitel 21 (`#5062`): Frame-Advantage-Ausgleich mit gleitendem Fenster, proportionaler Verlangsamung und Stall-Schwelle (`Config`, `recordObservation`, `frameAdvantageDiff`, `recommendedTickScale`). |
+| `SpectatorBroadcaster` | `final class` | Kapitel 21 (`#5063`): Verzögerter Spectator-Broadcaster mit Einmal-Serialisierung und sequenziellem Empfänger ohne Rollbacks (`TickFrame`, `PacketSink`, `SpectatorReceiver`). |
+| `MatchmakingQueue` | `final class` | Kapitel 21 (`#5065`): Skill-Matchmaking über `Glicko2Rating`, Regionen, Ping-Grenze, zeitlich wachsender Toleranz und atomarer Gruppenplatzierung (`Config`, `Ticket`, `Match`). |
+| `Glicko2Rating` | `record` | Kapitel 21 (`#5066`): Glicko-2-Bewertungssystem (Rating, RD, Volatilität) mit exakten Perioden-Updates, Illinois-Verfahren und Inaktivitäts-RD-Zuwachs (`MatchResult`, `updatePeriod`). |
+| `PartyService` | `final class` | Kapitel 21 (`#5067`): Gruppensystem mit Leader-Rechten, automatischer Leader-Übergabe, atomarem `LobbyService`-Beitritt und ungeteiltem `MatchmakingQueue`-Ticket (`Result`, `PartyInfo`). |
+| `PresenceService` | `final class` | Kapitel 21 (`#5068`): Freundschaftsanfragen, Online-Status, Aktivität, Lobby-Einladungen und unmittelbare Push-Benachrichtigung an Freunde (`Status`, `Presence`, `LobbyInvite`). |
+| `ChatService` | `final class` | Kapitel 21 (`#5069`): Lobby-, Team- und Privat-Chat mit gleitendem Rate-Limit, 30-s-Stummschaltung, Blockliste und Wortfilter (`Channel`, `SendStatus`, `Config`, `ChatMessage`, `SendResult`). |
+| `HostMigrator` | `final class` | Kapitel 21 (`#5071`): Host-Ausfallerkennung, deterministische Neuwahl (`electHost`) und Übertragung des letzten bestätigten Zustands an alle verbleibenden Peers (`Phase`, `Config`, `PeerCandidate`, `ConfirmedState`, `MigrationResult`). |
+| `ReconnectService` | `final class` | Kapitel 21 (`#5072`): Wiederverbindung per 128-Bit-Sitzungs-Token im Zeitfenster mit binär kodierbarem Vollsnapshot + Ereignisnachholung (`Config`, `SessionToken`, `GameEvent`, `SyncBundle`, `ReconnectStatus`, `ReconnectResult`). |
 
 ## Öffentliche API-Signaturen
 

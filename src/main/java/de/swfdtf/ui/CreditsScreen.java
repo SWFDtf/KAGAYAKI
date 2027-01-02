@@ -1,8 +1,13 @@
 package de.swfdtf.ui;
 
+import de.swfdtf.ai.AiCreditsSection;
 import de.swfdtf.graphics.SceneLayer;
 import org.lwjgl.glfw.GLFW;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -33,8 +38,10 @@ public class CreditsScreen extends Screen {
     private final Fixed rootContainer;
     private final Frame backdropFrame;
     private final VBox rollColumn;
+    private final List<CreditSection> baseSections = new ArrayList<>();
     private final List<CreditSection> sections = new ArrayList<>();
 
+    private Path projectRoot;
     private double scrollSpeedPxPerSec = DEFAULT_SPEED_PX_PER_SEC;
     private boolean fastForward = false;
     private float currentOffsetY = START_SCROLL_Y;
@@ -65,19 +72,81 @@ public class CreditsScreen extends Screen {
     }
 
     /**
+     * Creates a modal {@code CreditsScreen} bound to a project root so AI-assisted assets from
+     * {@code .vmeta} sidecars are appended automatically ({@code #6043}).
+     *
+     * @param projectRoot project root directory (nullable)
+     */
+    public CreditsScreen(Path projectRoot) {
+        this();
+        setProjectRoot(projectRoot);
+    }
+
+    /**
+     * Sets the project root directory used to automatically populate the {@value AiCreditsSection#HEADING}
+     * section from {@code .vmeta} provenance sidecars ({@code #6043}).
+     *
+     * @param projectRoot project root directory (nullable)
+     * @return {@code this}
+     */
+    public CreditsScreen setProjectRoot(Path projectRoot) {
+        this.projectRoot = projectRoot;
+        refreshAiCreditsUnchecked();
+        return this;
+    }
+
+    /**
+     * Re-scans the configured project root for {@code .vmeta} AI provenance sidecars and updates the
+     * credits roll accordingly ({@code #6043}).
+     *
+     * @return {@code this}
+     * @throws IOException if the project directory or a sidecar cannot be read
+     */
+    public CreditsScreen refreshAiCredits() throws IOException {
+        this.sections.clear();
+        this.sections.addAll(this.baseSections);
+        if (projectRoot != null && Files.isDirectory(projectRoot)) {
+            List<String> aiLines = AiCreditsSection.scanProject(projectRoot);
+            boolean alreadyPresent = this.sections.stream()
+                    .anyMatch(section -> AiCreditsSection.HEADING.equals(section.heading()));
+            if (!aiLines.isEmpty() && !alreadyPresent) {
+                this.sections.add(new CreditSection(AiCreditsSection.HEADING, aiLines));
+            }
+        }
+        rebuildRoll();
+        return this;
+    }
+
+    private void refreshAiCreditsUnchecked() {
+        try {
+            refreshAiCredits();
+        } catch (IOException ex) {
+            throw new UncheckedIOException("KI-Abspann konnte nicht aus Projektmetadaten gelesen werden", ex);
+        }
+    }
+
+    /**
      * Populates sections for the scrolling credits roll.
+     *
+     * <p>If a project root with AI-provenance sidecars is configured, the {@value AiCreditsSection#HEADING}
+     * section is appended automatically after {@code newSections}.</p>
      *
      * @param newSections ordered credits sections
      * @return {@code this}
      */
     public CreditsScreen setSections(List<CreditSection> newSections) {
         Objects.requireNonNull(newSections, "newSections must not be null");
-        this.sections.clear();
-        this.sections.addAll(newSections);
+        this.baseSections.clear();
+        this.baseSections.addAll(newSections);
+        refreshAiCreditsUnchecked();
+        return this;
+    }
+
+    private void rebuildRoll() {
         this.rollColumn.clearChildren();
 
         int lines = 0;
-        for (CreditSection sec : newSections) {
+        for (CreditSection sec : this.sections) {
             TextWidget head = UiMediaSupport.createTitleText(sec.heading(), 32.0f);
             head.setColorHex(ThemePalette.ACCENT_HOVER);
             this.rollColumn.addChild(head);
@@ -89,7 +158,6 @@ public class CreditsScreen extends Screen {
             lines++;
         }
         this.totalRollHeight = Math.max(240.0f, lines * LINE_STEP_PX);
-        return this;
     }
 
     /**
@@ -135,6 +203,7 @@ public class CreditsScreen extends Screen {
 
     @Override
     public void onShow() {
+        refreshAiCreditsUnchecked();
         this.currentOffsetY = START_SCROLL_Y;
         this.finished = false;
         this.fastForward = false;

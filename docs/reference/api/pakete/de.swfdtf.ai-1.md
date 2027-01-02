@@ -1,4 +1,4 @@
-# `de.swfdtf.ai`: AabbOccluder bis UtilityAction
+# `de.swfdtf.ai`: AabbOccluder bis TransmissionLog
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -324,25 +324,30 @@ SPI für lokale und entfernte Sprach-, Bild- und Sprachmodelle (`#6022`). Aufruf
 final class AiProviderRegistry
 ```
 
-Einzige Zugangsstelle zu `AiProvider`n mit Fähigkeitsabfrage und Freigabeprüfung (`#6022`). Vor jedem Aufruf wird `AiProjectPolicy#permits(AiProvider)` geprüft; ein nicht freigegebener entfernter Anbieter wird nie aufgerufen, so dass ohne Projektfreigabe kein externer Request entsteht. Bei automatischer Auswahl werden lokale Anbieter bevorzugt. Thread-sicher.
+Einzige Zugangsstelle zu `AiProvider`n mit Fähigkeitsabfrage und Freigabeprüfung (`#6022`). Vor jedem Aufruf wird `AiProjectPolicy#permits(AiProvider)` geprüft; ein nicht freigegebener entfernter Anbieter wird nie aufgerufen, so dass ohne Projektfreigabe kein externer Request entsteht. Wird über `configureCloudGuard(String, AiUsageLedger, TransmissionLog, Supplier)` eine Governance-Konfiguration aktiviert, werden alle Cloud-Anbieter durch `CloudRequestGuard` umschlossen (`#6042`, `#6044`), sodass Budgetprüfung, Trainingsnutzungs-Opt-out und Übertragungsprotokoll nicht umgangen werden können. Bei automatischer Auswahl werden lokale Anbieter bevorzugt. Thread-sicher.
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
 | `AiProviderRegistry(AiProjectPolicy policy)` | Erzeugt eine Registry mit gegebener Projektfreigabe. | `policy`: Projektfreigabe | – |
+| `AiProviderRegistry(AiProjectPolicy policy, String projectId, AiUsageLedger usageLedger, TransmissionLog transmissionLog, Supplier<YearMonth> monthSupplier)` | Erzeugt eine Registry mit Projektfreigabe und verpflichtendem `CloudRequestGuard` für alle Cloud-Anbieter (`#6042`, `#6044`). | `policy`: Projektfreigabe<br>`projectId`: Projektkennung für Budget und Übertragungsprotokoll<br>`usageLedger`: Budget- und Verbrauchsbuch<br>`transmissionLog`: Übertragungsprotokoll<br>`monthSupplier`: liefert den aktuellen Abrechnungsmonat | `NullPointerException`: wenn ein Argument `null` ist<br>`IllegalArgumentException`: wenn `projectId` leer ist |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `void configureCloudGuard(String projectId, AiUsageLedger usageLedger, TransmissionLog transmissionLog, Supplier<YearMonth> monthSupplier)` | Aktiviert bzw. aktualisiert die verpflichtende Cloud-Steuerung (`#6042`, `#6044`). Danach wird jeder entfernte Anbieter vor dem Zugriff automatisch mit `CloudRequestGuard` umschlossen (auch über `providersFor(AiCapability)`). | `projectId`: Projektkennung für Budget und Übertragungsprotokoll<br>`usageLedger`: Budget- und Verbrauchsbuch<br>`transmissionLog`: Übertragungsprotokoll<br>`monthSupplier`: liefert den aktuellen Abrechnungsmonat | – | `NullPointerException`: wenn ein Argument `null` ist<br>`IllegalArgumentException`: wenn `projectId` leer ist |
+| `void setCloudApproval(CloudRequestGuard.Approval approval)` | Hinterlegt die Cloud-Freigabe inklusive Angabe zur deaktivierten Trainingsnutzung für einen Anbieter (`#6044`). | `approval`: Freigabe mit `trainingOptOut`-Kennzeichen | – | `NullPointerException`: wenn `approval` `null` ist |
+| `Optional<AiUsageLedger> usageLedger()` | Liefert das konfigurierte Budget- und Verbrauchsbuch, sofern aktiviert. | – | Verbrauchsbuch oder leer | – |
+| `Optional<TransmissionLog> transmissionLog()` | Liefert das konfigurierte Übertragungsprotokoll, sofern aktiviert. | – | Übertragungsprotokoll oder leer | – |
 | `void register(AiProvider provider)` | Registriert einen Anbieter. | `provider`: Anbieter | – | `IllegalArgumentException`: bei doppelter ID |
 | `void setPolicy(AiProjectPolicy newPolicy)` | Ersetzt die Projektfreigabe (z. B. nach Änderung der Projekteinstellungen). | `newPolicy`: neue Freigabe | – | – |
 | `AiProjectPolicy policy()` | Aktuelle Projektfreigabe. | – | Freigabe | – |
 | `Set<AiCapability> availableCapabilities()` | Vereinigung der Fähigkeiten aller freigegebenen Anbieter. | – | verfügbare Fähigkeiten | – |
-| `List<AiProvider> providersFor(AiCapability capability)` | Freigegebene Anbieter einer Fähigkeit, lokale zuerst. | `capability`: Fähigkeit | Anbieter | – |
-| `AiResponse generate(AiRequest request)` | Führt eine Anfrage beim ersten freigegebenen Anbieter mit passender Fähigkeit aus. | `request`: Anfrage | Antwort | `IOException`: bei Anbieterfehlern<br>`AiAccessDeniedException`: wenn kein freigegebener Anbieter die Fähigkeit bietet |
-| `AiResponse generate(String providerId, AiRequest request)` | Führt eine Anfrage bei einem bestimmten Anbieter aus. | `providerId`: Anbieter-ID<br>`request`: Anfrage | Antwort | `IOException`: bei Anbieterfehlern<br>`AiAccessDeniedException`: wenn der Anbieter unbekannt oder nicht freigegeben ist<br>`IllegalArgumentException`: wenn der Anbieter die Fähigkeit nicht bietet |
+| `List<AiProvider> providersFor(AiCapability capability)` | Freigegebene Anbieter einer Fähigkeit, lokale zuerst. Bei aktivierter Cloud-Steuerung werden entfernte Anbieter bereits als `CloudRequestGuard`-Dekorator zurückgegeben, sodass auch ein direkter Aufruf von `AiProvider#generate(AiRequest)` Budget, Trainingsnutzungs-Opt-out und Übertragungsprotokoll durchläuft. | `capability`: Fähigkeit | Anbieter | – |
+| `AiResponse generate(AiRequest request)` | Führt eine Anfrage beim ersten freigegebenen Anbieter mit passender Fähigkeit aus. | `request`: Anfrage | Antwort | `IOException`: bei Anbieterfehlern<br>`AiAccessDeniedException`: wenn kein freigegebener Anbieter die Fähigkeit bietet, die Trainingsnutzung nicht deaktiviert ist oder das Monatsbudget erschöpft ist |
+| `AiResponse generate(String providerId, AiRequest request)` | Führt eine Anfrage bei einem bestimmten Anbieter aus. | `providerId`: Anbieter-ID<br>`request`: Anfrage | Antwort | `IOException`: bei Anbieterfehlern<br>`AiAccessDeniedException`: wenn der Anbieter unbekannt oder nicht freigegeben ist, die Trainingsnutzung nicht deaktiviert ist oder das Monatsbudget erschöpft ist<br>`IllegalArgumentException`: wenn der Anbieter die Fähigkeit nicht bietet |
 
 ## `AiRequest`
 
@@ -3309,103 +3314,3 @@ Protokoll jeder Anfrage an einen Cloud-Anbieter mit Anbieter und Datenumfang (`#
 | :--- | :--- | :--- | :--- | :--- |
 | `TransmissionLog.Entry record(String projectId, String providerId, String capability, String dataScope, TransmissionLog.Outcome outcome)` | Hängt einen Eintrag an das Protokoll an. | `projectId`: Projektkennung<br>`providerId`: Anbieterkennung<br>`capability`: angefragte Fähigkeit<br>`dataScope`: Datenumfang der Anfrage<br>`outcome`: Ergebnis der Anfrage | der angehängte Eintrag | `NullPointerException`: wenn ein Argument `null` ist |
 | `List<TransmissionLog.Entry> entries()` | Liefert alle Einträge in Reihenfolge der Entstehung. | – | unveränderliche Kopie des Protokolls | – |
-
-## `TransmissionLog.Entry`
-
-```text
-static final record TransmissionLog.Entry
-```
-
-Ein Protokolleintrag.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `sequence` | `long` | laufende Nummer ab 1 |
-| `at` | `Instant` | Zeitpunkt laut Uhr des Protokolls |
-| `projectId` | `String` | Projekt, dessen Daten betroffen sind |
-| `providerId` | `String` | Anbieter der Anfrage |
-| `capability` | `String` | angefragte Fähigkeit |
-| `dataScope` | `String` | Beschreibung des Datenumfangs (Zeichenzahl der Eingabe, Parameternamen) |
-| `outcome` | `TransmissionLog.Outcome` | Ergebnis der Anfrage |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Entry(long sequence, Instant at, String projectId, String providerId, String capability, String dataScope, TransmissionLog.Outcome outcome)` | – | `sequence`<br>`at`<br>`projectId`<br>`providerId`<br>`capability`<br>`dataScope`<br>`outcome` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long sequence()` | – | – | – | – |
-| `Instant at()` | – | – | – | – |
-| `String projectId()` | – | – | – | – |
-| `String providerId()` | – | – | – | – |
-| `String capability()` | – | – | – | – |
-| `String dataScope()` | – | – | – | – |
-| `TransmissionLog.Outcome outcome()` | – | – | – | – |
-
-## `TransmissionLog.Outcome`
-
-```text
-static final enum TransmissionLog.Outcome
-```
-
-Ergebnis einer protokollierten Anfrage.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SENT` | Anfrage gesendet und beantwortet. |
-| `FAILED` | Anfrage gesendet, Anbieter lieferte keine Antwort. |
-| `BLOCKED_NOT_APPROVED` | Nicht gesendet: Anbieter nicht freigegeben oder Trainingsnutzung nicht deaktiviert. |
-| `BLOCKED_BUDGET` | Nicht gesendet: Monatsbudget erschöpft. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TransmissionLog.Outcome[] values()` | – | – | – | – |
-| `static TransmissionLog.Outcome valueOf(String name)` | – | `name` | – | – |
-
-## `UtilityAction`
-
-```text
-final record UtilityAction
-```
-
-Kandidaten-Aktion der Utility-AI (`#4432`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Name |
-| `rank` | `int` | Prioritätsklasse (erste Bewertungsstufe: höherer Rang mit Score `> 0` gewinnt) |
-| `weight` | `double` | Gewicht des Scores (`> 0`) |
-| `considerations` | `List<UtilityAction.Consideration>` | Considerations |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UtilityAction(String name, int rank, double weight, List<UtilityAction.Consideration> considerations)` | Prüft die Parameter. | `name`: Name<br>`rank`: Rang<br>`weight`: Gewicht<br>`considerations`: Considerations | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `int rank()` | – | – | – | – |
-| `double weight()` | – | – | – | – |
-| `List<UtilityAction.Consideration> considerations()` | – | – | – | – |

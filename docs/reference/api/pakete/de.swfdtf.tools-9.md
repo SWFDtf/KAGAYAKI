@@ -1,8 +1,1089 @@
-# `de.swfdtf.tools`: TeaVmReflectionScanner bis VisualNodeGraphEditor.StoryNode
+# `de.swfdtf.tools`: StudioUndockedWindowManager.UndockedPanelWindow bis TranslationCoverageAuditor
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `StudioUndockedWindowManager.UndockedPanelWindow`
+
+```text
+static final record StudioUndockedWindowManager.UndockedPanelWindow
+```
+
+State descriptor for an active undocked Studio panel window.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `panel` | `StudioUndockedWindowManager.DockablePanel` | dockable panel type |
+| `title` | `String` | native window title |
+| `monitorIndex` | `int` | clamped target display monitor index |
+| `x` | `int` | logical screen X offset on target monitor |
+| `y` | `int` | logical screen Y offset on target monitor |
+| `width` | `int` | window width in logical screen coordinates |
+| `height` | `int` | window height in logical screen coordinates |
+| `glContext` | `StudioUndockedWindowManager.GlContextIsolationToken` | isolated OpenGL context token |
+| `open` | `boolean` | whether this undocked window is currently open |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UndockedPanelWindow(StudioUndockedWindowManager.DockablePanel panel, String title, int monitorIndex, int x, int y, int width, int height, StudioUndockedWindowManager.GlContextIsolationToken glContext, boolean open)` | – | `panel`<br>`title`<br>`monitorIndex`<br>`x`<br>`y`<br>`width`<br>`height`<br>`glContext`<br>`open` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `StudioUndockedWindowManager.DockablePanel panel()` | – | – | – | – |
+| `String title()` | – | – | – | – |
+| `int monitorIndex()` | – | – | – | – |
+| `int x()` | – | – | – | – |
+| `int y()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `StudioUndockedWindowManager.GlContextIsolationToken glContext()` | – | – | – | – |
+| `boolean open()` | – | – | – | – |
+
+## `StudioWindowController`
+
+```text
+final class StudioWindowController implements StudioBridge
+```
+
+Dual-Window Studio controller rendering Window A ("KAGAYAKI Studio") side-by-side with Window B (Live Game Preview). Provides Project Explorer, Starter Template Generator, Asset Scanner, Live Lint Checker, Variable/State Inspector, Live Console, RenderMode (2D / 3D) switcher, Live Reload, and Standalone Distribution Exporter.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAIN_MENU_SCREEN_NAME` | `String` | `"studio_main_menu"` | Screen name of the Studio Main Menu / Project Hub. |
+| `WORKSPACE_SCREEN_NAME` | `String` | `"studio_workspace"` | Screen name of the 3-column Studio Workspace. |
+| `NEW_PROJECT_DIALOG_NAME` | `String` | `"studio_new_project_dialog"` | Modal screen name for the interactive New Project creation dialog. |
+| `QUIT_DIALOG_NAME` | `String` | `"studio_quit_dialog"` | Modal screen name for the save prompt shown when quitting with unsaved changes (`#5455`). |
+| `IR_EXPLORER_SCREEN_NAME` | `String` | `"studio_ir_explorer"` | Modal screen name of the KIR explorer overlay (`#5305`). |
+| `COMMAND_PALETTE_SCREEN_NAME` | `String` | `"studio_command_palette"` | Modal screen name for the `Ctrl+Shift+P` interactive Command Palette. |
+| `SHORTCUT_OVERLAY_SCREEN_NAME` | `String` | `"studio_shortcut_overlay"` | Modal screen name for the `F1` keyboard shortcut cheat-sheet overlay (`#0120`). |
+| `LATENCY_OVERLAY_SCREEN_NAME` | `String` | `"studio_input_latency_overlay"` | Non-modal HUD overlay screen name displaying live `P50`/`P95`/`P99` input latency (`#2446`). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioWindowController()` | Creates a new `StudioWindowController` instance. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void init(EngineAPI api, long studioWindowHandle, long gameWindowHandle)` | – | `api`<br>`studioWindowHandle`<br>`gameWindowHandle` | – | – |
+| `CompilerPluginHost getCompilerPlugins()` | Liefert den Host der Compiler-Plugins (`#5344`); ihre Passes erscheinen im KIR-Explorer. | – | Plugin-Host | – |
+| `Optional<IrExplorerView> openIrExplorer()` | Öffnet den KIR-Explorer für das Skript im Editor (`#5305`); die Pipeline stammt aus `[ir] passes` der `kagayaki.toml` des Projekts, sonst aus den Standard-Passes. | – | die angezeigte Ansicht oder leer, wenn keine Datei offen ist oder sie nicht gesenkt werden kann | – |
+| `void setSystemThemeProbe(SystemThemeProbe probe)` | Setzt die Quelle für Wechsel des Betriebssystem-Themas; die bisherige wird geschlossen. | `probe`: Probe oder `null` | – | – |
+| `StudioUiStylePanel uiStylePanel()` | Abschnitt „Live UI Style“ im Inspektor (`#1937`). | – | Abschnitt | – |
+| `RpgBalancePreview rpgBalancePreview()` | Abschnitt „RPG Loot- &amp; Gegner-Balancer“ im Studio-Inspector (`#3054`). | – | RPG-Balancer-Inspector | – |
+| `DetachedWindowManager detachedPanels()` | Ausdocken von Inspektor (`"inspector"`) und Konsole (`"log"`) in eigene Fenster (`#1920`), auch durch Ziehen der Titelleiste aus dem Studio-Fenster. | – | Verwalter oder `null` ohne Fenster-Backend | – |
+| `void setWindowBackend(NativeWindowBackend backend, long primaryWindow)` | Legt das Fenster-Backend fest (Tests verwenden das simulierte). | `backend`: Backend<br>`primaryWindow`: Handle des Studio-Fensters | – | – |
+| `void update(double dt)` | – | `dt` | – | – |
+| `void attachStartupOverlay(StartupOverlay overlay)` | – | `overlay` | – | – |
+| `void render(int windowWidth, int windowHeight)` | – | `windowWidth`<br>`windowHeight` | – | – |
+| `void onReload()` | – | – | – | – |
+| `Path generateStarterProject(Path targetDir, String title, String renderMode)` | Generates a playable starter template in `targetDir` using `ProjectTemplateGenerator.TemplateType#FULL_DEMO` and refreshes diagnostics. | `targetDir`: destination directory for the new project<br>`title`: project display title<br>`renderMode`: render backend mode (`"2D"` or `"3D"`) | normalized path to the generated project root | – |
+| `Path createNewProject(Path targetDir, String title, ProjectTemplateGenerator.TemplateType templateType)` | Creates a new project from the specified `ProjectTemplateGenerator.TemplateType`, switches the active Studio project root, updates Recent Projects, runs `VJavaLinter`, and navigates into `StudioView#WORKSPACE`. | `targetDir`: destination directory for the new project<br>`title`: project title<br>`templateType`: template preset (`FULL_DEMO` or `MINIMAL`) | normalized path to the created project directory | – |
+| `boolean openProject(Path projectDir)` | Switches `getActiveProjectRoot()` to `projectDir`, reloads Window B Live Preview, and updates Recent Projects buttons in the Studio Main Menu (`#0087`). | `projectDir`: target project directory containing `project.vjava.json` | `true` if the directory exists and was opened | – |
+| `boolean openRecentProject(int index)` | Clicks the `index`-th clickable Recent Project button in the Studio Main Menu (`#0087`). | `index`: zero-based index in the recent project button list | `true` if a valid button existed and was clicked | – |
+| `List<TextButton> getRecentProjectButtons()` | Returns the interactive Recent Project buttons rendered in the Studio Main Menu (`#0087`). | – | unmodifiable list of clickable `TextButton`s | – |
+| `int getLivePreviewReloadCount()` | Returns the number of live-preview reloads triggered when switching projects (`#0087`). | – | live preview reload count | – |
+| `void showMainMenu()` | Switches Studio Window A to the `StudioView#MAIN_MENU` Project Hub screen. | – | – | – |
+| `void showWorkspace()` | Switches Studio Window A to the `StudioView#WORKSPACE` IDE view. | – | – | – |
+| `VJavaLinter.LintReport runLint()` | Scans the active project directory and executes `VJavaLinter`. | – | latest lint report | – |
+| `RenderMode switchRenderMode(RenderMode targetMode)` | Switches the owning `EngineApplication` between `RenderMode#MODE_2D` and `RenderMode#MODE_3D` (the 3D stage is drawn in both modes). | `targetMode`: desired render mode | active render mode after switching | – |
+| `StandaloneBuilder.BuildResult exportStandalone(Path outputDir, Path optionalStandaloneJar)` | Exports the active project into a standalone Game-only bundle in `outputDir`. | `outputDir`: target standalone distribution directory<br>`optionalStandaloneJar`: optional prebuilt standalone JAR to bundle (nullable) | standalone build result metadata | – |
+| `void selectTargetProfile(String id)` | Schaltet den Plattform-Simulator (`#5485`, `#5486`): Safe-Area und Fenstergröße des Spielfensters sowie die Warnungen im Studio ändern sich sofort. | `id`: Profil-ID der `DeviceProfileLibrary` oder `null` für keine Simulation | – | `IllegalArgumentException`: bei unbekannter ID |
+| `List<String> getPlatformWarnings()` | Warnungen des aktiven Zielprofils. | – | Warnungen; leer ohne Simulation | – |
+| `String getPlatformStatusText()` | Text, den der Simulator im Studio anzeigt. | – | Anzeigetext | – |
+| `CompletableFuture<AdbDeployTask.Result> runOnDevice()` | „Auf Gerät ausführen“ (`#5487`): installiert und startet das Debug-APK im Hintergrund. | – | Ergebnis, sobald ADB fertig ist | – |
+| `void refreshInspectors()` | Refreshes the inspector text widgets from current AST, lint, and runtime state. | – | – | – |
+| `TestRunMatrixPanel createTestRunMatrix()` | Erzeugt die Test-Run-Matrix, deren Fehlschläge im eingebetteten Editor geöffnet werden (`#1309`). | – | neues Panel | – |
+| `boolean confirmQuit()` | Behandelt eine Beenden-Anfrage (Cmd+Q, Fenster schließen): bei ungespeicherten Änderungen erscheint der Speichern-Dialog statt eines sofortigen Beendens (`#5455`). | – | `true`, wenn die Engine sofort beenden darf | – |
+| `boolean playFromLabel(String label)` | Springt in der laufenden Spielvorschau über die Studio-Bridge direkt zum angegebenen Label (`#5253`). | `label`: Ziel-Label im Projekt | `true`, wenn das Label existiert und die Laufzeit dorthin gesprungen ist | – |
+| `void dispose()` | – | – | – | – |
+| `StudioWindowController.StudioView getActiveView()` | Returns the currently active top-level Studio view. | – | currently active top-level Studio view (`StudioView#MAIN_MENU` or `StudioView#WORKSPACE`) | – |
+| `ProjectTemplateGenerator.TemplateType getSelectedTemplateType()` | Returns the currently selected scaffolding template preset. | – | currently selected scaffolding template preset | – |
+| `void setSelectedTemplateType(ProjectTemplateGenerator.TemplateType templateType)` | Updates the selected template preset for the "Neues Projekt" action. | `templateType`: template preset (non-null) | – | – |
+| `void setWorkspaceStateFile(Path workspaceStateFile)` | Overrides the JSON file path used to persist `StudioWorkspaceState` on Studio exit and reload (`#0086`). Primarily intended for isolated automated testing. | `workspaceStateFile`: custom path to `studio.json` (or `null` to restore default) | – | – |
+| `Path getWorkspaceStateFile()` | Returns the configured override persistence path for `StudioWorkspaceState`, or the standard `~/.kagayaki/studio.json` location when none is set (`#0086`). | – | persistence file path | – |
+| `boolean saveWorkspaceState()` | Persists recent projects, active project, and selected template preset to disk (`#0086`). | – | `true` if written to disk cleanly | – |
+| `String getEngineVersionBanner()` | Returns the formatted engine and DSL version banner. | – | formatted engine and `.vjava` specification version banner | – |
+| `String getActiveProjectVersion()` | Returns the active project semantic version string. | – | active project semantic version string | – |
+| `Path getActiveProjectRoot()` | Returns the active Studio project root directory. | – | active Studio project root directory | – |
+| `List<String> getRecentProjects()` | Returns an unmodifiable list of recently opened or created project paths. | – | unmodifiable list of recently opened or created project paths | – |
+| `VJavaAst.ProjectAst getLastScannedAst()` | Returns the most recently scanned project AST. | – | latest `VJavaAst.ProjectAst`, or `null` if not yet scanned | – |
+| `VJavaLinter.LintReport getLastLintReport()` | Returns the most recent project lint report. | – | latest `VJavaLinter.LintReport`, or `null` if not yet linted | – |
+| `StandaloneBuilder.BuildResult getLastExportResult()` | Returns the most recent standalone export build result. | – | latest `StandaloneBuilder.BuildResult`, or `null` if not yet exported | – |
+| `long getStudioWindowHandle()` | Returns the native GLFW handle of Studio Window A. | – | native Studio window handle, or `0L` when headless | – |
+| `long getGameWindowHandle()` | Returns the native GLFW handle of Game Window B. | – | native Game window handle, or `0L` when headless | – |
+| `boolean isGlReady()` | Returns whether an OpenGL context is ready for Studio rendering. | – | `true` if OpenGL rendering is enabled for the Studio window | – |
+| `boolean isDisposed()` | Returns whether this controller has been disposed. | – | `true` if `dispose()` has been called | – |
+| `ScreenManager getStudioScreenManager()` | Returns the Studio Window A screen manager. | – | Studio `ScreenManager`, or `null` before `init` | – |
+| `InputManager getStudioInput()` | Returns the Studio Window A input manager used to route mouse and keyboard events. | – | the Studio `InputManager`, or `null` before `init` or after `dispose` | – |
+| `List<ProjectSearchService.SearchMatch> searchProject(String query, boolean caseSensitive)` | Searches project script/text files for `query` and returns deterministic matches (`#0101`). | `query`: literal search query<br>`caseSensitive`: whether matching is case-sensitive | immutable list of `ProjectSearchService.SearchMatch` | – |
+| `ProjectSearchService.ReplaceResult replaceProjectText(String query, String replacement, boolean caseSensitive, boolean dryRun)` | Executes plain-text search-and-replace across the active project (`#0101`). | `query`: search query<br>`replacement`: replacement string<br>`caseSensitive`: whether matching is case-sensitive<br>`dryRun`: when `true`, returns preview without writing files | `ProjectSearchService.ReplaceResult` | – |
+| `void openSearchMatch(ProjectSearchService.SearchMatch match)` | Opens a matched search result directly in the embedded editor at its 1-based line (`#0101`). | `match`: search match entry | – | – |
+| `LabelBookmarkManager getBookmarkManager()` | Returns the Studio label bookmark manager (`#0102`). | – | active `LabelBookmarkManager` | – |
+| `LabelBookmarkManager.LabelBookmark addBookmark(String labelName, String category, String note)` | Saves a label bookmark and optionally jumps directly to it in editor and preview (`#0102`). | `labelName`: target script label<br>`category`: bookmark category<br>`note`: authoring note | created/updated bookmark | – |
+| `void jumpToBookmark(String labelName)` | Jumps to a bookmarked label in both the embedded script editor and active preview session (`#0102`). | `labelName`: target label name | – | – |
+| `ExportPreFlightChecker.PreFlightReport runPreFlightCheck()` | Runs `ExportPreFlightChecker` checklist validation on the active project (`#0103`). | – | preflight validation report | – |
+| `VpakManifestInspector.VpakInspectionReport inspectVpakArchive(Path vpakFile)` | Inspects a packed `.vpak` archive via `VpakManifestInspector` (`#0104`). | `vpakFile`: archive path | inspection report | `IOException`: if reading archive fails |
+| `List<StudioReportAndQaService.TranslationMatrixRow> buildTranslationMatrix(String targetLanguage)` | Builds editable Translation Matrix rows for `targetLanguage` (`#0105`). | `targetLanguage`: target language identifier | translation matrix rows | – |
+| `List<StudioReportAndQaService.ProfilerHotspot> getProfilerHotspots(ScriptProfiler profiler, int limit)` | Ranks label profiling hotspots from an active `ScriptProfiler` (`#0106`). | `profiler`: script profiler<br>`limit`: max entries | sorted list of `StudioReportAndQaService.ProfilerHotspot` | – |
+| `Path exportDiagnosticZipBundle(Path outputZip)` | Exports a full ZIP diagnostic bundle containing logs, lint report, AST summary, and system info (`#0107`). | `outputZip`: destination ZIP file path | path to exported ZIP archive | `IOException`: if ZIP assembly fails |
+| `void setConsoleMinLevel(EngineLogger.Level minLevel)` | Sets the minimum severity level shown in the Studio live console (`#0108`). | `minLevel`: minimum log severity | – | – |
+| `void setConsoleCategoryFilter(String category)` | Filters the Studio live console by subsystem category (empty string disables filter) (`#0108`). | `category`: subsystem filter text | – | – |
+| `List<EngineLogger.LogEntry> getFilteredConsoleEntries(int limit)` | Returns filtered recent log entries matching active level and category filters (`#0108`). | `limit`: maximum entries to return | filtered log entry list | – |
+| `void applyLayoutPreset(String preset)` | Applies a Studio workspace layout preset (`DOCKING`, `COMPACT`, `DEBUG`) and persists it in `StudioWorkspaceState` (`#0109`). | `preset`: layout preset name | – | – |
+| `StudioWorkspaceState getWorkspaceState()` | Returns the persistent Studio workspace preferences object (`#0109`, `#0164`). | – | workspace state instance | – |
+| `CompletableFuture<AutomatedPlaythroughRunner.PlaythroughReport> runPlaythroughAsync(AutomatedPlaythroughRunner.ChoiceStrategy strategy, int maxSteps)` | Runs `AutomatedPlaythroughRunner` asynchronously without blocking Window A (`#0110`). | `strategy`: choice selection strategy<br>`maxSteps`: maximum interaction steps | future yielding `AutomatedPlaythroughRunner.PlaythroughReport` | – |
+| `StateSnapshotDiffService.StateDiff diffSaveStates(SaveSlotData before, SaveSlotData after)` | Computes structural differences between two `SaveSlotData` snapshots (`#0111`). | `before`: baseline save slot<br>`after`: target save slot | structured state diff | – |
+| `List<VJavaAutocompleteEngine.Suggestion> autocompleteAtCursor(String linePrefix)` | Returns context-aware \`.vjava\` autocomplete suggestions for `linePrefix` (`#0112`). | `linePrefix`: line text before cursor | completion suggestion list | – |
+| `ScriptWordCountAnalyzer.ScriptStatsReport getWordCountReport()` | Returns real-time script word counts and reading-time statistics (`#0115`). | – | word count report | – |
+| `void refreshAssetManifestBaseline()` | Captures an updated SHA-256 baseline manifest for project assets (`#0116`). | – | – | – |
+| `AssetChecksumVerifier.VerificationReport checkAssetIntegrity()` | Verifies project assets against the recorded SHA-256 baseline (`#0116`). | – | verification report showing valid, missing, modified, or unexpected assets | `IOException`: if verification fails |
+| `void refreshGitStatusBadge()` | Refreshes the header Git status badge (`#0118`). | – | – | – |
+| `String getGitStatusBadge()` | Returns the formatted Studio header Git status badge text (`#0118`). | – | formatted Git badge string | – |
+| `boolean safeReloadScripts()` | Safely reloads project scripts while retaining `lastGoodSession` active if parsing or compilation fails, surfacing a clear diagnostic toast instead of crashing Window B (`#0119`). | – | `true` if reload succeeded cleanly, `false` if rolled back to previous session | – |
+| `String getLastToastMessage()` | Returns the latest Studio status/rollback toast message (`#0119`). | – | latest toast message | – |
+| `void toggleShortcutOverlay()` | Toggles the `F1` keyboard shortcut cheat-sheet overlay (`#0120`). | – | – | – |
+| `boolean isShortcutOverlayVisible()` | Returns whether the `F1` keyboard shortcut overlay is currently open (`#0120`). | – | `true` if shortcut overlay is visible | – |
+| `void dismissOverlays()` | Closes open modal Studio overlays (`Escape`) (`#0120`). | – | – | – |
+| `void setUiScale(float scale)` | Updates the Studio High-DPI UI scaling factor clamped to `[0.80, 1.50]` (`#0121`). | `scale`: scaling multiplier (e.g., `1.25f`) | – | – |
+| `float getUiScale()` | Returns the current Studio High-DPI UI scale factor (`#0121`). | – | UI scale factor in `[0.80, 1.50]` | – |
+| `void switchActiveProject(Path targetProjectRoot)` | Switches the active Studio project directory without restarting Studio (`#0122`). | `targetProjectRoot`: existing project root directory | – | – |
+| `void applyThemeVariant(ThemePalette.ThemeVariant variant)` | Applies one of the curated Studio `ThemePalette.ThemeVariant` themes immediately across registered `WindowBox` and `TextButton` controls (`#0129`). | `variant`: target theme variant | – | – |
+| `ThemePalette.ThemeVariant getThemeVariant()` | Returns the currently active Studio `ThemePalette.ThemeVariant` (`#0129`). | – | active theme variant | – |
+| `String getInputLatencyOverlayText()` | Liefert den aktuellen Text des Live-Input-Latenz-Overlays (`P50`, `P95`, `P99` in ms) (`#2446`). | – | formatierter Latenz-Overlay-Text | – |
+| `InputLatencyTracker.LatencySnapshot getLastInputLatencySnapshot()` | Liefert den zuletzt ausgelesenen Latenz-Schnappschuss des Overlays (`#2446`). | – | `InputLatencyTracker.LatencySnapshot` | – |
+| `boolean isInputLatencyOverlayVisible()` | Prüft, ob das Studio-Input-Latenz-Overlay sichtbar ist (`#2446`). | – | `true`, wenn sichtbar | – |
+| `void setInputLatencyOverlayVisible(boolean visible)` | Schaltet die Sichtbarkeit des Input-Latenz-Overlays um (`#2446`). | `visible`: `true` zum Anzeigen | – | – |
+| `boolean toggleInputLatencyOverlay()` | Wechselt die Sichtbarkeit des Input-Latenz-Overlays (`#2446`). | – | neuer Sichtbarkeitszustand | – |
+| `String getLiveTelemetryText()` | Returns formatted FPS, texture cache, and heap telemetry refreshed on a 0.5s cadence (`#0130`). | – | formatted telemetry string | – |
+| `boolean jumpToLabelInPreview(String labelName)` | Warps the active preview `ScriptSession` directly to the label surrounding the active editor line while keeping state defaults intact (`#0133`). | `labelName`: target label name | `true` if jump succeeded | – |
+| `void switchPreviewLanguage(String language)` | Switches the active preview language immediately via `LocalizationManager` (`#0135`). | `language`: target language code (e.g., `"english"`, `"deutsch"`) | – | – |
+| `void setAutoReloadEnabled(boolean enabled)` | Enables or disables automatic polling of external `.vjava` edits via `HotReloadWatcher` (`#0136`). | `enabled`: auto-reload mode flag | – | – |
+| `boolean isAutoReloadEnabled()` | Returns whether automatic `HotReloadWatcher` polling is active (`#0136`). | – | `true` if enabled | – |
+| `Path exportFlowGraphFile(Path outputFile, boolean asDot)` | Exports the active Story Flow Graph as Mermaid (`.mmd`) or Graphviz DOT (`.dot`) (`#0138`). | `outputFile`: target output file path<br>`asDot`: `true` for DOT, `false` for Mermaid | written file path | `IOException`: if writing fails |
+| `void setAudioChannelMuted(String channelName, boolean muted)` | Mutes or unmutes a live OpenAL channel in real time (`#0141`). | `channelName`: channel identifier (`music`, `sound`, `voice`, `ambient`)<br>`muted`: mute state | – | – |
+| `void setAccessibilityPreview(ColorBlindnessFilter.AccessibilityMode mode, boolean dyslexiaFont)` | Configures live Studio accessibility preview (colorblindness simulation matrix and dyslexia-font preference flag) without mutating saved game files on disk (`#0144`). | `mode`: accessibility matrix mode<br>`dyslexiaFont`: whether high-contrast dyslexia font toggle is previewed | – | – |
+| `ColorBlindnessFilter.AccessibilityMode getAccessibilityPreviewMode()` | Returns the active colorblindness preview mode. | – | active colorblindness preview mode | – |
+| `boolean isDyslexiaFontPreview()` | Returns whether dyslexia-friendly font preview is active. | – | `true` if dyslexia font preview is active | – |
+| `boolean jumpToRollbackHistoryEntry(HistoryLog.HistoryEntry entry)` | Jumps directly back to a historical rollback entry from `HistoryLog` (`#0145`). | `entry`: history log entry clicked in the rollback timeline | `true` if rollback restored cleanly | – |
+| `void setExplorerFilterQuery(String query)` | Sets the live Project Explorer search filter query (`#0154`). | `query`: substring filter (nullable clears filter) | – | – |
+| `List<String> filterExplorerEntries(List<String> items, String query)` | Fast case-insensitive substring filter over arbitrarily large asset/script lists (`#0154`). | `items`: source entries<br>`query`: filter substring | matching entries preserving order | – |
+| `void setPreviewSpeedMultiplier(float multiplier)` | Configures preview dialogue speed multiplier (`0.5x`..`4.0x`) inside Studio without overwriting persisted player save preferences (`#0156`). | `multiplier`: speed multiplier (clamped `[0.5f, 4.0f]`) | – | – |
+| `float getPreviewSpeedMultiplier()` | Returns the active Studio preview dialogue speed multiplier. | – | active Studio preview dialogue speed multiplier | – |
+| `List<String> listRegisteredPluginsSummary()` | Lists all plugins registered in `PluginRegistry` with ID, version, and enabled state (`#0157`). | – | immutable list of plugin metadata lines | – |
+| `void setKeybindingTestOverlayVisible(boolean visible)` | Enables or disables the live keybinding input tester overlay (`#0158`). | `visible`: overlay toggle | – | – |
+| `boolean isKeybindingTestOverlayVisible()` | Returns whether the keybinding test overlay is enabled. | – | `true` when keybinding test overlay is enabled | – |
+| `void recordKeybindingTestKey(String keyLabel)` | Records a key press sample into the bounded keybinding test buffer (`#0158`). | `keyLabel`: human-readable key name | – | – |
+| `List<String> getRecordedTestKeys()` | Returns an unmodifiable list of recently captured test keys. | – | unmodifiable list of recently captured test keys | – |
+| `void subscribeEventBusSniffer()` | Subscribes the Studio EventBus Live Sniffer if an `EngineEventBus` service is registered (`#0162`). | – | – | – |
+| `List<String> getCapturedBusEvents()` | Returns an immutable list of captured `EngineEventBus` events. | – | immutable list of sniffed `EngineEventBus` events | – |
+| `boolean isOnboardingTourVisible()` | Returns whether the Studio onboarding tour is visible. | – | `true` when the Studio onboarding tour is visible | – |
+| `void completeOnboardingTour()` | Marks the Studio onboarding tour completed/dismissed and stores preference (`#0164`). | – | – | – |
+| `String bumpActiveProjectVersion(ProjectRefactorService.VersionBump bump)` | Increments the active project's semantic version and updates descriptor &amp; UI views (`#0166`). | `bump`: semantic bump component | updated version string | `IOException`: if persistence fails |
+| `void focusNextButton()` | Moves keyboard focus forward across active Studio Main Menu or Toolbar buttons (`Tab`) (`#0168`). | – | – | – |
+| `void focusPrevButton()` | Moves keyboard focus backward across active Studio Main Menu or Toolbar buttons (`Shift+Tab`) (`#0168`). | – | – | – |
+| `void activateFocusedButton()` | Activates the currently focused Studio button (`Enter`) (`#0168`). | – | – | – |
+| `TextButton getFocusedButton()` | Returns the currently keyboard-focused `TextButton`, or `null` if none (`#0168`). | – | focused button or `null` | – |
+| `StudioUndockedWindowManager.UndockedPanelWindow undockPanel(StudioUndockedWindowManager.DockablePanel panel, List<WindowManager.MonitorInfo> monitors, int targetMonitorIndex)` | Undocks a Studio workspace box onto an optional secondary/tertiary display monitor while maintaining strict OpenGL context isolation from Window B (`#0163`). | `panel`: Studio panel to detach<br>`monitors`: available display monitors<br>`targetMonitorIndex`: zero-based target monitor index | opened `StudioUndockedWindowManager.UndockedPanelWindow` | – |
+| `boolean redockPanel(StudioUndockedWindowManager.DockablePanel panel)` | Re-docks a previously detached Studio panel window (`#0163`). | `panel`: Studio panel to reattach | `true` if the panel was previously undocked | – |
+| `StudioUndockedWindowManager getUndockedWindowManager()` | Returns the multi-monitor undocking manager for Window A panels (`#0163`). | – | `StudioUndockedWindowManager` | – |
+
+## `StudioWindowController.StudioView`
+
+```text
+static final enum StudioWindowController.StudioView
+```
+
+Active top-level Studio view in Window A.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MAIN_MENU` | Project Hub / Main Menu showing engine &amp; project versions, New Project, and Recent Projects. |
+| `WORKSPACE` | Full 3-column Studio IDE workspace with Explorer, Linter, Live Variables, and Console. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static StudioWindowController.StudioView[] values()` | – | – | – | – |
+| `static StudioWindowController.StudioView valueOf(String name)` | – | `name` | – | – |
+
+## `StudioWorkspaceAutoRecovery`
+
+```text
+final class StudioWorkspaceAutoRecovery
+```
+
+Crash-safe auto-recovery service periodically checkpointing dirty Studio editor buffers at a 30-second interval and restoring unsaved changes after abrupt termination (`#0150`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_BACKUP_INTERVAL_SECONDS` | `double` | `30.0` | Default auto-save backup cadence in seconds. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioWorkspaceAutoRecovery(Path projectRoot)` | Creates an auto-recovery manager storing temporary backups under `projectRoot/.studio_autosave` using `DEFAULT_BACKUP_INTERVAL_SECONDS`. | `projectRoot`: project root directory | – |
+| `StudioWorkspaceAutoRecovery(Path projectRoot, double backupIntervalSeconds)` | Creates an auto-recovery manager with custom backup interval. | `projectRoot`: project root directory<br>`backupIntervalSeconds`: interval between periodic backups (`> 0`) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int tick(double dt, Map<Path, String> dirtyBuffers)` | Advances the backup timer and flushes all provided dirty buffers whenever the 30s interval elapses. | `dt`: elapsed frame delta in seconds<br>`dirtyBuffers`: map of target script path to unsaved editor text | number of backup files written on this tick (`0` if interval not yet reached) | `IOException`: if writing backup snapshots fails |
+| `Path writeBackup(Path scriptFile, String content)` | Immediately writes an auto-recovery snapshot for `scriptFile`. | `scriptFile`: target script file<br>`content`: unsaved buffer contents | path to written recovery file | `IOException`: if writing fails |
+| `boolean hasBackup(Path scriptFile)` | Checks whether a recovery snapshot exists for `scriptFile`. | `scriptFile`: target script file | `true` if an unsaved backup snapshot exists | – |
+| `Optional<String> restoreBackup(Path scriptFile)` | Reads a pending recovery snapshot for `scriptFile`, if one exists. | `scriptFile`: target script file | optional recovered buffer text | `IOException`: if reading fails |
+| `void clearBackup(Path scriptFile)` | Deletes the recovery snapshot for `scriptFile` (typically after an explicit `Ctrl+S` save). | `scriptFile`: saved script file | – | `IOException`: if deletion fails |
+| `Map<String, String> listPendingBackups()` | Discovers all existing recovery snapshot files mapped by filename. | – | map of backup filename to snapshot contents | `IOException`: if scanning fails |
+
+## `StudioWorkspaceState`
+
+```text
+final class StudioWorkspaceState
+```
+
+Persistent Studio workspace preferences model storing the last opened project, bounded recent-project history, auto-lint behavior, active Studio panel, layout preset, theme variant, UI scaling, onboarding state, user templates, and window dimensions. Persists atomically to JSON via Gson and provides fluent configuration builders, unmodifiable history views, and defensive normalization on load.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_RECENT_PROJECTS` | `int` | `10` | Maximum number of recent project paths retained in workspace preferences. |
+| `DEFAULT_WINDOW_WIDTH` | `int` | `1600` | Default Studio window width in pixels. |
+| `DEFAULT_WINDOW_HEIGHT` | `int` | `900` | Default Studio window height in pixels. |
+| `DEFAULT_SELECTED_PANEL` | `String` | `"explorer"` | Default selected Studio panel identifier. |
+| `DEFAULT_LAYOUT_PRESET` | `String` | `"DOCKING"` | Default Studio workspace layout preset. |
+| `DEFAULT_THEME_VARIANT` | `String` | `"DARK_SLATE"` | Default Studio color theme identifier. |
+| `MIN_UI_SCALE` | `float` | `0.8` | Minimum allowed Studio UI scale factor (`80%`). |
+| `MAX_UI_SCALE` | `float` | `1.5` | Maximum allowed Studio UI scale factor (`150%`). |
+| `DEFAULT_UI_SCALE` | `float` | `1.0` | Default Studio UI scale factor (`100%`). |
+| `DEFAULT_TEMPLATE_TYPE` | `String` | `"FULL_DEMO"` | Default scaffolding template preset name (`#0086`). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StudioWorkspaceState()` | Creates a `StudioWorkspaceState` initialized with default preferences. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Path defaultPersistencePath()` | Returns the canonical user-home persistence path (`~/.kagayaki/studio.json`) used when Studio Window A exits (`#0086`). | – | normalized path to `~/.kagayaki/studio.json` | – |
+| `static StudioWorkspaceState defaults()` | Creates a new `StudioWorkspaceState` with default Studio preferences. | – | default workspace state instance | – |
+| `static StudioWorkspaceState.Builder builder()` | Returns a new fluent `Builder` initialized with default Studio preferences. | – | new builder instance | – |
+| `StudioWorkspaceState.Builder toBuilder()` | Returns a `Builder` pre-populated with this state's current values. | – | copied builder instance | – |
+| `static StudioWorkspaceState load(Path file)` | Loads and normalizes a `StudioWorkspaceState` from a JSON file. | `file`: source JSON file path (must not be `null`) | deserialized and normalized `StudioWorkspaceState` | `IOException`: if the file does not exist, cannot be read, or contains invalid JSON |
+| `void save(Path file)` | Atomically serializes this workspace state as pretty-printed JSON to `file`, creating parent directories if needed. | `file`: destination JSON file path (must not be `null`) | – | `IOException`: if directory creation, temp-file write, or atomic move fails |
+| `void recordOpenedProject(Path projectDir)` | Records `projectDir` as the most recently opened project, moving it to the front of `getRecentProjectPaths()` and bounding history to `MAX_RECENT_PROJECTS`. | `projectDir`: opened project directory (must not be `null`) | – | – |
+| `Optional<String> getLastProjectPath()` | Returns the last opened project path if present. | – | optional last opened project path | – |
+| `StudioWorkspaceState setLastProjectPath(String lastProjectPath)` | Sets the last opened project path (nullable or blank clears it). | `lastProjectPath`: last opened project path | `this` for fluent chaining | – |
+| `List<String> getRecentProjectPaths()` | Returns an unmodifiable snapshot of recent project paths ordered from most recent to oldest. | – | unmodifiable list of recent project paths | – |
+| `StudioWorkspaceState setRecentProjectPaths(List<String> recentProjectPaths)` | Replaces the recent project list, deduplicating blank entries and bounding to `MAX_RECENT_PROJECTS`. | `recentProjectPaths`: recent project paths (must not be `null`) | `this` for fluent chaining | – |
+| `boolean isAutoLintOnReload()` | Returns whether automatic linting is enabled on live script reload. | – | `true` if auto-lint on reload is enabled | – |
+| `StudioWorkspaceState setAutoLintOnReload(boolean autoLintOnReload)` | Sets whether automatic linting runs on live script reload. | `autoLintOnReload`: auto-lint toggle | `this` for fluent chaining | – |
+| `String getSelectedPanel()` | Returns the currently selected Studio panel identifier. | – | non-blank selected panel identifier | – |
+| `StudioWorkspaceState setSelectedPanel(String selectedPanel)` | Sets the active Studio panel identifier (falls back to `DEFAULT_SELECTED_PANEL` if null or blank). | `selectedPanel`: panel identifier | `this` for fluent chaining | – |
+| `int getWindowWidth()` | Returns the preferred Studio window width in pixels. | – | positive window width | – |
+| `StudioWorkspaceState setWindowWidth(int windowWidth)` | Sets the preferred Studio window width in pixels. | `windowWidth`: positive window width (`> 0`) | `this` for fluent chaining | – |
+| `int getWindowHeight()` | Returns the preferred Studio window height in pixels. | – | positive window height | – |
+| `StudioWorkspaceState setWindowHeight(int windowHeight)` | Sets the preferred Studio window height in pixels. | `windowHeight`: positive window height (`> 0`) | `this` for fluent chaining | – |
+| `String getLayoutPreset()` | Returns the active Studio layout preset name (`DOCKING`, `COMPACT`, or `DEBUG`). | – | non-blank layout preset name | – |
+| `StudioWorkspaceState setLayoutPreset(String layoutPreset)` | Sets the active Studio layout preset and updates default panel visibility weights. | `layoutPreset`: preset identifier (falls back to `DEFAULT_LAYOUT_PRESET` if null/blank) | `this` for fluent chaining | – |
+| `Map<String, Boolean> getPanelVisibility()` | Returns an unmodifiable snapshot of panel visibility flags keyed by panel identifier. | – | unmodifiable panel visibility map | – |
+| `StudioWorkspaceState setPanelVisible(String panelId, boolean visible)` | Updates visibility of an individual Studio panel. | `panelId`: panel key (`explorer`, `linter`, `variables`, `flowGraph`)<br>`visible`: visibility flag | `this` for fluent chaining | – |
+| `String getThemeVariant()` | Returns the configured Studio theme variant name. | – | theme variant identifier | – |
+| `StudioWorkspaceState setThemeVariant(String themeVariant)` | Sets the Studio theme variant name. | `themeVariant`: variant name (e.g., `DARK_SLATE`, `MIDNIGHT_HIGH_CONTRAST`, `DAYLIGHT`) | `this` for fluent chaining | – |
+| `float getUiScale()` | Returns the Studio High-DPI UI scaling factor in `[0.80, 1.50]`. | – | clamped UI scale factor | – |
+| `StudioWorkspaceState setUiScale(float uiScale)` | Sets the Studio UI scaling factor, clamped to `[0.80, 1.50]`. | `uiScale`: scale multiplier | `this` for fluent chaining | – |
+| `boolean isOnboardingTourCompleted()` | Returns whether the Studio onboarding tour has been completed or skipped. | – | `true` if completed or dismissed | – |
+| `StudioWorkspaceState setOnboardingTourCompleted(boolean onboardingTourCompleted)` | Marks whether the Studio onboarding tour has been completed or dismissed. | `onboardingTourCompleted`: completion state | `this` for fluent chaining | – |
+| `List<String> getUserTemplatePaths()` | Returns an unmodifiable list of user-saved custom project template directories. | – | unmodifiable list of custom template directories | – |
+| `StudioWorkspaceState recordUserTemplate(Path templateDir)` | Registers a custom user template directory path without duplicates. | `templateDir`: custom template directory path | `this` for fluent chaining | – |
+| `String getSelectedTemplateType()` | Returns the persisted New-Project template preset name (`#0086`). | – | template preset name (never `null` or blank) | – |
+| `StudioWorkspaceState setSelectedTemplateType(String templateType)` | Sets the persisted New-Project template preset name (`#0086`). | `templateType`: template preset identifier (blank resets to default) | `this` for fluent chaining | – |
+| `boolean equals(Object obj)` | – | `obj` | – | – |
+| `int hashCode()` | – | – | – | – |
+| `String toString()` | – | – | – | – |
+
+## `StudioWorkspaceState.Builder`
+
+```text
+static final class StudioWorkspaceState.Builder
+```
+
+Fluent builder for constructing `StudioWorkspaceState` instances.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `StudioWorkspaceState.Builder lastProjectPath(String lastProjectPath)` | Sets the last opened project path. | `lastProjectPath`: last opened project path (nullable) | `this` | – |
+| `StudioWorkspaceState.Builder recentProjectPaths(List<String> recentProjectPaths)` | Sets the recent project path list. | `recentProjectPaths`: recent project paths (must not be `null`) | `this` | – |
+| `StudioWorkspaceState.Builder autoLintOnReload(boolean autoLintOnReload)` | Sets whether auto-lint on reload is enabled. | `autoLintOnReload`: auto-lint toggle | `this` | – |
+| `StudioWorkspaceState.Builder selectedPanel(String selectedPanel)` | Sets the selected Studio panel identifier. | `selectedPanel`: panel identifier | `this` | – |
+| `StudioWorkspaceState.Builder layoutPreset(String layoutPreset)` | Sets the Studio layout preset name. | `layoutPreset`: preset identifier | `this` | – |
+| `StudioWorkspaceState.Builder panelVisibility(Map<String, Boolean> panelVisibility)` | Sets the panel visibility map. | `panelVisibility`: visibility map | `this` | – |
+| `StudioWorkspaceState.Builder themeVariant(String themeVariant)` | Sets the Studio theme variant name. | `themeVariant`: theme variant identifier | `this` | – |
+| `StudioWorkspaceState.Builder uiScale(float uiScale)` | Sets the Studio UI scale factor. | `uiScale`: scale multiplier clamped to `[0.80, 1.50]` | `this` | – |
+| `StudioWorkspaceState.Builder onboardingTourCompleted(boolean onboardingTourCompleted)` | Sets whether the Studio onboarding tour has been completed. | `onboardingTourCompleted`: tour completion flag | `this` | – |
+| `StudioWorkspaceState.Builder userTemplatePaths(List<String> userTemplatePaths)` | Sets custom user template directory paths. | `userTemplatePaths`: user template paths | `this` | – |
+| `StudioWorkspaceState.Builder windowWidth(int windowWidth)` | Sets the preferred Studio window width in pixels. | `windowWidth`: positive window width (`> 0`) | `this` | – |
+| `StudioWorkspaceState.Builder windowHeight(int windowHeight)` | Sets the preferred Studio window height in pixels. | `windowHeight`: positive window height (`> 0`) | `this` | – |
+| `StudioWorkspaceState.Builder selectedTemplateType(String selectedTemplateType)` | Sets the preferred New-Project template preset name. | `selectedTemplateType`: template preset name | `this` | – |
+| `StudioWorkspaceState build()` | Builds a normalized `StudioWorkspaceState`. | – | configured `StudioWorkspaceState` | – |
+
+## `SubtitleExporter`
+
+```text
+final class SubtitleExporter
+```
+
+Untertitel als SRT, WebVTT und ASS (`#2688`); `{color=#rrggbb}` bleibt als Farbe erhalten.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String srt(List<VoiceSubtitleSyncService.SubtitleCue> cues)` | Schreibt SubRip. | `cues`: Untertitel | SubRip-Text | – |
+| `static String vtt(List<VoiceSubtitleSyncService.SubtitleCue> cues)` | Schreibt WebVTT. | `cues`: Untertitel | WebVTT-Text | – |
+| `static String ass(List<VoiceSubtitleSyncService.SubtitleCue> cues)` | Schreibt ASS. | `cues`: Untertitel | Advanced-SubStation-Alpha-Text | – |
+
+## `SubtitleReadabilityCheck`
+
+```text
+final class SubtitleReadabilityCheck
+```
+
+Zwei-Zeilen-Grenze und Lesetempo von Untertiteln (`#2690`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_LINES` | `int` | `2` | Höchstzahl der Zeilen je Untertitel. |
+| `MAX_CHARS_PER_LINE` | `int` | `42` | Höchstzahl der Zeichen je Zeile. |
+| `MAX_CPS` | `double` | `20.0` | Höchstes Lesetempo in Zeichen je Sekunde. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<QaFinding> check(List<VoiceSubtitleSyncService.SubtitleCue> cues)` | Prüft die Lesbarkeit der Untertitel. | `cues`: Untertitel | `SUBTITLE_LINE_LIMIT` und `SUBTITLE_CPS` mit Timecode und Überschuss | – |
+
+## `SubtitleRetimer`
+
+```text
+final class SubtitleRetimer
+```
+
+Verschiebt Untertitel, wenn eine Aufnahme am Anfang gekürzt oder verlängert wurde (`#2745`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<VoiceSubtitleSyncService.SubtitleCue> retime(List<VoiceSubtitleSyncService.SubtitleCue> cues, Path oldTake, Path newTake)` | Passt Untertitel an eine neue Aufnahme an. | `cues`: Untertitel zur alten Aufnahme<br>`oldTake`: alte Aufnahme<br>`newTake`: neu gemasterte Aufnahme | verschobene Untertitel | `IOException`: wenn eine Aufnahme nicht lesbar ist |
+
+## `SymbolicStoryExecutor`
+
+```text
+final class SymbolicStoryExecutor
+```
+
+Ermittelt für jedes erreichbare Ende eine Entscheidungsfolge samt Flag-Belegung (`#5409`). Die Suche läuft als Breitensuche über den Zustandsraum der echten `ScriptRuntime` (Position, Aufrufstapel, Variablen) und liefert damit je Ende eine kürzeste Folge. Es wird kein SMT-Solver eingesetzt. Texteingaben werden mit den Zeichenkettenliteralen der Skriptbedingungen, dem Vorgabewert und einem Fremdwert belegt. Nicht erfasst sind Bedingungen auf `persistent`-Daten aus früheren Spielständen; bei Zufallsanweisungen gilt die Folge nur für den Zufallsstartwert `{@value #SEED}`. `Exploration#complete()` ist nur dann wahr, wenn das Zustandslimit nicht erreicht wurde und kein Zufall im Spiel ist.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SEED` | `long` | `5409` | Zufallsstartwert aller Durchläufe. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SymbolicStoryExecutor(VJavaAst.ProjectAst project, String entryLabel)` | Erzeugt den Ausführer mit höchstens 20 000 Zuständen. | `project`: geladenes Projekt<br>`entryLabel`: Startlabel | – |
+| `SymbolicStoryExecutor(VJavaAst.ProjectAst project, String entryLabel, int maxStates)` | Erzeugt den Ausführer. | `project`: geladenes Projekt<br>`entryLabel`: Startlabel<br>`maxStates`: maximale Zahl untersuchter Zustände | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `SymbolicStoryExecutor.Exploration explore()` | Untersucht den Zustandsraum. | – | Nachweise je erreichbarem Ende | – |
+| `String endingOf(List<StoryDecision> decisions)` | Spielt eine Entscheidungsfolge ab. | `decisions`: Folge | End-Label oder `null`, wenn die Story danach noch nicht beendet ist | – |
+
+## `SymbolicStoryExecutor.Exploration`
+
+```text
+static final record SymbolicStoryExecutor.Exploration
+```
+
+Ergebnis der Suche.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `endings` | `Map<String, SymbolicStoryExecutor.Witness>` | End-Label auf Nachweis |
+| `states` | `int` | Zahl untersuchter Zustände |
+| `complete` | `boolean` | ob der Zustandsraum vollständig untersucht wurde |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Exploration(Map<String, SymbolicStoryExecutor.Witness> endings, int states, boolean complete)` | – | `endings`<br>`states`<br>`complete` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Map<String, SymbolicStoryExecutor.Witness> endings()` | – | – | – | – |
+| `int states()` | – | – | – | – |
+| `boolean complete()` | – | – | – | – |
+
+## `SymbolicStoryExecutor.Witness`
+
+```text
+static final record SymbolicStoryExecutor.Witness
+```
+
+Nachweis für ein Ende.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `ending` | `String` | Label, in dem die Story endet |
+| `decisions` | `List<StoryDecision>` | Entscheidungsfolge ab dem Startlabel |
+| `flags` | `Map<String, Object>` | Variablenbelegung am Ende |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Witness(String ending, List<StoryDecision> decisions, Map<String, Object> flags)` | – | `ending`<br>`decisions`<br>`flags` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String ending()` | – | – | – | – |
+| `List<StoryDecision> decisions()` | – | – | – | – |
+| `Map<String, Object> flags()` | – | – | – | – |
+
+## `SyntheticSpeechPlaceholderGenerator`
+
+```text
+final class SyntheticSpeechPlaceholderGenerator
+```
+
+Erzeugt lokal und ohne Netzverbindung Platzhalter-Sprachclips für das Prototyping (`#1420`). Jedes Zeichen belegt einen festen Zeitabschnitt von 80 ms bei Sprechtempo 1,0; Vokale werden als gedämpfte Sinustöne in der gewählten Tonhöhe gesprochen, Konsonanten als kurzes leises Rauschen und Leerzeichen als Pause. Die Länge der WAV-Datei ist damit exakt proportional zur Textlänge. Ausgabe ist 16-Bit-Mono-PCM mit 16 kHz, ohne `java.awt`. Lip-Sync-Spuren erzeugt diese Klasse nicht.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SAMPLE_RATE` | `int` | `16000` | Abtastrate der Platzhalter-Clips in Hertz. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static int frameCount(String text, SyntheticSpeechPlaceholderGenerator.Voice voice)` | Anzahl der Sample-Frames für einen Text. | `text`: Text, dessen Zeichen je einen Zeitabschnitt belegen<br>`voice`: Sprechparameter | Anzahl der Frames (Länge in Samples bei Mono) | – |
+| `static byte[] generateWav(String text, SyntheticSpeechPlaceholderGenerator.Voice voice)` | Erzeugt einen Platzhalter-Clip als WAV-Datei. | `text`: Text des Clips<br>`voice`: Sprechparameter | vollständige RIFF/WAVE-Datei | – |
+| `static List<Path> writeBatch(List<String> lines, SyntheticSpeechPlaceholderGenerator.Voice voice, Path outDir)` | Schreibt je Zeile einen Platzhalter-Clip als `line-NNN.wav` in ein Verzeichnis. | `lines`: Textzeilen, eine Datei je Zeile<br>`voice`: Sprechparameter für alle Zeilen<br>`outDir`: Zielverzeichnis, wird angelegt falls nötig | Pfade der geschriebenen Dateien in Zeilenreihenfolge | `IOException`: wenn eine Datei nicht geschrieben werden kann |
+
+## `SyntheticSpeechPlaceholderGenerator.Voice`
+
+```text
+static final record SyntheticSpeechPlaceholderGenerator.Voice
+```
+
+Sprechparameter eines Platzhalter-Clips.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rate` | `double` | Sprechtempo, 0,5 bis 2,0 (größer ist schneller) |
+| `pitchHz` | `double` | Grundfrequenz der Vokale in Hertz, 60 bis 400 |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Voice(double rate, double pitchHz)` | Prüft die Sprechparameter. | `rate`<br>`pitchHz` | `IllegalArgumentException`: wenn ein Wert außerhalb des zulässigen Bereichs liegt |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double rate()` | – | – | – | – |
+| `double pitchHz()` | – | – | – | – |
+
+## `TabularAligner`
+
+```text
+final class TabularAligner
+```
+
+Richtet eine Zahlenspalte am Dezimaltrennzeichen der Sprache aus (`#2723`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double[] offsets(List<String> cells, Locale locale, ToDoubleFunction<String> width)` | Berechnet die Einzüge einer Zahlenspalte. | `cells`: Zellen der Spalte<br>`locale`: Sprache, bestimmt das Dezimaltrennzeichen<br>`width`: gemessene Textbreite | Einzug je Zelle, sodass alle Trennzeichen (bzw. Zahlenenden) übereinanderstehen | – |
+
+## `TabularLocalizationBridge`
+
+```text
+final class TabularLocalizationBridge
+```
+
+CSV/TSV- und XLSX-Lokalisierungsbrücke mit Spaltenschutz (`#2646`). Tabellenaufbau: `id`, `context`, `original`, `comment`, danach eine Spalte je Sprache. `id`, `context` und `original` sind schreibgeschützt. Beim Import gelten die Werte aus der Referenz (dem Projektstand), nicht die Datei. Geänderte Kontext- oder Originalspalten werden ignoriert und mit `CODE_READONLY_CHANGED` gemeldet. Zellen mit Formel (Text beginnt mit `=` oder XLSX-Formelzelle) werden ignoriert (`CODE_FORMULA_IGNORED`). Eine ungültige oder unbekannte ID verwirft die Zeile und meldet `CODE_CORRUPT_ROW_ID` mit der Zeilennummer (bei CSV/TSV die physische Zeile des Datensatzes, bei XLSX die Excel-Zeile). CSV und TSV werden als UTF-8 mit BOM geschrieben; das BOM zählt nicht als Zeile. Kommentare sind eine eigene Spalte (`comment`) und keine Excel-Notizen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CODE_CORRUPT_ROW_ID` | `String` | `"CORRUPT_ROW_ID"` | Diagnosecode für ungültige oder unbekannte Zeilen-IDs. |
+| `CODE_READONLY_CHANGED` | `String` | `"READONLY_COLUMN_CHANGED"` | Diagnosecode für geänderte, ignorierte schreibgeschützte Spalten. |
+| `CODE_FORMULA_IGNORED` | `String` | `"FORMULA_CELL_IGNORED"` | Diagnosecode für ignorierte Formelzellen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TabularLocalizationBridge()` | Erstellt eine `TabularLocalizationBridge`; die Klasse besitzt nur statische Methoden. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static byte[] export(List<TabularLocalizationBridge.LocRow> rows, List<String> languages, TabularLocalizationBridge.Format format)` | Exportiert Zeilen als Tabelle im gewünschten Format. | `rows`: Übersetzungszeilen<br>`languages`: Sprachkürzel in Spaltenreihenfolge<br>`format`: Zielformat | Dateiinhalt als Bytes | `IOException`: bei Fehlern beim XLSX-Schreiben<br>`NullPointerException`: wenn ein Argument `null` ist |
+| `static TabularLocalizationBridge.ImportResult importTable(byte[] data, TabularLocalizationBridge.Format format, List<TabularLocalizationBridge.LocRow> reference)` | Importiert eine exportierte Tabelle gegen den Projektstand. | `data`: Dateiinhalt<br>`format`: Format der Datei<br>`reference`: Referenzzeilen (Projektstand) je ID; bestimmen Kontext und Original | übernommene Zeilen und Befunde | `IOException`: bei ungültiger Kopfzeile, ungültigem XLSX oder unlesbarer Datei<br>`NullPointerException`: wenn ein Argument `null` ist |
+
+## `TabularLocalizationBridge.Format`
+
+```text
+static final enum TabularLocalizationBridge.Format
+```
+
+Unterstützte Dateiformate.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `CSV` | Komma-getrennt, UTF-8 mit BOM. |
+| `TSV` | Tab-getrennt, UTF-8 mit BOM. |
+| `XLSX` | Office Open XML, erstes Arbeitsblatt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TabularLocalizationBridge.Format[] values()` | – | – | – | – |
+| `static TabularLocalizationBridge.Format valueOf(String name)` | – | `name` | – | – |
+
+## `TabularLocalizationBridge.ImportResult`
+
+```text
+static final record TabularLocalizationBridge.ImportResult
+```
+
+Ergebnis eines Imports.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rows` | `List<TabularLocalizationBridge.LocRow>` | übernommene Zeilen mit Referenzwerten für geschützte Spalten |
+| `issues` | `List<TabularLocalizationBridge.Issue>` | Befunde in Dateireihenfolge |
+| `languages` | `List<String>` | Sprachkürzel aus der Kopfzeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ImportResult(List<TabularLocalizationBridge.LocRow> rows, List<TabularLocalizationBridge.Issue> issues, List<String> languages)` | Erzeugt ein unveränderliches Ergebnis. | `rows`: übernommene Zeilen<br>`issues`: Befunde<br>`languages`: Sprachkürzel | `NullPointerException`: wenn ein Argument `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<TabularLocalizationBridge.LocRow> rows()` | – | – | – | – |
+| `List<TabularLocalizationBridge.Issue> issues()` | – | – | – | – |
+| `List<String> languages()` | – | – | – | – |
+
+## `TabularLocalizationBridge.Issue`
+
+```text
+static final record TabularLocalizationBridge.Issue
+```
+
+Ein Befund beim Import.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `rowNumber` | `int` | Zeilennummer (CSV/TSV: physische Zeile, XLSX: Excel-Zeile) |
+| `code` | `String` | Diagnosecode |
+| `message` | `String` | Beschreibung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Issue(int rowNumber, String code, String message)` | Prüft die Felder. | `rowNumber`: Zeilennummer<br>`code`: Diagnosecode<br>`message`: Beschreibung | `NullPointerException`: wenn `code` oder `message` `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int rowNumber()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+
+## `TabularLocalizationBridge.LocRow`
+
+```text
+static final record TabularLocalizationBridge.LocRow
+```
+
+Eine Übersetzungszeile.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Zeilen-ID |
+| `context` | `String` | Kontext (schreibgeschützt) |
+| `original` | `String` | Originaltext (schreibgeschützt) |
+| `comment` | `String` | Kommentar des Übersetzers |
+| `translations` | `Map<String, String>` | Übersetzungen je Sprachkürzel |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LocRow(String id, String context, String original, String comment, Map<String, String> translations)` | Prüft Pflichtfelder und kopiert die Übersetzungen. | `id`: ID<br>`context`: Kontext<br>`original`: Originaltext<br>`comment`: Kommentar<br>`translations`: Übersetzungen | `NullPointerException`: wenn ein Feld `null` ist |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String context()` | – | – | – | – |
+| `String original()` | – | – | – | – |
+| `String comment()` | – | – | – | – |
+| `Map<String, String> translations()` | – | – | – | – |
+
+## `TargetBuildPlanner`
+
+```text
+final class TargetBuildPlanner
+```
+
+Erstellt den Build-Plan eines `TargetTriple` (`#5426`); Einstiegspunkt des Gradle-Tasks `buildTarget -Ptarget=<triple>`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `PLAN_FILE` | `String` | `"build-plan.properties"` | Dateiname des geschriebenen Plans. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TargetBuildPlanner.Plan plan(TargetTriple target)` | Leitet den Plan für ein Ziel ab. | `target`: Ziel | Plan | – |
+| `static Path writePlan(TargetTriple target, Path outputRoot)` | Schreibt den Plan nach `<outputRoot>/<triple>/build-plan.properties`. | `target`: Ziel<br>`outputRoot`: Ausgabewurzel | Pfad der Plandatei | `IOException`: bei Schreibfehlern |
+| `static void main(String[] args)` | CLI: `TargetBuildPlanner <triple> <outputRoot>`. | `args`: Ziel-Tripel und Ausgabewurzel | – | `IOException`: bei Schreibfehlern |
+
+## `TargetBuildPlanner.Plan`
+
+```text
+static final record TargetBuildPlanner.Plan
+```
+
+Build-Plan eines Ziels.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `target` | `TargetTriple` | Ziel |
+| `modules` | `List<BuildModule>` | ausgewählte Module |
+| `natives` | `Optional<String>` | Native-Classifier bzw. ABI-Verzeichnis |
+| `renderBackend` | `String` | einfacher Klassenname des Render-Backends |
+| `shaderDialect` | `ShaderDialect` | Shader-Dialekt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Plan(TargetTriple target, List<BuildModule> modules, Optional<String> natives, String renderBackend, ShaderDialect shaderDialect)` | Kopiert die Modulliste. | `target`: Ziel<br>`modules`: ausgewählte Module<br>`natives`: Native-Classifier<br>`renderBackend`: Render-Backend<br>`shaderDialect`: Shader-Dialekt | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String toProperties()` | Deterministische Properties-Darstellung. | – | Text mit `target`, `modules`, `natives`, `renderBackend`, `shaderDialect` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `TargetTriple target()` | – | – | – | – |
+| `List<BuildModule> modules()` | – | – | – | – |
+| `Optional<String> natives()` | – | – | – | – |
+| `String renderBackend()` | – | – | – | – |
+| `ShaderDialect shaderDialect()` | – | – | – | – |
+
+## `TargetProfile`
+
+```text
+final record TargetProfile
+```
+
+Zielgerät der Geräteprofil-Bibliothek (`#5486`), Maße im Querformat in physischen Pixeln. Die Werte sind gerundete Herstellerangaben bzw. Näherungen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Profil-ID |
+| `name` | `String` | Anzeigename |
+| `category` | `String` | `web`, `desktop`, `phone`, `tablet` oder `handheld` |
+| `platform` | `String` | Plattformfamilie |
+| `width` | `int` | Breite |
+| `height` | `int` | Höhe |
+| `dpi` | `int` | Pixeldichte |
+| `safeArea` | `TargetProfile.SafeInsets` | Abstände des sicheren Bereichs vom Rand |
+| `gpuClass` | `String` | `low`, `mid` oder `high` |
+| `textureLimit` | `int` | größte Texturkante in Pixeln |
+| `singleThread` | `boolean` | ob das Ziel nur einen Thread bietet |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TargetProfile(String id, String name, String category, String platform, int width, int height, int dpi, TargetProfile.SafeInsets safeArea, String gpuClass, int textureLimit, boolean singleThread)` | – | `id`<br>`name`<br>`category`<br>`platform`<br>`width`<br>`height`<br>`dpi`<br>`safeArea`<br>`gpuClass`<br>`textureLimit`<br>`singleThread` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String name()` | – | – | – | – |
+| `String category()` | – | – | – | – |
+| `String platform()` | – | – | – | – |
+| `int width()` | – | – | – | – |
+| `int height()` | – | – | – | – |
+| `int dpi()` | – | – | – | – |
+| `TargetProfile.SafeInsets safeArea()` | – | – | – | – |
+| `String gpuClass()` | – | – | – | – |
+| `int textureLimit()` | – | – | – | – |
+| `boolean singleThread()` | – | – | – | – |
+
+## `TargetProfile.SafeInsets`
+
+```text
+static final record TargetProfile.SafeInsets
+```
+
+Abstände vom Bildschirmrand in Pixeln.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `left` | `int` | links |
+| `top` | `int` | oben |
+| `right` | `int` | rechts |
+| `bottom` | `int` | unten |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SafeInsets(int left, int top, int right, int bottom)` | – | `left`<br>`top`<br>`right`<br>`bottom` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int left()` | – | – | – | – |
+| `int top()` | – | – | – | – |
+| `int right()` | – | – | – | – |
+| `int bottom()` | – | – | – | – |
+
+## `TargetTriple`
+
+```text
+final record TargetTriple
+```
+
+Ziel-Deskriptor `<os>-<arch>` für Cross-Builds (`#5426`), z. B. `macos-aarch64`, `linux-x86_64`, `windows-x86_64`, `web-wasm32`, `android-arm64`. Aus dem Tripel leitet die Build-Pipeline LWJGL-Natives, Render-Backend, Shader-Dialekt und die Menge der lauffähigen `BuildModule`s ab.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `os` | `TargetTriple.Os` | Betriebssystem |
+| `arch` | `TargetTriple.Arch` | Architektur |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TargetTriple(TargetTriple.Os os, TargetTriple.Arch arch)` | Validiert die Kombination. | `os`: Betriebssystem<br>`arch`: Architektur | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TargetTriple parse(String text)` | Parst `<os>-<arch>` (Groß-/Kleinschreibung egal). | `text`: Tripel, z. B. `web-wasm32` | Ziel | `IllegalArgumentException`: bei unbekanntem Format, Betriebssystem, Architektur oder Kombination |
+| `String id()` | Kanonische ID, z. B. `macos-aarch64`. | – | ID | – |
+| `String toString()` | – | – | – | – |
+| `boolean isWeb()` | Gibt an, ob das Ziel ein Browser ist. | – | `true` für `web-*` | – |
+| `Optional<String> nativesClassifier()` | Native Bibliotheken des Ziels: LWJGL-Classifier auf Desktop, JNI-ABI-Verzeichnis auf Android, leer im Web. | – | Classifier bzw. ABI-Verzeichnis | – |
+| `Class<? extends RenderDevice> renderBackend()` | Render-Backend des Ziels. | – | Backend-Klasse | – |
+| `ShaderDialect shaderDialect()` | Shader-Dialekt des Ziels. | – | Dialekt | – |
+| `Set<BuildModule> modules()` | Alle auf dem Ziel lauffähigen Module. | – | Module in Deklarationsreihenfolge | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `TargetTriple.Os os()` | – | – | – | – |
+| `TargetTriple.Arch arch()` | – | – | – | – |
+
+## `TargetTriple.Arch`
+
+```text
+static final enum TargetTriple.Arch
+```
+
+Zielarchitektur.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `AARCH64` | 64-Bit-ARM (Desktop-Bezeichnung). |
+| `X86_64` | 64-Bit-x86. |
+| `WASM32` | 32-Bit-WebAssembly. |
+| `ARM64` | 64-Bit-ARM (Android-Bezeichnung). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TargetTriple.Arch[] values()` | – | – | – | – |
+| `static TargetTriple.Arch valueOf(String name)` | – | `name` | – | – |
+
+## `TargetTriple.Os`
+
+```text
+static final enum TargetTriple.Os
+```
+
+Zielbetriebssystem.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `MACOS` | macOS. |
+| `LINUX` | Linux. |
+| `WINDOWS` | Windows. |
+| `WEB` | Browser (WebAssembly). |
+| `ANDROID` | Android. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TargetTriple.Os[] values()` | – | – | – | – |
+| `static TargetTriple.Os valueOf(String name)` | – | `name` | – | – |
+
+## `TbxGlossary`
+
+```text
+final record TbxGlossary
+```
+
+Terminologiedatenbank im TBX-Basic-Format (ISO 30042, `termEntry`/`langSet`/`tig`) für den `GlossaryVerifier` (`#2640`). Gelesen werden `term`, `descrip` und die `termNote`-Typen `administrativeStatus`/`normativeAuthorization`, `grammaticalGender`, `grammaticalNumber` und `partOfSpeech`. DTD und externe Entities werden nicht aufgelöst. Ein `tig` mit `grammaticalNumber=plural` nennt die Pluralform des unmittelbar vorangehenden Singular-`tig` desselben `langSet`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `entries` | `List<TbxGlossary.Entry>` | Begriffseinträge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TbxGlossary(List<TbxGlossary.Entry> entries)` | – | `entries` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TbxGlossary load(Path file)` | Lädt eine TBX-Datei. | `file`: Datei | Glossar | `IOException`: bei Lesefehlern oder ungültigem XML |
+| `static TbxGlossary parse(InputStream in)` | Liest TBX aus einem Stream. | `in`: Quelle | Glossar | `IOException`: bei ungültigem XML oder ohne `termEntry`-fähige Wurzel |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `List<TbxGlossary.Entry> entries()` | – | – | – | – |
+
+## `TbxGlossary.Entry`
+
+```text
+static final record TbxGlossary.Entry
+```
+
+Ein `termEntry`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Kennung oder leerer Text |
+| `description` | `String` | erster `descrip`-Text oder leerer Text |
+| `languages` | `List<TbxGlossary.LangSet>` | Sprachblöcke |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(String id, String description, List<TbxGlossary.LangSet> languages)` | – | `id`<br>`description`<br>`languages` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String description()` | – | – | – | – |
+| `List<TbxGlossary.LangSet> languages()` | – | – | – | – |
+
+## `TbxGlossary.LangSet`
+
+```text
+static final record TbxGlossary.LangSet
+```
+
+Benennungen einer Sprache.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `language` | `String` | Sprachcode |
+| `terms` | `List<TbxGlossary.Term>` | Benennungen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LangSet(String language, List<TbxGlossary.Term> terms)` | – | `language`<br>`terms` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String language()` | – | – | – | – |
+| `List<TbxGlossary.Term> terms()` | – | – | – | – |
+
+## `TbxGlossary.Term`
+
+```text
+static final record TbxGlossary.Term
+```
+
+Eine Benennung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `text` | `String` | Benennung in Grundform |
+| `plural` | `String` | Pluralform oder `null` |
+| `gender` | `String` | `masculine`, `feminine`, `neuter` oder `null` |
+| `partOfSpeech` | `String` | Wortart oder `null` |
+| `forbidden` | `boolean` | `true` bei Status „deprecated“, „superseded“, „notRecommended“ oder „forbidden“ |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Term(String text, String plural, String gender, String partOfSpeech, boolean forbidden)` | – | `text`<br>`plural`<br>`gender`<br>`partOfSpeech`<br>`forbidden` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String text()` | – | – | – | – |
+| `String plural()` | – | – | – | – |
+| `String gender()` | – | – | – | – |
+| `String partOfSpeech()` | – | – | – | – |
+| `boolean forbidden()` | – | – | – | – |
 
 ## `TeaVmReflectionScanner`
 
@@ -1646,1640 +2727,3 @@ Audits localization coverage by comparing dialogue `VJavaAst.SayStatement` texts
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `TranslationCoverageAuditor.CoverageReport audit(VJavaAst.ProjectAst project)` | Audits translation coverage for every language declared in `project.translations()`. | `project`: unified project AST (must not be `null`) | immutable `CoverageReport` | – |
-
-## `TranslationCoverageAuditor.CoverageReport`
-
-```text
-static final record TranslationCoverageAuditor.CoverageReport
-```
-
-Aggregated localization coverage report across all languages discovered in `VJavaAst.TranslateBlock`s.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `totalDialogueLines` | `int` | total number of `VJavaAst.SayStatement` dialogue lines in the project |
-| `languages` | `Map<String, TranslationCoverageAuditor.LanguageCoverage>` | unmodifiable map of language identifier to `LanguageCoverage` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CoverageReport(int totalDialogueLines, Map<String, TranslationCoverageAuditor.LanguageCoverage> languages)` | Validates totals and wraps `languages` in an unmodifiable sorted map. | `totalDialogueLines`<br>`languages` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Optional<TranslationCoverageAuditor.LanguageCoverage> findLanguage(String language)` | Looks up coverage details for `language` using exact or case-insensitive matching. | `language`: target language identifier (must not be `null`) | matching `LanguageCoverage`, if present | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int totalDialogueLines()` | – | – | – | – |
-| `Map<String, TranslationCoverageAuditor.LanguageCoverage> languages()` | – | – | – | – |
-
-## `TranslationCoverageAuditor.LanguageCoverage`
-
-```text
-static final record TranslationCoverageAuditor.LanguageCoverage
-```
-
-Per-language translation coverage summary.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `language` | `String` | target language name |
-| `expectedEntries` | `int` | total number of expected dialogue lines |
-| `translatedEntries` | `int` | number of dialogue lines with a non-blank translation |
-| `untranslatedTexts` | `List<String>` | immutable list of source dialogue texts lacking a translation |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LanguageCoverage(String language, int expectedEntries, int translatedEntries, List<String> untranslatedTexts)` | Validates fields and wraps `untranslatedTexts` in an unmodifiable list. | `language`<br>`expectedEntries`<br>`translatedEntries`<br>`untranslatedTexts` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double coveragePercent()` | Computes the percentage of expected dialogue entries that have translations. | – | coverage percentage in `[0.0, 100.0]` (returns `100.0` when `expectedEntries == 0`) | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String language()` | – | – | – | – |
-| `int expectedEntries()` | – | – | – | – |
-| `int translatedEntries()` | – | – | – | – |
-| `List<String> untranslatedTexts()` | – | – | – | – |
-
-## `TranslationExportService`
-
-```text
-final class TranslationExportService
-```
-
-Exports KAGAYAKI dialogue lines from a `VJavaAst.ProjectAst` to PO, CSV, and XLIFF localization interchange formats and imports translated CSV sheets back into `.vjava` `translate` block files.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TranslationExportService()` | Creates a new `TranslationExportService`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void export(Path projectDir, TranslationExportService.ExportFormat format, Path outputFile)` | Scans `projectDir` and exports all dialogue entries in the requested `format`. | `projectDir`: root directory of a KAGAYAKI project<br>`format`: target interchange format<br>`outputFile`: target output file path | – | `IOException`: if scanning or writing fails |
-| `void export(VJavaAst.ProjectAst project, TranslationExportService.ExportFormat format, Path outputFile)` | Exports all dialogue entries from `project` in the requested `format`. | `project`: parsed project AST<br>`format`: target interchange format<br>`outputFile`: target output file path | – | `IOException`: if writing fails |
-| `void exportPo(VJavaAst.ProjectAst project, Path outputFile)` | Exports project dialogues to GNU Gettext PO format (`outputFile`). | `project`: parsed project AST<br>`outputFile`: destination `.po` path | – | `IOException`: if writing fails |
-| `void exportCsv(VJavaAst.ProjectAst project, Path outputFile)` | Exports project dialogues to RFC-4180 CSV format (`outputFile`). | `project`: parsed project AST<br>`outputFile`: destination `.csv` path | – | `IOException`: if writing fails |
-| `void exportXliff(VJavaAst.ProjectAst project, Path outputFile)` | Exports project dialogues to OASIS XLIFF 1.2 XML format (`outputFile`). | `project`: parsed project AST<br>`outputFile`: destination `.xliff` path | – | `IOException`: if writing fails |
-| `void importCsv(Path csvFile, String language, Path targetVjavaFile)` | Strictly parses a translated CSV file and writes a lint-valid `.vjava` translation file for `language` at `targetVjavaFile`. Malformed CSV input throws `IOException` before creating or modifying `targetVjavaFile`. | `csvFile`: source CSV path<br>`language`: target language identifier<br>`targetVjavaFile`: destination `translations.vjava` path | – | `IOException`: if reading, strict CSV parsing, or writing fails |
-
-## `TranslationExportService.ExportFormat`
-
-```text
-static final enum TranslationExportService.ExportFormat
-```
-
-Supported localization interchange file formats.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `PO` | GNU Gettext Portable Object format (`.po`). |
-| `CSV` | RFC-4180 comma-separated spreadsheet format (`.csv`). |
-| `XLIFF` | OASIS XLIFF 1.2 XML localization interchange format (`.xliff`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TranslationExportService.ExportFormat[] values()` | – | – | – | – |
-| `static TranslationExportService.ExportFormat valueOf(String name)` | – | `name` | – | – |
-
-## `TranslationFuzzyIndex`
-
-```text
-final class TranslationFuzzyIndex
-```
-
-Trigramm-indizierter Levenshtein-Fuzzy-Matcher über bestehende Übersetzungen mit Match-Stufen und Inline-Diff (`#2639`). Stufen: `101` (Quelltext und Kontext identisch), `100` (Quelltext identisch), `75..99` (Fuzzy, `floor(100 * (L - d) / L)` mit Editierdistanz `d` und größerer Länge `L`), darunter No-Match. Die Suche ist verlustfrei gegenüber einem Brute-Force-Vergleich: Der Trigramm-Filter nutzt nur die untere Schranke „jeder Editierschritt zerstört höchstens drei Trigramme“; Einträge und Anfragen, für die diese Schranke nichts aussagt (sehr kurz oder stark repetitiv), werden direkt geprüft. Nicht thread-sicher.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `FUZZY_MINIMUM` | `int` | `75` | Kleinste Prozentzahl, die noch als Fuzzy-Treffer gilt. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TranslationFuzzyIndex()` | Erzeugt einen leeren Index. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void add(String source, String translation, String context)` | Nimmt eine Übersetzung auf. | `source`: Quelltext<br>`translation`: Übersetzung<br>`context`: Kontext (z. B. Label und Sprecher) oder `null` | – | – |
-| `int size()` | Liefert die Zahl der Einträge. | – | Größe | – |
-| `List<TranslationFuzzyIndex.Suggestion> suggest(String query, String context, int limit)` | Sucht die besten Vorschläge ab 75 %; eine leere Liste bedeutet No-Match. | `query`: Quelltext der neuen Zeile<br>`context`: Kontext der neuen Zeile oder `null`<br>`limit`: maximale Zahl der Vorschläge (z. B. 3) | Vorschläge, bester zuerst | – |
-
-## `TranslationFuzzyIndex.Suggestion`
-
-```text
-static final record TranslationFuzzyIndex.Suggestion
-```
-
-Ein Vorschlag.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `source` | `String` | gespeicherter Quelltext |
-| `translation` | `String` | gespeicherte Übersetzung |
-| `context` | `String` | gespeicherter Kontext oder `null` |
-| `score` | `int` | 101, 100 oder 75..99 |
-| `tier` | `TranslationFuzzyIndex.Tier` | Stufe |
-| `diff` | `String` | Unterschied gespeicherter Quelltext → Anfrage: `[-weg-]{+neu+}` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Suggestion(String source, String translation, String context, int score, TranslationFuzzyIndex.Tier tier, String diff)` | – | `source`<br>`translation`<br>`context`<br>`score`<br>`tier`<br>`diff` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String source()` | – | – | – | – |
-| `String translation()` | – | – | – | – |
-| `String context()` | – | – | – | – |
-| `int score()` | – | – | – | – |
-| `TranslationFuzzyIndex.Tier tier()` | – | – | – | – |
-| `String diff()` | – | – | – | – |
-
-## `TranslationFuzzyIndex.Tier`
-
-```text
-static final enum TranslationFuzzyIndex.Tier
-```
-
-Match-Stufe eines Vorschlags.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `IN_CONTEXT` | Quelltext und Kontext identisch (101 %). |
-| `EXACT` | Quelltext identisch (100 %). |
-| `FUZZY` | 75 bis 99 %. |
-| `NO_MATCH` | Unter 75 %. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TranslationFuzzyIndex.Tier[] values()` | – | – | – | – |
-| `static TranslationFuzzyIndex.Tier valueOf(String name)` | – | `name` | – | – |
-| `static TranslationFuzzyIndex.Tier of(int score)` | Ordnet einen Score seiner Stufe zu. | `score`: Prozentwert | Stufe | – |
-
-## `TranslationStatusStore`
-
-```text
-final class TranslationStatusStore
-```
-
-Status je Übersetzungszeile (`#2687`), als Textdatei `<id><TAB><Status>` neben den Übersetzungen. Gesperrte Zeilen überschreibt `TranslationExportService#importCsv` nicht.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `FILE_NAME` | `String` | `"status.tsv"` | Dateiname neben der Übersetzungsdatei. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TranslationStatusStore()` | Leerer Bestand. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TranslationStatusStore load(Path file)` | Lädt den Bearbeitungsstand. | `file`: Statusdatei, darf fehlen | geladener Stand | `IOException`: bei Lesefehlern |
-| `void set(String id, TranslationStatusStore.Status status)` | Setzt den Stand einer Zeile. | `id`: Zeilen-ID<br>`status`: neuer Stand | – | – |
-| `TranslationStatusStore.Status get(String id)` | Liefert den Stand einer Zeile. | `id`: Zeilen-ID | Stand, ohne Eintrag `Status#DRAFT` | – |
-| `void save(Path file)` | Speichert den Stand. | `file`: Zieldatei | – | `IOException`: bei Schreibfehlern |
-
-## `TranslationStatusStore.Status`
-
-```text
-static final enum TranslationStatusStore.Status
-```
-
-Bearbeitungsstand.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `DRAFT` | Entwurf. |
-| `TRANSLATED` | Übersetzt. |
-| `LQA_CHECKED` | Geprüft. |
-| `LOCKED` | Gesperrt. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TranslationStatusStore.Status[] values()` | – | – | – | – |
-| `static TranslationStatusStore.Status valueOf(String name)` | – | `name` | – | – |
-
-## `TranslationWordCounter`
-
-```text
-final class TranslationWordCounter
-```
-
-Wortzählung nach Abrechnungskategorien (`#2696`). Markup zählt nicht; in Japanisch und Chinesisch zählt jedes Schriftzeichen als ein Wort.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Map<TranslationWordCounter.Category, Integer> count(List<String> sources, TranslationFuzzyIndex memory, Locale sourceLanguage)` | Zählt Wörter je Trefferklasse. | `sources`: neue Quelltexte<br>`memory`: Translation-Memory<br>`sourceLanguage`: Quellsprache | Netto-Wörter je Kategorie | – |
-| `static int words(String text, Locale language)` | Zählt die Wörter eines Textes. | `text`: Text<br>`language`: Sprache des Textes | Wortzahl ohne Markup | – |
-
-## `TranslationWordCounter.Category`
-
-```text
-static final enum TranslationWordCounter.Category
-```
-
-Kategorie nach bester TM-Übereinstimmung.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `EXACT` | 100 % und besser. |
-| `HIGH` | 95 bis 99 %. |
-| `FUZZY` | 75 bis 94 %. |
-| `NEW` | Unter 75 %. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TranslationWordCounter.Category[] values()` | – | – | – | – |
-| `static TranslationWordCounter.Category valueOf(String name)` | – | `name` | – | – |
-
-## `TriviaPreservingEmitter`
-
-```text
-final class TriviaPreservingEmitter
-```
-
-Kommentar-erhaltende Code-Generierung für `.vjava`-Werkzeuge (`#5391`). Werkzeuge ersetzen Textbereiche durch generierten Code (`Edit`). Alles außerhalb der Bereiche bleibt byte-genau erhalten. Kommentare innerhalb eines ersetzten Bereichs, die der generierte Code nicht selbst enthält, werden mit der Einrückung der ersten ersetzten Zeile direkt darüber eingefügt; Leerzeilen zwischen ihnen bleiben als eine Leerzeile erhalten. Erfasst werden `#`- und `//`-Kommentare sowie die Java-Kommentare in `@->{ … }<<`-Blöcken. Wandert ein Java-Blockkommentar aus seinem Block heraus, wird er zeilenweise als `//`-Kommentar geschrieben.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<TriviaPreservingEmitter.Comment> comments(String source)` | Liefert alle Kommentare in Quellreihenfolge, auch die in Java-Blöcken. | `source`: Quelltext | Kommentare | – |
-| `static List<String> missingComments(String original, String output)` | Liefert die Kommentare des Originals, die in der Ausgabe fehlen. Verglichen wird der Inhalt jeder Kommentarzeile ohne Markierung, mit Vielfachheit. | `original`: Ausgangstext<br>`output`: erzeugter Text | fehlende Kommentarzeilen; leer, wenn alle erhalten sind | – |
-| `static String emit(String source, List<TriviaPreservingEmitter.Edit> edits)` | Wendet die Ersetzungen an und bettet verdrängte Kommentare ein. | `source`: Quelltext<br>`edits`: überschneidungsfreie Ersetzungen | erzeugter Text | `IllegalArgumentException`: wenn sich Bereiche überschneiden, außerhalb liegen oder einen Kommentar bzw. eine Java-Block-Grenze durchschneiden |
-| `static String transform(String source, Function<SyntaxNode, Optional<String>> generator)` | Erzeugt Code für Syntaxknoten neu. Der äußerste Knoten, für den der Generator etwas liefert, wird ersetzt (vom ersten bis zum letzten Nicht-Trivia-Token); seine Kinder werden dann nicht mehr besucht. | `source`: Quelltext<br>`generator`: liefert den neuen Code eines Knotens oder leer | erzeugter Text mit allen Kommentaren des Originals | – |
-
-## `TriviaPreservingEmitter.Comment`
-
-```text
-static final record TriviaPreservingEmitter.Comment
-```
-
-Ein Kommentar im Quelltext.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `start` | `int` | Offset des Kommentaranfangs |
-| `end` | `int` | Offset hinter dem Kommentar |
-| `text` | `String` | Kommentar inklusive Markierung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Comment(int start, int end, String text)` | – | `start`<br>`end`<br>`text` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int start()` | – | – | – | – |
-| `int end()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-
-## `TriviaPreservingEmitter.Edit`
-
-```text
-static final record TriviaPreservingEmitter.Edit
-```
-
-Ersetzung eines Bereichs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `start` | `int` | erster ersetzter Offset |
-| `end` | `int` | Offset hinter dem Bereich |
-| `replacement` | `String` | generierter Code |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Edit(int start, int end, String replacement)` | Prüft den Bereich. | `start`<br>`end`<br>`replacement` | `IllegalArgumentException`: bei ungültigem Bereich |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int start()` | – | – | – | – |
-| `int end()` | – | – | – | – |
-| `String replacement()` | – | – | – | – |
-
-## `TurnTacticsStarter`
-
-```text
-final class TurnTacticsStarter
-```
-
-Spielkern und Vorlagen-Generator für das Starter-Template `TURN_TACTICS` (`#3030`): rundenbasiertes Taktikgefecht auf einem 12×12-Schlachtfeld mit drei Heldenklassen, Höhenstufen (Aufstieg höchstens eine Stufe), Aktionspunkten und gegnerischer KI-Runde. Helden handeln in fester Reihenfolge, danach die Gegner; eine Runde ohne verbrauchte Aktionspunkte gilt als Verklemmung.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SIZE` | `int` | `12` | Kantenlänge des Schlachtfeldes. |
-| `AP_PER_TURN` | `int` | `3` | Aktionspunkte je Einheit und Runde. |
-| `MOVE_COST` | `int` | `1` | Kosten eines Schritts. |
-| `ATTACK_COST` | `int` | `2` | Kosten eines Angriffs. |
-| `MAX_ROUNDS` | `int` | `11` | Obergrenze der Runden; ein Sieg muss davor liegen. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TurnTacticsStarter()` | Erzeugt den Spielkern. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int height(int x)` | Liefert die Höhenstufe eines Feldes. Drei Bänder aus je vier Spalten, Stufen 0 bis 2. | `x`: Spalte (`0..SIZE-1`) | Höhenstufe | – |
-| `static TacticalGridSolver createGridSolver()` | Erzeugt einen `TacticalGridSolver` für das 12×12-Schlachtfeld mit Geländekosten nach Höhenstufe. | – | konfigurierter Solver | – |
-| `static TacticalLineOfSight createLineOfSight()` | Erzeugt die Deckungs- und Sichtlinienkarte (`TacticalLineOfSight`) des 12×12-Schlachtfelds mit symmetrischen Deckungsfeldern in der Spielfeldmitte (`#3056`). | – | konfigurierte Deckungskarte | – |
-| `TurnTacticsStarter.Battle playTutorial()` | Spielt das Tutorial-Gefecht mit dem Bot-Taktikmodell bis zum Sieg, zur Verklemmung oder zur Rundenobergrenze. | – | Ergebnis des Gefechts | – |
-
-## `TurnTacticsStarter.Battle`
-
-```text
-static final record TurnTacticsStarter.Battle
-```
-
-Ergebnis eines Gefechts.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `rounds` | `int` | gespielte Runden |
-| `winner` | `TurnTacticsStarter.Side` | Siegerseite oder `null`, wenn kein Sieg erreicht wurde |
-| `heroesAlive` | `int` | überlebende Helden |
-| `enemiesAlive` | `int` | überlebende Gegner |
-| `deadlock` | `boolean` | `true`, wenn eine Runde ohne verbrauchte Aktionspunkte verstrich |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Battle(int rounds, TurnTacticsStarter.Side winner, int heroesAlive, int enemiesAlive, boolean deadlock)` | – | `rounds`<br>`winner`<br>`heroesAlive`<br>`enemiesAlive`<br>`deadlock` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int rounds()` | – | – | – | – |
-| `TurnTacticsStarter.Side winner()` | – | – | – | – |
-| `int heroesAlive()` | – | – | – | – |
-| `int enemiesAlive()` | – | – | – | – |
-| `boolean deadlock()` | – | – | – | – |
-
-## `TurnTacticsStarter.HeroClass`
-
-```text
-static final enum TurnTacticsStarter.HeroClass
-```
-
-Heldenklasse mit Basiswerten.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `KNIGHT` | Nahkämpfer mit hoher Lebensenergie. |
-| `ARCHER` | Fernkämpfer mit großer Reichweite. |
-| `MAGE` | Magier mit hohem Schaden auf kurze Distanz. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TurnTacticsStarter.HeroClass[] values()` | – | – | – | – |
-| `static TurnTacticsStarter.HeroClass valueOf(String name)` | – | `name` | – | – |
-| `int hp()` | Liefert die Lebenspunkte. | – | Lebenspunkte | – |
-| `int attack()` | Liefert den Angriffswert. | – | Schaden je Angriff | – |
-| `int range()` | Liefert die Angriffsreichweite in Feldern. | – | Reichweite | – |
-| `int move()` | Liefert die Schritte je Runde (Bewegung). | – | Bewegungsweite | – |
-
-## `TurnTacticsStarter.Session`
-
-```text
-static final class TurnTacticsStarter.Session
-```
-
-Schrittweise spielbare Sitzung des 12×12-Taktikgefechts für `@->{ ... }<<`-Skriptblöcke und interaktive Züge (`#3030`, `#3055`, `#3056`, `#3057`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Session()` | Erzeugt eine neue Tutorial-Schlacht auf dem 12×12-Feld. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TurnTacticsStarter.Session fromState(StateStore state)` | Stellt eine Sitzung aus dem im `StateStore` gespeicherten Zustand wieder her oder startet eine neue Tutorial-Schlacht, falls noch kein Zustand vorhanden ist. | `state`: Spielzustand | wiederhergestellte oder neue Sitzung | – |
-| `TurnTacticsStarter.Battle playRound(String focus)` | Führt eine vollständige Runde (Heldenzug nach Zugreihenfolge, anschließend Gegner-KI per `TacticalUtilityAi` und `TacticalLineOfSight`) aus. | `focus`: Reihenfolge-Fokus (`"BALANCED"`, `"KNIGHT_FOCUS"` oder `"RANGED_FOCUS"`) | aktueller Gefechtsstand | – |
-| `boolean moveHero(String heroId, int targetX, int targetY)` | Bewegt einen Helden um einen reinen Bewegungsschritt und zeichnet ihn im `TacticalMoveHistory` zum möglichen Zurücknehmen vor einer Angriffsaktion auf (`#3055`). | `heroId`: Helden-ID (z. B. `"KNIGHT"`)<br>`targetX`: Zielspalte (`0..SIZE-1`)<br>`targetY`: Zielzeile (`0..SIZE-1`) | `true`, wenn die Bewegung ausgeführt wurde | – |
-| `boolean undoLastHeroMove()` | Nimmt den letzten reinen Bewegungszug über `TacticalMoveHistory` zurück und stellt Position, AP und Kontrollzonen im `TacticalGridSolver` bitgenau wieder her (`#3055`). | – | `true`, wenn ein Zug zurückgenommen wurde | – |
-| `int attackWithHero(String heroId, String targetId)` | Führt einen Heldenangriff mit Deckungs- und Flankenbewertung (`TacticalLineOfSight`) aus und sperrt anschließend das Bewegungs-Undo für den laufenden Zug (`#3055`, `#3056`). | `heroId`: angreifender Held<br>`targetId`: angegriffener Gegner | verursachter Schaden oder `0`, wenn der Angriff nicht möglich war | – |
-| `int activeHeroAp()` | Liefert die verbleibenden Aktionspunkte des laufenden Heldenzugs. | – | Aktionspunkte | – |
-| `TacticalMoveHistory moveHistory()` | Liefert die Bewegungshistorie der Sitzung. | – | Undo-Historie | – |
-| `TacticalLineOfSight lineOfSight()` | Liefert die Deckungs- und Sichtlinienkarte des 12×12-Schlachtfelds. | – | Sichtlinienkarte | – |
-| `TacticalUtilityAi utilityAi()` | Liefert den Utility-AI-Zugplaner der Sitzung. | – | Utility-AI | – |
-| `void syncToStage(StateStore state, SceneController scene)` | Überträgt den aktuellen Gefechtsstand in den `StateStore` und positioniert die Bühnen-Sprites. | `state`: Spielzustand<br>`scene`: Bühnencontroller (optional `null`) | – | – |
-| `boolean isFinished()` | Prüft, ob das Gefecht entschieden, verklemmt oder an der Rundenobergrenze angekommen ist. | – | `true`, wenn kein weiterer Zug möglich ist | – |
-| `TurnTacticsStarter.Battle battle()` | Liefert den aktuellen Gefechtsstand. | – | Gefechtsstand | – |
-| `int lastRoundApSpent()` | Liefert die zuletzt verbrauchten Aktionspunkte der abgeschlossenen Runde. | – | verbrauchte Aktionspunkte | – |
-| `int unitX(String id)` | Liefert die Spalte einer Einheit auf dem 12×12-Raster oder `-1`, falls sie besiegt ist. | `id`: Einheiten-ID (z. B. `"KNIGHT"` oder `"ENEMY_1"`) | Spalte `0..11` oder `-1` | – |
-| `int unitY(String id)` | Liefert die Zeile einer Einheit auf dem 12×12-Raster oder `-1`, falls sie besiegt ist. | `id`: Einheiten-ID | Zeile `0..11` oder `-1` | – |
-| `TacticalGridSolver solver()` | Liefert den zugrunde liegenden `TacticalGridSolver` des 12×12-Schlachtfelds. | – | Pfadfindungs- und Reichweitensolver | – |
-
-## `TurnTacticsStarter.Side`
-
-```text
-static final enum TurnTacticsStarter.Side
-```
-
-Seite einer Einheit.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `HERO` | Spielerseite. |
-| `ENEMY` | Gegnerseite. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TurnTacticsStarter.Side[] values()` | – | – | – | – |
-| `static TurnTacticsStarter.Side valueOf(String name)` | – | `name` | – | – |
-
-## `TutorialExerciseChecker`
-
-```text
-final class TutorialExerciseChecker
-```
-
-Live-AST-Verifikator für Onboarding-Übungen (`#3046`). Der vom Einsteiger geschriebene `.vjava`-Code wird mit dem echten `VJavaParser` geparst und anschließend gegen strukturierte AST-Prädikate geprüft (z. B. „ein `menu` mit mindestens 2 Optionen und ein `jump` auf ein vorhandenes Label“). Weil ausschließlich der Syntaxbaum ausgewertet wird, spielen Formatierung (Einrückung, Leerzeilen, Kommentare, Direktsprung `->` oder Block mit `jump`) und frei gewählte Bezeichner (Labels, Sprecher, Optionstexte) keine Rolle; Text in Strings oder Kommentaren wird nie als Anweisung gezählt. Syntaxfehler führen nicht zu einer Ausnahme, sondern zu einem fehlgeschlagenen Ergebnis mit Hinweis. Der Walker besucht verschachtelte Anweisungen in `if`/`elif`/`else`, `while`, `repeat` und in Menüoptionen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TutorialExerciseChecker()` | Erzeugt einen Verifikator. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TutorialExerciseChecker.Exercise menuAndJumpExercise()` | Die Referenzübung: ein `menu` mit mindestens zwei Optionen und ein `jump` auf ein vorhandenes Label. | – | Übung `menu_and_jump` | – |
-| `static TutorialExerciseChecker.AstPredicate menuWithAtLeast(int minOptions)` | Prädikat: es gibt irgendwo ein `menu` mit mindestens `minOptions` Optionen. | `minOptions`: Mindestanzahl Optionen | Prädikat | – |
-| `static TutorialExerciseChecker.AstPredicate jumpToExistingLabel()` | Prädikat: es gibt mindestens einen `jump` (als Anweisung oder als Direktsprung einer Menüoption bzw. Timeout-Ziel), dessen Ziel ein im Skript definiertes Label ist. | – | Prädikat | – |
-| `static TutorialExerciseChecker.AstPredicate everyMenuOptionJumps()` | Prädikat: jede Option mindestens eines `menu` führt in einen `jump` (Direktsprung oder `jump` im Optionsblock). | – | Prädikat | – |
-| `TutorialExerciseChecker.Report check(TutorialExerciseChecker.Exercise exercise, String source)` | Prüft Quelltext gegen eine Übung. | `exercise`: Übung<br>`source`: `.vjava`-Quelltext des Einsteigers | Ergebnis mit Hinweisen je fehlgeschlagener Teilprüfung | – |
-
-## `TutorialExerciseChecker.AstPredicate`
-
-```text
-static interface TutorialExerciseChecker.AstPredicate
-```
-
-Ein einzelnes Prädikat über den Syntaxbaum.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean test(VJavaAst.ScriptFileAst script)` | Wertet das Prädikat aus. | `script`: geparstes Skript | `true`, wenn die Struktur vorhanden ist | – |
-
-## `TutorialExerciseChecker.Check`
-
-```text
-static final record TutorialExerciseChecker.Check
-```
-
-Eine Teilprüfung einer Übung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | stabile Kennung |
-| `description` | `String` | Beschreibung für den Lernenden |
-| `hint` | `String` | Hinweis bei Nichterfüllung |
-| `predicate` | `TutorialExerciseChecker.AstPredicate` | AST-Prädikat |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Check(String id, String description, String hint, TutorialExerciseChecker.AstPredicate predicate)` | Prüft Pflichtfelder. | `id`<br>`description`<br>`hint`<br>`predicate` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String description()` | – | – | – | – |
-| `String hint()` | – | – | – | – |
-| `TutorialExerciseChecker.AstPredicate predicate()` | – | – | – | – |
-
-## `TutorialExerciseChecker.CheckResult`
-
-```text
-static final record TutorialExerciseChecker.CheckResult
-```
-
-Ergebnis einer Teilprüfung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | Prüf-ID |
-| `description` | `String` | Beschreibung |
-| `passed` | `boolean` | ob erfüllt |
-| `hint` | `String` | Hinweis (leer, wenn erfüllt) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `CheckResult(String id, String description, boolean passed, String hint)` | – | `id`<br>`description`<br>`passed`<br>`hint` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String description()` | – | – | – | – |
-| `boolean passed()` | – | – | – | – |
-| `String hint()` | – | – | – | – |
-
-## `TutorialExerciseChecker.Exercise`
-
-```text
-static final record TutorialExerciseChecker.Exercise
-```
-
-Eine Übung aus mehreren Teilprüfungen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | Übungs-ID |
-| `title` | `String` | Titel |
-| `checks` | `List<TutorialExerciseChecker.Check>` | Teilprüfungen (alle müssen bestehen) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Exercise(String id, String title, List<TutorialExerciseChecker.Check> checks)` | Kopiert die Prüfungen unveränderlich. | `id`<br>`title`<br>`checks` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `String title()` | – | – | – | – |
-| `List<TutorialExerciseChecker.Check> checks()` | – | – | – | – |
-
-## `TutorialExerciseChecker.Report`
-
-```text
-static final record TutorialExerciseChecker.Report
-```
-
-Gesamtergebnis.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `exerciseId` | `String` | Übungs-ID |
-| `parsed` | `boolean` | ob der Code syntaktisch gültig war |
-| `parseError` | `String` | Parserfehlertext oder leer |
-| `results` | `List<TutorialExerciseChecker.CheckResult>` | Ergebnisse je Teilprüfung (leer bei Syntaxfehler) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(String exerciseId, boolean parsed, String parseError, List<TutorialExerciseChecker.CheckResult> results)` | Kopiert die Ergebnisse unveränderlich. | `exerciseId`<br>`parsed`<br>`parseError`<br>`results` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean solved()` | Gibt an, ob die Übung gelöst ist. | – | `true`, wenn der Code geparst wurde und alle Teilprüfungen bestehen | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String exerciseId()` | – | – | – | – |
-| `boolean parsed()` | – | – | – | – |
-| `String parseError()` | – | – | – | – |
-| `List<TutorialExerciseChecker.CheckResult> results()` | – | – | – | – |
-
-## `TwineImporter`
-
-```text
-final class TwineImporter
-```
-
-Twine-Import (`#5374`): Twee-3-Quelltext oder veröffentlichtes Twine-2-HTML, Passagen als Labels. Die Links einer Passage (`[[Ziel]]`, `[[Text|Ziel]]`, `[[Text->Ziel]]`, `[[Ziel<-Text]]`) werden zu einem `menu` am Passagenende, je Auswahl ein `jump`. Links auf fehlende Passagen erhalten ein Platzhalter-Label. Makros der Story-Formate werden nicht ausgeführt, sondern als Kommentar bewahrt und gemeldet.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static TwineImporter.Result importStory(String source)` | Importiert Twee oder Twine-HTML (Erkennung an `<tw-passagedata`). | `source`: Dateiinhalt | Ergebnis | `IllegalArgumentException`: wenn keine Passage gefunden wird |
-
-## `TwineImporter.Result`
-
-```text
-static final record TwineImporter.Result
-```
-
-Importergebnis.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `vjava` | `String` | erzeugtes Skript |
-| `labels` | `Map<String, String>` | Passagenname auf Labelname |
-| `warnings` | `List<String>` | nicht übernommene Konstrukte |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(String vjava, Map<String, String> labels, List<String> warnings)` | Kopiert die Sammlungen. | `vjava`<br>`labels`<br>`warnings` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void writeTo(Path target, String title)` | Schreibt ein lauffähiges Projekt. | `target`: Projektverzeichnis<br>`title`: Titel | – | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String vjava()` | – | – | – | – |
-| `Map<String, String> labels()` | – | – | – | – |
-| `List<String> warnings()` | – | – | – | – |
-
-## `UiGoldenImageDiffRunner`
-
-```text
-final class UiGoldenImageDiffRunner
-```
-
-Bildregression für UI-Screens (`#1924`): zeichnet jeden Screen in jeder Auflösung in ein Offscreen-Ziel und vergleicht per SSIM mit `<name>-<breite>x<höhe>.png` (`ImageRegressionHarness`, Schwelle 0,995). Bei Abweichung entstehen Ist-Bild und Diff-Heatmap. Gezeichnet wird mit der Uhr bei 0 und der eingebauten Ersatzschrift, damit das Bild nicht vom Rechner abhängt. Verlangt einen aktuellen GL-Kontext (ohne Grafikkarte genügt Mesa unter Xvfb).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UiGoldenImageDiffRunner(Path goldenDir, Path outputDir, boolean updateGoldens)` | Erzeugt den Runner. | `goldenDir`: Verzeichnis der Referenz-PNGs<br>`outputDir`: Verzeichnis für Ist-Bilder und Heatmaps<br>`updateGoldens`: `true`: Referenzen neu schreiben | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<ImageRegressionHarness.Comparison> run(List<Screen> screens, List<UiGoldenImageDiffRunner.Resolution> resolutions)` | Zeichnet und vergleicht alle Kombinationen. | `screens`: Screens; ihr Name ist der Dateiname<br>`resolutions`: Auflösungen | ein Ergebnis je Screen und Auflösung | `IOException`: wenn eine Referenz fehlt oder Dateien nicht lesbar oder schreibbar sind |
-
-## `UiGoldenImageDiffRunner.Resolution`
-
-```text
-static final record UiGoldenImageDiffRunner.Resolution
-```
-
-Auflösung eines Durchlaufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `width` | `int` | Breite in Pixeln |
-| `height` | `int` | Höhe in Pixeln |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Resolution(int width, int height)` | – | `width`<br>`height` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-
-## `UiLayoutAuditGate`
-
-```text
-final class UiLayoutAuditGate
-```
-
-UI-Layout-Overlap- und Text-Truncation-Detektor über Auflösungen und Sprachen (`#3261`). Durchläuft registrierte oder eingebaute UI-Screens in 720p (`1280×720`), 1080p (`1920×1080`), 4K (`3840×2160`) sowie Ultrawide (`2560×1080`) und allen fünf eingebauten Sprachen (`deutsch`, `english`, `french`, `spanish`, `japanese`). Prüft Bounding-Boxes auf Geschwister-Überlappungen (`FindingKind#WIDGET_OVERLAP`) und abgeschnittene Button-/Label-Texte (`FindingKind#LABEL_TRUNCATION`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `STANDARD_RESOLUTIONS` | `List<UiLayoutAuditGate.Resolution>` | – | Standardauflösungen: 720p, 1080p, 4K und 21:9-Ultrawide. |
-| `STANDARD_LANGUAGES` | `List<String>` | – | Alle fünf eingebauten Sprachen aus `UiTranslations`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<Screen> buildStandardScreens(ScriptSession session, ScreenManager manager)` | Erzeugt die 15 eingebauten Standard-Screens für eine `ScriptSession`. | `session`: aktive Skript-Sitzung<br>`manager`: UI-Screen-Manager | unveränderliche Liste der Screens | – |
-| `static UiLayoutAuditGate.Report auditProject(Path projectDir)` | Prüft alle eingebauten UI-Screens eines Projektverzeichnisses über alle `STANDARD_RESOLUTIONS` und `STANDARD_LANGUAGES`. | `projectDir`: Projektverzeichnis | `Report` | `IOException`: wenn Projektdateien nicht gelesen werden können |
-| `static UiLayoutAuditGate.Report audit(List<Screen> screens, List<UiLayoutAuditGate.Resolution> resolutions, List<String> languages, ScriptSession session)` | Prüft eine gegebene Liste von Screens über Auflösungen und Sprachen. | `screens`: zu prüfende Screens<br>`resolutions`: Zielauflösungen<br>`languages`: Sprachkennungen<br>`session`: optionale `ScriptSession` zum Live-Sprachwechsel (darf `null` sein) | `Report` | – |
-| `static int runCli(String[] args, PrintStream out, PrintStream err)` | CLI-Einstieg ohne `System#exit(int)`. | `args`: `[<projectDir>]` (Standard: `demo/project`, sonst temporäre `FULL_DEMO`)<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | `0` bei 0 Überlappungen, `1` bei Überlappungen, `2` bei Fehlern | – |
-| `static void main(String[] args)` | Startpunkt für den Gradle-Task `uiLayoutAudit`. | `args`: CLI-Argumente | – | – |
-
-## `UiLayoutAuditGate.Finding`
-
-```text
-static final record UiLayoutAuditGate.Finding
-```
-
-Einzelner Layout-Befund.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `kind` | `UiLayoutAuditGate.FindingKind` | Befundart |
-| `screenName` | `String` | betroffener Screen-Name |
-| `resolution` | `String` | geprüfte Auflösung |
-| `language` | `String` | geprüfte Sprache |
-| `widgetPath` | `String` | Widget-Pfad im Baum |
-| `message` | `String` | Beschreibung mit Koordinaten/Maßen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(UiLayoutAuditGate.FindingKind kind, String screenName, String resolution, String language, String widgetPath, String message)` | Validiert Pflichtfelder. | `kind`<br>`screenName`<br>`resolution`<br>`language`<br>`widgetPath`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `UiLayoutAuditGate.FindingKind kind()` | – | – | – | – |
-| `String screenName()` | – | – | – | – |
-| `String resolution()` | – | – | – | – |
-| `String language()` | – | – | – | – |
-| `String widgetPath()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `UiLayoutAuditGate.FindingKind`
-
-```text
-static final enum UiLayoutAuditGate.FindingKind
-```
-
-Art eines Layout-Befunds.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `WIDGET_OVERLAP` | Zwei sichtbare Geschwister-Widgets überlappen sich. |
-| `LABEL_TRUNCATION` | Ein Label-Text überschreitet die Innenfläche seines Widgets. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static UiLayoutAuditGate.FindingKind[] values()` | – | – | – | – |
-| `static UiLayoutAuditGate.FindingKind valueOf(String name)` | – | `name` | – | – |
-
-## `UiLayoutAuditGate.Report`
-
-```text
-static final record UiLayoutAuditGate.Report
-```
-
-Aggregierter Prüfbericht.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `screensChecked` | `int` | Anzahl geprüfter Screens |
-| `resolutionsChecked` | `int` | Anzahl geprüfter Auflösungen |
-| `languagesChecked` | `int` | Anzahl geprüfter Sprachen |
-| `findings` | `List<UiLayoutAuditGate.Finding>` | alle Befunde |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(int screensChecked, int resolutionsChecked, int languagesChecked, List<UiLayoutAuditGate.Finding> findings)` | Defensiv kopierter Listenkonstruktor. | `screensChecked`<br>`resolutionsChecked`<br>`languagesChecked`<br>`findings` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int overlapCount()` | Anzahl festgestellter Widget-Überlappungen. | – | Überlappungsanzahl | – |
-| `int truncationCount()` | Anzahl abgeschnittener Labels. | – | Trunkierungsanzahl | – |
-| `boolean hasZeroOverlaps()` | Liefert `true`, wenn null unbeabsichtigte Widget-Überlappungen gefunden wurden. | – | `true` bei 0 Überlappungen | – |
-| `String formatSummary()` | Formatiert eine kompakte Ergebniszeile. | – | lesbare Kennzahlenzeile | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int screensChecked()` | – | – | – | – |
-| `int resolutionsChecked()` | – | – | – | – |
-| `int languagesChecked()` | – | – | – | – |
-| `List<UiLayoutAuditGate.Finding> findings()` | – | – | – | – |
-
-## `UiLayoutAuditGate.Resolution`
-
-```text
-static final record UiLayoutAuditGate.Resolution
-```
-
-Zu prüfende Zielauflösung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Bezeichnung |
-| `width` | `int` | Breite in Pixeln |
-| `height` | `int` | Höhe in Pixeln |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Resolution(String name, int width, int height)` | – | `name`<br>`width`<br>`height` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-
-## `UniversalMacBundler`
-
-```text
-final class UniversalMacBundler
-```
-
-Baut ein Universal-macOS-`.app` (`#2845`): je eine `jlink`-Runtime für Apple Silicon und Intel nebeneinander (`Contents/runtime/<arch>`), mit `lipo` zusammengeführte Natives (`Contents/natives`) und ein kleiner Launcher, der für beide Architekturen mit `clang` übersetzt und mit `lipo -create` zu einem Binary verbunden wird. Die Runtimes werden bewusst nicht dateiweise verschmolzen: `lib/modules` unterscheidet sich je Architektur. Benötigt macOS mit `lipo` und `clang` (Xcode Command Line Tools). Das Ergebnis ist unsigniert; signiert wird mit `MacNotarizationPipeline`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Path build(UniversalMacBundler.Spec spec, Path outputDir)` | Erzeugt `<outputDir>/<appName>.app`. | `spec`: Eingaben<br>`outputDir`: Zielverzeichnis | Pfad des Bundles | `IOException`: wenn eine Eingabe nicht zur Architektur passt oder ein Werkzeug fehlschlägt |
-| `static String lipoInfo(Path binary)` | Liefert die Ausgabe von `lipo -info` für ein Mach-O-Binary. | `binary`: Datei | Ausgabezeile | `IOException`: wenn `lipo` fehlschlägt |
-
-## `UniversalMacBundler.Spec`
-
-```text
-static final record UniversalMacBundler.Spec
-```
-
-Eingaben eines Bundles.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `appName` | `String` | Anzeige- und Binary-Name |
-| `bundleId` | `String` | `CFBundleIdentifier` |
-| `version` | `String` | Versionsnummer |
-| `appJar` | `Path` | ausführbares Anwendungs-JAR |
-| `arm64Runtime` | `Path` | `jlink`-Runtime für Apple Silicon |
-| `x64Runtime` | `Path` | `jlink`-Runtime für Intel |
-| `arm64Natives` | `Path` | Verzeichnis mit arm64-`.dylib`s oder `null` |
-| `x64Natives` | `Path` | Verzeichnis mit x86\_64-`.dylib`s gleichen Namens oder `null` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Spec(String appName, String bundleId, String version, Path appJar, Path arm64Runtime, Path x64Runtime, Path arm64Natives, Path x64Natives)` | Prüft Namen und Pflichtfelder. | `appName`<br>`bundleId`<br>`version`<br>`appJar`<br>`arm64Runtime`<br>`x64Runtime`<br>`arm64Natives`<br>`x64Natives` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String appName()` | – | – | – | – |
-| `String bundleId()` | – | – | – | – |
-| `String version()` | – | – | – | – |
-| `Path appJar()` | – | – | – | – |
-| `Path arm64Runtime()` | – | – | – | – |
-| `Path x64Runtime()` | – | – | – | – |
-| `Path arm64Natives()` | – | – | – | – |
-| `Path x64Natives()` | – | – | – | – |
-
-## `UnusedAssetDetector`
-
-```text
-final class UnusedAssetDetector
-```
-
-Detects unused and missing project assets by comparing normalized `assets/...` references extracted from a `VJavaAst.ProjectAst` against `VJavaAst.ProjectAst#discoveredAssets()`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UnusedAssetDetector()` | Creates a new `UnusedAssetDetector`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `UnusedAssetDetector.AssetUsageReport analyze(VJavaAst.ProjectAst project)` | Analyzes asset declarations and usages across `project`. Collects asset paths from `VJavaAst.ImageDef`, `VJavaAst.LayeredImageDef` (`always`, `group`, and `if` layers), `VJavaAst.SceneStatement`, `VJavaAst.ShowStatement`, `VJavaAst.PlayStatement`, `VJavaAst.QueueStatement`, `VJavaAst.VoiceStatement`, and `VJavaAst.ScreenDef` `VJavaAst.ScreenItem` image/background properties. | `project`: unified project AST (must not be `null`) | immutable `AssetUsageReport` | – |
-
-## `UnusedAssetDetector.AssetUsageReport`
-
-```text
-static final record UnusedAssetDetector.AssetUsageReport
-```
-
-Immutable asset usage report with deterministically sorted sets.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `discoveredAssets` | `Set<String>` | unmodifiable sorted set of assets discovered under `assets/` |
-| `referencedAssets` | `Set<String>` | unmodifiable sorted set of assets referenced across scripts and screens |
-| `unusedAssets` | `Set<String>` | unmodifiable sorted set of discovered assets never referenced by scripts/screens |
-| `missingAssets` | `Set<String>` | unmodifiable sorted set of referenced assets absent from `discoveredAssets` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `AssetUsageReport(Set<String> discoveredAssets, Set<String> referencedAssets, Set<String> unusedAssets, Set<String> missingAssets)` | Enforces non-null elements and wraps every set as an unmodifiable sorted set. | `discoveredAssets`<br>`referencedAssets`<br>`unusedAssets`<br>`missingAssets` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean isClean()` | Returns `true` when all referenced assets exist in `discoveredAssets`. | – | `true` if `missingAssets` is empty | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Set<String> discoveredAssets()` | – | – | – | – |
-| `Set<String> referencedAssets()` | – | – | – | – |
-| `Set<String> unusedAssets()` | – | – | – | – |
-| `Set<String> missingAssets()` | – | – | – | – |
-
-## `UserTemplateRepository`
-
-```text
-final class UserTemplateRepository
-```
-
-Manages reusable user-authored project templates and generates structured template preview cards with feature badges for the Studio "Neues Projekt" hub (`#0117`, `#0147`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `UserTemplateRepository(Path templatesRoot)` | Creates a user template repository stored under `templatesRoot`. | `templatesRoot`: directory storing custom user templates | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Path saveAsTemplate(Path sourceProjectDir, String templateName)` | Saves an existing project directory as a named custom user template (`#0117`). | `sourceProjectDir`: existing source project directory<br>`templateName`: display/directory name for the template | path to the stored custom template directory | `IOException`: if copying fails |
-| `int createProjectFromTemplate(Path templateDir, Path destinationDir)` | Instantiates a saved custom user template into `destinationDir` (`#0117`). | `templateDir`: custom template directory<br>`destinationDir`: target directory for the newly created project | number of files copied | `IOException`: if copying fails |
-| `List<UserTemplateRepository.TemplatePreviewCard> listAllPreviewCards()` | Returns preview cards for all built-in templates plus every custom user template stored inside this repository (`#0117`, `#0147`). | – | immutable list of `TemplatePreviewCard` descriptors | `IOException`: if directory inspection fails |
-| `static UserTemplateRepository.TemplatePreviewCard builtInPreview(ProjectTemplateGenerator.TemplateType type)` | Returns the visual preview card for a built-in `ProjectTemplateGenerator.TemplateType` (`#0147`). | `type`: built-in template preset | `TemplatePreviewCard` metadata | – |
-
-## `UserTemplateRepository.TemplatePreviewCard`
-
-```text
-static final record UserTemplateRepository.TemplatePreviewCard
-```
-
-Visual preview card metadata shown in the New Project Hub (`#0147`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `templateId` | `String` | unique template identifier or directory path |
-| `displayName` | `String` | card display title |
-| `summary` | `String` | short description of included starter systems |
-| `badges` | `List<String>` | feature badge labels (e.g., `Main Menu`, `Save/Load`, `WASD`) |
-| `accentColorHex` | `String` | procedural preview swatch hex color |
-| `userDefined` | `boolean` | `true` for custom user templates saved via `saveAsTemplate` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `TemplatePreviewCard(String templateId, String displayName, String summary, List<String> badges, String accentColorHex, boolean userDefined)` | – | `templateId`<br>`displayName`<br>`summary`<br>`badges`<br>`accentColorHex`<br>`userDefined` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String templateId()` | – | – | – | – |
-| `String displayName()` | – | – | – | – |
-| `String summary()` | – | – | – | – |
-| `List<String> badges()` | – | – | – | – |
-| `String accentColorHex()` | – | – | – | – |
-| `boolean userDefined()` | – | – | – | – |
-
-## `VdocTestCli`
-
-```text
-final class VdocTestCli
-```
-
-CLI `vdoc-test` (`#1164`): prüft alle `///`-Beispiele der `.vjava`-Dateien unter einem Verzeichnis und meldet jedes fehlgeschlagene Beispiel als `<Datei>:<Zeile>: vdoc-test: <Grund>`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int run(Path root, PrintStream out)` | Führt alle Beispiele unter `root` aus. | `root`: Wurzelverzeichnis<br>`out`: Ausgabe für Fehlermeldungen und Zusammenfassung | `0`, wenn alle Beispiele bestehen, sonst `1` | `IOException`: wenn Dateien nicht gelesen werden können |
-| `static void main(String[] args)` | Einstiegspunkt: `vdoc-test [Verzeichnis]`, Standard ist das aktuelle Verzeichnis. | `args`: optionales Wurzelverzeichnis | – | `IOException`: wenn Dateien nicht gelesen werden können |
-
-## `VerifiedConstantFolder`
-
-```text
-final class VerifiedConstantFolder
-```
-
-Translation Validation für KIR-Optimierungen (`#5406`). Ein Pass wird auf eine Funktion angewendet, danach werden Original und Ergebnis im echten `IrInterpreter` auf einem Gitter ganzzahliger Eingaben verglichen. Eine Abweichung lehnt die Optimierung mit Gegenbeispiel ab. Das ist eine bounded Prüfung, kein SMT-Beweis: es gibt keinen SMT-Solver im Projekt.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VerifiedConstantFolder(IrPass pass)` | Erzeugt einen Validator für einen Optimierungs-Pass. | `pass`: zu prüfender Pass | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VerifiedConstantFolder standard()` | Liefert den Validator für den Standard-Pass `constfold`. | – | Validator für `constfold` | – |
-| `VerifiedConstantFolder.Verdict check(KagayakiIr.Function original)` | Wendet den Pass an und prüft das Ergebnis gegen das Original. | `original`: Eingabefunktion | Prüfergebnis | – |
-| `static VerifiedConstantFolder.Verdict validate(KagayakiIr.Function original, KagayakiIr.Function optimized)` | Vergleicht zwei Funktionen auf dem Eingabegitter. | `original`: Eingabefunktion<br>`optimized`: Ergebnis der Optimierung | Prüfergebnis | `IllegalArgumentException`: bei Parametern, die nicht `int` sind, oder zu vielen Parametern |
-
-## `VerifiedConstantFolder.Verdict`
-
-```text
-static final record VerifiedConstantFolder.Verdict
-```
-
-Ergebnis einer Prüfung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `accepted` | `boolean` | `true`, wenn alle geprüften Eingaben übereinstimmen |
-| `counterexample` | `String` | Gegenbeispiel bei Ablehnung, sonst leer |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Verdict(boolean accepted, String counterexample)` | – | `accepted`<br>`counterexample` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `boolean accepted()` | – | – | – | – |
-| `String counterexample()` | – | – | – | – |
-
-## `VisemeMapper`
-
-```text
-final class VisemeMapper
-```
-
-Mundstellungen je Sprachaufnahme aus Text und Wort-Zeitstempeln (`#2790`). Die Wortanfänge werden unverändert übernommen; über die Länge der Aufnahme summiert sich deshalb keine Abweichung.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<VisemeMapper.Keyframe> map(String plain, List<ForcedAlignment.Word> words, String language)` | Berechnet die Kurve einer Aufnahme. | `plain`: Dialogtext ohne Auszeichnungen<br>`words`: Wort-Zeitstempel<br>`language`: Sprachcode, z. B. `de`, `en`, `ja` (Kana) | Schlüsselbilder nur bei Wechseln; leer, wenn Text und Wörter nicht zusammenpassen | – |
-| `static String toJson(List<VisemeMapper.Keyframe> frames)` | Kurve als JSON. | `frames`: Schlüsselbilder | JSON | – |
-
-## `VisemeMapper.Keyframe`
-
-```text
-static final record VisemeMapper.Keyframe
-```
-
-Ein Schlüsselbild.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `seconds` | `double` | Zeit ab Aufnahmebeginn |
-| `viseme` | `VisemeMapper.Viseme` | Mundstellung ab dieser Zeit |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Keyframe(double seconds, VisemeMapper.Viseme viseme)` | – | `seconds`<br>`viseme` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double seconds()` | – | – | – | – |
-| `VisemeMapper.Viseme viseme()` | – | – | – | – |
-
-## `VisemeMapper.Viseme`
-
-```text
-static final enum VisemeMapper.Viseme
-```
-
-Mundstellungen.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `A` | wie in „Vater“. |
-| `E` | wie in „See“, auch ä. |
-| `I` | wie in „nie“, auch y. |
-| `O` | wie in „Ofen“, auch ö. |
-| `U` | wie in „Uhr“, auch ü und w im Englischen. |
-| `M` | geschlossene Lippen: m, b, p. |
-| `REST` | Ruhe und übrige Konsonanten. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VisemeMapper.Viseme[] values()` | – | – | – | – |
-| `static VisemeMapper.Viseme valueOf(String name)` | – | `name` | – | – |
-
-## `VisemeTrackEditor`
-
-```text
-final class VisemeTrackEditor
-```
-
-Editierbare Visem-Spur der Visual Timeline, synchron zur Voice-Spur (`#1305`). Alle Zeiten sind ganze Frames. Jede Änderung wird sofort an der aktuellen Scrub-Position erneut an das Lip-Sync-Rendering gemeldet.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VisemeTrackEditor(int fps, Consumer<VisemeTrackEditor.Mouth> renderer)` | Erzeugt eine leere Spur. | `fps`: Frames je Sekunde<br>`renderer`: Lip-Sync-Rendering | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void load(LipSyncAnalyzer.BakedLipSync baked)` | Ersetzt die Spur durch automatisch erkannte Mundformen. | `baked`: Analyseergebnis mit gleicher Bildrate | – | – |
-| `void put(VisemeTrackEditor.Block block)` | Fügt einen manuellen Block ein; überlappte Teile anderer Blöcke werden abgeschnitten. | `block`: neuer Block | – | – |
-| `VisemeTrackEditor.Block move(VisemeTrackEditor.Block block, int start)` | Verschiebt einen Block. | `block`: vorhandener Block<br>`start`: neuer erster Frame | verschobener Block | – |
-| `List<VisemeTrackEditor.Block> blocks()` | Blöcke in Zeitreihenfolge. | – | unveränderliche Kopie | – |
-| `VisemeTrackEditor.Mouth sampleAt(double seconds)` | Mundform zu einer Voice-Position. | `seconds`: Position | Mundform, in Lücken `Mouth#CLOSED` | – |
-| `void scrub(double seconds)` | Setzt die Scrub-Position und rendert. | `seconds`: Position | – | – |
-
-## `VisemeTrackEditor.Block`
-
-```text
-static final record VisemeTrackEditor.Block
-```
-
-Ein Block auf der Spur.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `start` | `int` | erster Frame |
-| `length` | `int` | Länge in Frames |
-| `mouth` | `VisemeTrackEditor.Mouth` | Mundform |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Block(int start, int length, VisemeTrackEditor.Mouth mouth)` | Prüft die Grenzen. | `start`<br>`length`<br>`mouth` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int start()` | – | – | – | – |
-| `int length()` | – | – | – | – |
-| `VisemeTrackEditor.Mouth mouth()` | – | – | – | – |
-
-## `VisemeTrackEditor.Mouth`
-
-```text
-static final enum VisemeTrackEditor.Mouth
-```
-
-Mundform.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `CLOSED` | Geschlossen. |
-| `HALF` | Halb offen. |
-| `OPEN` | Offen. |
-| `SMILE` | Lächeln. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VisemeTrackEditor.Mouth[] values()` | – | – | – | – |
-| `static VisemeTrackEditor.Mouth valueOf(String name)` | – | `name` | – | – |
-
-## `VisualLocDiff`
-
-```text
-final class VisualLocDiff
-```
-
-Vergleicht zwei Screenshots gleicher Größe und markiert abweichende Bereiche rot (`#2697`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<VisualLocDiff.Region> diff(Path source, Path target, Path marked)` | Markiert Unterschiede zweier Screenshots. | `source`: Screenshot der Quellsprache<br>`target`: Screenshot der Zielsprache<br>`marked`: Ziel für das markierte PNG, nur bei Abweichungen geschrieben | abweichende Bereiche | `IOException`: bei Lese- oder Schreibfehlern<br>`IllegalArgumentException`: wenn die Größen abweichen |
-
-## `VisualLocDiff.Region`
-
-```text
-static final record VisualLocDiff.Region
-```
-
-Abweichender Bereich in Pixeln.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `int` | linke Kante |
-| `y` | `int` | obere Kante |
-| `width` | `int` | Breite |
-| `height` | `int` | Höhe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Region(int x, int y, int width, int height)` | – | `x`<br>`y`<br>`width`<br>`height` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-
-## `VisualNodeGraphEditor`
-
-```text
-final class VisualNodeGraphEditor
-```
-
-Visual No-Code Node-Graph Editor model supporting drag-and-drop label positioning, choice/jump linking, and lossless `.vjava` round-trip export that preserves manual `@->{ ... }<<` Java blocks character-for-character (`#1019`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VisualNodeGraphEditor()` | Creates a `VisualNodeGraphEditor`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `VisualNodeGraphEditor.StoryGraph importFromSource(Path sourceFile, String vjavaSource)` | Imports a `.vjava` script source into a `StoryGraph`, preserving top-level declarations and every manual `@->{ ... }<<` Java block verbatim (`#1019`). | `sourceFile`: script file identifier for diagnostics<br>`vjavaSource`: raw `.vjava` script content (must not be `null`) | editable `StoryGraph` | – |
-| `String exportToVJava(VisualNodeGraphEditor.StoryGraph graph)` | Generates clean, valid `.vjava` source from `graph` while keeping every preserved manual `@->{ ... }<<` Java block completely untouched (`#1019`). | `graph`: story graph to serialize (must not be `null`) | formatted `.vjava` script source text | – |
-
-## `VisualNodeGraphEditor.ChoicePort`
-
-```text
-static final record VisualNodeGraphEditor.ChoicePort
-```
-
-Outgoing menu choice port on a story node.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `choiceText` | `String` | choice button text displayed to player |
-| `targetLabel` | `String` | target label name linked from this port |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ChoicePort(String choiceText, String targetLabel)` | Validates choice text and target label. | `choiceText`<br>`targetLabel` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String choiceText()` | – | – | – | – |
-| `String targetLabel()` | – | – | – | – |
-
-## `VisualNodeGraphEditor.DialogueEntry`
-
-```text
-static final record VisualNodeGraphEditor.DialogueEntry
-```
-
-Editable visual dialogue entry inside a story node.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `speakerId` | `String` | optional speaker ID (nullable/blank for narrator) |
-| `text` | `String` | dialogue line text |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `DialogueEntry(String speakerId, String text)` | Normalizes optional strings. | `speakerId`<br>`text` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String speakerId()` | – | – | – | – |
-| `String text()` | – | – | – | – |
-
-## `VisualNodeGraphEditor.PreservedJavaBlock`
-
-```text
-static final record VisualNodeGraphEditor.PreservedJavaBlock
-```
-
-Verbatim manual source slice (especially `@->{ ... }<<` Java blocks) preserved untouched across visual graph import and re-export round-trips (`#1019`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `orderIndex` | `int` | zero-based statement order index inside the label |
-| `rawCode` | `String` | exact verbatim block text |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PreservedJavaBlock(int orderIndex, String rawCode)` | Enforces non-null verbatim block text. | `orderIndex`<br>`rawCode` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int orderIndex()` | – | – | – | – |
-| `String rawCode()` | – | – | – | – |
-
-## `VisualNodeGraphEditor.StoryEdge`
-
-```text
-static final record VisualNodeGraphEditor.StoryEdge
-```
-
-Visual directed edge connecting two nodes on the StoryGraph canvas.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `fromLabel` | `String` | source node label |
-| `toLabel` | `String` | target node label |
-| `portLabel` | `String` | port description (`"jump"` or choice text) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StoryEdge(String fromLabel, String toLabel, String portLabel)` | – | `fromLabel`<br>`toLabel`<br>`portLabel` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String fromLabel()` | – | – | – | – |
-| `String toLabel()` | – | – | – | – |
-| `String portLabel()` | – | – | – | – |
-
-## `VisualNodeGraphEditor.StoryGraph`
-
-```text
-static final class VisualNodeGraphEditor.StoryGraph
-```
-
-Mutable No-Code StoryGraph canvas holding prelude declarations (including top-level Java blocks) and placed `StoryNode`s.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StoryGraph(String preludeText)` | Creates an empty `StoryGraph`. | `preludeText`: top-level declarations/blocks prior to labels (preserved verbatim) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String getPreludeText()` | Returns the preserved top-level script prelude before the first `label`. | – | verbatim prelude string | – |
-| `VisualNodeGraphEditor.StoryGraph putNode(VisualNodeGraphEditor.StoryNode node)` | Registers or replaces a node in the graph. | `node`: story node | `this` for fluent chaining | – |
-| `VisualNodeGraphEditor.StoryNode addNode(String labelName, float canvasX, float canvasY)` | Creates and places a new No-Code story node on the canvas. | `labelName`: new unique label identifier<br>`canvasX`: X coordinate on editor canvas<br>`canvasY`: Y coordinate on editor canvas | created `StoryNode` | – |
-| `VisualNodeGraphEditor.StoryNode moveNode(String labelName, float newX, float newY)` | Updates the 2D canvas coordinates of an existing node (Drag &amp; Drop move). | `labelName`: target node label<br>`newX`: new canvas X coordinate<br>`newY`: new canvas Y coordinate | updated `StoryNode` | – |
-| `VisualNodeGraphEditor.StoryNode addDialogueLine(String labelName, String speakerId, String text)` | Appends a dialogue line to an existing node. | `labelName`: target node label<br>`speakerId`: optional speaker ID<br>`text`: dialogue text | updated `StoryNode` | – |
-| `VisualNodeGraphEditor.StoryNode connectJump(String fromLabel, String toLabel)` | Connects a direct `jump` edge from `fromLabel` to `toLabel`. | `fromLabel`: source node label<br>`toLabel`: destination node label | updated source `StoryNode` | – |
-| `VisualNodeGraphEditor.StoryNode addChoiceEdge(String fromLabel, String choiceText, String toLabel)` | Adds a branching menu choice edge from `fromLabel` to `toLabel`. | `fromLabel`: source node label<br>`choiceText`: menu button label shown to players<br>`toLabel`: destination node label | updated source `StoryNode` | – |
-| `Map<String, VisualNodeGraphEditor.StoryNode> getNodes()` | Returns an immutable view of all nodes keyed by label name. | – | unmodifiable node map | – |
-| `List<VisualNodeGraphEditor.StoryEdge> getEdges()` | Computes all outgoing directed visual edges across choices and jumps. | – | immutable list of `StoryEdge` | – |
-
-## `VisualNodeGraphEditor.StoryNode`
-
-```text
-static final record VisualNodeGraphEditor.StoryNode
-```
-
-Single story label node placed on the 2D Studio node-graph canvas.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `labelName` | `String` | unique `label` name |
-| `canvasX` | `float` | 2D editor X coordinate |
-| `canvasY` | `float` | 2D editor Y coordinate |
-| `sceneTag` | `String` | optional `scene <bgTag>` statement at label start |
-| `dialogueLines` | `List<VisualNodeGraphEditor.DialogueEntry>` | dialogue entries in execution order |
-| `choicePorts` | `List<VisualNodeGraphEditor.ChoicePort>` | outgoing menu choice ports |
-| `jumpTarget` | `String` | optional trailing direct `jump <label>` target |
-| `preservedJavaBlocks` | `List<VisualNodeGraphEditor.PreservedJavaBlock>` | manual `@->{ ... }<<` blocks kept verbatim on export |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StoryNode(String labelName, float canvasX, float canvasY, String sceneTag, List<VisualNodeGraphEditor.DialogueEntry> dialogueLines, List<VisualNodeGraphEditor.ChoicePort> choicePorts, String jumpTarget, List<VisualNodeGraphEditor.PreservedJavaBlock> preservedJavaBlocks)` | Enforces non-null fields and immutable collections. | `labelName`<br>`canvasX`<br>`canvasY`<br>`sceneTag`<br>`dialogueLines`<br>`choicePorts`<br>`jumpTarget`<br>`preservedJavaBlocks` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String labelName()` | – | – | – | – |
-| `float canvasX()` | – | – | – | – |
-| `float canvasY()` | – | – | – | – |
-| `String sceneTag()` | – | – | – | – |
-| `List<VisualNodeGraphEditor.DialogueEntry> dialogueLines()` | – | – | – | – |
-| `List<VisualNodeGraphEditor.ChoicePort> choicePorts()` | – | – | – | – |
-| `String jumpTarget()` | – | – | – | – |
-| `List<VisualNodeGraphEditor.PreservedJavaBlock> preservedJavaBlocks()` | – | – | – | – |

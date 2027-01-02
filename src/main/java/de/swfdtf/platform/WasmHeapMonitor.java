@@ -111,6 +111,11 @@ public final class WasmHeapMonitor {
                         + "' um " + got / (1 << 20) + " MiB geraeumt");
             }
         }
-        return new Report(heapBytes, freed, freed > 0, heapBytes - freed > high);
+        boolean stillAbove = heapBytes - freed > high;
+        if (stillAbove) {
+            messages.accept("WASM-Heap bei " + (heapBytes - freed) / (1 << 20)
+                    + " MiB weiterhin ueber Schwellwert (" + high / (1 << 20) + " MiB)");
+        }
+        return new Report(heapBytes, freed, freed > 0, stillAbove);
     }
 }

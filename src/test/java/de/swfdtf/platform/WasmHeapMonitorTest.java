@@ -7,6 +7,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Prüft {@link WasmHeapMonitor} ({@code #5468}) mit simuliertem linearem Speicher; kein echter WASM-Build. */
@@ -74,5 +75,23 @@ class WasmHeapMonitorTest {
             throw new AssertionError(m);
         });
         assertFalse(monitor.onHeapSize(80 * MIB).evicted());
+    }
+
+    @Test
+    void stillAboveHighWaterAfterEvictionEmitsWarningAndInvalidThresholdsFail() {
+        List<String> messages = new ArrayList<>();
+        WasmHeapMonitor monitor = new WasmHeapMonitor(100 * MIB, 0.8, 0.5, messages::add);
+        FakeCache cache = new FakeCache("textures");
+        cache.size = 5 * MIB;
+        monitor.register(cache);
+
+        WasmHeapMonitor.Report report = monitor.onHeapSize(95 * MIB);
+
+        assertTrue(report.evicted());
+        assertTrue(report.stillAbove());
+        assertEquals(5 * MIB, report.freedBytes());
+        assertTrue(messages.stream().anyMatch(m -> m.contains("weiterhin ueber Schwellwert")));
+        assertThrows(IllegalArgumentException.class, () -> new WasmHeapMonitor(0, 0.8, 0.5, messages::add));
+        assertThrows(IllegalArgumentException.class, () -> new WasmHeapMonitor(100, 0.5, 0.8, messages::add));
     }
 }

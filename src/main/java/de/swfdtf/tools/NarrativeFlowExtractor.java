@@ -130,7 +130,7 @@ public final class NarrativeFlowExtractor {
      * @throws IrLowering.UnsupportedConstructException bei Konstrukten, die die KIR-Senkung nicht unterstützt
      */
     public static FlowGraph extract(VJavaAst.ProjectAst project, String entryLabel) {
-        IrLowering.LoweredScript lowered = IrLowering.lowerScript(project, entryLabel);
+        IrLowering.LoweredScript lowered = IrLowering.lowerScriptForFlow(project, entryLabel);
         KagayakiIr.Function main = lowered.module().function("main");
         LabelOwners owners = new LabelOwners(project);
         Set<String> menuLines = menuChoiceLines(project);
@@ -147,6 +147,9 @@ public final class NarrativeFlowExtractor {
             }
             if (block.terminator() instanceof KagayakiIr.Jump jump) {
                 addEdge(owners, blocks, menuLines, edges, jump.anchor(), jump.target());
+            } else if (block.terminator() instanceof KagayakiIr.Branch branch) {
+                addEdge(owners, blocks, menuLines, edges, branch.anchor(), branch.ifTrue());
+                addEdge(owners, blocks, menuLines, edges, branch.anchor(), branch.ifFalse());
             }
         }
         return new FlowGraph(entryLabel, labels, edges);
@@ -174,15 +177,50 @@ public final class NarrativeFlowExtractor {
     private static Set<String> menuChoiceLines(VJavaAst.ProjectAst project) {
         Set<String> lines = new HashSet<>();
         for (VJavaAst.LabelNode label : project.labels().values()) {
-            for (VJavaAst.Statement statement : label.statements()) {
-                if (statement instanceof VJavaAst.MenuStatement menu) {
+            collectMenuChoiceLines(label.statements(), lines);
+        }
+        return lines;
+    }
+
+    private static void collectMenuChoiceLines(java.util.List<VJavaAst.Statement> statements, Set<String> lines) {
+        for (VJavaAst.Statement statement : statements) {
+            switch (statement) {
+                case VJavaAst.MenuStatement menu -> {
                     for (VJavaAst.MenuChoice choice : menu.choices()) {
                         lines.add(key(choice.sourceFile(), choice.lineNumber()));
+                        for (VJavaAst.Statement child : choice.body()) {
+                            lines.add(key(child.sourceFile(), child.lineNumber()));
+                        }
+                        collectMenuChoiceLines(choice.body(), lines);
                     }
+                }
+                case VJavaAst.IfStatement ifStmt -> {
+                    for (VJavaAst.IfBranch branch : ifStmt.branches()) {
+                        collectMenuChoiceLines(branch.body(), lines);
+                    }
+                }
+                case VJavaAst.WhileStatement whileStmt -> collectMenuChoiceLines(whileStmt.body(), lines);
+                case VJavaAst.RepeatStatement repeatStmt -> collectMenuChoiceLines(repeatStmt.body(), lines);
+                case VJavaAst.ParallelStatement parallelStmt ->
+                    collectMenuChoiceLines(parallelStmt.statements(), lines);
+                case VJavaAst.MatchStatement matchStmt -> {
+                    for (VJavaAst.MatchCase mc : matchStmt.cases()) {
+                        collectMenuChoiceLines(mc.body(), lines);
+                    }
+                    if (matchStmt.defaultBody() != null) {
+                        collectMenuChoiceLines(matchStmt.defaultBody(), lines);
+                    }
+                }
+                case VJavaAst.RandomStatement rndStmt -> {
+                    for (VJavaAst.RandomBranch rb : rndStmt.branches()) {
+                        collectMenuChoiceLines(rb.body(), lines);
+                    }
+                }
+                default -> {
+                    // Keine verschachtelten Menü-Auswahlen.
                 }
             }
         }
-        return lines;
     }
 
     private static String key(String file, int line) {

@@ -395,6 +395,31 @@ public final class SaveManager {
     }
 
     /**
+     * Liest ausschließlich die im Spielstand gespeicherte Mod-Liste ohne Deserialisierung von Benutzerklassen
+     * ({@code #5850}).
+     *
+     * @param slotId Slot-Kennung
+     * @return gespeicherte Mods (leer, wenn der Slot nicht existiert oder keine Liste enthält)
+     * @throws IOException bei Lesefehlern
+     */
+    public synchronized List<SaveSlotData.SavedMod> readSlotActiveMods(String slotId) throws IOException {
+        Path file = resolveSlotPath(slotId);
+        if (!Files.isRegularFile(file)) {
+            return List.of();
+        }
+        JsonObject root = readSlotJson(file);
+        if (!root.has("activeMods") || !root.get("activeMods").isJsonArray()) {
+            return List.of();
+        }
+        try {
+            List<SaveSlotData.SavedMod> parsed = GSON.fromJson(root.get("activeMods"), SAVED_MOD_LIST_TYPE);
+            return parsed != null ? List.copyOf(parsed) : List.of();
+        } catch (RuntimeException e) {
+            throw new IOException("Failed to parse activeMods for save slot '" + slotId + "': " + e.getMessage(), e);
+        }
+    }
+
+    /**
      * Lists metadata for existing 1-based slots on {@code pageIndex} (e.g., page {@code 0} with
      * {@code 6} slots checks {@code slot_1}..{@code slot_6} in ascending order).
      *
