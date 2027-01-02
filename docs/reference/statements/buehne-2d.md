@@ -797,7 +797,7 @@ label start:
     return
 ```
 
-In Java heißt die Klasse [`Transition`](../api/pakete/de.swfdtf.graphics-14.md#transition). Dort lassen sich auch die Mitte von `irisin` und `irisout`, die Spaltenzahl von `shatter` und die Aufhellung von `dissolvecurve` einstellen. In vJava sind diese Werte fest.
+In Java heißt die Klasse [`Transition`](../api/pakete/de.swfdtf.graphics-15.md#transition). Dort lassen sich auch die Mitte von `irisin` und `irisout`, die Spaltenzahl von `shatter` und die Aufhellung von `dissolvecurve` einstellen. In vJava sind diese Werte fest.
 
 ## Easing-Funktionen
 

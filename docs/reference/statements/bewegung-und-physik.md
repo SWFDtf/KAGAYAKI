@@ -495,7 +495,7 @@ point_click_init <tag> [speed <px/s>] [bounds <x1> <y1> <x2> <y2>]
 | `bounds` | Named | vier Zahlen: kleinstes x, kleinstes y, größtes x, größtes y | Nein | keine Grenze | Das Ziel wird in diesen Bereich gerückt. |
 
 ### Laufzeit-, Event- und Savegame-Verhalten
-- **Auslösung:** nur durch einen Aufruf der Java-Methode [`ObjectMotionController.handleStageClick(x, y)`](../api/pakete/de.swfdtf.graphics-8.md#objectmotioncontroller). Sie startet für jeden vorgemerkten Sprite ein `move` mit gleichmäßigem Tempo zum Klickpunkt.
+- **Auslösung:** nur durch einen Aufruf der Java-Methode [`ObjectMotionController.handleStageClick(x, y)`](../api/pakete/de.swfdtf.graphics-9.md#objectmotioncontroller). Sie startet für jeden vorgemerkten Sprite ein `move` mit gleichmäßigem Tempo zum Klickpunkt.
 - **Wegfindung:** keine. Der Sprite geht geradeaus und beachtet keine Wände.
 - **Ende:** Es gibt keine eigene Anweisung zum Abschalten. `scene` und `despawn` entfernen die Vormerkung.
 - **Savegame:** Nicht gespeichert.
@@ -902,7 +902,7 @@ Der Parser verlangt mindestens zwei Paare. Ein fehlendes `vx` oder `vy` zählt a
 ### Laufzeit-, Event- und Savegame-Verhalten
 - **Bewegung:** Das Tempo sinkt pro Sekunde auf das `e^(−6)`-Fache. Der Weg beträgt etwa ein Sechstel des Anfangstempos: `vx 600` schiebt rund 100 Pixel. Ein neues `knockback` ersetzt das alte.
 - **Grenzen:** `bounds` aus `wasd_init` gilt, Wände aus `collider` nicht.
-- **Unverwundbarkeit:** Die Engine merkt sich nur die Zeit. `on_collide` und `on_overlap` feuern weiter. Abfragen kannst du sie in Java mit [`ObjectMotionController.isInvulnerable(tag)`](../api/pakete/de.swfdtf.graphics-8.md#objectmotioncontroller).
+- **Unverwundbarkeit:** Die Engine merkt sich nur die Zeit. `on_collide` und `on_overlap` feuern weiter. Abfragen kannst du sie in Java mit [`ObjectMotionController.isInvulnerable(tag)`](../api/pakete/de.swfdtf.graphics-9.md#objectmotioncontroller).
 - **Savegame:** Nicht gespeichert.
 
 ### Minimalbeispiel

@@ -1,6 +1,7 @@
 package de.swfdtf.parser;
 
 import de.swfdtf.core.PlatformBlockFilter;
+import de.swfdtf.core.ScriptTextNormalizer;
 import de.swfdtf.parser.VJavaAst.AfterTimerStatement;
 import de.swfdtf.parser.VJavaAst.AlwaysLayerEntry;
 import de.swfdtf.parser.VJavaAst.AnimStateStatement;
@@ -186,7 +187,7 @@ public final class VJavaParser {
      */
     public static ScriptFileAst parse(Path filePath) throws IOException {
         Objects.requireNonNull(filePath, "filePath must not be null");
-        String raw = SourceDecoder.decode(Files.readAllBytes(filePath)).text();
+        String raw = ScriptTextNormalizer.normalize(SourceDecoder.decode(Files.readAllBytes(filePath)).text());
         String preprocessed = MacroRegistry.preprocessSource(raw);
         String sf = filePath.toString().replace('\\', '/');
         List<Token> tokens = VJavaLexer.tokenize(preprocessed, sf);

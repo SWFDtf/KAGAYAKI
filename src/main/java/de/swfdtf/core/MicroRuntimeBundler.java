@@ -28,7 +28,8 @@ import java.util.zip.Deflater;
 
 /**
  * Baut ein beschnittenes, startbares JAR: nur Klassen, die vom Einstiegspunkt aus erreichbar sind, plus alle
- * Ressourcen und nativen Bibliotheken ({@code #5609}, Prototyp). Ein JRE ist nicht enthalten.
+ * Ressourcen und nativen Bibliotheken (shaderc nur, wenn erreichbar; {@code #5609},
+ * Prototyp). Ein JRE ist nicht enthalten.
  *
  * <p>Erreichbarkeit: jede UTF-8-Konstante einer Klasse, die einen vorhandenen Klassennamen oder Deskriptor nennt,
  * zählt als Verweis (auch Zeichenketten für {@code Class.forName}).</p>
@@ -102,8 +103,12 @@ public final class MicroRuntimeBundler {
                 references(data, queue);
             }
         }
+        // shaderc braucht nur der Vulkan-Pfad: ohne erreichbare Java-Klassen sind seine Natives Ballast.
+        boolean shaderc = output.keySet().stream()
+                .anyMatch(name -> name.startsWith("org/lwjgl/util/shaderc/"));
         entries.forEach((name, data) -> {
-            if (!name.endsWith(".class") && !name.equals("META-INF/MANIFEST.MF")
+            if (!name.endsWith(".class") && (shaderc || !name.contains("/org/lwjgl/shaderc/"))
+                    && !name.equals("META-INF/MANIFEST.MF")
                     && !name.matches("META-INF/[^/]+\\.(SF|RSA|DSA)")) {
                 output.put(name, data);
             }

@@ -503,6 +503,7 @@ Exitcodes: `0` ohne kritischen Befund, `1` mit kritischem Befund, `2` Fehler.
 | Klasse | Aufruf | Zweck | Exitcodes |
 | :--- | :--- | :--- | :--- |
 | `de.swfdtf.tools.NarrativeLintCli` | `<Projekt>` | Story-Prüfung hinter `checkNarrative` | `0`, `1` Fehler gefunden, `2` falscher Aufruf |
+| `de.swfdtf.tools.LintAutofixer` | `<Projekt> [--fix]` | Linter mit Diagnosen; `--fix` wendet die sicheren Korrekturen an (`StudioCliRunner vjlint` bzw. `lint --fix`) | `0` sauber, `1` Fehler, `2` falscher Aufruf |
 | `de.swfdtf.tools.LocalizationAudit` | `<Projekt> [--json]` | Lokalisierungs-Audit hinter `auditLocalization` | `0` sauber, `1` Befunde, `2` falscher Aufruf |
 | `de.swfdtf.tools.JfrAllocationProfilerGate` | `[--frames N] [--warmup N] [--max-bytes-per-frame B]` | JFR-Allokations-Gate hinter `jfrAllocGate` | `0` im Budget, `1` überschritten, `2` Fehler |
 | `de.swfdtf.tools.DrawCallBatchBenchmark` | `[--max-draw-calls N]` | Batching-Benchmark hinter `drawCallBenchmark` | `0` im Limit, `1` überschritten, `2` falscher Aufruf |

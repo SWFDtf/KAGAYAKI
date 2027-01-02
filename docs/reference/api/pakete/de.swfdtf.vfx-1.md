@@ -1,4 +1,4 @@
-# `de.swfdtf.vfx`
+# `de.swfdtf.vfx`: AcousticRippleField bis VfxSimTarget
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -92,6 +92,65 @@ Ein Ring mit Runen.
 | `float emission()` | – | – | – | – |
 | `int atlasIndex()` | – | – | – | – |
 
+## `AudioReactiveModule`
+
+```text
+final class AudioReactiveModule
+```
+
+Audio-reaktives VFX-Modul zur Modulation von Partikelgröße und Spawn-Rate nach FFT-Bändern (`#4950`). Analysiert kurze Hann-gefensterte PCM-Blöcke (z. B. 512 Samples bei 48 kHz &asymp; 10,7 ms Latenz) über eine exakte reale DFT in die drei Energiebänder Bass (20–250 Hz), Mitten (250–2000 Hz) und Höhen (2000–8000 Hz) und überträgt die Bass-Modulation direkt auf eine laufende CPU-Instanz in `VfxWorld`.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AudioReactiveModule(float sampleRate, int windowSize)` | Erzeugt ein Modul mit Standard-Modulation (`baseSize = 1.0`, `bassGain = 2.0`). | `sampleRate`: Abtastrate in Hz (&gt; 0)<br>`windowSize`: Fensterlänge in Samples (z. B. 512) | – |
+| `AudioReactiveModule(float sampleRate, int windowSize, float baseSizeScale, float bassSizeGain, float baseSpawnRate, float bassRateGain)` | Erzeugt ein konfigurierbares audio-reaktives Modul. | `sampleRate`: Abtastrate in Hz (&gt; 0)<br>`windowSize`: Fensterlänge in Samples (&ge; 16)<br>`baseSizeScale`: Basis-Größenskalierung<br>`bassSizeGain`: zusätzliche Größenskalierung je Bass-Einheit<br>`baseSpawnRate`: Basis-Spawn-Rate<br>`bassRateGain`: zusätzliche Spawn-Rate je Bass-Einheit | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `AudioReactiveModule.BandEnergies analyzeAndApply(float[] samples, VfxWorld world, int handle)` | Analysiert ein PCM-Fenster und wendet die Band-Modulation sofort auf die angegebene CPU-Effekt-Instanz an. | `samples`: Monosignal in `[-1, 1]` (mindestens `windowSize` oder kürzer)<br>`world`: VFX-Welt<br>`handle`: Handle einer aktiven CPU-Instanz | berechnete Bandenergien | – |
+| `static AudioReactiveModule.BandEnergies analyze(float[] samples, float sampleRate)` | Berechnet die Bandenergien (Bass, Mitten, Höhen) eines Hann-gefensterten PCM-Signals. | `samples`: Monosamples<br>`sampleRate`: Abtastrate in Hz | Bandenergien | – |
+| `float currentSizeScale()` | Liefert die zuletzt berechnete Größenskalierung. | – | Größenskalierung | – |
+| `float currentSpawnRate()` | Liefert die zuletzt berechnete Spawn-Rate. | – | Spawn-Rate | – |
+| `float latencyMillis()` | Liefert die analytische Fenster-Latenz in Millisekunden. | – | Latenz in ms | – |
+| `AudioReactiveModule.BandEnergies lastBands()` | Liefert die zuletzt gemessenen Bandenergien. | – | Bandenergien | – |
+
+## `AudioReactiveModule.BandEnergies`
+
+```text
+static final record AudioReactiveModule.BandEnergies
+```
+
+Berechnete Energieanteile je Frequenzband (normiert auf `>= 0`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `bass` | `float` | Energie im Bass-Band (20–250 Hz) |
+| `mid` | `float` | Energie im Mitten-Band (250–2000 Hz) |
+| `high` | `float` | Energie im Höhen-Band (2000–8000 Hz) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BandEnergies(float bass, float mid, float high)` | – | `bass`<br>`mid`<br>`high` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float bass()` | – | – | – | – |
+| `float mid()` | – | – | – | – |
+| `float high()` | – | – | – | – |
+
 ## `BezierCurve`
 
 ```text
@@ -158,6 +217,136 @@ Ein Segment als vier Kontrollwerte.
 | `float p1()` | – | – | – | – |
 | `float p2()` | – | – | – | – |
 | `float p3()` | – | – | – | – |
+
+## `BlackbodyFireShading`
+
+```text
+final class BlackbodyFireShading
+```
+
+Physikalische Schwarzkörper-Emission nach Planck für volumetrisches Feuer und Rauch (`#4946`). Integriert das Planck-Strahlungsgesetz über 380–780 nm gegen die CIE-1931-2°-Normspektralwertkurven (analytischer Fit nach Wyman, Sloan &amp; Shirley 2013), wandelt nach linearem sRGB bzw. sRGB (IEC 61966-2-1) und mischt optional mit Rauchdichte per Beer-Lambert-Transmission.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BlackbodyFireShading()` | Erzeugt ein Schwarzkörper-Shading-Modul. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static float[] temperatureToXyzChromaticity(double kelvin)` | Berechnet die normierte CIE-1931-Chromazität `[x, y, z]` für eine Temperatur in Kelvin. | `kelvin`: Farbtemperatur in Kelvin (&gt; 0) | `[x, y, z]` mit `x + y + z = 1` | – |
+| `static float[] temperatureToLinearRgb(double kelvin)` | Berechnet die auf Maximum `1.0` normierte lineare sRGB-Farbe (D65) eines Schwarzkörpers. | `kelvin`: Temperatur in Kelvin (&gt; 0) | lineares `[r, g, b]` in `[0, 1]` | – |
+| `static float[] temperatureToSrgb(double kelvin)` | Berechnet die gammakodierte sRGB-Farbe eines Schwarzkörpers (normiert auf Maximalwert `1.0`). | `kelvin`: Temperatur in Kelvin (&gt; 0) | `[r, g, b]` im sRGB-Raum `[0, 1]` | – |
+| `static float[] shadeFireAndSmoke(double kelvin, float emissionIntensity, float smokeDensity, float smokeAlbedo, float ambientLight)` | Kombiniert Schwarzkörper-Emission mit Rauchdichte (Beer-Lambert-Dämpfung und Rauch-Streuanteil). | `kelvin`: Flammentemperatur in Kelvin<br>`emissionIntensity`: Emissionsstärke (&ge; 0)<br>`smokeDensity`: Rauchdichte (&ge; 0)<br>`smokeAlbedo`: Graustufen-Albedo des Rauchs in `[0, 1]`<br>`ambientLight`: Umgebungslichtstärke (&ge; 0) | lineares `[r, g, b]` | – |
+| `static float linearToSrgb(float c)` | Konvertiert einen einzelnen linearen Kanal nach sRGB (IEC 61966-2-1). | `c`: linearer Wert in `[0, 1]` | sRGB-Wert in `[0, 1]` | – |
+
+## `BoneTrailRenderer`
+
+```text
+final class BoneTrailRenderer
+```
+
+Erzeugt glatte Schwert- und Waffen-Trails zwischen zwei Bone-Sockets per Catmull-Rom-Unterteilung (`#4952`). Bei schnellen Bewegungen (z. B. 1 Schlag pro 100 ms) werden die Basis- und Spitzen-Spuren zwischen den aufgezeichneten Key-Samples kubisch interpoliert, sodass keine eckigen Segmente entstehen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `BoneTrailRenderer()` | Erzeugt einen Trail-Renderer mit 8 Unterteilungen je Segment. | – | – |
+| `BoneTrailRenderer(int subdivisionsPerSegment)` | Erzeugt einen Trail-Renderer mit wählbarer Catmull-Rom-Unterteilung. | `subdivisionsPerSegment`: Teilsegmente zwischen zwei Key-Samples (&ge; 1) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addSample(float timeSeconds, float bx, float by, float bz, float tx, float ty, float tz)` | Zeichnet ein neues Socket-Paar auf. | `timeSeconds`: Zeitstempel in Sekunden<br>`bx`: Basis X<br>`by`: Basis Y<br>`bz`: Basis Z<br>`tx`: Spitze X<br>`ty`: Spitze Y<br>`tz`: Spitze Z | – | – |
+| `void clear()` | Entfernt alle aufgezeichneten Samples. | – | – | – |
+| `List<BoneTrailRenderer.RibbonSlice> buildRibbon()` | Erzeugt den unterteilten Catmull-Rom-Ribbon-Streifen über alle aufgezeichneten Samples. | – | geordnete Liste von `RibbonSlice`-Querschnitten | – |
+| `static float maxTipTurnAngleDegrees(List<BoneTrailRenderer.RibbonSlice> ribbon)` | Misst den größten Knickwinkel in Grad zwischen aufeinanderfolgenden Segmenten der Spitzen-Spur. | `ribbon`: erzeugter Ribbon-Streifen | maximaler Winkel in Grad | – |
+
+## `BoneTrailRenderer.RibbonSlice`
+
+```text
+static final record BoneTrailRenderer.RibbonSlice
+```
+
+Erzeugter Ribbon-Punkt mit Basis-, Spitzen-Position und normierter U-Koordinate.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `bx` | `float` | Basis X |
+| `by` | `float` | Basis Y |
+| `bz` | `float` | Basis Z |
+| `tx` | `float` | Spitze X |
+| `ty` | `float` | Spitze Y |
+| `tz` | `float` | Spitze Z |
+| `u` | `float` | Laufkoordinate in `[0, 1]` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RibbonSlice(float bx, float by, float bz, float tx, float ty, float tz, float u)` | – | `bx`<br>`by`<br>`bz`<br>`tx`<br>`ty`<br>`tz`<br>`u` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float bx()` | – | – | – | – |
+| `float by()` | – | – | – | – |
+| `float bz()` | – | – | – | – |
+| `float tx()` | – | – | – | – |
+| `float ty()` | – | – | – | – |
+| `float tz()` | – | – | – | – |
+| `float u()` | – | – | – | – |
+
+## `BoneTrailRenderer.SocketSample`
+
+```text
+static final record BoneTrailRenderer.SocketSample
+```
+
+Zeitgestempeltes Socket-Paar an Basis und Spitze einer Waffe.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `timeSeconds` | `float` | Zeitstempel in Sekunden |
+| `bx` | `float` | Basis X |
+| `by` | `float` | Basis Y |
+| `bz` | `float` | Basis Z |
+| `tx` | `float` | Spitze X |
+| `ty` | `float` | Spitze Y |
+| `tz` | `float` | Spitze Z |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SocketSample(float timeSeconds, float bx, float by, float bz, float tx, float ty, float tz)` | – | `timeSeconds`<br>`bx`<br>`by`<br>`bz`<br>`tx`<br>`ty`<br>`tz` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float timeSeconds()` | – | – | – | – |
+| `float bx()` | – | – | – | – |
+| `float by()` | – | – | – | – |
+| `float bz()` | – | – | – | – |
+| `float tx()` | – | – | – | – |
+| `float ty()` | – | – | – | – |
+| `float tz()` | – | – | – | – |
 
 ## `ColorGradient`
 
@@ -351,6 +540,81 @@ Divergenzfreies 2D-Vektorfeld (Curl-Noise) zum Treiben von Partikeln (`#1474`). 
 | :--- | :--- | :--- | :--- | :--- |
 | `void velocity(float x, float y, float[] out)` | Berechnet die Geschwindigkeit an einer Stelle. | `x`: Position X<br>`y`: Position Y<br>`out`: Ziel mit zwei Elementen `(vx, vy)` | – | – |
 | `void advect(float[] positions, float dt)` | Advektiert Partikel mit einem Mittelpunktsschritt (RK2). | `positions`: Paare `(x, y)`, wird in place verändert<br>`dt`: Zeitschritt (`> 0`) | – | – |
+
+## `DecalSpawnModule`
+
+```text
+final class DecalSpawnModule
+```
+
+Ringpuffer-Spawner für Kollisions-Decals (Einschusslöcher, Spritzer) mit fester Kapazität (`#4897`). Überschreitet die Anzahl aktiver Decals `capacity()` (Standard `500`), werden die ältesten Einträge automatisch ausgeblendet und als Slot recycelt. Reines Java ohne GPU-Abhängigkeit.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `DecalSpawnModule()` | Erzeugt einen Decal-Ringpuffer mit Standardkapazität (`500`) und `30 s` Lebensdauer. | – | – |
+| `DecalSpawnModule(int capacity, float lifetimeSeconds, float fadeOutSeconds)` | Erzeugt einen konfigurierbaren Decal-Ringpuffer. | `capacity`: maximale gleichzeitige Decals (&ge; 1)<br>`lifetimeSeconds`: Lebensdauer je Decal in Sekunden (&gt; 0)<br>`fadeOutSeconds`: Ausblendzeit am Ende der Lebensdauer in Sekunden (&ge; 0) | `IllegalArgumentException`: bei ungültigen Parametern |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long spawn(float x, float y, float z, float nx, float ny, float nz, float size)` | Erzeugt ein neues Decal bei einer Kollision; ist der Puffer voll, wird der älteste Slot recycelt. | `x`: Treffer-X<br>`y`: Treffer-Y<br>`z`: Treffer-Z<br>`nx`: Normale X<br>`ny`: Normale Y<br>`nz`: Normale Z<br>`size`: Decal-Größe in Metern | vergebene Decal-ID | – |
+| `void update(float dt)` | Aktualisiert Alter und Ausblend-Alpha aller aktiven Decals und entfernt abgelaufene Einträge. | `dt`: Zeitschritt in Sekunden (&ge; 0) | – | – |
+| `List<DecalSpawnModule.Decal> activeDecals()` | Liefert alle derzeit aktiven Decals in beliebiger Slot-Reihenfolge. | – | unveränderliche Liste | – |
+| `DecalSpawnModule.Decal findById(long id)` | Sucht ein aktives Decal anhand seiner ID. | `id`: Decal-ID | Decal oder `null`, falls bereits verdrängt oder abgelaufen | – |
+| `int capacity()` | Liefert die Kapazität des Ringpuffers. | – | maximale Decal-Anzahl | – |
+| `int activeCount()` | Liefert die Anzahl der aktuell aktiven Decals. | – | aktive Decals | – |
+| `long recycledCount()` | Liefert die Gesamtzahl der bisher überschriebenen (recycelten) Decals. | – | recycelte Decals | – |
+| `void clear()` | Leert alle aktiven Decals (behalte aber die Kapazität). | – | – | – |
+
+## `DecalSpawnModule.Decal`
+
+```text
+static final record DecalSpawnModule.Decal
+```
+
+Zustand eines einzelnen Projektions-Decals.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `long` | monotone Decal-ID |
+| `x` | `float` | Welt-X |
+| `y` | `float` | Welt-Y |
+| `z` | `float` | Welt-Z |
+| `nx` | `float` | Oberflächennormale X |
+| `ny` | `float` | Oberflächennormale Y |
+| `nz` | `float` | Oberflächennormale Z |
+| `size` | `float` | Größe in Metern |
+| `alpha` | `float` | aktuelle Deckkraft in `[0, 1]` |
+| `age` | `float` | Alter in Sekunden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Decal(long id, float x, float y, float z, float nx, float ny, float nz, float size, float alpha, float age)` | – | `id`<br>`x`<br>`y`<br>`z`<br>`nx`<br>`ny`<br>`nz`<br>`size`<br>`alpha`<br>`age` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long id()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float z()` | – | – | – | – |
+| `float nx()` | – | – | – | – |
+| `float ny()` | – | – | – | – |
+| `float nz()` | – | – | – | – |
+| `float size()` | – | – | – | – |
+| `float alpha()` | – | – | – | – |
+| `float age()` | – | – | – | – |
 
 ## `DeformableGroundPass`
 
@@ -1174,6 +1438,110 @@ Bewegungskompensierte Zwischenbilder für Flipbook-Sprite-Sheets (`#1481`). Die 
 | `float flowX(int x, int y)` | Liefert die geschätzte X-Verschiebung einer Pixelposition. | `x`: Pixel X<br>`y`: Pixel Y | Verschiebung in Pixeln von A nach B | – |
 | `float flowY(int x, int y)` | Liefert die geschätzte Y-Verschiebung einer Pixelposition. | `x`: Pixel X<br>`y`: Pixel Y | Verschiebung in Pixeln von A nach B | – |
 
+## `ParticleAttributeLayout`
+
+```text
+final class ParticleAttributeLayout
+```
+
+Kompiliertes SoA-Partikel-Attribut-Schema mit automatischer Eliminierung ungenutzter Attribute (`#4940`). Emitter deklarieren benutzerdefinierte Attribute mit Typ und Größe. Beim Kompilieren werden alle ungenutzten Attribute vollständig entfernt (belegen exakt `0` Bytes), aktive Attribute werden kompakt nach absteigender Feldgröße in SoA-Arrays gepackt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int bytesPerParticle()` | Liefert die Anzahl der Bytes je Partikel über alle aktiven Attribute. | – | Bytes je Partikel | – |
+| `long totalBufferBytes(int particleCount)` | Berechnet die benötigte Gesamtgröße der SoA-Puffer für `particleCount` Partikel. | `particleCount`: Partikelanzahl (&ge; 0) | Gesamtgröße in Bytes | – |
+| `long allocatedBytesFor(String name, int particleCount)` | Liefert die tatsächlich belegten Bytes eines Attributs (exakt `0` bei eliminierten Attributen). | `name`: Attributname<br>`particleCount`: Partikelanzahl | belegte Bytes | – |
+| `ParticleAttributeLayout.AttributeSlot slot(String name)` | Liefert den Slot zu einem Attributnamen. | `name`: Attributname | Slot oder `null` | – |
+| `List<ParticleAttributeLayout.AttributeSlot> activeAttributes()` | Liefert alle aktiven (nicht eliminierten) Attribute in Pack-Reihenfolge. | – | unveränderliche Liste | – |
+| `List<String> eliminatedAttributes()` | Liefert die Namen aller eliminierten (ungenutzten) Attribute. | – | unveränderliche Liste | – |
+
+## `ParticleAttributeLayout.AttributeSlot`
+
+```text
+static final record ParticleAttributeLayout.AttributeSlot
+```
+
+Kompiliertes Attribut im SoA-Layout.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Attributname |
+| `type` | `ParticleAttributeLayout.AttributeType` | Datentyp |
+| `byteSize` | `int` | Bytes je Partikel (0 bei eliminierten Attributen) |
+| `arrayIndex` | `int` | Index des SoA-Arrays (`-1` bei eliminierten Attributen) |
+| `active` | `boolean` | `true`, wenn genutzt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `AttributeSlot(String name, ParticleAttributeLayout.AttributeType type, int byteSize, int arrayIndex, boolean active)` | – | `name`<br>`type`<br>`byteSize`<br>`arrayIndex`<br>`active` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `ParticleAttributeLayout.AttributeType type()` | – | – | – | – |
+| `int byteSize()` | – | – | – | – |
+| `int arrayIndex()` | – | – | – | – |
+| `boolean active()` | – | – | – | – |
+
+## `ParticleAttributeLayout.AttributeType`
+
+```text
+static final enum ParticleAttributeLayout.AttributeType
+```
+
+Typ eines benutzerdefinierten Partikel-Attributs.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FLOAT` | Einzelner 32-Bit-Float (4 Bytes). |
+| `VEC2` | 2D-Float-Vektor (8 Bytes). |
+| `VEC3` | 3D-Float-Vektor (12 Bytes). |
+| `VEC4` | 4D-Float-Vektor bzw. RGBA-Farbe (16 Bytes). |
+| `INT` | Einzelner 32-Bit-Integer (4 Bytes). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ParticleAttributeLayout.AttributeType[] values()` | – | – | – | – |
+| `static ParticleAttributeLayout.AttributeType valueOf(String name)` | – | `name` | – | – |
+| `int byteSize()` | Liefert die Größe des Attributs je Partikel in Bytes. | – | Byte-Größe | – |
+
+## `ParticleAttributeLayout.Builder`
+
+```text
+static final class ParticleAttributeLayout.Builder
+```
+
+Builder zum Deklarieren und Kompilieren eines Attribut-Schemas.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Builder()` | Erzeugt einen leeren Schema-Builder. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ParticleAttributeLayout.Builder declare(String name, ParticleAttributeLayout.AttributeType type, boolean isUsed)` | Deklariert ein benutzerdefiniertes Attribut (initial ungenutzt, sofern `used == false`). | `name`: Attributname<br>`type`: Attributtyp<br>`isUsed`: ob das Attribut vom Emitter gelesen/geschrieben wird | `this` | – |
+| `ParticleAttributeLayout.Builder markUsed(String name)` | Markiert ein bereits deklariertes Attribut als genutzt. | `name`: Attributname | `this` | – |
+| `ParticleAttributeLayout build()` | Kompiliert das minimale SoA-Layout und eliminiert alle ungenutzten Attribute. | – | kompiliertes Schema | – |
+
 ## `ParticleDevice`
 
 ```text
@@ -1191,6 +1559,101 @@ GPU-Gerät hinter `GpuEmitterExecutor` und `GpuParticleSimulator` (`#1441`, `#48
 | `void draw()` | Zeichnet alle lebenden Partikel. | – | – | – |
 | `void readPositionAge(float[] out)` | Liest `xyz + Alter` je Platz zurück (Diagnose und Tests; blockiert). | `out`: Ziel mit `4 · capacity` Werten | – | – |
 | `void close()` | – | – | – | – |
+
+## `ParticleLightModule`
+
+```text
+final class ParticleLightModule
+```
+
+Budgetbegrenzte Auswahl der hellsten Partikel-Punktlichter für den Renderer (`#4890`). Aus beliebig vielen eingereichten Lichtpartikeln eines Frames werden deterministisch höchstens `maxLights()` Einträge mit der höchsten wahrgenommenen Helligkeit (`intensity * (0.2126*r + 0.7152*g + 0.0722*b)`) behalten. Reines Java ohne GPU-Abhängigkeit.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ParticleLightModule()` | Erzeugt ein Lichtbudget-Modul mit Standardlimit (`64` Lichter). | – | – |
+| `ParticleLightModule(int maxLights)` | Erzeugt ein Lichtbudget-Modul mit konfigurierbarer Obergrenze. | `maxLights`: maximale gleichzeitige Lichter (&ge; 1) | `IllegalArgumentException`: bei `maxLights < 1` |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void beginFrame()` | Leert die Auswahl für einen neuen Frame. | – | – | – |
+| `boolean submit(ParticleLightModule.ParticleLight light)` | Reicht ein Lichtpartikel ein. Ist das Budget voll, verdrängt ein helleres Licht das dunkelste. | `light`: Lichtpartikel | `true`, wenn das Licht aktuell in der Auswahl enthalten ist | – |
+| `List<ParticleLightModule.ParticleLight> selectedLights()` | Liefert die ausgewählten Lichter absteigend nach Helligkeit sortiert. | – | unveränderliche Liste mit höchstens `maxLights()` Einträgen | – |
+| `int maxLights()` | Liefert das konfigurierte Lichtlimit. | – | maximale Lichteranzahl | – |
+| `int selectedCount()` | Liefert die Anzahl der im aktuellen Frame ausgewählten Lichter. | – | ausgewählte Lichter | – |
+| `int submittedCount()` | Liefert die Gesamtzahl der im aktuellen Frame eingereichten Lichter. | – | eingereichte Lichter | – |
+
+## `ParticleLightModule.ParticleLight`
+
+```text
+static final record ParticleLightModule.ParticleLight
+```
+
+Registriertes Partikel-Punktlicht.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `float` | Welt-X |
+| `y` | `float` | Welt-Y |
+| `z` | `float` | Welt-Z |
+| `r` | `float` | Rotanteil (&ge; 0) |
+| `g` | `float` | Grünanteil (&ge; 0) |
+| `b` | `float` | Blauanteil (&ge; 0) |
+| `intensity` | `float` | Lichtstärke (&ge; 0) |
+| `radius` | `float` | Wirkungsradius (&gt; 0) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ParticleLight(float x, float y, float z, float r, float g, float b, float intensity, float radius)` | – | `x`<br>`y`<br>`z`<br>`r`<br>`g`<br>`b`<br>`intensity`<br>`radius` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float brightness()` | Berechnet die wahrgenommene Helligkeit (Rec.709-Luminanz mal Intensität). | – | Helligkeitswert (&ge; 0) | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float z()` | – | – | – | – |
+| `float r()` | – | – | – | – |
+| `float g()` | – | – | – | – |
+| `float b()` | – | – | – | – |
+| `float intensity()` | – | – | – | – |
+| `float radius()` | – | – | – | – |
+
+## `ParticleMorphTargets`
+
+```text
+final class ParticleMorphTargets
+```
+
+Steuert den Morph-Übergang von Partikeln zu Oberflächenpunkten eines Ziel-Meshes (`#4948`). Ordnet jedem Partikel deterministisch einen Zielpunkt auf der Oberfläche zu und interpoliert die Positionen über eine stetige Smoothstep-Kurve. Nach Ablauf der Morph-Dauer befinden sich 100 % der Partikel exakt auf ihren Zielpunkten.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ParticleMorphTargets(float[] startPositions, float[] surfacePoints, float morphDurationSeconds)` | Erzeugt einen Morph-Controller für `startPositions` hin zu `surfacePoints`. | `startPositions`: Startpositionen (`3 * particleCount` Floats)<br>`surfacePoints`: Zielpunkte auf der Zieloberfläche (`3 * surfaceCount` Floats, mind. 1 Punkt)<br>`morphDurationSeconds`: Dauer des Morph-Übergangs in Sekunden (&gt; 0) | `IllegalArgumentException`: bei ungültigen Arraylängen oder Dauer |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void reset()` | Setzt die Morph-Animation auf den Ausgangszustand zurück. | – | – | – |
+| `void update(float dt)` | Schreitet die Morph-Animation um `dt` Sekunden fort. | `dt`: Zeitschritt in Sekunden (&ge; 0) | – | – |
+| `float onSurfaceFraction(float tolerance)` | Berechnet den Anteil der Partikel, deren Abstand zum Zielpunkt höchstens `tolerance` beträgt. | `tolerance`: maximaler Abstand in Metern (&ge; 0) | Anteil in `[0, 1]` | – |
+| `float[] positions()` | Liefert eine Kopie der aktuellen Partikelpositionen (`3 * particleCount` Floats). | – | Positionen | – |
+| `int particleCount()` | Liefert die Anzahl der Partikel. | – | Partikelanzahl | – |
+| `boolean isComplete()` | Liefert `true`, sobald die Morph-Dauer vollständig abgeschlossen ist. | – | `true` bei Abschluss | – |
 
 ## `PersistentDecalBuffer`
 
@@ -1280,6 +1743,29 @@ Photonenstrahlen durch eine plankonvexe Glaslinse mit exakter Brechung an der Ku
 | :--- | :--- | :--- | :--- | :--- |
 | `double paraxialFocus()` | Paraxialer Brennpunkt, gemessen von der Achsenmitte des ebenen Ursprungs. | – | `d + R / (n − 1)` | – |
 | `double focusX(double height)` | Schnittpunkt des gebrochenen Strahls mit der Achse für einen einfallenden Strahl in Höhe `height`. | `height`: Höhe des einfallenden Strahls (`\|height\| < R`) | X-Position des Achsenschnitts | `IllegalArgumentException`: bei Höhe außerhalb der Kugelfläche oder Totalreflexion |
+
+## `PrewarmModule`
+
+```text
+final class PrewarmModule
+```
+
+Vorsimulation (Warm-Up) für Partikel-Effekte, damit Rauch und Feuer beim Start sofort vollständig erscheinen (`#4900`). Simuliert eine `VfxWorld` beim Start deterministisch in festen Zeitschritten um die konfigurierte Vorwärmzeit vor, sodass die Partikelzahl und Altersverteilung exakt einem entsprechend lange gelaufenen Effekt entsprechen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PrewarmModule(float prewarmSeconds)` | Erzeugt ein Warm-Up-Modul mit fester Schrittweite `1/60 s`. | `prewarmSeconds`: Vorwärmdauer in Sekunden (&ge; 0) | – |
+| `PrewarmModule(float prewarmSeconds, float stepDt)` | Erzeugt ein Warm-Up-Modul mit wählbarer Simulationsschrittweite. | `prewarmSeconds`: Vorwärmdauer in Sekunden (&ge; 0)<br>`stepDt`: feste Schrittweite in Sekunden (&gt; 0) | `IllegalArgumentException`: bei ungültigen Zeitwerten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int prewarm(VfxWorld world)` | Simuliert alle aktiven Effekte der übergebenen `VfxWorld` um die Vorwärmdauer vor. | `world`: VFX-Welt | Anzahl der ausgeführten Simulationsschritte | – |
+| `float prewarmSeconds()` | Liefert die konfigurierte Vorwärmzeit in Sekunden. | – | Sekunden | – |
+| `float stepDt()` | Liefert die feste Simulationsschrittweite in Sekunden. | – | Sekunden | – |
 
 ## `RefractionDistortionPass`
 
@@ -1563,6 +2049,60 @@ Auslösende Ereignisse.
 | `static SubEmitterModule.Trigger[] values()` | – | – | – | – |
 | `static SubEmitterModule.Trigger valueOf(String name)` | – | `name` | – | – |
 
+## `TextGlyphEmitter`
+
+```text
+final class TextGlyphEmitter
+```
+
+Erzeugt Partikel-Positionen entlang der Konturen von Text-Glyphenmasken (`#4949`). Extrahiert sämtliche Randpixel einer binären Glyphenmaske (Vordergrundpixel mit mindestens einem Hintergrund- oder Randnachbarn) und verteilt Partikel deterministisch über diese Kontur. Bietet zusätzlich eine Rück-Rasterung zur automatisierten Überprüfung der Lesbarkeit gegen die Originalmaske.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `TextGlyphEmitter(int width, int height, boolean[] mask)` | Erzeugt einen Glyphen-Emitter aus einer binären Maske (`width * height`). | `width`: Maskenbreite in Pixeln (&gt; 0)<br>`height`: Maskenhöhe in Pixeln (&gt; 0)<br>`mask`: Foreground-Maske (zeilenweise) | `IllegalArgumentException`: bei ungültigen Abmessungen |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float[] emitContourParticles(int count, float scale)` | Verteilt `count` Partikel deterministisch auf den extrahierten Konturpunkten. | `count`: Anzahl der zu erzeugenden Partikel (&ge; 0)<br>`scale`: Pixel-zu-Welt-Skalierungsfaktor (&gt; 0) | gepackte Positionen (`[x, y, z]` je Partikel) | – |
+| `boolean[] rasterize(float[] positions, float scale)` | Rastert Partikelpositionen zurück in eine binäre Maske gleicher Größe wie die Glyphenmaske. | `positions`: gepackte Partikelpositionen (`3 * count` Floats)<br>`scale`: verwendeter Pixel-zu-Welt-Skalierungsfaktor | gerasterte Maske (`width * height`) | – |
+| `float contourCoverage(boolean[] rasterized)` | Berechnet den Anteil der Konturpixel, die durch die gerasterte Partikelmaske abgedeckt werden. | `rasterized`: gerasterte Partikelmaske | Abdeckung in `[0, 1]` | – |
+| `List<TextGlyphEmitter.ContourPoint> contourPoints()` | Liefert die extrahierten Konturpunkte. | – | unveränderliche Punktliste | – |
+
+## `TextGlyphEmitter.ContourPoint`
+
+```text
+static final record TextGlyphEmitter.ContourPoint
+```
+
+2D-Konturpunkt in Pixelkoordinaten der Glyphenmaske.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x` | `int` | Spalte |
+| `y` | `int` | Zeile |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ContourPoint(int x, int y)` | – | `x`<br>`y` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int x()` | – | – | – | – |
+| `int y()` | – | – | – | – |
+
 ## `ThermalConvectionPass`
 
 ```text
@@ -1606,6 +2146,30 @@ Dünnschicht-Interferenz für Seifenblasen und Ölfilme (`#1529`). Die Schicht h
 | :--- | :--- | :--- | :--- | :--- |
 | `static double reflectance(double thicknessNm, double lambdaNm, double incidenceRad)` | Berechnet die Reflektivität bei einer Wellenlänge. | `thicknessNm`: Filmdicke in Nanometern (`>= 0`)<br>`lambdaNm`: Wellenlänge in Nanometern (`> 0`)<br>`incidenceRad`: Einfallswinkel in Radiant, `0` ist senkrecht | Reflektivität im Bereich `[0, 1]` | `IllegalArgumentException`: bei ungültigen Werten |
 | `static void color(double thicknessNm, double incidenceRad, double[] rgbOut)` | Berechnet die sRGB-Farbe einer Filmdicke. | `thicknessNm`: Filmdicke in Nanometern (`>= 0`)<br>`incidenceRad`: Einfallswinkel in Radiant<br>`rgbOut`: Ziel mit drei Werten im Bereich `[0, 1]` | – | `IllegalArgumentException`: bei ungültigen Werten |
+
+## `VectorFieldModule`
+
+```text
+final class VectorFieldModule
+```
+
+Kraft- und Vektorfeld-Modul für Partikel (Wirbel, Attraktor, Drag sowie 3D-Gitterfeld) (`#4889`). Bietet analytische Felder und trilinear interpolierte 3D-Vektorfeld-Abtastung. Für Wirbelfelder steht ein RK4-Integrator (`advectVortexRk4`) bereit, der Partikel präzise auf der analytischen Kreisbahn führt. Reines Java ohne interne oder GPU-Abhängigkeiten.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VectorFieldModule()` | Erzeugt ein Vektorfeld-Modul. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void sampleVortex(float px, float py, float pz, float cx, float cy, float cz, float axisX, float axisY, float axisZ, float angularSpeed, float[] out)` | Berechnet die Geschwindigkeit eines analytischen Wirbelfelds um die Achse `(axisX, axisY, axisZ)`. | `px`: Partikel-X<br>`py`: Partikel-Y<br>`pz`: Partikel-Z<br>`cx`: Wirbelzentrum X<br>`cy`: Wirbelzentrum Y<br>`cz`: Wirbelzentrum Z<br>`axisX`: normierte Wirbelachse X<br>`axisY`: normierte Wirbelachse Y<br>`axisZ`: normierte Wirbelachse Z<br>`angularSpeed`: Winkelgeschwindigkeit in rad/s<br>`out`: Zielarray (mindestens 3 Floats) | – | – |
+| `void advectVortexRk4(float[] pos, float cx, float cy, float cz, float axisX, float axisY, float axisZ, float angularSpeed, float dt)` | Integriert einen Partikel im Wirbelfeld mit klassischer Runge-Kutta-4-Ordnung (kreisstabil). | `pos`: Position `[x, y, z]` (wird in-place aktualisiert)<br>`cx`: Wirbelzentrum X<br>`cy`: Wirbelzentrum Y<br>`cz`: Wirbelzentrum Z<br>`axisX`: normierte Achse X<br>`axisY`: normierte Achse Y<br>`axisZ`: normierte Achse Z<br>`angularSpeed`: Winkelgeschwindigkeit in rad/s<br>`dt`: Zeitschritt in Sekunden | – | – |
+| `void sampleAttractor(float px, float py, float pz, float tx, float ty, float tz, float strength, float[] out)` | Berechnet eine radiale Attraktor-Beschleunigung hin zum Zielpunkt. | `px`: Partikel-X<br>`py`: Partikel-Y<br>`pz`: Partikel-Z<br>`tx`: Ziel-X<br>`ty`: Ziel-Y<br>`tz`: Ziel-Z<br>`strength`: Beschleunigungsstärke<br>`out`: Zielarray (mindestens 3 Floats) | – | – |
+| `void applyDrag(float[] vel, float drag, float dt)` | Wendet exponentielle Drag-Dämpfung auf einen Geschwindigkeitsvektor an. | `vel`: Geschwindigkeit `[vx, vy, vz]` (in-place)<br>`drag`: Drag-Koeffizient (&ge; 0)<br>`dt`: Zeitschritt in Sekunden (&ge; 0) | – | – |
+| `static void sampleGridTrilinear(float[] grid, int sizeX, int sizeY, int sizeZ, float u, float v, float w, float[] out)` | Tastet ein regelmäßiges 3D-Vektorfeld (z. B. aus `.fga`) trilinear an normierten Koordinaten `u, v, w ∈ [0, 1]` ab. | `grid`: Vektorfeld (`sizeX * sizeY * sizeZ * 3` Floats)<br>`sizeX`: Gitterbreite<br>`sizeY`: Gitterhöhe<br>`sizeZ`: Gittertiefe<br>`u`: Koordinate X in `[0, 1]`<br>`v`: Koordinate Y in `[0, 1]`<br>`w`: Koordinate Z in `[0, 1]`<br>`out`: Zielarray (mindestens 3 Floats) | – | – |
 
 ## `VerletCloth2D`
 
@@ -2002,6 +2566,120 @@ Dreidimensionaler Vektor.
 | `float y()` | – | – | – | – |
 | `float z()` | – | – | – | – |
 
+## `VfxParameterBinding`
+
+```text
+final class VfxParameterBinding
+```
+
+Bindet exponierte VFX-Effektparameter (Rate, Größe, Farbe) an Gameplay-Zustände bzw. State-Keys (`#4904`). Änderungen an einem gebundenen State-Key werden über `apply` sofort und ohne Verzögerung im selben Frame auf die laufende CPU-Instanz in `VfxWorld` übertragen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VfxParameterBinding()` | Erzeugt eine leere Parameter-Bindungstabelle. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `VfxParameterBinding bindFloat(String paramName, String stateKey, VfxParameterBinding.Target target)` | Bindet einen skalaren Effektparameter (`Target#SPAWN_RATE` oder `Target#SIZE_SCALE`) an einen State-Key. | `paramName`: exponierter Parametername<br>`stateKey`: State-Key<br>`target`: skalares Ziel | `this` | `IllegalArgumentException`: wenn `target == Target.COLOR` |
+| `VfxParameterBinding bindColor(String paramName, String stateKey)` | Bindet die Effektfarbe (`Target#COLOR`) an einen State-Key. | `paramName`: exponierter Parametername<br>`stateKey`: State-Key | `this` | – |
+| `List<VfxParameterBinding.Binding> bindings()` | Liefert alle konfigurierten Bindungen unveränderlich. | – | Bindungsliste | – |
+| `int apply(VfxWorld world, int handle, Function<String, Object> stateLookup)` | Überträgt alle vorhandenen State-Werte unmittelbar auf die angegebene CPU-Effekt-Instanz. Unterstützte Farbwerte sind `ColorRgba`, `VfxParam.ColorValue`, `float[3..4]`, Listen aus Zahlen (Länge 3–4) sowie Hex-Strings (`#RRGGBB` oder `#RRGGBBAA`). Fehlende State-Keys (`null`) werden übersprungen. | `world`: VFX-Welt<br>`handle`: Handle der aktiven CPU-Instanz<br>`stateLookup`: Lookup-Funktion vom State-Key zum aktuellen Wert | Anzahl der aktualisierten Parameter | – |
+
+## `VfxParameterBinding.Binding`
+
+```text
+static final record VfxParameterBinding.Binding
+```
+
+Einzelne Bindungsregel zwischen State-Key und Effektparameter.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `paramName` | `String` | exponierter Name im Effekt |
+| `stateKey` | `String` | Schlüssel im Gameplay-Zustand |
+| `target` | `VfxParameterBinding.Target` | Zielparameter in `VfxWorld` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Binding(String paramName, String stateKey, VfxParameterBinding.Target target)` | Validiert Parametername, State-Key und Ziel. | `paramName`: Parametername<br>`stateKey`: State-Key<br>`target`: Zielparameter | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String paramName()` | – | – | – | – |
+| `String stateKey()` | – | – | – | – |
+| `VfxParameterBinding.Target target()` | – | – | – | – |
+
+## `VfxParameterBinding.ColorRgba`
+
+```text
+static final record VfxParameterBinding.ColorRgba
+```
+
+Lineare RGBA-Farbe für Bindungs-Werte.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `r` | `float` | Rot |
+| `g` | `float` | Grün |
+| `b` | `float` | Blau |
+| `a` | `float` | Deckkraft |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ColorRgba(float r, float g, float b, float a)` | Validiert, dass alle Kanäle endlich sind. | `r`: Rot<br>`g`: Grün<br>`b`: Blau<br>`a`: Deckkraft | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float r()` | – | – | – | – |
+| `float g()` | – | – | – | – |
+| `float b()` | – | – | – | – |
+| `float a()` | – | – | – | – |
+
+## `VfxParameterBinding.Target`
+
+```text
+static final enum VfxParameterBinding.Target
+```
+
+Zielparameter einer laufenden CPU-Effekt-Instanz.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SPAWN_RATE` | Spawn-Rate in Partikeln pro Sekunde. |
+| `SIZE_SCALE` | Multiplikative Größenskalierung. |
+| `COLOR` | Multiplikative RGBA-Tönung. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static VfxParameterBinding.Target[] values()` | – | – | – | – |
+| `static VfxParameterBinding.Target valueOf(String name)` | – | `name` | – | – |
+
 ## `VfxParamType`
 
 ```text
@@ -2093,6 +2771,69 @@ Quelle der Knochenpositionen eines Objekts (z. B. ein animiertes Skelett).
 | `List<String> boneNames()` | Liefert die Knochennamen (für Prüfung und Vervollständigung). | – | Namen | – |
 | `boolean bonePosition(String bone, float[] out)` | Schreibt die aktuelle Weltposition eines Knochens. | `bone`: Knochenname<br>`out`: Ziel für `x y z` | `false`, wenn der Knochen unbekannt ist | – |
 
+## `VfxSimCache`
+
+```text
+final class VfxSimCache
+```
+
+Deterministisches Simulations-Caching für VFX-Sequenzen inklusive Random-Access-Scrubbing (`#4951`). Zeichnet exakte Frame-Snapshots einer CPU-Effekt-Instanz aus `VfxWorld` auf (Partikelanzahl, Render-Daten und normierte Lebenszeiten) und erlaubt bitidentische Wiedergabe sowie direktes Springen zu beliebigen Zeitpunkten in Zwischensequenzen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `VfxSimCache(float stepDt)` | Erzeugt einen neuen Simulations-Cache mit fester Schrittweite. | `stepDt`: Schrittweite zwischen aufgezeichneten Frames in Sekunden (&gt; 0) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void record(VfxWorld world, int handle, int maxParticles, int frameCount)` | Zeichnet `frameCount` Simulationsschritte einer CPU-Effekt-Instanz auf. | `world`: VFX-Welt<br>`handle`: Handle der aktiven CPU-Instanz<br>`maxParticles`: Puffergröße der Instanz<br>`frameCount`: Anzahl aufzuzeichnender Frames (&ge; 1) | – | – |
+| `VfxSimCache.CachedFrame frame(int frameIndex)` | Liefert den gecachten Frame an einem exakten Frame-Index. | `frameIndex`: Index in `[0, frameCount())` | gecachter Frame | – |
+| `VfxSimCache.CachedFrame sampleAtTime(float timeSeconds)` | Scrubbing: liefert den nächstgelegenen gecachten Frame zur angegebenen Zeit. | `timeSeconds`: Zielzeit in Sekunden | nächstgelegener Frame | – |
+| `boolean matchesLiveBitwise(int frameIndex, VfxWorld world, int handle, int maxParticles)` | Vergleicht einen gecachten Frame bitgenau gegen den aktuellen Zustand einer Live-Instanz. | `frameIndex`: Index im Cache<br>`world`: Live-VFX-Welt<br>`handle`: Live-Instanz-Handle<br>`maxParticles`: Puffergröße | `true` bei bitidentischen Render- und Alterswerten | – |
+| `int frameCount()` | Liefert die Anzahl der gecachten Frames. | – | Frame-Anzahl | – |
+| `float stepDt()` | Liefert die feste Schrittweite in Sekunden. | – | Sekunden | – |
+
+## `VfxSimCache.CachedFrame`
+
+```text
+static final record VfxSimCache.CachedFrame
+```
+
+Einzelner aufgezeichneter Simulations-Frame.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `frameIndex` | `int` | Frame-Index |
+| `timeSeconds` | `float` | Simulationszeit in Sekunden |
+| `particleCount` | `int` | Anzahl lebender Partikel |
+| `renderData` | `float[]` | gepackte Render-Daten (`8 * particleCount` Floats) |
+| `ages` | `float[]` | normierte Partikelalter (`particleCount` Floats) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CachedFrame(int frameIndex, float timeSeconds, int particleCount, float[] renderData, float[] ages)` | – | `frameIndex`<br>`timeSeconds`<br>`particleCount`<br>`renderData`<br>`ages` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isBitIdenticalTo(VfxSimCache.CachedFrame other)` | Prüft bitgenaue Gleichheit sämtlicher Werte gegen einen zweiten Frame. | `other`: Vergleichs-Frame | `true` bei bitidentischen Daten | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int frameIndex()` | – | – | – | – |
+| `float timeSeconds()` | – | – | – | – |
+| `int particleCount()` | – | – | – | – |
+| `float[] renderData()` | – | – | – | – |
+| `float[] ages()` | – | – | – | – |
+
 ## `VfxSimTarget`
 
 ```text
@@ -2114,210 +2855,3 @@ Simulationsziel eines Emitters (`#4825`, `#4826`).
 | :--- | :--- | :--- | :--- | :--- |
 | `static VfxSimTarget[] values()` | – | – | – | – |
 | `static VfxSimTarget valueOf(String name)` | – | `name` | – | – |
-
-## `VfxStage`
-
-```text
-final enum VfxStage
-```
-
-Stufe eines Partikel-Moduls im Modul-Stack eines `EmitterAsset` (`#4825`). Die Deklarationsreihenfolge ist die einzig gültige Reihenfolge im Stack: alle `SPAWN`-Module vor allen `INIT`-Modulen, diese vor `UPDATE` und zuletzt `RENDER`.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SPAWN` | Erzeugungsrate und Bursts. |
-| `INIT` | Initialisierung neuer Partikel. |
-| `UPDATE` | Simulation je Frame. |
-| `RENDER` | Darstellung. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static VfxStage[] values()` | – | – | – | – |
-| `static VfxStage valueOf(String name)` | – | `name` | – | – |
-
-## `VfxWorld`
-
-```text
-final class VfxWorld
-```
-
-VFX-Laufzeit: verwaltet alle aktiven Effekt-Instanzen, plant CPU- und GPU-Emitter, setzt Partikelbudgets durch und recycelt Instanzen aus einem Pool (`#4826`). Je `update(float)`: • Zeit fortschreiben, Spawn-Bedarf je Instanz bestimmen (Rate, Bursts, Zyklus/Schleife). • Budget-Zuteilung: Instanzen nach Priorität (absteigend, bei Gleichstand ältere zuerst) sortieren und den Bedarf `min(maxParticles, lebend + Spawn)` zuteilen, solange das globale Budget (CPU + GPU) und für CPU-Emitter zusätzlich das CPU-Budget reichen. Instanzen ohne volle Zuteilung sind gedrosselt: sie erzeugen höchstens bis zur Zuteilung und verwerfen überzählige Partikel. • CPU-Emitter auf dem aufrufenden Thread simulieren (SoA-Arrays, allokationsfrei), GPU-Emitter über das `GpuParticleBackend` dispatchen und den Frame einreichen. • Beendete Instanzen in den Pool zurückgeben (Partikel-Arrays werden wiederverwendet). • Zeit-Governor: überschreitet ein Update das CPU-Zeitziel, wird das CPU-Partikelbudget proportional gesenkt; bei deutlicher Unterschreitung langsam wieder angehoben (bis zum konfigurierten Maximum). Der Pool wählt die kleinste passende Instanz (Best Fit nach CPU-Kapazität). Nicht thread-sicher; der Update-Pfad ist nach dem Aufwärmen allokationsfrei (ohne Sub-Emitter-Ereignisse). Optional je CPU-Instanz: Kurven über die Lebenszeit (`#4845`), Emitter-Form (`#4846`), Sub-Emitter (`#4847`) und ein eigener `VfxRandomStream` (`#4849`). Für bitidentische Wiederholungen muss der Zeit-Governor ruhen (Zeitziel `Float#POSITIVE_INFINITY`), da er sonst abhängig von der Wanduhr drosselt.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_PARTICLE_BUDGET` | `int` | `1000000` | Globales Standard-Partikelbudget (CPU + GPU). |
-| `MAX_INSTANCES` | `int` | `65536` | Maximale Anzahl gleichzeitiger Instanzen. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VfxWorld(int particleBudget, int cpuParticleBudget, float cpuTimeTargetMillis, GpuParticleBackend gpu, long seed)` | Erstellt eine VFX-Welt. | `particleBudget`: globales Partikelbudget (CPU + GPU)<br>`cpuParticleBudget`: maximales CPU-Partikelbudget (wird vom Governor nach unten angepasst)<br>`cpuTimeTargetMillis`: Zielzeit je Update in Millisekunden für den Governor<br>`gpu`: GPU-Backend<br>`seed`: Zufalls-Seed | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int spawn(EmitterAsset asset, float x, float y, float z)` | Startet eine Effekt-Instanz. | `asset`: Emitter<br>`x`: Position X<br>`y`: Position Y<br>`z`: Position Z | Handle | `IllegalStateException`: wenn `MAX_INSTANCES` erreicht ist |
-| `int spawn(EmitterAsset asset, float x, float y, float z, long seed)` | Startet eine Effekt-Instanz mit eigenem Zufalls-Seed, unabhängig von früheren Starts (`#4849`). | `asset`: Emitter<br>`x`: Position X<br>`y`: Position Y<br>`z`: Position Z<br>`seed`: Seed des Instanz-Stroms | Handle | `IllegalStateException`: wenn `MAX_INSTANCES` erreicht ist |
-| `boolean isAlive(int handle)` | Prüft, ob eine Instanz noch aktiv ist. | `handle`: Handle | `true`, solange die Instanz läuft | – |
-| `void stop(int handle)` | Beendet das Erzeugen; die Instanz endet, sobald ihre Partikel gestorben sind. | `handle`: Handle | – | – |
-| `int particleCount(int handle)` | Liefert die lebenden Partikel einer Instanz. | `handle`: Handle | Partikel oder `0` | – |
-| `int grantedParticles(int handle)` | Liefert die im letzten Update zugeteilte Partikelobergrenze einer Instanz. | `handle`: Handle | Zuteilung oder `0` | – |
-| `boolean isThrottled(int handle)` | Prüft, ob eine Instanz im letzten Update gedrosselt wurde. | `handle`: Handle | `true` bei unvollständiger Zuteilung | – |
-| `int instanceCount()` | Liefert die Anzahl aktiver Instanzen. | – | Instanzen | – |
-| `long poolHits()` | Liefert, wie oft eine Instanz aus dem Pool wiederverwendet wurde. | – | Pool-Treffer | – |
-| `long instancesCreated()` | Liefert die Zahl neu angelegter Instanzobjekte. | – | angelegte Instanzen | – |
-| `int cpuParticleBudget()` | Liefert das aktuelle CPU-Partikelbudget. | – | CPU-Budget | – |
-| `int particleBudget()` | Liefert das globale Partikelbudget. | – | Budget | – |
-| `VfxFrameStats lastStats()` | Liefert die Kennzahlen des letzten Updates. | – | Kennzahlen | – |
-| `int writeRenderData(int handle, float[] out)` | Schreibt Render-Daten einer CPU-Instanz (`x y z size r g b a` je Partikel). | `handle`: Handle<br>`out`: Ziel (mindestens `8 · particleCount`) | geschriebene Partikel | – |
-| `void setPosition(int handle, float x, float y, float z)` | Setzt den Emitter-Ursprung absolut; bereits erzeugte Partikel bleiben im Weltraum. | `handle`: Handle (unbekannte Handles werden ignoriert)<br>`x`: Position X<br>`y`: Position Y<br>`z`: Position Z | – | – |
-| `boolean position(int handle, float[] out)` | Liest den Emitter-Ursprung. | `handle`: Handle<br>`out`: Ziel für `x y z` | `false`, wenn die Instanz nicht mehr läuft | – |
-| `void setLifetimeCurves(int handle, LifetimeCurveModule curves)` | Hängt Lebenszeit-Kurven an eine CPU-Instanz (vor dem ersten Update setzen, damit die Mischwerte streuen). | `handle`: Handle<br>`curves`: Kurven | – | – |
-| `void setShape(int handle, EmitterShapeModule shape)` | Setzt die Emitter-Form einer CPU-Instanz (ersetzt `INIT_POSITION_SPHERE`). | `handle`: Handle<br>`shape`: Form | – | – |
-| `void addSubEmitter(int handle, SubEmitterModule module)` | Fügt einer CPU-Instanz einen Sub-Emitter hinzu. | `handle`: Handle<br>`module`: Sub-Emitter | – | – |
-| `void setCollisionPlane(int handle, float planeY)` | Setzt die Kollisionsebene `y = planeY`; Partikel darunter kollidieren und sterben. | `handle`: Handle einer CPU-Instanz<br>`planeY`: Höhe der Ebene | – | – |
-| `void setSpawnRate(int handle, float rate)` | Ändert die Spawn-Rate einer Instanz. | `handle`: Handle einer CPU-Instanz<br>`rate`: Partikel je Sekunde (`>= 0`) | – | – |
-| `void setSizeScale(int handle, float scale)` | Skaliert die Rendergröße einer Instanz. | `handle`: Handle einer CPU-Instanz<br>`scale`: Faktor | – | – |
-| `void setTint(int handle, float r, float g, float b, float a)` | Moduliert die Renderfarbe einer Instanz. | `handle`: Handle einer CPU-Instanz<br>`r`: Rot<br>`g`: Grün<br>`b`: Blau<br>`a`: Deckkraft | – | – |
-| `int writeAges(int handle, float[] out)` | Schreibt die normierte Lebenszeit je Partikel (Reihenfolge wie `writeRenderData`). | `handle`: Handle einer CPU-Instanz<br>`out`: Ziel | geschriebene Partikel | – |
-| `int writeRotations(int handle, float[] out)` | Schreibt den Drehwinkel je Partikel in Radiant (ohne Kurven `0`). | `handle`: Handle einer CPU-Instanz<br>`out`: Ziel | geschriebene Partikel | – |
-| `void setSubEmitterListener(IntConsumer listener)` | Meldet jede durch einen Sub-Emitter erzeugte Kind-Instanz. | `listener`: Empfänger des Handles oder `null` | – | – |
-| `long subEmitterSpawns()` | Liefert die Zahl bisher erzeugter Kind-Instanzen. | – | Kind-Instanzen | – |
-| `void update(float dt)` | Schreitet alle Instanzen um `dt` fort. | `dt`: Zeitschritt in Sekunden | – | – |
-
-## `VolumetricLight2D`
-
-```text
-final class VolumetricLight2D
-```
-
-2D-God-Rays: Raymarching vom Pixel zur Lichtquelle gegen einen RGBA-Occluder-Puffer (`#1448`). Beim Eintritt in eine Scheibe wird die Transmission je Farbkanal mit `T = (1 − a) + a · rgb` multipliziert: `a = 0` lässt das Licht unverändert, `a = 1` färbt es vollständig mit `rgb` (schwarz = Wand). Eine Scheibe ist ein zusammenhängender Lauf gleicher Texelwerte entlang des Strahls; sie filtert genau einmal, unabhängig von ihrer Dicke und der Schrittzahl. Weiche Farbverläufe im Occluder-Puffer würden daher mehrfach filtern und sind nicht vorgesehen. Pixelwert: `Lichtfarbe · max(0, 1 − Abstand/Reichweite) · Produkt der T`. `render(float[])` ist die CPU-Referenz; denselben Pass als OpenGL-3.3-Fragment-Shader zeichnet `de.swfdtf.graphics.GlVolumetricLightRenderer`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `STEP` | `float` | `0.5` | Abstand der Abtastpunkte in Texeln. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `VolumetricLight2D(int width, int height)` | Erstellt den Pass mit leerem Occluder-Puffer (ohne GL-Aufrufe). | `width`: Breite in Texeln<br>`height`: Höhe in Texeln | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void light(float x, float y, float r, float g, float b, float reach)` | Setzt die Lichtquelle. | `x`: Position X in Texeln (auch außerhalb des Puffers)<br>`y`: Position Y in Texeln<br>`r`: Rot<br>`g`: Grün<br>`b`: Blau<br>`reach`: Reichweite in Texeln (`> 0`) | – | – |
-| `void fill(int x, int y, int w, int h, float r, float g, float b, float a)` | Füllt ein Rechteck des Occluder-Puffers (am Rand beschnitten). | `x`: linke Spalte<br>`y`: untere Zeile<br>`w`: Breite<br>`h`: Höhe<br>`r`: Rot<br>`g`: Grün<br>`b`: Blau<br>`a`: Deckkraft `0..1` | – | – |
-| `void render(float[] out)` | Berechnet das Streulicht je Texel (CPU-Referenz). | `out`: Ziel mit `3 · width · height` Werten (RGB) | – | – |
-| `int width()` | Pufferbreite. | – | Wert | – |
-| `int height()` | Pufferhöhe. | – | Wert | – |
-| `float lightX()` | Lichtposition X. | – | Wert | – |
-| `float lightY()` | Lichtposition Y. | – | Wert | – |
-| `float red()` | Rotanteil des Lichts. | – | Wert | – |
-| `float green()` | Grünanteil des Lichts. | – | Wert | – |
-| `float blue()` | Blauanteil des Lichts. | – | Wert | – |
-| `float range()` | Reichweite des Lichts. | – | Wert | – |
-| `void copyOccluder(FloatBuffer out)` | Kopiert den RGBA-Occluder-Puffer zeilenweise (für den Textur-Upload). | `out`: Ziel mit `4 · width · height` freien Werten | – | – |
-
-## `WaterCausticsPass`
-
-```text
-final class WaterCausticsPass
-```
-
-Interaktive 2D-Wasseroberfläche mit Kaustiken auf dem Beckenboden (`#1443`). Die Höhe `h` folgt der gedämpften Wellengleichung mit isotropem 9-Punkte-Laplace-Operator und reflektierenden Rändern. Licht wird an der Oberfläche um `strength · ∇h` versetzt auf den Boden abgebildet; die Helligkeit dort ist `1 / |det J|` dieser Abbildung (`J = I + strength · Hesse(h)`), begrenzt auf `{@value #MAX_GAIN}`. Ruhiges Wasser ergibt exakt 1. Die Auswertung erfolgt je Quellzelle (Näherung für kleine Versätze). `caustics(float[])` ist die CPU-Referenz; denselben Pass als OpenGL-3.3-Fragment-Shader zeichnet `de.swfdtf.graphics.GlWaterCausticsRenderer`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_GAIN` | `float` | `8.0` | Obergrenze der Kaustik-Helligkeit. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `WaterCausticsPass(int width, int height, float waveSpeed, float damping, float strength)` | Erstellt die Wasseroberfläche (ohne GL-Aufrufe). | `width`: Zellen in X (`>= 3`)<br>`height`: Zellen in Y (`>= 3`)<br>`waveSpeed`: Wellengeschwindigkeit in Zellen je Schritt (`0 < v <= 0.7`, Stabilität)<br>`damping`: Anteil der Bewegung, der je Schritt erhalten bleibt (`0 < d <= 1`)<br>`strength`: Brechungsstärke (Tiefe mal Brechungsfaktor) | `IllegalArgumentException`: bei ungültigen Werten |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void drop(float x, float y, float radius, float depth)` | Setzt einen Tropfen als gaußförmige Delle. | `x`: Zentrum X in Zellen<br>`y`: Zentrum Y in Zellen<br>`radius`: Radius (Standardabweichung) in Zellen<br>`depth`: Tiefe der Delle | – | – |
-| `void step()` | Rechnet einen Wellenschritt. | – | – | – |
-| `float h(int x, int y)` | Höhe an einer Zelle (außerhalb liegende Koordinaten werden an den Rand geklemmt). | `x`: Spalte<br>`y`: Zeile | Höhe relativ zur Ruhelage | – |
-| `void caustics(float[] out)` | Berechnet die Boden-Helligkeit je Zelle (CPU-Referenz). | `out`: Ziel mit `width · height` Werten | – | – |
-| `int width()` | Gitterbreite. | – | Zellen in X | – |
-| `int height()` | Gitterhöhe. | – | Zellen in Y | – |
-| `float strength()` | Brechungsstärke. | – | Stärke | – |
-| `void copyHeights(FloatBuffer out)` | Kopiert das Höhenfeld zeilenweise (für den Textur-Upload). | `out`: Ziel mit `width · height` freien Werten | – | – |
-
-## `WaterImpulseEmitter`
-
-```text
-final class WaterImpulseEmitter
-```
-
-Speist Lauf- und Sprung-Ereignisse von Charakteren als Druckimpulse in eine 2D-Wasseroberfläche ein (`#1473`). Die Oberfläche folgt der Wellengleichung mit 5-Punkte-Laplace und einer absorbierenden Randzone (Sponge): Dort werden Höhe und Geschwindigkeit je Schritt gedämpft, sodass auslaufende Wellen den Rand verlassen und nicht reflektiert werden. Ein Impuls ist ein Dipol in Bewegungsrichtung: vorne positiv, hinten halb so stark negativ. Damit folgen Wellen der Bewegungsrichtung. Ein Sprung erzeugt einen stärkeren, ungerichteten Impuls. Längeneinheit ist eine Zelle, Zeiteinheit ein Simulationsschritt. Nicht thread-sicher.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_WAVE_SPEED` | `float` | `0.7` | Größte zulässige Wellengeschwindigkeit in Zellen je Schritt (Stabilität des 5-Punkte-Schemas). |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `WaterImpulseEmitter(int width, int height, float waveSpeed, int absorbWidth)` | Erstellt die Wasseroberfläche. | `width`: Zellen in X (`>= 8`)<br>`height`: Zellen in Y (`>= 8`)<br>`waveSpeed`: Wellengeschwindigkeit in Zellen je Schritt (`0 < v <= MAX_WAVE_SPEED`)<br>`absorbWidth`: Breite der absorbierenden Randzone in Zellen (`>= 1`, kleiner als die halbe Größe) | `IllegalArgumentException`: bei ungültigen Parametern |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void characterStep(float x, float y, float vx, float vy, boolean jump)` | Meldet einen Schritt eines Charakters und speist den passenden Impuls ein. | `x`: Position X in Zellen<br>`y`: Position Y in Zellen<br>`vx`: Geschwindigkeit X in Zellen je Schritt<br>`vy`: Geschwindigkeit Y in Zellen je Schritt<br>`jump`: `true` bei einem Sprung (ungerichteter, stärkerer Impuls) | – | – |
-| `void step()` | Führt einen Simulationsschritt aus. | – | – | – |
-| `float h(int x, int y)` | Liefert die Höhe einer Zelle. | `x`: Zelle X<br>`y`: Zelle Y | Höhe der Oberfläche | – |
-| `double energy()` | Liefert die gesamte Wellenenergie (Summe der quadrierten Höhen). | – | Energie der Oberfläche | – |
-| `int width()` | Liefert die Breite der Oberfläche. | – | Zellen in X | – |
-| `int height()` | Liefert die Höhe der Oberfläche. | – | Zellen in Y | – |
-
-## `WetSurfacePass`
-
-```text
-final class WetSurfacePass
-```
-
-Screen-Space-Regenwellen, Pfützen und Nass-Roughness für Böden (`#1545`). Die Nässe je Pixel ist `rain · (1 − occlusion)`. Überdachte Pixel, deren Occlusion-Maske 1 ist, bleiben vollständig trocken: Albedo und Roughness werden unverändert übernommen. Auf nassen Pixeln sinkt die Roughness zu einem glatten Wert nahe 0,05, die Albedo wird dunkler. Regentropfen erzeugen Kreiswellen: Eine Welle breitet sich mit konstanter Geschwindigkeit aus und klingt mit dem Alter ab. Die Wellenhöhe wird als Helligkeitsänderung auf nassen Pixeln addiert. Das Modell ist ein CPU-Referenzpfad.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `WET_ROUGHNESS` | `float` | `0.05` | Glatte Roughness einer nassen Oberfläche. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `WetSurfacePass(int width, int height, float[] occlusion)` | Erstellt den Pass. | `width`: Breite in Pixeln (`> 0`)<br>`height`: Höhe in Pixeln (`> 0`)<br>`occlusion`: Occlusion-Maske, 1 = überdacht, Länge `width * height` | `IllegalArgumentException`: bei ungültigen Größen |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void addDrop(float x, float y, float birth)` | Fügt einen Regentropfen hinzu, der zum Zeitpunkt `birth` auf `(x, y)` auftrifft. | `x`: Position X in Pixeln<br>`y`: Position Y in Pixeln<br>`birth`: Zeitpunkt des Aufschlags in Sekunden | – | – |
-| `void apply(float[] albedo, float[] roughness, float rain, float time, float[] outAlbedo, float[] outRoughness)` | Berechnet die Nass-Ausgabe. | `albedo`: Albedo RGB je Pixel, Länge `width * height * 3`<br>`roughness`: Roughness je Pixel, Länge `width * height`<br>`rain`: Regenstärke im Bereich `[0, 1]`<br>`time`: Zeit in Sekunden<br>`outAlbedo`: Ziel für Albedo, gleiche Länge wie `albedo`<br>`outRoughness`: Ziel für Roughness, gleiche Länge wie `roughness` | – | `IllegalArgumentException`: bei falschen Längen oder `rain` außerhalb von \[0, 1\] |
-| `float ripple(float x, float y, float time)` | Summiert die Kreiswellen aller Tropfen an einer Pixelposition. | `x`: Pixel X (Mitte)<br>`y`: Pixel Y (Mitte)<br>`time`: Zeit in Sekunden | Wellenhöhe im Bereich `[-1, 1]` | – |

@@ -1,216 +1,137 @@
-# `de.swfdtf.graphics`: SimulatedDebugUtils bis SteeringBehaviors.Pursuit
+# `de.swfdtf.graphics`: Scene3DWorld bis ShaderValidatorCli
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
 
-## `SimulatedDebugUtils`
+## `Scene3DWorld`
 
 ```text
-final class SimulatedDebugUtils implements DebugUtilsBackend
+final class Scene3DWorld
 ```
 
-Headless-Referenz von `VK_EXT_debug_utils` (`#4646`): hält Objektnamen und baut aus Begin/End-Labels die Pass-Hierarchie auf, wie sie ein RenderDoc-Capture anzeigen würde. Kein echtes Vulkan, kein echter Capture.
+3D world graph holding `Node3D`s (meshes, 2.5D character billboards, LOD tiers with hysteresis, colliders, decals, 2D-to-3D render screens, hover highlights), `Light3D`s (directional + top-8 nearest point/spot lights), exponential height/distance `Fog3DConfig`, 0..24h `Skydome3D`, planar mirror reflection math, `InspectItemOverlay`, `Minimap3DProjector`, and value-type save/load `Scene3DSnapshot`.
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `SimulatedDebugUtils()` | Erzeugt das leere Backend. | – | – |
+| `Scene3DWorld()` | Creates an empty `Scene3DWorld`. | – | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `void setObjectName(VulkanObjectType type, long handle, String name)` | – | `type`<br>`handle`<br>`name` | – | – |
-| `void beginLabel(String name)` | – | `name` | – | – |
-| `void endLabel()` | – | – | – | – |
-| `String nameOf(long handle)` | Liefert den Namen eines Objekts (`TYP:Name`). | `handle`: Handle | Name oder `null`, wenn unbenannt | – |
-| `int namedObjectCount()` | Liefert die Zahl benannter Objekte. | – | Anzahl | – |
-| `List<SimulatedDebugUtils.LabelNode> roots()` | Liefert die Top-Level-Labels. | – | Wurzel-Kinder | – |
-| `boolean isBalanced()` | Prüft, ob alle Labels geschlossen wurden und nie ein `End` ohne `Begin` kam. | – | `true` bei korrekter Verschachtelung | – |
+| `void putNode(Scene3DWorld.Node3D node)` | Adds or replaces a `Node3D` by ID. | `node`: 3D node | – | – |
+| `List<Scene3DWorld.Node3D> getNodes()` | Returns immutable list of active 3D nodes. | – | list of nodes | – |
+| `Optional<Scene3DWorld.Node3D> getNode(String id)` | Finds an active 3D node by its unique identifier. | `id`: node identifier | matching `Node3D`, if present | – |
+| `int getActiveMeshCount()` | Returns active 3D mesh node count. | – | node count | – |
+| `void putLight(Scene3DWorld.Light3D light)` | Adds or replaces a light source. | `light`: light descriptor | – | – |
+| `List<Scene3DWorld.Light3D> selectTopNearestLights(Vector3f focusPoint, int maxLocal)` | Selects up to 8 nearest point/spot lights relative to `focusPoint` (Top-N selection), preserving directional lights automatically. | `focusPoint`: world reference point<br>`maxLocal`: max local lights (up to 8) | prioritized list of active lights | – |
+| `List<Scene3DWorld.Node3D> getSortedDrawNodes(Vector3f cameraPos)` | Returns nodes sorted back-to-front by camera distance when `Material3D#isTransparent()` is true, placing opaque nodes cleanly before transparent glass/water surfaces. | `cameraPos`: active camera world position | sorted node list for draw submission | – |
+| `Scene3DWorld.Node3D pickNode(Camera3D.Ray3D ray)` | Executes raycast hotspot picking (`pick3d`) returning the closest clicked node if hit. | `ray`: world-space ray from `Camera3D#screenPointToRay` | hit `Node3D`, or `null` if missed | – |
+| `Vector3f moveWithWallCollision(Vector3f currentPos, Vector3f deltaMove, float playerRadius)` | Resolves player 3D exploration movement with smooth AABB sliding against solid walls so players slide along walls cleanly without getting stuck or clipping through geometry. | `currentPos`: starting player position<br>`deltaMove`: desired displacement<br>`playerRadius`: player capsule horizontal half-extent | collision-resolved world position | – |
+| `static Matrix4f computePlanarReflectionMatrix(Vector3f planePoint, Vector3f planeNormal)` | Computes planar mirror reflection matrix across a plane defined by point `planePoint` and unit normal `planeNormal` (for the Queen's magic mirror pass). | `planePoint`: point on mirror plane<br>`planeNormal`: unit normal of mirror plane | JOML reflection `Matrix4f` | – |
+| `Scene3DWorld.Scene3DSnapshot captureSnapshot(Camera3D camera)` | Captures serializable value snapshot of camera + world objects for save slots. | `camera`: active 3D camera | immutable `Scene3DSnapshot` | – |
+| `void restoreSnapshot(Scene3DWorld.Scene3DSnapshot snap, Camera3D camera)` | Restores camera pose, skydome hour, and node coordinates from a saved snapshot. | `snap`: saved snapshot<br>`camera`: camera to restore | – | – |
+| `void reset()` | Clears all active 3D meshes and lights cleanly upon switching back to pure 2D scenes. | – | – | – |
+| `void setFogConfig(Scene3DWorld.Fog3DConfig fogConfig)` | Configures exponential fog settings. | `fogConfig`: fog settings | – | – |
+| `Scene3DWorld.Fog3DConfig getFogConfig()` | Returns active fog configuration. | – | `Fog3DConfig` | – |
+| `Scene3DWorld.Skydome3D getSkydome()` | Returns skydome controller. | – | `Skydome3D` | – |
+| `Scene3DWorld.InspectItemOverlay getInspectOverlay()` | Returns modal item inspection controller. | – | `InspectItemOverlay` | – |
 
-## `SimulatedDebugUtils.LabelNode`
-
-```text
-static final class SimulatedDebugUtils.LabelNode
-```
-
-Knoten der Label-Hierarchie.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String name()` | Liefert den Label-Namen. | – | Name | – |
-| `List<SimulatedDebugUtils.LabelNode> children()` | Liefert die verschachtelten Labels. | – | Kindknoten in Aufrufreihenfolge | – |
-| `String shape()` | Liefert die Struktur als Klammerausdruck, z. B. `Frame(Shadow(Cascade0),GBuffer)`. | – | Kurzschreibweise | – |
-
-## `SimulatedPipelineCompiler`
+## `Scene3DWorld.Fog3DConfig`
 
 ```text
-final class SimulatedPipelineCompiler implements PipelineLibraryBackend
+static final record Scene3DWorld.Fog3DConfig
 ```
 
-Headless Referenz-Implementierung von `PipelineLibraryBackend` (`#4628`, `#4629`). Ersetzt den Treiber-Shader-Compiler durch echte, aber synthetische CPU-Arbeit (Mischrunden einer Hash-Funktion): ein neu kompilierter Teil kostet Rechenzeit proportional zu seinem Anteil, ein Cache-Treffer und ein Link nur einen Bruchteil. Der Cache-Inhalt ist ein serialisiertes `Schlüssel → Binärblob`-Verzeichnis. Es wird keine GPU angesprochen; die Zeiten belegen das Zusammenspiel von Cache und Linker, nicht die Leistung eines echten Treibers.
+Exponential height and distance fog parameters (`fog3d`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `enabled` | `boolean` | whether fog is active |
+| `colorRgb` | `float[]` | fog RGB tint |
+| `density` | `float` | exponential distance density |
+| `heightFalloff` | `float` | vertical height falloff factor |
 
 **Felder und Konstanten**
 
 | Name | Typ | Wert | Beschreibung |
 | :--- | :--- | :--- | :--- |
-| `DEFAULT_COMPILE_ROUNDS` | `long` | `400000` | Mischrunden einer vollständigen Pipeline-Kompilierung. |
+| `NONE` | `Scene3DWorld.Fog3DConfig` | – | Disabled neutral fog config. |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `SimulatedPipelineCompiler(String gpuUuid, String driverVersion, boolean librarySupport, long compileRounds)` | Erzeugt einen Compiler. | `gpuUuid`: 32 Hex-Zeichen Geräte-UUID<br>`driverVersion`: Treiberversion<br>`librarySupport`: ob `VK_EXT_graphics_pipeline_library` verfügbar ist<br>`compileRounds`: Mischrunden je vollständiger Kompilierung | – |
+| `Fog3DConfig(boolean enabled, float[] colorRgb, float density, float heightFalloff)` | – | `enabled`<br>`colorRgb`<br>`density`<br>`heightFalloff` | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `static SimulatedPipelineCompiler create(String gpuUuid, String driverVersion)` | Erzeugt einen Compiler mit Library-Unterstützung und `DEFAULT_COMPILE_ROUNDS`. | `gpuUuid`: 32 Hex-Zeichen Geräte-UUID<br>`driverVersion`: Treiberversion | Compiler | – |
-| `String gpuUuid()` | – | – | – | – |
-| `String driverVersion()` | – | – | – | – |
-| `void loadCache(byte[] data)` | – | `data` | – | – |
-| `byte[] cacheData()` | – | – | – | – |
-| `long createPipeline(String key)` | – | `key` | – | – |
-| `void destroyPipeline(long handle)` | – | `handle` | – | – |
-| `boolean supportsGraphicsPipelineLibrary()` | – | – | – | – |
-| `long compilePart(PipelineLibraryBackend.Part part, String key)` | – | `part`<br>`key` | – | – |
-| `long link(long[] parts)` | – | `parts` | – | – |
-| `int compiledCount()` | Anzahl tatsächlich kompilierter Objekte (Cache-Fehlschläge). | – | Anzahl | – |
-| `int cacheHitCount()` | Anzahl der aus dem Cache bedienten Erzeugungen. | – | Anzahl | – |
-| `int linkCount()` | Anzahl durchgeführter Link-Vorgänge. | – | Anzahl | – |
-| `int liveCount()` | Anzahl lebender Pipelines und Libraries (Leck-Prüfung). | – | Anzahl | – |
+| `Scene3DWorld.Fog3DConfig lerp(Scene3DWorld.Fog3DConfig other, float t)` | Linearly interpolates fog color and density during `scene` transitions. | `other`: target fog configuration<br>`t`: blend factor in `[0, 1]` | interpolated `Fog3DConfig` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean enabled()` | – | – | – | – |
+| `float[] colorRgb()` | – | – | – | – |
+| `float density()` | – | – | – | – |
+| `float heightFalloff()` | – | – | – | – |
 
-## `SimulatedSpirvCompiler`
+## `Scene3DWorld.InspectItemOverlay`
 
 ```text
-final class SimulatedSpirvCompiler implements SpecConstantVariantSet.ModuleCompiler
+static final class Scene3DWorld.InspectItemOverlay
 ```
 
-Headless-Referenz eines SPIR-V-Compilers (`#4641`): validiert nur die GLSL-Kopfzeile und zählt Module. Es wird kein echtes SPIR-V erzeugt (kein `glslang`/`shaderc` im Build).
+Modal 360-degree item inspection state isolating object rotation &amp; zoom from the main exploration camera.
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `SimulatedSpirvCompiler()` | Erzeugt den Compiler. | – | – |
+| `InspectItemOverlay()` | Creates an idle `InspectItemOverlay`. | – | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `long compile(String shaderName, String glslSource)` | – | `shaderName`<br>`glslSource` | – | – |
-| `int moduleCount()` | Liefert die Zahl kompilierter Module. | – | Anzahl der `compile`-Aufrufe | – |
-| `String source(long module)` | Liefert die Quelle eines Moduls. | `module`: Handle aus `compile` | GLSL-Quelle | – |
+| `void open(String itemId)` | Opens modal inspection for `itemId`. | `itemId`: clue/prop ID | – | – |
+| `void orbit(float dYaw, float dPitch, float dZoom)` | Rotates inspected prop freely across 360° and adjusts zoom. | `dYaw`: yaw delta degrees<br>`dPitch`: pitch delta degrees<br>`dZoom`: zoom delta | – | – |
+| `void close()` | Closes modal cleanly. | – | – | – |
+| `boolean isOpen()` | Returns whether modal is open. | – | true if open | – |
+| `String getItemId()` | Returns inspected item ID. | – | item ID | – |
+| `float getYawDegrees()` | Returns current rotation yaw. | – | yaw degrees | – |
+| `float getZoom()` | Returns current inspection zoom. | – | zoom multiplier | – |
 
-## `SimulatedSwapchainDriver`
-
-```text
-final class SimulatedSwapchainDriver implements SwapchainDriver
-```
-
-Headless Referenz-Implementierung von `SwapchainDriver` (`#4632`). Bildet die für einen Resize-Sturm relevanten Treiberregeln nach: Die Surface hat eine veränderliche Fenstergröße (`setSurfaceExtent`); eine Swapchain mit abweichender Größe liefert beim Acquire/Present `OUT_OF_DATE`, bei `setSuboptimalOnPresent` `SUBOPTIMAL`; `0×0` ist beim Erzeugen ungültig, und ein Acquire mit unendlichem Timeout auf einer minimierten Surface würde für immer blockieren — das Referenzgerät wirft dafür `IllegalStateException`, statt zu hängen; mit endlicher Frist meldet es `TIMEOUT`. Gebucht werden lebende Swapchains, Images und deren Bytes.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimulatedSwapchainDriver(List<SwapchainDriver.SurfaceFormat> formats, Set<SwapchainDriver.PresentMode> modes, int width, int height)` | Erzeugt eine Surface. | `formats`: unterstützte Formate<br>`modes`: unterstützte Present-Modi<br>`width`: Anfangsbreite<br>`height`: Anfangshöhe | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SimulatedSwapchainDriver desktop(int width, int height)` | Typische Desktop-Surface mit SDR, HDR10, scRGB und allen drei Present-Modi. | `width`: Anfangsbreite<br>`height`: Anfangshöhe | Treiber | – |
-| `void setSurfaceExtent(int width, int height)` | Setzt die Fenstergröße der Surface (Fenstersystem). `0×0` entspricht einem minimierten Fenster. | `width`: Breite<br>`height`: Höhe | – | – |
-| `void setSuboptimalOnPresent(boolean value)` | Legt fest, dass `present` `SUBOPTIMAL` statt `SUCCESS` meldet. | `value`: `true` für `SUBOPTIMAL` | – | – |
-| `List<SwapchainDriver.SurfaceFormat> surfaceFormats()` | – | – | – | – |
-| `Set<SwapchainDriver.PresentMode> presentModes()` | – | – | – | – |
-| `SwapchainDriver.SurfaceCapabilities capabilities()` | – | – | – | – |
-| `long createSwapchain(SwapchainDriver.SwapchainCreateInfo info)` | – | `info` | – | – |
-| `SwapchainDriver.Acquired acquire(long swapchain, long timeoutNanos)` | – | `swapchain`<br>`timeoutNanos` | – | – |
-| `SwapchainDriver.Result present(long swapchain, int imageIndex)` | – | `swapchain`<br>`imageIndex` | – | – |
-| `void destroySwapchain(long swapchain)` | – | `swapchain` | – | – |
-| `void deviceWaitIdle()` | – | – | – | – |
-| `int liveSwapchains()` | Anzahl lebender Swapchains. | – | Anzahl | – |
-| `int liveImages()` | Anzahl lebender Swapchain-Images. | – | Anzahl | – |
-| `long liveBytes()` | Bytes aller lebenden Swapchain-Images. | – | Bytes | – |
-| `long peakBytes()` | Höchststand der gebuchten Bytes. | – | Bytes | – |
-| `int timeoutCount()` | Anzahl der Acquire-Aufrufe, die auf einer minimierten Surface in die Frist gelaufen sind. | – | Anzahl | – |
-| `int createdCount()` | Anzahl insgesamt erzeugter Swapchains. | – | Anzahl | – |
-| `int destroyedCount()` | Anzahl insgesamt zerstörter Swapchains. | – | Anzahl | – |
-
-## `SimulatedValidationLayer`
+## `Scene3DWorld.Light3D`
 
 ```text
-final class SimulatedValidationLayer
+static final record Scene3DWorld.Light3D
 ```
 
-Headless Nachbildung der Image-Layout-Prüfung der Khronos-Validation-Layer (`#4631`): verfolgt je Image das zuletzt per Barrier gesetzte Layout und meldet eine fehlerhafte Barrier (`oldLayout` passt nicht zum tatsächlichen Layout) wie `VUID-VkImageMemoryBarrier-oldLayout-01197` über den `VkDebugMessenger`.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SimulatedValidationLayer(VkDebugMessenger messenger)` | Erzeugt die Prüfschicht. | `messenger`: Ziel der Meldungen | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void cmdImageBarrier(long image, DynamicRenderingEncoder.ImageLayout oldLayout, DynamicRenderingEncoder.ImageLayout newLayout)` | Zeichnet eine Image-Barrier auf (`vkCmdPipelineBarrier2`) und prüft `oldLayout`. | `image`: Image-Handle<br>`oldLayout`: in der Barrier angegebenes altes Layout<br>`newLayout`: neues Layout | – | – |
-
-## `Skeletal2DAdapter`
-
-```text
-interface Skeletal2DAdapter
-```
-
-Modular plugin adapter contract for 2D skeletal and mesh-deformed portrait/character runtimes compatible with Spine, DragonBones, and custom procedural rig backends (`#0213`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String getFormatName()` | Returns the runtime backend format identifier (e.g. `"Spine"`, `"DragonBones"`). | – | skeletal backend format name | – |
-| `void setAnimation(String animationName, boolean loop, double mixDurationSeconds)` | Switches or crossfades to `animationName`. | `animationName`: target animation clip name<br>`loop`: whether playback loops<br>`mixDurationSeconds`: crossfade mix time in seconds | – | – |
-| `String getCurrentAnimation()` | Returns the currently active animation clip name. | – | active animation name, or empty string if none | – |
-| `void update(double dt)` | Advances skeletal timeline playback by `dt` seconds. | `dt`: elapsed frame delta in seconds | – | – |
-| `List<Skeletal2DAdapter.BonePose> getWorldBonePoses()` | Returns an immutable list of resolved `BonePose` transforms for the current frame. | – | immutable bone pose list | – |
-| `List<Skeletal2DAdapter.SlotAttachment> getResolvedSlots()` | Returns an immutable list of resolved `SlotAttachment`s sorted in ascending draw order. | – | immutable slot list | – |
-| `List<Skeletal2DAdapter.MeshDeformVertex> getSlotMeshVertices(String slotName)` | Returns optional mesh-deformed vertices for `slotName`, or an empty list for rigid quads. | `slotName`: slot identifier | immutable deformed vertex list | – |
-| `float getPreferredWidth()` | Returns preferred logical width for layout when embedded inside a `SpriteNode`. | – | preferred width in logical pixels | – |
-| `float getPreferredHeight()` | Returns preferred logical height for layout when embedded inside a `SpriteNode`. | – | preferred height in logical pixels | – |
-
-## `Skeletal2DAdapter.BonePose`
-
-```text
-static final record Skeletal2DAdapter.BonePose
-```
-
-Resolved world-space 2D bone transform produced by the skeletal backend.
+3D scene light source (directional sun/moon or attenuated local point/spot light).
 
 **Komponenten**
 
 | Name | Typ | Beschreibung |
 | :--- | :--- | :--- |
-| `name` | `String` | bone identifier |
-| `parentName` | `String` | optional parent bone name (nullable for root) |
-| `x` | `float` | world/local canvas X offset relative to displayable origin |
-| `y` | `float` | world/local canvas Y offset relative to displayable origin |
-| `rotationDeg` | `float` | bone rotation in degrees |
-| `scaleX` | `float` | horizontal scale multiplier |
-| `scaleY` | `float` | vertical scale multiplier |
+| `id` | `String` | unique light ID |
+| `directional` | `boolean` | `true` for infinite sun/moon light, `false` for local point/spot |
+| `posOrDir` | `Vector3f` | world position (point) or direction (directional) |
+| `colorRgb` | `float[]` | straight RGB color |
+| `radius` | `float` | influence radius (ignored when directional) |
+| `intensity` | `float` | brightness multiplier |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `BonePose(String name, String parentName, float x, float y, float rotationDeg, float scaleX, float scaleY)` | – | `name`<br>`parentName`<br>`x`<br>`y`<br>`rotationDeg`<br>`scaleX`<br>`scaleY` | – |
+| `Light3D(String id, boolean directional, Vector3f posOrDir, float[] colorRgb, float radius, float intensity)` | – | `id`<br>`directional`<br>`posOrDir`<br>`colorRgb`<br>`radius`<br>`intensity` | – |
 
 **Methoden**
 
@@ -219,36 +140,149 @@ Resolved world-space 2D bone transform produced by the skeletal backend.
 | `final String toString()` | – | – | – | – |
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `String parentName()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `float rotationDeg()` | – | – | – | – |
-| `float scaleX()` | – | – | – | – |
-| `float scaleY()` | – | – | – | – |
+| `String id()` | – | – | – | – |
+| `boolean directional()` | – | – | – | – |
+| `Vector3f posOrDir()` | – | – | – | – |
+| `float[] colorRgb()` | – | – | – | – |
+| `float radius()` | – | – | – | – |
+| `float intensity()` | – | – | – | – |
 
-## `Skeletal2DAdapter.MeshDeformVertex`
+## `Scene3DWorld.Minimap3DProjector`
 
 ```text
-static final record Skeletal2DAdapter.MeshDeformVertex
+static final record Scene3DWorld.Minimap3DProjector
 ```
 
-Deformed 2D mesh vertex for free-form mesh (FFM) bone-weighted portrait attachments.
+Projects world XZ coordinates onto a 2D HUD minimap rectangle accurate to within 1 pixel.
 
 **Komponenten**
 
 | Name | Typ | Beschreibung |
 | :--- | :--- | :--- |
-| `x` | `float` | deformed local X coordinate |
-| `y` | `float` | deformed local Y coordinate |
-| `u` | `float` | normalized texture U coordinate |
-| `v` | `float` | normalized texture V coordinate |
+| `worldMinX` | `float` | world X lower bound |
+| `worldMaxX` | `float` | world X upper bound |
+| `worldMinZ` | `float` | world Z lower bound |
+| `worldMaxZ` | `float` | world Z upper bound |
+| `mapX` | `float` | HUD minimap left X |
+| `mapY` | `float` | HUD minimap top Y |
+| `mapWidth` | `float` | HUD minimap width in px |
+| `mapHeight` | `float` | HUD minimap height in px |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `MeshDeformVertex(float x, float y, float u, float v)` | – | `x`<br>`y`<br>`u`<br>`v` | – |
+| `Minimap3DProjector(float worldMinX, float worldMaxX, float worldMinZ, float worldMaxZ, float mapX, float mapY, float mapWidth, float mapHeight)` | – | `worldMinX`<br>`worldMaxX`<br>`worldMinZ`<br>`worldMaxZ`<br>`mapX`<br>`mapY`<br>`mapWidth`<br>`mapHeight` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float[] projectWorldXzToMap(float worldX, float worldZ)` | Maps world `(x, z)` to 2D minimap `[px, py]` coordinates. | `worldX`: world X<br>`worldZ`: world Z | 2-element `[mapPx, mapPy]` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float worldMinX()` | – | – | – | – |
+| `float worldMaxX()` | – | – | – | – |
+| `float worldMinZ()` | – | – | – | – |
+| `float worldMaxZ()` | – | – | – | – |
+| `float mapX()` | – | – | – | – |
+| `float mapY()` | – | – | – | – |
+| `float mapWidth()` | – | – | – | – |
+| `float mapHeight()` | – | – | – | – |
+
+## `Scene3DWorld.Node3D`
+
+```text
+static final class Scene3DWorld.Node3D
+```
+
+Clickable/interactive 3D stage node wrapping a `Mesh3D`, transform, material, LOD tier, optional 2.5D character billboard mode, optional collision AABB, and polygon-offset decal metadata.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Node3D(String id, Mesh3D mesh, Material3D material)` | Creates a named `Node3D`. | `id`: unique identifier<br>`mesh`: mesh geometry<br>`material`: surface material (defaults to white PBR if null) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Scene3DWorld.Node3D setPosition(float x, float y, float z)` | Sets world position. | `x`: world X position<br>`y`: world Y position<br>`z`: world Z position | this node for chaining | – |
+| `Scene3DWorld.Node3D setRotationDeg(float rx, float ry, float rz)` | Sets Euler rotation in degrees. | `rx`: X rotation in degrees<br>`ry`: Y rotation in degrees<br>`rz`: Z rotation in degrees | this node for chaining | – |
+| `Scene3DWorld.Node3D setScale(float sx, float sy, float sz)` | Sets scale multiplier. | `sx`: X scale factor<br>`sy`: Y scale factor<br>`sz`: Z scale factor | this node for chaining | – |
+| `Matrix4f computeModelMatrix()` | Computes world transform matrix. | – | JOML model matrix | – |
+| `Vector3f computeBillboardNormalTowardCamera(Vector3f cameraPos)` | Computes billboard model matrix orienting the sprite quad normal cleanly toward `cameraPos`. | `cameraPos`: active camera position | world-space billboard normal direction | – |
+| `Mesh3D.BoundingBox3D computeWorldAabb()` | Evaluates world-space AABB scaled and translated from local mesh bounds. | – | world AABB | – |
+| `void configureLod(Mesh3D lowMesh, float switchDist, float hysteresisBand)` | Configures lower-poly LOD mesh with anti-popping hysteresis band. | `lowMesh`: simplified mesh for distant rendering<br>`switchDist`: transition distance<br>`hysteresisBand`: hysteresis width avoiding boundary flickering | – | – |
+| `int selectLod(float distanceToCamera)` | Updates active LOD tier with hysteresis buffer. | `distanceToCamera`: camera distance | active LOD tier index (`0` = high, `1` = low) | – |
+| `Mesh3D getActiveMesh()` | Returns active mesh (high or low LOD). | – | selected `Mesh3D` | – |
+| `String getId()` | Returns node ID. | – | id | – |
+| `Mesh3D getMesh()` | Returns base mesh. | – | mesh | – |
+| `Material3D getMaterial()` | Returns material. | – | material | – |
+| `void setMaterial(Material3D material)` | Replaces material override. | `material`: new material | – | – |
+| `Vector3f getPosition()` | Returns world position copy. | – | position | – |
+| `Scene3DWorld.Node3D setBillboard2d(boolean billboard2d)` | Marks 2.5D character billboard behavior. | `billboard2d`: `true` for camera-facing billboard | this node for chaining | – |
+| `boolean isBillboard2d()` | Returns whether 2.5D billboard orientation is active. | – | billboard flag | – |
+| `void setHoveredHighlight(boolean hovered)` | Marks whether pick3d ray hit is highlighting this node. | `hovered`: true if aimed at | – | – |
+| `boolean isHoveredHighlight()` | Returns hover highlight state. | – | true if highlighted | – |
+| `Scene3DWorld.Node3D setClickLabelTarget(String labelTarget)` | Sets script label jumped to on `pick3d` click. | `labelTarget`: target label name | this node for chaining | – |
+| `String getClickLabelTarget()` | Returns target click label. | – | target label or null | – |
+| `Scene3DWorld.Node3D setCollisionSolid(boolean solid)` | Sets collision solidity for 3D exploration sliding. | `solid`: `true` if solid collider | this node for chaining | – |
+| `boolean isCollisionSolid()` | Returns whether solid collision is active. | – | true if solid | – |
+| `Scene3DWorld.Node3D setPolygonOffsetFactor(float factor)` | Configures decal polygon offset to prevent Z-fighting on floors. | `factor`: polygon offset factor | this node for chaining | – |
+| `float getPolygonOffsetFactor()` | Returns polygon offset factor. | – | offset factor | – |
+| `Scene3DWorld.Node3D setAttached2dSceneTag(String sceneTag)` | Binds a live 2D stage texture tag to project onto this 3D mesh surface. | `sceneTag`: 2D surface tag | this | – |
+| `String getAttached2dSceneTag()` | Returns attached 2D render-to-texture surface tag. | – | tag or null | – |
+
+## `Scene3DWorld.Scene3DPreloader`
+
+```text
+static final class Scene3DWorld.Scene3DPreloader
+```
+
+Monotonic 3D scene preloading progress tracker (`0.0f -> 1.0f`) driving loading screens.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Scene3DPreloader(int totalAssets)` | Creates a preloader for `totalAssets` items. | `totalAssets`: item count | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void markAssetLoaded()` | Advances completed item count by 1. | – | – | – |
+| `float getProgress()` | Returns monotonic progress in `[0.0f, 1.0f]`. | – | normalized progress | – |
+
+## `Scene3DWorld.Scene3DSnapshot`
+
+```text
+static final record Scene3DWorld.Scene3DSnapshot
+```
+
+Value-type save/load snapshot capturing active 3D camera pose and all spawned node coordinates.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `camX` | `float` | camera position X |
+| `camY` | `float` | camera position Y |
+| `camZ` | `float` | camera position Z |
+| `targetX` | `float` | look-at target X |
+| `targetY` | `float` | look-at target Y |
+| `targetZ` | `float` | look-at target Z |
+| `hourOfDay` | `float` | skydome hour |
+| `nodePoses` | `Map<String, float[]>` | serialized node coordinate triples keyed by node ID |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Scene3DSnapshot(float camX, float camY, float camZ, float targetX, float targetY, float targetZ, float hourOfDay, Map<String, float[]> nodePoses)` | – | `camX`<br>`camY`<br>`camZ`<br>`targetX`<br>`targetY`<br>`targetZ`<br>`hourOfDay`<br>`nodePoses` | – |
 
 **Methoden**
 
@@ -257,69 +291,117 @@ Deformed 2D mesh vertex for free-form mesh (FFM) bone-weighted portrait attachme
 | `final String toString()` | – | – | – | – |
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `float u()` | – | – | – | – |
-| `float v()` | – | – | – | – |
+| `float camX()` | – | – | – | – |
+| `float camY()` | – | – | – | – |
+| `float camZ()` | – | – | – | – |
+| `float targetX()` | – | – | – | – |
+| `float targetY()` | – | – | – | – |
+| `float targetZ()` | – | – | – | – |
+| `float hourOfDay()` | – | – | – | – |
+| `Map<String, float[]> nodePoses()` | – | – | – | – |
 
-## `Skeletal2DAdapter.SimpleRigAdapter`
+## `Scene3DWorld.Skydome3D`
 
 ```text
-static final class Skeletal2DAdapter.SimpleRigAdapter implements Skeletal2DAdapter
+static final class Scene3DWorld.Skydome3D
 ```
 
-Built-in lightweight Spine/DragonBones-compatible keyframe rig adapter ready for tests and procedural plugin prototypes.
+Animated 0..24h time-of-day skydome sun direction &amp; starfield intensity calculator.
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `SimpleRigAdapter(String formatName, float preferredWidth, float preferredHeight)` | Creates a built-in skeletal 2D rig adapter. | `formatName`: format tag (e.g. `"Spine-JSON"` or `"DragonBones"`)<br>`preferredWidth`: natural portrait width in logical pixels<br>`preferredHeight`: natural portrait height in logical pixels | – |
+| `Skydome3D()` | Creates a skydome initialized to noon (`12.0f`). | – | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `Skeletal2DAdapter.SimpleRigAdapter putBone(Skeletal2DAdapter.BonePose bone)` | Registers or updates a bone definition. | `bone`: bone pose | `this` for fluent chaining | – |
-| `Skeletal2DAdapter.SimpleRigAdapter putSlot(Skeletal2DAdapter.SlotAttachment slot)` | Registers or updates a slot attachment. | `slot`: slot attachment | `this` for fluent chaining | – |
-| `Skeletal2DAdapter.SimpleRigAdapter registerClip(String animationName, double durationSec)` | Registers an animation clip duration in seconds. | `animationName`: clip identifier<br>`durationSec`: duration in seconds (`> 0`) | `this` for fluent chaining | – |
-| `String getFormatName()` | – | – | – | – |
-| `void setAnimation(String animationName, boolean loop, double mixDurationSeconds)` | – | `animationName`<br>`loop`<br>`mixDurationSeconds` | – | – |
-| `String getCurrentAnimation()` | – | – | – | – |
-| `void update(double dt)` | – | `dt` | – | – |
-| `double getNormalizedTime()` | Returns current normalized clip progress in `[0, 1]`. | – | normalized clip progress | – |
-| `double getMixRemaining()` | Returns remaining mix transition time in seconds. | – | remaining mix duration | – |
-| `List<Skeletal2DAdapter.BonePose> getWorldBonePoses()` | – | – | – | – |
-| `List<Skeletal2DAdapter.SlotAttachment> getResolvedSlots()` | – | – | – | – |
-| `float getPreferredWidth()` | – | – | – | – |
-| `float getPreferredHeight()` | – | – | – | – |
+| `void setHourOfDay(float hour)` | Sets continuous time of day wrapped cleanly in `[0, 24)`. | `hour`: hour of day | – | – |
+| `float getHourOfDay()` | Returns current hour in `[0, 24)`. | – | hour of day | – |
+| `Vector3f computeSunDirection()` | Computes sun direction vector cleanly oscillating with `hourOfDay` (highest +Y at noon `12.0`, below horizon -Y at midnight `0.0`). | – | normalized sun direction vector | – |
+| `float computeStarIntensity()` | Returns star visibility intensity in `[0, 1]` peaking at midnight and 0 during daylight. | – | starfield intensity | – |
 
-## `Skeletal2DAdapter.SlotAttachment`
+## `SceneController`
 
 ```text
-static final record Skeletal2DAdapter.SlotAttachment
+final class SceneController
 ```
 
-Drawable slot attachment bound to a bone.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `slotName` | `String` | slot identifier |
-| `boneName` | `String` | controlling bone identifier |
-| `attachmentName` | `String` | active attachment or skin region name |
-| `textureId` | `int` | OpenGL texture handle (`0` in headless mode) |
-| `alpha` | `float` | slot opacity in `[0, 1]` |
-| `width` | `float` | attachment width in logical pixels |
-| `height` | `float` | attachment height in logical pixels |
-| `drawOrder` | `int` | ascending draw order index |
+High-level visual stage controller exposed as `scene` inside `@->{ ... }<<` Java blocks and driven by `ScriptRuntime`. Manages semantic tag-based backgrounds and character sprites on `SceneGraph` layers, automatically replacing matching sprite tags while preserving position and transform when no new `at <position>` is specified.
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `SlotAttachment(String slotName, String boneName, String attachmentName, int textureId, float alpha, float width, float height, int drawOrder)` | – | `slotName`<br>`boneName`<br>`attachmentName`<br>`textureId`<br>`alpha`<br>`width`<br>`height`<br>`drawOrder` | – |
+| `SceneController(SceneGraph sceneGraph)` | Creates a headless-safe `SceneController` without OpenGL texture uploads. | `sceneGraph`: target scene graph | – |
+| `SceneController(SceneGraph sceneGraph, TextureManager textureManager, EngineLogger logger, Path projectRoot, boolean glTextureUploadEnabled)` | Creates a `SceneController` bound to a `SceneGraph` and optional `TextureManager`. | `sceneGraph`: target scene graph<br>`textureManager`: optional texture manager (nullable in headless runs)<br>`logger`: structured engine logger<br>`projectRoot`: optional project root directory for asset path resolution<br>`glTextureUploadEnabled`: whether to decode/upload GPU textures immediately | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setCanvasSize(float width, float height)` | Setzt die Entwurfsgröße der Bühne, die Hintergründe ausfüllen (`--width`, `--height`). | `width`: Breite in logischen Pixeln (positiv)<br>`height`: Höhe in logischen Pixeln (positiv) | – | – |
+| `void setScene(String sceneName, String transitionExpr)` | Switches the background scene, clears active master-layer sprites, and optionally triggers a transition. | `sceneName`: background tag or relative asset path<br>`transitionExpr`: transition expression (nullable) | – | – |
+| `SpriteNode showSprite(String tag, List<String> attributes, String positionOrTransform, String transitionExpr)` | Shows or updates a tagged sprite on the master stage layer. If a sprite with the same semantic `tag` is already visible on stage and `positionOrTransform` is `null` or blank, its existing position/transform is preserved automatically while its attributes/texture update. | `tag`: semantic sprite tag (e.g., `"lena"`)<br>`attributes`: attribute qualifiers (e.g., `["happy", "winter"]`)<br>`positionOrTransform`: optional `at <pos>` name (nullable)<br>`transitionExpr`: optional `with <transition>` expression (nullable) | the active `SpriteNode` on the master layer | – |
+| `boolean hideSprite(String tag, String transitionExpr)` | Hides (removes) a tagged sprite from the master stage layer. | `tag`: semantic sprite tag<br>`transitionExpr`: optional transition expression (nullable) | `true` if a matching sprite was present and removed | – |
+| `void registerImageDefinition(String key, String assetPath)` | Registers a named image alias (e.g., from `image bg_room = "assets/images/bg/room.png"`). | `key`: image tag or combined key<br>`assetPath`: asset path relative to project root | – | – |
+| `void registerTransform(String name, Transform2D transform)` | Registers a named `Transform2D` preset (e.g., from `transform` declarations). | `name`: transform name<br>`transform`: transform prototype | – | – |
+| `void registerTransformSteps(String name, List<VJavaAst.AtlStep> steps)` | Registers executable ATL keyframes for a named `transform` declaration so subsequent `show <tag> at <name>` animations play and loop automatically over frames. | `name`: transform name<br>`steps`: ATL timeline steps | – | – |
+| `void attachAtlTransform(String tag, List<VJavaAst.AtlStep> steps)` | Attaches and starts an executable `ATLTransform` on an active sprite tag. Clears `xalign`/`yalign` automatically when `xpos`/`ypos` are explicitly set. | `tag`: target sprite tag<br>`steps`: ATL steps to execute | – | – |
+| `void moveSprite(String tag, float x, float y)` | Moves an active sprite immediately to `(x, y)` in logical stage coordinates (for Java blocks). Safe no-op if `tag` is not currently visible on stage. | `tag`: sprite tag<br>`x`: target X coordinate<br>`y`: target Y coordinate | – | – |
+| `void moveSprite(String tag, float x, float y, double durationSeconds, String easing)` | Moves an active sprite to `(x, y)` immediately or animated over `durationSeconds`. Safe no-op if `tag` is not currently visible on stage. | `tag`: sprite tag<br>`x`: target X coordinate<br>`y`: target Y coordinate<br>`durationSeconds`: tween duration in seconds (`<= 0` places immediately)<br>`easing`: easing curve name | – | – |
+| `void registerLayeredImage(VJavaAst.LayeredImageDef def)` | Registers a composite `VJavaAst.LayeredImageDef` definition by its tag name so subsequent `showSprite(String, List, String, String)` calls create/update a `LayeredImage`-backed `SpriteNode`. | `def`: layered image AST definition | – | – |
+| `VJavaAst.LayeredImageDef getLayeredImageDefinition(String name)` | Returns a registered `VJavaAst.LayeredImageDef` for `name`, or `null`. | `name`: layered image tag name | registered definition or `null` | – |
+| `void setStateContext(StateStore stateStore, PersistentAccess persistentAccess)` | Binds optional `StateStore` and `PersistentAccess` context used when evaluating conditional layers inside `LayeredImage` sprites. | `stateStore`: mutable variable store (nullable)<br>`persistentAccess`: persistent storage (nullable) | – | – |
+| `void update(double dt)` | Advances time-dependent displayables and active ATL keyframe timelines on stage sprites. | `dt`: elapsed frame delta in seconds | – | – |
+| `void updateAtl(double dt)` | Advances active ATL keyframe timelines attached to stage sprites by `dt` seconds. | `dt`: elapsed frame delta in seconds | – | – |
+| `SpriteNode spawnSprite(String tag, String imageOrPath, Float x, Float y)` | Dynamically spawns a temporary or pooled sprite instance on the master stage without requiring a prior `define`/`image` entry when an asset path is supplied. | `tag`: unique dynamic sprite tag<br>`imageOrPath`: registered image tag or relative asset path<br>`x`: optional initial X coordinate (nullable defaults to centered)<br>`y`: optional initial Y coordinate (nullable defaults to centered) | spawned `SpriteNode` | – |
+| `boolean despawnSprite(String tag)` | Despawns `tag` completely from the scene graph, sprite map, ATL registry, and motion controller. | `tag`: sprite tag to despawn | `true` if a sprite was active and removed | – |
+| `void setYSortEnabled(boolean enabled)` | Enables or disables Y-position depth sorting on the master sprite layer. | `enabled`: `true` to render sprites with higher Y in front of sprites with lower Y | – | – |
+| `void setTimeScale(float timeScale)` | Sets the global motion/ATL time dilation factor (`1.0f` = normal speed). | `timeScale`: time dilation factor (`>= 0`) | – | – |
+| `void updateMotion(double dt, ObjectMotionController.MotionInput motionInput)` | Advances active displayables plus sprite movement tweens, WASD controls, 2D physics, camera follow offsets, layer shakes, and collision triggers using `motionInput`. | `dt`: elapsed frame delta in seconds<br>`motionInput`: frame movement and jump input (nullable) | – | – |
+| `ObjectMotionController getMotionController()` | Returns the interactive motion, WASD, physics, and collision controller for stage sprites. | – | stage `ObjectMotionController` | – |
+| `SceneController.StageSnapshot snapshotState()` | Captures a deterministic snapshot of the current background and active master sprites. | – | stage snapshot | – |
+| `void restoreState(SceneController.StageSnapshot snapshot)` | Restores stage background, sprites, and motion/physics state cleanly from `StageSnapshot`. | `snapshot`: stage snapshot to restore | – | – |
+| `void clearMasterSprites()` | Clears all sprites on the master layer without modifying the background. | – | – | – |
+| `SpriteNode getActiveSprite(String tag)` | Returns the active sprite node for the given tag. | `tag`: sprite tag to look up | active sprite node for `tag`, or `null` | – |
+| `Map<String, SpriteNode> getActiveSprites()` | Returns an immutable view of currently active sprites keyed by tag. | – | immutable view of currently active sprites by tag | – |
+| `String getBackgroundTag()` | Returns the active background tag, if any. | – | active background tag or `null` | – |
+| `SpriteNode getBackgroundNode()` | Returns the active background node, if any. | – | active background node or `null` | – |
+| `Path getEffectiveAssetPath(String assetPath)` | Liefert den tatsächlich wirksamen Dateipfad eines Assets unter Berücksichtigung eines aktiven Mod-Overlays im `TextureManager` (`#5844`). | `assetPath`: relativer oder absoluter Asset-Pfad | aufgelöster Dateipfad oder `null` bei leerem Pfad | – |
+| `Path getEffectiveBackgroundPath()` | Liefert den aktuell wirksamen Dateipfad des aktiven Hintergrundbilds (`#5844`). | – | Dateipfad des Hintergrundbilds (Original oder Mod-Überlagerung) oder `null` | – |
+| `void refreshActiveAssets()` | Aktualisiert Hintergrund- und Sprite-Texturen nach einem Wechsel des Mod-Overlays sofort (`#5844`). | – | – | – |
+| `String getLastTransitionExpr()` | Returns the most recent transition expression requested. | – | most recent transition expression requested, or `null` | – |
+| `SceneGraph getSceneGraph()` | Returns the underlying `SceneGraph`. | – | underlying `SceneGraph` | – |
+| `void setTransitionListener(BiConsumer<String, String> listener)` | Sets a listener invoked whenever `setScene`, `showSprite`, or `hideSprite` requests a visual transition. | `listener`: consumer receiving `(contextKey, transitionExpr)` | – | – |
+| `void setProjectRoot(Path projectRoot)` | Updates the project root used to resolve relative `assets/` files. | `projectRoot`: project directory path | – | – |
+| `String imagePath(String nameOrPath)` | Pfad zu einem Bildnamen aus `image`-Zeilen oder dem Bilderordner; Pfade bleiben. | `nameOrPath`: Bildname oder Datei | Pfad relativ zum Projekt | – |
+
+## `SceneController.StageEntry`
+
+```text
+static final record SceneController.StageEntry
+```
+
+Immutable serializable snapshot of a single visible sprite or background on stage.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `tag` | `String` | semantic tag (e.g., `"lena"`) |
+| `attributes` | `List<String>` | active sprite attributes (e.g., `["happy", "winter"]`) |
+| `positionName` | `String` | named preset or transform name (nullable) |
+| `assetPath` | `String` | resolved asset path (nullable) |
+| `transform` | `Transform2D` | copied transform state |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StageEntry(String tag, List<String> attributes, String positionName, String assetPath, Transform2D transform)` | Normalizes null collections and copies the node transform defensively. | `tag`<br>`attributes`<br>`positionName`<br>`assetPath`<br>`transform` | – |
 
 **Methoden**
 
@@ -328,144 +410,36 @@ Drawable slot attachment bound to a bone.
 | `final String toString()` | – | – | – | – |
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
-| `String slotName()` | – | – | – | – |
-| `String boneName()` | – | – | – | – |
-| `String attachmentName()` | – | – | – | – |
-| `int textureId()` | – | – | – | – |
-| `float alpha()` | – | – | – | – |
-| `float width()` | – | – | – | – |
-| `float height()` | – | – | – | – |
-| `int drawOrder()` | – | – | – | – |
+| `String tag()` | – | – | – | – |
+| `List<String> attributes()` | – | – | – | – |
+| `String positionName()` | – | – | – | – |
+| `String assetPath()` | – | – | – | – |
+| `Transform2D transform()` | – | – | – | – |
 
-## `Skeletal2DDisplayable`
+## `SceneController.StageSnapshot`
 
 ```text
-final class Skeletal2DDisplayable implements CustomDisplayable
+static final record SceneController.StageSnapshot
 ```
 
-`CustomDisplayable` bridge embedding any `Skeletal2DAdapter` seamlessly into a `SpriteNode` inside the Z-ordered `SceneGraph` (`#0213`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Skeletal2DDisplayable(Skeletal2DAdapter adapter)` | Wraps a `Skeletal2DAdapter` as a `CustomDisplayable`. | `adapter`: skeletal 2D plugin adapter (must not be `null`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Skeletal2DAdapter getAdapter()` | Returns the backing skeletal 2D adapter. | – | skeletal 2D adapter | – |
-| `int getLastRenderedSlotCount()` | Returns the number of visible slots processed in the most recent `render` call. | – | slot count rendered last frame | – |
-| `void update(double dt)` | – | `dt` | – | – |
-| `void render(RenderPipeline2D pipeline, Rect2f bounds, float alpha, ColorMatrix4f colorMatrix)` | – | `pipeline`<br>`bounds`<br>`alpha`<br>`colorMatrix` | – | – |
-| `float getPreferredWidth()` | – | – | – | – |
-| `float getPreferredHeight()` | – | – | – | – |
-
-## `Skeleton2D`
-
-```text
-final class Skeleton2D
-```
-
-Vorwärtskinematik-Skelett (`#1042`): verwaltet beliebig tiefe Knochenbäume und propagiert lokale Translation, Rotation und Skalierung in topologischer Reihenfolge (Eltern vor Kindern) zu Weltmatrizen. Die Auswertung ist iterativ (keine Rekursion), daher sind auch sehr tiefe Ketten stapelsicher. Mehrere Wurzeln (Wald) sind erlaubt. Die Reihenfolge wird nur nach Strukturänderungen neu berechnet.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Skeleton2D()` | Erzeugt ein leeres Skelett. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `BoneNode2D addBone(String name, BoneNode2D parent, double length)` | Fügt einen Knochen hinzu. | `name`: eindeutiger Name<br>`parent`: Elternknochen dieses Skeletts oder `null` für eine Wurzel<br>`length`: Knochenlänge entlang der lokalen X-Achse | der neue Knochen (Lokaltransformation anschließend per `BoneNode2D#setLocal` setzen) | `IllegalArgumentException`: wenn der Name vergeben ist oder der Elternknochen nicht zu diesem Skelett gehört |
-| `void reparent(BoneNode2D bone, BoneNode2D newParent)` | Hängt einen Knochen um. | `bone`: umzuhängender Knochen dieses Skeletts<br>`newParent`: neuer Elternknochen oder `null` für eine Wurzel | – | `IllegalArgumentException`: wenn dadurch ein Zyklus entstünde oder ein Knochen fremd ist |
-| `BoneNode2D bone(String name)` | Sucht einen Knochen. | `name`: Name | Knochen oder `null` | – |
-| `List<BoneNode2D> bones()` | Alle Knochen in Einfügereihenfolge. | – | unveränderliche Sicht | – |
-| `List<BoneNode2D> topologicalOrder()` | Topologische Reihenfolge (jeder Knochen steht nach seinem Elternknochen). | – | unveränderliche Sicht | – |
-| `void update()` | Berechnet alle Weltmatrizen: `Welt = Welt(Eltern) · Lokal` in topologischer Reihenfolge. | – | – | – |
-
-## `SkeletonAsset`
-
-```text
-final class SkeletonAsset
-```
-
-Unveränderliches 3D-Skelett mit fester Bone-Reihenfolge (`#4822`, `#4827`). Bones sind topologisch sortiert: der Elternindex jedes Bones ist kleiner als sein eigener Index (`-1` = Wurzel). Diese Reihenfolge ist zugleich die Spaltenreihenfolge jedes `PoseBuffer`s und jedes `ClipAsset`s des Skeletts. Gespeichert werden die lokale Bind-Pose (Translation, Quaternion `x y z w`, Skalierung) und die inversen Bind-Matrizen (spaltenweise, Modellraum → Bone-Raum) für das Skinning. Serialisierung über `toBytes()`/`fromBytes(byte[])` (Magic `KSKL`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SkeletonAsset(String name, String[] boneNames, int[] parents, float[] bindLocal, float[] inverseBind)` | Erstellt ein Skelett. | `name`: Name des Skeletts<br>`boneNames`: Bone-Namen in fester Reihenfolge (eindeutig)<br>`parents`: Elternindex je Bone (`-1` oder kleiner als der eigene Index)<br>`bindLocal`: lokale Bind-Pose, `10` Floats je Bone (`tx ty tz qx qy qz qw sx sy sz`)<br>`inverseBind`: inverse Bind-Matrizen (`16` Floats je Bone, spaltenweise) oder `null`, um sie aus der Bind-Pose zu berechnen | `IllegalArgumentException`: bei inkonsistenten Längen, Duplikaten oder ungültiger Topologie |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String name()` | Liefert den Namen. | – | Name | – |
-| `int boneCount()` | Liefert die Bone-Anzahl. | – | Anzahl Bones | – |
-| `String boneName(int bone)` | Liefert den Namen eines Bones. | `bone`: Bone-Index | Name | – |
-| `int parent(int bone)` | Liefert den Elternindex. | `bone`: Bone-Index | Elternindex oder `-1` | – |
-| `int indexOf(String boneName)` | Sucht einen Bone per Namen. | `boneName`: Name | Index oder `-1` | – |
-| `boolean isLeaf(int bone)` | Prüft, ob ein Bone keine Kinder hat (Endeffektor). | `bone`: Bone-Index | `true` für Blatt-Bones | – |
-| `float bindValue(int bone, int channel)` | Liefert einen Wert der lokalen Bind-Pose. | `bone`: Bone-Index<br>`channel`: Kanal `0..9` (siehe `PoseBuffer`) | Wert | – |
-| `float[] bindLocalPose()` | Liefert eine Kopie der lokalen Bind-Pose (10 Floats je Bone). | – | Bind-Pose | – |
-| `float[] inverseBindMatrices()` | Liefert eine Kopie der inversen Bind-Matrizen. | – | 16 Floats je Bone, spaltenweise | – |
-| `void computeModelMatrices(float[] local, int offset, float[] out)` | Berechnet die Modellraum-Matrizen aus einer AoS-Pose (10 Floats je Bone). | `local`: lokale Pose<br>`offset`: Startindex in `local`<br>`out`: Ziel, 16 Floats je Bone (spaltenweise) | – | – |
-| `void computeModelMatrices(PoseBuffer pose, int poseIndex, float[] out)` | Berechnet die Modellraum-Matrizen einer Pose aus einem `PoseBuffer`. | `pose`: Pose-Puffer dieses Skeletts<br>`poseIndex`: Pose-Index<br>`out`: Ziel, 16 Floats je Bone (spaltenweise) | – | – |
-| `void computeSkinningMatrices(PoseBuffer pose, int poseIndex, float[] out)` | Berechnet die Skinning-Matrizen `model · inverseBind` einer Pose. | `pose`: Pose-Puffer dieses Skeletts<br>`poseIndex`: Pose-Index<br>`out`: Ziel, 16 Floats je Bone (spaltenweise) | – | – |
-| `byte[] toBytes()` | Serialisiert das Skelett (Big Endian, Magic `KSKL`). | – | Bytes | – |
-| `static SkeletonAsset fromBytes(byte[] data)` | Liest ein mit `toBytes()` serialisiertes Skelett. | `data`: Bytes | Skelett | `IllegalArgumentException`: bei ungültigen Daten |
-| `boolean equals(Object o)` | – | `o` | – | – |
-| `int hashCode()` | – | – | – | – |
-| `String toString()` | – | – | – | – |
-
-## `SkeletonRetargeter`
-
-```text
-final class SkeletonRetargeter
-```
-
-Überträgt Clips zwischen Skeletten (`#4837`) anhand von Bone-Mapping und Referenz-Posen (Bind-Posen). Je Frame: Rotationen werden als Abweichung von der Referenz-Pose im Modellraum übertragen, die Hüftbewegung wird mit dem Beinlängenverhältnis skaliert. Anschließend folgt die Proportionskorrektur: die Füße werden per Zwei-Gelenk-IK auf die skalierte Quellbahn gesetzt (ein in der Quelle stehender Fuß steht damit auch im Ziel), die Hände auf die mit dem Armlängenverhältnis skalierte Bahn. Reichen die Zielbeine nicht, wird die Hüfte abgesenkt. Boden ist die XZ-Ebene, oben ist +Y.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SkeletonRetargeter(SkeletonAsset sourceSkeleton, SkeletonAsset targetSkeleton, Map<String, String> boneMapping, String hips, List<SkeletonRetargeter.Limb> legs, List<SkeletonRetargeter.Limb> arms)` | Erstellt den Retargeter. | `sourceSkeleton`: Quellskelett (Bind-Pose = Referenz-Pose)<br>`targetSkeleton`: Zielskelett (Bind-Pose = Referenz-Pose in derselben Körperhaltung)<br>`boneMapping`: Quell-Bone → Ziel-Bone<br>`hips`: Hüft-Bone der Quelle<br>`legs`: Beine (mindestens eines)<br>`arms`: Arme | `IllegalArgumentException`: bei unbekannten oder nicht gemappten Bones |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `float legRatio()` | Liefert das Beinlängenverhältnis Ziel/Quelle (zugleich Skalierung der Fortbewegung). | – | Verhältnis | – |
-| `void setLimbCorrection(boolean enabled)` | Schaltet die Proportionskorrektur der Gliedmaßen ab (nur Rotationsübertragung). | `enabled`: Standard `true` | – | – |
-| `ClipAsset retarget(ClipAsset clip)` | Überträgt einen Clip. | `clip`: Clip des Quellskeletts | Clip des Zielskeletts mit gleicher Frame-Zahl und -Rate | `IllegalArgumentException`: wenn die Bone-Anzahl nicht zum Quellskelett passt |
-
-## `SkeletonRetargeter.Limb`
-
-```text
-static final record SkeletonRetargeter.Limb
-```
-
-Eine Gliedmaße in Bone-Namen des Quellskeletts.
+Snapshot of the full visual stage state for deterministic M4 rollback/save restoration.
 
 **Komponenten**
 
 | Name | Typ | Beschreibung |
 | :--- | :--- | :--- |
-| `upper` | `String` | Oberschenkel bzw. Oberarm |
-| `lower` | `String` | Unterschenkel bzw. Unterarm |
-| `end` | `String` | Fuß bzw. Hand |
+| `backgroundTag` | `String` | active background tag (nullable) |
+| `backgroundAssetPath` | `String` | active background path (nullable) |
+| `backgroundTransform` | `Transform2D` | background transform copy |
+| `activeSprites` | `Map<String, SceneController.StageEntry>` | ordered map of active character/master sprite tags |
+| `motionSnapshot` | `ObjectMotionController.MotionSnapshot` | optional captured `ObjectMotionController.MotionSnapshot` (nullable) |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `Limb(String upper, String lower, String end)` | – | `upper`<br>`lower`<br>`end` | – |
+| `StageSnapshot(String backgroundTag, String backgroundAssetPath, Transform2D backgroundTransform, Map<String, SceneController.StageEntry> activeSprites)` | Backwards-compatible 4-argument constructor without motion state. | `backgroundTag`: active background tag (nullable)<br>`backgroundAssetPath`: active background path (nullable)<br>`backgroundTransform`: background transform copy<br>`activeSprites`: ordered map of active character/master sprite tags | – |
+| `StageSnapshot(String backgroundTag, String backgroundAssetPath, Transform2D backgroundTransform, Map<String, SceneController.StageEntry> activeSprites, ObjectMotionController.MotionSnapshot motionSnapshot)` | Normalizes the background transform and defensively copies active sprite entries. | `backgroundTag`<br>`backgroundAssetPath`<br>`backgroundTransform`<br>`activeSprites`<br>`motionSnapshot` | – |
 
 **Methoden**
 
@@ -474,1678 +448,321 @@ Eine Gliedmaße in Bone-Namen des Quellskeletts.
 | `final String toString()` | – | – | – | – |
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
-| `String upper()` | – | – | – | – |
-| `String lower()` | – | – | – | – |
-| `String end()` | – | – | – | – |
+| `String backgroundTag()` | – | – | – | – |
+| `String backgroundAssetPath()` | – | – | – | – |
+| `Transform2D backgroundTransform()` | – | – | – | – |
+| `Map<String, SceneController.StageEntry> activeSprites()` | – | – | – | – |
+| `ObjectMotionController.MotionSnapshot motionSnapshot()` | – | – | – | – |
 
-## `SkidDynamics2D`
-
-```text
-final class SkidDynamics2D
-```
-
-Rutsch- und Skidding-Vektorsteuerung für Eis-Rennen und Curling (`#1185`). Die Quergeschwindigkeit zur Blickrichtung klingt mit geringem Seitenhalt exponentiell ab, die Längsgeschwindigkeit bleibt erhalten. Der Driftwinkel ist der Winkel zwischen Geschwindigkeit und Blickrichtung. Stöße zwischen Scheiben übertragen die Geschwindigkeitskomponenten entlang der Stoßnormalen nach dem elastischen Stoßgesetz; bei gleichen Massen tauschen beide Partner diese Komponenten exakt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double[] applyLateralGrip(double vx, double vy, double headingX, double headingY, double gripPerSecond, double dt, double[] out)` | Wendet den seitlichen Halt auf eine Geschwindigkeit an. | `vx`: Geschwindigkeit X<br>`vy`: Geschwindigkeit Y<br>`headingX`: Blickrichtung X, Einheitsvektor<br>`headingY`: Blickrichtung Y, Einheitsvektor<br>`gripPerSecond`: Seitenhalt pro Sekunde, nicht negativ; größer bedeutet weniger Rutschen<br>`dt`: Schrittweite in Sekunden, nicht negativ<br>`out`: Ziel für `vx, vy`; wird neu angelegt, wenn null | neue Geschwindigkeit als Feld `vx, vy` | – |
-| `static double driftAngle(double vx, double vy, double headingX, double headingY)` | Liefert den Driftwinkel zwischen Geschwindigkeit und Blickrichtung. | `vx`: Geschwindigkeit X<br>`vy`: Geschwindigkeit Y<br>`headingX`: Blickrichtung X, Einheitsvektor<br>`headingY`: Blickrichtung Y, Einheitsvektor | Winkel in Radiant aus `[0, π]`; `0` bei ruhender Geschwindigkeit | – |
-| `static void elasticCollision(double[] va, double[] vb, double massA, double massB, double nx, double ny)` | Elastischer Stoß zweier Scheiben entlang einer Normalen; die Geschwindigkeiten werden in place verändert. | `va`: Geschwindigkeit der ersten Scheibe als `vx, vy`<br>`vb`: Geschwindigkeit der zweiten Scheibe als `vx, vy`<br>`massA`: Masse der ersten Scheibe, positiv<br>`massB`: Masse der zweiten Scheibe, positiv<br>`nx`: Stoßnormale X, von A nach B<br>`ny`: Stoßnormale Y, von A nach B | – | `IllegalArgumentException`: bei nicht positiven Massen oder Nullnormale |
-
-## `SkinnedMesh2D`
+## `SceneGraph`
 
 ```text
-final class SkinnedMesh2D
+final class SceneGraph
 ```
 
-2D-Skeletal-Mesh-Skinning (`#1437`): gewichtetes Dreiecksnetz mit bis zu `{@value #MAX_BONES_PER_VERTEX}` Knochen je Vertex, wahlweise per Linear-Blend-Skinning (LBS) oder per Dual-Quaternion-Blending (DQB). LBS mittelt die Knochenmatrizen. Bei Gelenkdrehungen um bis zu 180° schrumpft der Querschnitt dadurch bis auf 0 (Candy-Wrapper-Kollaps, gewichtete Summe von `R(0)` und `R(180°)` ist `0`). DQB blendet die starren Bewegungen als Dual-Quaternionen (`DualQuatSkinning`, Rotation um die z-Achse) und erhält die Querschnittsbreite exakt, weil jeder Vertex eine echte starre Bewegung erfährt. Skalierungen kann DQB nicht darstellen; Knochen werden deshalb als starre Transformationen `Rigid2D` (Winkel + Translation) übergeben. Die Skinning-Transformation je Knochen ist `Pose · inverse(Bind)`; in der Bindepose bleibt das Netz unverändert. Die Berechnung läuft ohne GL-Kontext (Headless).
+Root scene graph managing Z-ordered `SceneLayer`s, active `ScreenShake`, and normalized mouse coordinates for 2.5D parallax rendering. Pre-populates the 8 blueprint-standard layers in ascending Z-order: `background (-100)`, `master (0)`, `foreground (100)`, `screens (200)`, `overlay (300)`, `modal (400)`, `toast (500)`, and `inspector (1000)`.
 
 **Felder und Konstanten**
 
 | Name | Typ | Wert | Beschreibung |
 | :--- | :--- | :--- | :--- |
-| `MAX_BONES_PER_VERTEX` | `int` | `4` | Maximale Zahl gewichteter Knochen je Vertex. |
+| `LAYER_BACKGROUND` | `String` | `"background"` | Standard layer name for backgrounds (`SceneLayer#Z_BACKGROUND`). |
+| `LAYER_MASTER` | `String` | `"master"` | Standard layer name for the main character/sprite stage (`SceneLayer#Z_MASTER`). |
+| `LAYER_FOREGROUND` | `String` | `"foreground"` | Standard layer name for foreground particles and vignettes (`SceneLayer#Z_FOREGROUND`). |
+| `LAYER_SCREENS` | `String` | `"screens"` | Standard layer name for dialog boxes and HUD screens (`SceneLayer#Z_SCREENS`). |
+| `LAYER_OVERLAY` | `String` | `"overlay"` | Standard layer name for transient choice/prompt overlays (`SceneLayer#Z_OVERLAY`). |
+| `LAYER_MODAL` | `String` | `"modal"` | Standard layer name for modal menus (`SceneLayer#Z_MODAL`). |
+| `LAYER_TOAST` | `String` | `"toast"` | Standard layer name for toast notifications (`SceneLayer#Z_TOAST`). |
+| `LAYER_INSPECTOR` | `String` | `"inspector"` | Standard layer name for cursors and developer inspectors (`SceneLayer#Z_INSPECTOR`). |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `SkinnedMesh2D(float[] restXy, int[] boneIndices, float[] weights, int[] triangles, SkinnedMesh2D.Rigid2D[] bindPose)` | Erzeugt das Mesh. | `restXy`: Ruhepositionen, `2 · n` Werte (`x, y` je Vertex)<br>`boneIndices`: Knochenindizes, `4 · n` Werte (Gewicht `0` ignoriert den Slot)<br>`weights`: Gewichte, `4 · n` Werte (werden je Vertex auf Summe `1` normiert)<br>`triangles`: Dreiecksindizes (Vielfaches von 3)<br>`bindPose`: Knochentransformationen der Bindepose (Länge = Knochenzahl) | `IllegalArgumentException`: bei inkonsistenten Längen, ungültigen Indizes oder Vertices ohne Gewicht |
+| `SceneGraph()` | Constructs a `SceneGraph` pre-populated with all 8 standard blueprint layers. | – | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `int vertexCount()` | Liefert die Vertexzahl. | – | Anzahl Vertices | – |
-| `int triangleCount()` | Liefert die Dreieckszahl. | – | Anzahl Dreiecke | – |
-| `int boneCount()` | Liefert die Knochenzahl der Bindepose. | – | Anzahl Knochen | – |
-| `int[] triangles()` | Liefert die Dreiecksindizes (Kopie). | – | Indizes | – |
-| `float[] skin(SkinnedMesh2D.Rigid2D[] pose, SkinnedMesh2D.Mode mode, float[] out)` | Berechnet die Positionen der gehäuteten Vertices. | `pose`: Welttransformationen der Knochen in Bindepose-Reihenfolge<br>`mode`: Skinning-Verfahren<br>`out`: Zielarray (`2 · n` Werte) oder `null` für ein neues Array | `out` | `IllegalArgumentException`: wenn `pose` nicht zur Knochenzahl passt |
-| `double area(float[] positions)` | Summe der Dreiecksflächen (Beträge) eines Positionsarrays dieses Meshes. | `positions`: `2 · n` Positionen | Fläche | – |
-| `double signedArea(float[] positions)` | Summe der vorzeichenbehafteten Dreiecksflächen (kippende Dreiecke ziehen ab). | `positions`: `2 · n` Positionen | vorzeichenbehaftete Fläche | – |
-| `static SkinnedMesh2D.Rigid2D[] rigidPose(Skeleton2D skeleton)` | Liest die starren Knochen-Welttransformationen eines Skeletts (Reihenfolge von `Skeleton2D#bones()`). Skalierung der Weltmatrix wird verworfen, nur Drehung und Translation bleiben. | `skeleton`: aktualisiertes Skelett (`Skeleton2D#update()`) | Transformationen je Knochen | – |
+| `SceneLayer getLayer(String name)` | Looks up a layer by exact name. | `name`: layer name | matching `SceneLayer`, or `null` if not registered | – |
+| `SceneLayer getOrCreateLayer(String name, int zOrder)` | Returns an existing layer named `name`, or creates and registers a new one with `zOrder`. | `name`: layer name (non-null, non-blank)<br>`zOrder`: Z-order used if a new layer is created | existing or newly created `SceneLayer` | – |
+| `List<SceneLayer> getLayersSorted()` | Returns an unmodifiable list of all registered layers stably sorted by `SceneLayer#getZOrder()` in ascending order. | – | Z-sorted layers | – |
+| `void addNode(String layerName, SceneNode node)` | Adds a `SceneNode` to the named layer. | `layerName`: target layer name<br>`node`: node to add (must not be `null`) | – | `IllegalArgumentException`: if no layer with `layerName` exists |
+| `int removeByTag(String layerName, String tag)` | Removes all top-level nodes with matching `tag` from the specified layer. | `layerName`: target layer name<br>`tag`: tag to remove | number of removed nodes, or `0` if the layer does not exist | – |
+| `void clearAll()` | Removes all nodes from every layer while preserving the layer definitions themselves. | – | – | – |
+| `ScreenShake getScreenShake()` | Returns the currently active `ScreenShake`, if any. | – | currently active `ScreenShake`, or `null` if none | – |
+| `void setScreenShake(ScreenShake screenShake)` | Sets or clears the active `ScreenShake` effect applied to world layers. | `screenShake`: active screen shake or `null` | – | – |
+| `void update(float dt)` | Advances active time-dependent scene effects (such as `ScreenShake` and per-layer shakes) by `dt` seconds. | `dt`: elapsed time in seconds (`>= 0`) | – | – |
+| `boolean shakeLayer(String layerName, float amplitudePx, float durationSeconds)` | Triggers a layer-local damped screen shake on `layerName` without altering sprite coordinates. | `layerName`: target layer name (e.g. `LAYER_MASTER` or `LAYER_BACKGROUND`)<br>`amplitudePx`: shake amplitude in logical pixels<br>`durationSeconds`: duration in seconds | `true` if the target layer exists | – |
+| `Vec2f getLayerShakeOffset(String layerName)` | Returns the current render-time shake offset for `layerName`. | `layerName`: target layer name | layer shake offset, or `Vec2f#ZERO` | – |
+| `void setNormalizedMouse(float nx, float ny)` | Sets the normalized mouse position relative to the center of the logical canvas, clamped to `[-1, 1]` along each axis, for 2.5D parallax calculations. | `nx`: normalized horizontal cursor offset in `[-1, 1]` (`0` = center)<br>`ny`: normalized vertical cursor offset in `[-1, 1]` (`0` = center) | – | – |
+| `float getNormalizedMouseX()` | Returns the clamped normalized mouse X offset in `[-1, 1]`. | – | clamped normalized mouse X offset in `[-1, 1]` | – |
+| `float getNormalizedMouseY()` | Returns the clamped normalized mouse Y offset in `[-1, 1]`. | – | clamped normalized mouse Y offset in `[-1, 1]` | – |
+| `Vec2f getNormalizedMouse()` | Returns the normalized mouse offset vector `(nx, ny)`. | – | normalized mouse offset vector `(nx, ny)` | – |
 
-## `SkinnedMesh2D.Mode`
+## `SceneLayer`
 
 ```text
-static final enum SkinnedMesh2D.Mode
+final class SceneLayer
 ```
 
-Skinning-Verfahren.
+Named, Z-ordered layer within a `SceneGraph`. Holds an ordered list of `SceneNode`s, controls layer visibility and parallax weighting, supports optional Y-position depth sorting (`ysort`) and per-layer `ScreenShake`, and exposes blueprint-standard Z-order constants ranging from `Z_BACKGROUND` (`-100`) to `Z_INSPECTOR` (`1000`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `Z_BACKGROUND` | `int` | `-100` | Z-order for background layer (still images, videos, panoramas). |
+| `Z_MASTER` | `int` | `0` | Z-order for master stage layer (2D character sprites, layered images). |
+| `Z_FOREGROUND` | `int` | `100` | Z-order for foreground layer (particles, weather, lighting vignettes). |
+| `Z_SCREENS` | `int` | `200` | Z-order for UI screens layer (ADV/NVL/bubble dialog boxes, quick menus, HUDs). |
+| `Z_OVERLAY` | `int` | `300` | Z-order for transient overlays layer (choice menus, text prompts, popups). |
+| `Z_MODAL` | `int` | `400` | Z-order for modal menus layer (main menu, save/load, preferences, history, gallery). |
+| `Z_TOAST` | `int` | `500` | Z-order for system toast notifications layer (achievement popups, skip/auto HUD). |
+| `Z_INSPECTOR` | `int` | `1000` | Z-order for cursor and developer inspector overlay layer. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SceneLayer(String name, int zOrder)` | Creates a new visible `SceneLayer` with zero layer parallax. | `name`: unique layer name (non-null, non-blank)<br>`zOrder`: layer draw order (lower values render behind higher values) | – |
+| `SceneLayer(String name, int zOrder, float parallaxFactor)` | Creates a new visible `SceneLayer` with an explicit parallax factor. | `name`: unique layer name (non-null, non-blank)<br>`zOrder`: layer draw order<br>`parallaxFactor`: normalized mouse-parallax displacement factor for this layer | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String getName()` | Returns the layer name. | – | layer name | – |
+| `int getZOrder()` | Returns the layer Z-order. | – | layer Z-order | – |
+| `SceneLayer setZOrder(int zOrder)` | Updates the Z-order of this layer. | `zOrder`: new Z-order | `this` for fluent chaining | – |
+| `boolean isVisible()` | Returns whether this layer is rendered. | – | `true` if this layer is rendered | – |
+| `SceneLayer setVisible(boolean visible)` | Sets whether this layer should be rendered. | `visible`: visibility toggle | `this` for fluent chaining | – |
+| `float getParallaxFactor()` | Returns the layer-wide normalized mouse parallax factor. | – | layer-wide normalized mouse parallax factor | – |
+| `SceneLayer setParallaxFactor(float parallaxFactor)` | Sets the layer-wide normalized mouse parallax factor. | `parallaxFactor`: parallax displacement factor | `this` for fluent chaining | – |
+| `SceneLayer addNode(SceneNode node)` | Appends a `SceneNode` to this layer if not already present. | `node`: node to add (must not be `null`) | `this` for fluent chaining | – |
+| `boolean removeNode(SceneNode node)` | Removes a specific `SceneNode` from this layer. | `node`: node to remove | `true` if the node was present and removed | – |
+| `int removeByTag(String tag)` | Removes all top-level nodes in this layer whose `SceneNode#getTag()` equals `tag`. | `tag`: tag to match (returns `0` if `null`) | number of removed nodes | – |
+| `List<SceneNode> findByTag(String tag)` | Finds all top-level nodes in this layer whose `SceneNode#getTag()` equals `tag`, preserving insertion order. | `tag`: tag to match | unmodifiable list of matching nodes | – |
+| `SceneNode findById(String id)` | Finds the first top-level node in this layer matching `id`. | `id`: node identifier | matching node, or `null` if not found | – |
+| `void clear()` | Removes all nodes from this layer. | – | – | – |
+| `int size()` | Returns the number of top-level nodes in this layer. | – | number of top-level nodes in this layer | – |
+| `boolean isEmpty()` | Returns whether this layer contains no nodes. | – | `true` if this layer contains no nodes | – |
+| `List<SceneNode> getNodes()` | Returns an unmodifiable view of top-level nodes in insertion order. | – | unmodifiable node list | – |
+| `List<SceneNode> getSortedNodes()` | Returns an unmodifiable snapshot of top-level nodes stably sorted by `SceneNode#getZOrder()` (and by `ypos` when `isYSortEnabled()` is active) in ascending order. | – | sorted node list | – |
+| `boolean isYSortEnabled()` | Returns whether Y-position depth sorting is enabled on this layer. | – | `true` if Y-sort is active | – |
+| `SceneLayer setYSortEnabled(boolean ysortEnabled)` | Enables or disables Y-position depth sorting so sprites lower on screen render in front. | `ysortEnabled`: `true` to sort by ascending Y within the same Z-order | `this` for fluent chaining | – |
+| `void triggerShake(float amplitudePx, float durationSeconds)` | Starts or replaces a layer-local damped screen shake without mutating node transforms. | `amplitudePx`: maximum shake amplitude in logical pixels<br>`durationSeconds`: total shake duration in seconds | – | – |
+| `void updateShake(float dt)` | Advances any active layer-local shake by `dt` seconds and clears it on expiry. | `dt`: elapsed delta seconds (`>= 0`) | – | – |
+| `Vec2f getShakeOffset()` | Returns the current render-time shake offset for this layer, or `Vec2f#ZERO` when inactive. | – | render shake offset | – |
+
+## `SceneNode`
+
+```text
+class SceneNode
+```
+
+Base hierarchical node in the KAGAYAKI 2D scene graph. A `SceneNode` represents either a textured sprite/quad (`textureId != 0`), a solid or rounded-rectangle UI primitive (`textureId == 0`), or a container grouping child nodes with inherited bounds, opacity, and color matrix transforms. Custom drawing can be supplied either by subclassing `onCustomRender(RenderPipeline2D)` or by setting a customRenderer callback.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `SceneNode()` | Creates an empty `SceneNode` with default neutral transform, opaque white color, full `(0, 0, 1, 1)` UV rect, and `visible = true`. | – | – |
+| `SceneNode(String id)` | Creates a `SceneNode` initialized with an identifier. | `id`: optional node identifier | – |
+| `SceneNode(String id, String tag)` | Creates a `SceneNode` initialized with an identifier and lookup tag. | `id`: optional node identifier<br>`tag`: optional lookup tag | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static float[] parseHexRgba(String hex)` | Parses a CSS-style hex color string into 4 straight RGBA float components in `[0, 1]`. Supported formats (with or without leading `'#'`): `RGB`, `RGBA`, `RRGGBB`, and `RRGGBBAA`. | `hex`: hex color string | 4-element straight RGBA float array `[r, g, b, a]` | `IllegalArgumentException`: if `hex` is null or malformed |
+| `String getId()` | Returns optional node identifier, or `null`. | – | optional node identifier, or `null` | – |
+| `SceneNode setId(String id)` | Sets the node identifier. | `id`: identifier string (may be `null`) | `this` for fluent chaining | – |
+| `String getTag()` | Returns optional lookup tag, or `null`. | – | optional lookup tag, or `null` | – |
+| `SceneNode setTag(String tag)` | Sets the node tag used for lookup and bulk removal within a `SceneLayer`. | `tag`: tag string (may be `null`) | `this` for fluent chaining | – |
+| `int getZOrder()` | Returns local Z-order within the owning layer or parent. | – | local Z-order within the owning layer or parent | – |
+| `SceneNode setZOrder(int zOrder)` | Sets the local Z-order used for stable ascending draw sorting. | `zOrder`: Z-order priority | `this` for fluent chaining | – |
+| `boolean isVisible()` | Returns `true` if this node and its subtree should be rendered. | – | `true` if this node and its subtree should be rendered | – |
+| `SceneNode setVisible(boolean visible)` | Controls whether this node and its children are rendered. | `visible`: visibility flag | `this` for fluent chaining | – |
+| `Transform2D getTransform()` | Returns non-null mutable `Transform2D` for this node. | – | non-null mutable `Transform2D` for this node | – |
+| `SceneNode setTransform(Transform2D transform)` | Replaces the `Transform2D` attached to this node. | `transform`: non-null transform state | `this` for fluent chaining | – |
+| `float getWidth()` | Returns unscaled source width in logical pixels. | – | unscaled source width in logical pixels | – |
+| `SceneNode setWidth(float width)` | Sets the unscaled source width in logical pixels. | `width`: width in logical pixels | `this` for fluent chaining | – |
+| `float getHeight()` | Returns unscaled source height in logical pixels. | – | unscaled source height in logical pixels | – |
+| `SceneNode setHeight(float height)` | Sets the unscaled source height in logical pixels. | `height`: height in logical pixels | `this` for fluent chaining | – |
+| `SceneNode setSize(float width, float height)` | Sets both unscaled source width and height in logical pixels. | `width`: width in logical pixels<br>`height`: height in logical pixels | `this` for fluent chaining | – |
+| `float[] getFillColorRgba()` | Returns a defensive copy of the 4-element fill/tint RGBA color array. | – | 4-float RGBA array `[r, g, b, a]` | – |
+| `SceneNode setFillColorRgba(float[] rgba)` | Sets the straight RGBA fill/tint color from a 4-float array. | `rgba`: 4-element straight RGBA array `[r, g, b, a]` | `this` for fluent chaining | – |
+| `SceneNode setFillColor(float r, float g, float b, float a)` | Sets the straight RGBA fill/tint color from individual channel values in `[0, 1]`. | `r`: red channel<br>`g`: green channel<br>`b`: blue channel<br>`a`: alpha channel | `this` for fluent chaining | – |
+| `SceneNode setFillColorPremultiplied(float rPre, float gPre, float bPre, float a)` | Sets an already premultiplied RGBA fill/tint color `(R*A, G*A, B*A, A)`. | `rPre`: premultiplied red<br>`gPre`: premultiplied green<br>`bPre`: premultiplied blue<br>`a`: alpha | `this` for fluent chaining | – |
+| `SceneNode setColorHex(String hex)` | Sets the straight RGBA fill/tint color from a hex string (`#RRGGBB`, `#RRGGBBAA`, etc.). | `hex`: hex color string | `this` for fluent chaining | – |
+| `boolean isFillColorPremultiplied()` | Returns `true` if `fillColorRgba` is stored in premultiplied alpha form. | – | `true` if `fillColorRgba` is stored in premultiplied alpha form | – |
+| `float[] getPremultipliedFillColor(float additionalAlpha)` | Computes the premultiplied RGBA fill/tint color scaled by `additionalAlpha`. | `additionalAlpha`: external opacity multiplier (e.g. from `Transform2D#getAlpha()`) | 4-element premultiplied RGBA array `[rPre, gPre, bPre, aOut]` | – |
+| `float getCornerRadius()` | Returns rounded-rectangle corner radius in logical pixels. | – | rounded-rectangle corner radius in logical pixels | – |
+| `SceneNode setCornerRadius(float cornerRadius)` | Sets the rounded-rectangle corner radius in logical pixels. | `cornerRadius`: radius in pixels (`>= 0`) | `this` for fluent chaining | – |
+| `float getBorderThickness()` | Returns border thickness in logical pixels (`0` disables border). | – | border thickness in logical pixels (`0` disables border) | – |
+| `SceneNode setBorderThickness(float borderThickness)` | Sets the rectangle border thickness in logical pixels. | `borderThickness`: border thickness (`>= 0`) | `this` for fluent chaining | – |
+| `float[] getBorderColorRgba()` | Returns a defensive copy of the 4-element border RGBA color array. | – | 4-float RGBA array `[r, g, b, a]` | – |
+| `SceneNode setBorderColorRgba(float[] rgba)` | Sets the straight RGBA border color from a 4-float array. | `rgba`: 4-element straight RGBA array `[r, g, b, a]` | `this` for fluent chaining | – |
+| `SceneNode setBorderColor(float r, float g, float b, float a)` | Sets the straight RGBA border color from individual components in `[0, 1]`. | `r`: red channel<br>`g`: green channel<br>`b`: blue channel<br>`a`: alpha channel | `this` for fluent chaining | – |
+| `SceneNode setBorderColorHex(String hex)` | Sets the straight RGBA border color from a hex string (`#RRGGBB`, `#RRGGBBAA`, etc.). | `hex`: hex color string | `this` for fluent chaining | – |
+| `float[] getPremultipliedBorderColor(float additionalAlpha)` | Computes the premultiplied RGBA border color scaled by `additionalAlpha`. | `additionalAlpha`: external opacity multiplier | 4-element premultiplied RGBA array | – |
+| `SceneNode setShadow(float offsetX, float offsetY, float radius, String colorHex)` | Configures soft drop-shadow rendering parameters for this node using a hex color string. | `offsetX`: horizontal shadow offset in logical pixels<br>`offsetY`: vertical shadow offset in logical pixels<br>`radius`: blur/softness radius in logical pixels (`<= 0` disables shadow)<br>`colorHex`: straight RGBA hex color string (nullable keeps current shadow color) | `this` for fluent chaining | – |
+| `SceneNode setShadow(float offsetX, float offsetY, float radius, float[] colorRgba)` | Configures soft drop-shadow rendering parameters for this node using a straight RGBA color array. | `offsetX`: horizontal shadow offset in logical pixels<br>`offsetY`: vertical shadow offset in logical pixels<br>`radius`: blur/softness radius in logical pixels (`<= 0` disables shadow)<br>`colorRgba`: 4-element straight RGBA array (nullable keeps current shadow color) | `this` for fluent chaining | – |
+| `SceneNode setShadowOffset(float offsetX, float offsetY)` | Sets the soft-shadow offset in logical pixels. | `offsetX`: horizontal offset in logical pixels<br>`offsetY`: vertical offset in logical pixels | `this` for fluent chaining | – |
+| `float getShadowOffsetX()` | Returns horizontal soft-shadow offset in logical pixels. | – | horizontal shadow offset | – |
+| `float getShadowOffsetY()` | Returns vertical soft-shadow offset in logical pixels. | – | vertical shadow offset | – |
+| `float getShadowRadius()` | Returns soft-shadow softness radius in logical pixels (`0` when disabled). | – | shadow softness radius (`>= 0`) | – |
+| `SceneNode setShadowRadius(float shadowRadius)` | Sets soft-shadow softness radius in logical pixels (negative or non-finite values clamp to `0`). | `shadowRadius`: softness radius in logical pixels | `this` for fluent chaining | – |
+| `float[] getShadowColorRgba()` | Returns a defensive copy of the straight RGBA soft-shadow color array. | – | 4-element straight RGBA array | – |
+| `SceneNode setShadowColorRgba(float[] rgba)` | Sets the straight RGBA soft-shadow color from a 4-float array. | `rgba`: 4-element straight RGBA array `[r, g, b, a]` | `this` for fluent chaining | – |
+| `SceneNode setShadowColorHex(String hex)` | Sets the straight RGBA soft-shadow color from a hex color string. | `hex`: hex color string (`#RRGGBB` or `#RRGGBBAA`) | `this` for fluent chaining | – |
+| `boolean hasShadow()` | Returns whether this node currently has an active soft shadow configured. | – | `true` if shadow radius &gt; 0 and shadow alpha &gt; 0 | – |
+| `float[] getPremultipliedShadowColor(float additionalAlpha)` | Computes the premultiplied RGBA soft-shadow color scaled by `additionalAlpha`. | `additionalAlpha`: external opacity multiplier | 4-element premultiplied RGBA shadow color | – |
+| `int getTextureId()` | Returns OpenGL texture ID, or `0` for solid/rounded rectangles. | – | OpenGL texture ID, or `0` for solid/rounded rectangles | – |
+| `SceneNode setTextureId(int textureId)` | Sets the OpenGL texture handle (`0` renders a solid/rounded rectangle). | `textureId`: OpenGL texture ID | `this` for fluent chaining | – |
+| `Rect2f getUvRect()` | Returns non-null normalized texture UV sub-rectangle `(u, v, uWidth, vHeight)`. | – | non-null normalized texture UV sub-rectangle `(u, v, uWidth, vHeight)` | – |
+| `SceneNode setUvRect(Rect2f uvRect)` | Sets the normalized UV sub-rectangle within the bound texture. | `uvRect`: UV sub-rectangle (must not be `null`) | `this` for fluent chaining | – |
+| `Object getUserData()` | Returns arbitrary user/controller metadata attached to this node, or `null`. | – | arbitrary user/controller metadata attached to this node, or `null` | – |
+| `SceneNode setUserData(Object userData)` | Attaches arbitrary user data to this node. | `userData`: custom payload (may be `null`) | `this` for fluent chaining | – |
+| `SceneNode getParent()` | Returns parent node if nested inside another `SceneNode`, otherwise `null`. | – | parent node if nested inside another `SceneNode`, otherwise `null` | – |
+| `SceneNode addChild(SceneNode child)` | Adds a child node to this node's child list, detaching it from any previous parent first. | `child`: child node (non-null, must not be `this` or an ancestor) | `this` for fluent chaining | – |
+| `boolean removeChild(SceneNode child)` | Removes a direct child node from this node. | `child`: child node to remove | `true` if the child was present and removed | – |
+| `void clearChildren()` | Removes all direct child nodes from this node. | – | – | – |
+| `List<SceneNode> getChildren()` | Returns an unmodifiable view of this node's direct children in insertion order. | – | unmodifiable child list | – |
+| `BiConsumer<SceneNode, RenderPipeline2D> getCustomRenderer()` | Returns optional custom render hook callback, or `null`. | – | optional custom render hook callback, or `null` | – |
+| `SceneNode setCustomRenderer(BiConsumer<SceneNode, RenderPipeline2D> customRenderer)` | Registers an optional custom render hook invoked by `RenderPipeline2D` after standard node setup. | `customRenderer`: callback receiving `(thisNode, pipeline)`, or `null` to clear | `this` for fluent chaining | – |
+| `SceneNode.BlendMode getBlendMode()` | Returns the per-node OpenGL blend mode (`BlendMode#NORMAL` by default). | – | active `BlendMode` | – |
+| `SceneNode setBlendMode(SceneNode.BlendMode blendMode)` | Sets the per-node OpenGL blend mode (`NORMAL`, `ADDITIVE`, `MULTIPLY`, or `SCREEN`). | `blendMode`: blend mode (must not be `null`) | `this` for fluent chaining | – |
+| `boolean isSilhouetteEnabled()` | Returns whether solid silhouette mode (`tint_solid`) is enabled. | – | `true` if solid silhouette mode is enabled | – |
+| `SceneNode setTintSolid(String hexColor)` | Enables solid-color silhouette rendering using `hexColor` while preserving sprite alpha contours. | `hexColor`: hex color string (e.g. `"#0a0e1a"`) | `this` for fluent chaining | – |
+| `SceneNode clearTintSolid()` | Disables solid-color silhouette mode so original sprite texels render normally. | – | `this` for fluent chaining | – |
+| `float[] getSilhouetteColorRgba()` | Returns a defensive copy of the silhouette RGBA color. | – | 4-element RGBA array | – |
+| `boolean isHovered()` | Returns whether hotspot hover outline highlighting is active on this node. | – | `true` when hovered | – |
+| `SceneNode setHovered(boolean hovered)` | Marks whether this hotspot node is currently hovered by the cursor. | `hovered`: `true` to activate hover highlight outline | `this` for fluent chaining | – |
+| `float getOutlineThickness()` | Returns configured outline highlight thickness in pixels (`0` = disabled). | – | outline thickness in pixels | – |
+| `SceneNode setOutlineHighlight(float thicknessPx, String hexColor)` | Configures hover/selection outline thickness and color for interactive stage hotspots. | `thicknessPx`: outline thickness in logical pixels (`>= 0`)<br>`hexColor`: highlight color hex string | `this` for fluent chaining | – |
+| `float[] getOutlineColorRgba()` | Returns a defensive copy of the highlight outline RGBA color. | – | 4-element RGBA color | – |
+| `SceneNode setUvScrollSpeed(float speedU, float speedV)` | Configures continuous UV scrolling velocity in UV units per second (seamless tiling backgrounds). | `speedU`: horizontal UV scroll speed<br>`speedV`: vertical UV scroll speed | `this` for fluent chaining | – |
+| `void updateUvScroll(double dt)` | Advances continuous UV scroll offsets by `dt` seconds, wrapping cleanly in `[0, 1)`. | `dt`: elapsed frame delta in seconds | – | – |
+| `float getUvScrollOffsetU()` | Returns current horizontal UV scroll offset wrapped in `[0, 1)`. | – | horizontal UV scroll offset | – |
+| `float getUvScrollOffsetV()` | Returns current vertical UV scroll offset wrapped in `[0, 1)`. | – | vertical UV scroll offset | – |
+| `boolean isPixelArtSampling()` | Returns whether crisp pixel-art nearest sampling is requested for this node. | – | `true` if pixel-art nearest filtering is requested | – |
+| `SceneNode setPixelArtSampling(boolean pixelArtSampling)` | Enables or disables pixel-art nearest-neighbor sampling on this node. | `pixelArtSampling`: `true` for crisp pixel-art edges | `this` for fluent chaining | – |
+| `boolean isGhostEffectEnabled()` | Returns whether additive floating ghost/dream effect metadata is enabled. | – | `true` if ghost effect is enabled | – |
+| `SceneNode setGhostEffect(boolean enabled, float amplitudePx)` | Configures the additive dream/ghost floating effect (`BlendMode#ADDITIVE` + vertical sine bobbing). | `enabled`: whether ghost effect is active<br>`amplitudePx`: vertical sine-wave bobbing amplitude in pixels | `this` for fluent chaining | – |
+| `float computeGhostBobOffsetY(double timeSeconds)` | Evaluates deterministic vertical bobbing offset in pixels at `timeSeconds` when ghost effect is active. | `timeSeconds`: elapsed time in seconds | vertical pixel offset | – |
+
+## `SceneNode.BlendMode`
+
+```text
+static final enum SceneNode.BlendMode
+```
+
+Per-node OpenGL blend mode controlling how fragment colors combine with the destination framebuffer.
 
 **Werte**
 
 | Wert | Bedeutung |
 | :--- | :--- |
-| `LINEAR_BLEND` | Linear-Blend-Skinning (gewichtete Matrixsumme, Candy-Wrapper-anfällig). |
-| `DUAL_QUATERNION` | Dual-Quaternion-Blending (volumenerhaltend bei Verdrehung). |
+| `NORMAL` | Standard premultiplied alpha blending (`GL_ONE, GL_ONE_MINUS_SRC_ALPHA`). |
+| `ADDITIVE` | Bright additive glow (`GL_ONE, GL_ONE`). |
+| `MULTIPLY` | Darkening multiplicative shading (`GL_DST_COLOR, GL_ONE_MINUS_SRC_ALPHA`). |
+| `SCREEN` | Soft photographic screen lightening (`GL_ONE, GL_ONE_MINUS_SRC_COLOR`). |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `static SkinnedMesh2D.Mode[] values()` | – | – | – | – |
-| `static SkinnedMesh2D.Mode valueOf(String name)` | – | `name` | – | – |
+| `static SceneNode.BlendMode[] values()` | – | – | – | – |
+| `static SceneNode.BlendMode valueOf(String name)` | – | `name` | – | – |
 
-## `SkinnedMesh2D.Rigid2D`
+## `ScreenshotCaptureService`
 
 ```text
-static final record SkinnedMesh2D.Rigid2D
+final class ScreenshotCaptureService
 ```
 
-Starre 2D-Transformation: erst Drehung um den Ursprung, dann Verschiebung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `angle` | `double` | Drehwinkel in Radiant (gegen den Uhrzeigersinn) |
-| `tx` | `double` | Verschiebung x |
-| `ty` | `double` | Verschiebung y |
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `IDENTITY` | `SkinnedMesh2D.Rigid2D` | – | Identität. |
+Pure LWJGL/STB screenshot capture and directory listing service. Writes tightly packed straight RGBA8 pixel buffers directly to PNG files via `TextureManager#writePng(Path, int, int, byte[])` without any `java.awt.*` or `javax.imageio.*` dependencies.
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `Rigid2D(double angle, double tx, double ty)` | – | `angle`<br>`tx`<br>`ty` | – |
+| `ScreenshotCaptureService()` | Creates a `ScreenshotCaptureService`. | – | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `SkinnedMesh2D.Rigid2D compose(SkinnedMesh2D.Rigid2D inner)` | Hintereinanderausführung: erst `inner`, dann `this`. | `inner`: zuerst angewandte Transformation | `this ∘ inner` | – |
-| `SkinnedMesh2D.Rigid2D inverse()` | Inverse Transformation. | – | `this⁻¹` | – |
-| `double[] apply(double x, double y, double[] out)` | Wendet die Transformation auf einen Punkt an. | `x`: Punkt x<br>`y`: Punkt y<br>`out`: Zielarray mit mindestens zwei Einträgen | `out` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double angle()` | – | – | – | – |
-| `double tx()` | – | – | – | – |
-| `double ty()` | – | – | – | – |
+| `static String sanitizeFileName(String raw)` | Sanitizes a raw file base name so it contains only safe filename characters and no directory traversal sequences or path separators. | `raw`: input file name or stem (must not be `null`) | non-empty sanitized filename stem | `NullPointerException`: if `raw` is `null` |
+| `Path captureRgba(Path outputDir, String baseName, int width, int height, byte[] rgbaBytes)` | Writes an RGBA8 pixel buffer to a uniquely named PNG file inside `outputDir`. Creates `outputDir` if it does not yet exist, sanitizes `baseName`, validates that `rgbaBytes.length == width * height * 4`, and encodes the image through `TextureManager#writePng(Path, int, int, byte[])`. | `outputDir`: target directory for the PNG screenshot (must not be `null`)<br>`baseName`: desired base file name before sanitization (must not be `null`)<br>`width`: image width in pixels (`> 0`)<br>`height`: image height in pixels (`> 0`)<br>`rgbaBytes`: tightly packed top-to-bottom straight RGBA8 bytes (must not be `null`) | normalized path to the newly written PNG file | `IOException`: if creating `outputDir` or writing the PNG file fails<br>`NullPointerException`: if `outputDir`, `baseName`, or `rgbaBytes` is `null`<br>`IllegalArgumentException`: if dimensions are non-positive or `rgbaBytes.length != width * height * 4` |
+| `Path captureRgbaWithGuides(Path outputDir, String baseName, int width, int height, byte[] rgbaBytes, boolean includeGuides, CompositionGuides.Options guides)` | Speichert ein RGBA-Bild und blendet Kompositionsraster nur bei aktivem Include-Guides-Schalter ein (`#1397`). Ohne Schalter entspricht der Export exakt `captureRgba`. | `outputDir`: Zielverzeichnis<br>`baseName`: gewünschter Dateiname ohne Erweiterung<br>`width`: Bildbreite in Pixeln<br>`height`: Bildhöhe in Pixeln<br>`rgbaBytes`: top-down RGBA8-Bytes<br>`includeGuides`: `true` nur, wenn der Benutzer `Include Guides` ausdrücklich aktiviert hat<br>`guides`: Raster, die bei aktivem Schalter eingeblendet werden | Pfad der geschriebenen PNG-Datei | `IOException`: bei Schreibfehlern |
+| `List<Path> listScreenshots(Path outputDir)` | Lists all regular `.png` files directly inside `outputDir` sorted lexicographically by file name. Returns an empty unmodifiable list if `outputDir` does not exist. | `outputDir`: directory to inspect (must not be `null`) | unmodifiable sorted list of PNG `Path` entries | `IOException`: if `outputDir` exists and is not a directory, or listing fails<br>`NullPointerException`: if `outputDir` is `null` |
+| `static byte[] flipVerticalRgba(byte[] rgba, int width, int height)` | Vertically flips tightly packed RGBA8 pixels in-place/copy so bottom-left OpenGL origin buffers convert cleanly into top-to-bottom image scanline order. | `rgba`: source RGBA8 buffer (`width * height * 4` bytes)<br>`width`: image width in pixels (`> 0`)<br>`height`: image height in pixels (`> 0`) | vertically flipped top-to-bottom RGBA8 buffer | – |
+| `static byte[] resizeBilinearRgba(byte[] srcRgba, int srcW, int srcH, int dstW, int dstH)` | Bilinearly downscales (or resizes) a top-to-bottom RGBA8 buffer to target dimensions, e.g. `320x180` save-slot thumbnails. | `srcRgba`: source top-to-bottom RGBA8 buffer<br>`srcW`: source width (`> 0`)<br>`srcH`: source height (`> 0`)<br>`dstW`: target width (`> 0`)<br>`dstH`: target height (`> 0`) | resized RGBA8 buffer | – |
+| `Path captureFramebufferPng(Framebuffer fbo, Path outputDir, String baseName)` | Reads pixels from an offscreen OpenGL `Framebuffer` and writes a PNG screenshot without `java.awt`. | `fbo`: initialized framebuffer (must not be `null`)<br>`outputDir`: target output directory<br>`baseName`: desired screenshot base name | path to the written PNG file | `IOException`: if writing fails |
+| `Path captureActiveBackbufferPng(Path outputDir, String baseName, int width, int height)` | Reads pixels from the currently bound OpenGL backbuffer using `glReadPixels`, flips vertically into top-to-bottom scanline order, and saves as PNG via `TextureManager#writePng`. | `outputDir`: target directory<br>`baseName`: desired base filename<br>`width`: framebuffer width in pixels (`> 0`)<br>`height`: framebuffer height in pixels (`> 0`) | path to the written PNG file | `IOException`: if writing fails |
 
-## `SkyCelestial`
-
-```text
-final class SkyCelestial
-```
-
-Himmelsmodell für den Nachthimmel (`#1772`, CPU): Polarstern-Höhe und -Azimut aus Breitengrad, Datum und Uhrzeit sowie die Mondphase als Beleuchtungsanteil. Die Winkel gelten im Horizontsystem (Azimut von Nord über Ost).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `POLARIS_RA_DEG` | `double` | `37.9546` | Rektaszension des Polarsterns in Grad (Epoche J2000). |
-| `POLARIS_DEC_DEG` | `double` | `89.2641` | Deklination des Polarsterns in Grad (Epoche J2000). |
-| `SYNODIC_MONTH_DAYS` | `double` | `29.530588853` | Mittlere synodische Monatslänge in Tagen. |
-| `NEW_MOON_EPOCH_JD` | `double` | `2451550.1` | Julianisches Datum eines Neumonds (6. Januar 2000), Referenz für die Mondphase. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double julianDate(int year, int month, int day, int hour, int minute)` | Berechnet das julianische Datum (UT) eines gregorianischen Datums. | `year`: Jahr<br>`month`: Monat `1..12`<br>`day`: Tag `1..31`<br>`hour`: Stunde `0..23`<br>`minute`: Minute `0..59` | julianisches Datum | – |
-| `static double localSiderealDeg(double jd, double longitudeDeg)` | Berechnet die lokale Sternzeit. | `jd`: julianisches Datum (UT)<br>`longitudeDeg`: geografische Länge in Grad, Osten positiv | lokale Sternzeit in Grad, normiert auf `[0, 360)` | – |
-| `static SkyCelestial.AltAz toHorizontal(double raDeg, double decDeg, double latDeg, double lstDeg)` | Wandelt äquatoriale Koordinaten in Horizontkoordinaten um. | `raDeg`: Rektaszension in Grad<br>`decDeg`: Deklination in Grad<br>`latDeg`: Beobachterbreite in Grad<br>`lstDeg`: lokale Sternzeit in Grad | Höhe und Azimut | – |
-| `static SkyCelestial.AltAz polaris(double latDeg, double lonDeg, double jd)` | Berechnet Höhe und Azimut des Polarsterns für Breite, Länge und Zeitpunkt. | `latDeg`: Beobachterbreite in Grad<br>`lonDeg`: geografische Länge in Grad, Osten positiv<br>`jd`: julianisches Datum (UT) | Horizontkoordinaten des Polarsterns | – |
-| `static double moonAgeDays(double jd)` | Liefert das Mondalter seit dem Referenz-Neumond. | `jd`: julianisches Datum (UT) | Alter in Tagen, normiert auf `[0, SYNODIC_MONTH_DAYS)` | – |
-| `static double moonIllumination(double jd)` | Liefert den beleuchteten Mondanteil: `0` bei Neumond, `1` bei Vollmond. | `jd`: julianisches Datum (UT) | Beleuchtungsanteil in `[0, 1]` | – |
-
-## `SkyCelestial.AltAz`
+## `ScreenSpaceGiPass`
 
 ```text
-static final record SkyCelestial.AltAz
+final class ScreenSpaceGiPass implements AutoCloseable
 ```
 
-Horizontkoordinaten eines Himmelskörpers.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `altitudeDeg` | `double` | Höhe über dem Horizont in Grad |
-| `azimuthDeg` | `double` | Azimut von Nord über Ost in Grad, normiert auf `[0, 360)` |
+Stochastisches Screen-Space-GI mit zeitlichem und räumlichem Entrauschen (`#1715`). In Viertelauflösung wird je Pixel und Frame ein kosinusgewichteter Strahl (bis 3 m) gegen den G-Buffer marschiert; der Treffer liefert dessen beleuchtete Farbe. Die Schätzung wird mit dem reprojizierten Verlauf gemittelt (Verwerfen bei Tiefensprung) und in voller Auflösung kantenerhaltend hochgerechnet. Ergebnis: indirektes Licht `E/π` (vor Multiplikation mit der Albedo). Verlangt einen aktuellen GL-Kontext.
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `AltAz(double altitudeDeg, double azimuthDeg)` | – | `altitudeDeg`<br>`azimuthDeg` | – |
+| `ScreenSpaceGiPass(int width, int height)` | Erzeugt den Pass. | `width`: volle Breite<br>`height`: volle Höhe | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double altitudeDeg()` | – | – | – | – |
-| `double azimuthDeg()` | – | – | – | – |
-
-## `SlopeMover2D`
-
-```text
-final class SlopeMover2D
-```
-
-Kinematische Slope-Normal-Projektion und Step-Up-Treppenlogik für 2D-Läufer (`#1048`). Die gewünschte Horizontalgeschwindigkeit wird entlang der Boden-Tangente projiziert, sodass die Horizontalkomponente konstant bleibt (die Vertikalkomponente ist `vx * tan(Neigung)`). Der Läufer wird bei Bergauf- und Bergabbewegung auf die Bodenhöhe gebunden (Ground-Snapping) und hebt daher auf Schrägen bis `maxSlopeDeg` nicht ab. Höhensprünge bis `stepHeight` (Stufen) werden ohne Sprung überwunden; höhere Kanten und steilere Schrägen blockieren, ein Abbruch nach unten, der die Stufenhöhe übersteigt, geht in einen freien Fall über.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SlopeMover2D(SlopeMover2D.Ground2D ground, double maxSlopeDeg, double stepHeight, double gravity, double startX)` | Erzeugt einen Läufer. | `ground`: Gelände<br>`maxSlopeDeg`: größte begehbare Neigung in Grad (`0..89`)<br>`stepHeight`: größte überwindbare Stufenhöhe (nicht negativ)<br>`gravity`: Fallbeschleunigung (positiv, nach unten) für Abbrüche<br>`startX`: Startposition x (der Läufer wird auf den Boden gesetzt) | `IllegalArgumentException`: bei ungültigen Parametern |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double x()` | Liefert die aktuelle Horizontalposition. | – | x | – |
-| `double y()` | Liefert die aktuelle Höhe. | – | y | – |
-| `boolean isGrounded()` | Liefert, ob der Läufer auf dem Boden steht. | – | `true` bei Bodenkontakt | – |
-| `SlopeMover2D.Step step(double desiredVx, double dt)` | Führt einen Bewegungsschritt aus. | `desiredVx`: gewünschte Horizontalgeschwindigkeit (vorzeichenbehaftet)<br>`dt`: Zeitschritt in Sekunden (positiv) | Ergebnis des Schritts | – |
-
-## `SlopeMover2D.Ground2D`
-
-```text
-static interface SlopeMover2D.Ground2D
-```
-
-Bodenmodell: Höhe und Tangentensteigung (`dy/dx`) an einer x-Position.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double heightAt(double x)` | Liefert die Bodenhöhe. | `x`: Weltkoordinate | Höhe der Oberfläche bei `x` | – |
-| `double slopeAt(double x)` | Liefert die Tangentensteigung `dy/dx` der Oberfläche. | `x`: Weltkoordinate | Steigung (positiv = ansteigend in +x) | – |
-
-## `SlopeMover2D.PolylineGround2D`
-
-```text
-static final class SlopeMover2D.PolylineGround2D implements SlopeMover2D.Ground2D
-```
-
-Stückweise lineares Gelände aus aufsteigend sortierten Stützpunkten; Stufen sind Sprünge zwischen Segmenten.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PolylineGround2D(double... points)` | Erzeugt ein Polylinien-Gelände. Aufeinanderfolgende Punkte mit gleichem x bilden eine senkrechte Stufe. | `points`: verschränkte Punkte `x0, y0, x1, y1, …` mit nicht fallendem x (mindestens zwei) | `IllegalArgumentException`: bei ungültigen Punkten |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double heightAt(double x)` | – | `x` | – | – |
-| `double slopeAt(double x)` | – | `x` | – | – |
-
-## `SlopeMover2D.Step`
-
-```text
-static final record SlopeMover2D.Step
-```
-
-Ergebnis eines Bewegungsschritts.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `double` | neue Horizontalposition |
-| `y` | `double` | neue Höhe (Füße) |
-| `velocityX` | `double` | tatsächliche Horizontalgeschwindigkeit dieses Schritts |
-| `velocityY` | `double` | tatsächliche Vertikalgeschwindigkeit (Hangprojektion `vx * slope`, 0 bei Stufen) |
-| `grounded` | `boolean` | `true`, wenn der Läufer auf dem Boden steht |
-| `blocked` | `boolean` | `true`, wenn die Bewegung durch Wand/zu steile Schräge verhindert wurde |
-| `stepped` | `boolean` | `true`, wenn in diesem Schritt eine Stufe überwunden wurde |
-| `slopeDeg` | `double` | Neigung des Bodens unter dem Läufer in Grad (vorzeichenbehaftet) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Step(double x, double y, double velocityX, double velocityY, boolean grounded, boolean blocked, boolean stepped, double slopeDeg)` | – | `x`<br>`y`<br>`velocityX`<br>`velocityY`<br>`grounded`<br>`blocked`<br>`stepped`<br>`slopeDeg` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double x()` | – | – | – | – |
-| `double y()` | – | – | – | – |
-| `double velocityX()` | – | – | – | – |
-| `double velocityY()` | – | – | – | – |
-| `boolean grounded()` | – | – | – | – |
-| `boolean blocked()` | – | – | – | – |
-| `boolean stepped()` | – | – | – | – |
-| `double slopeDeg()` | – | – | – | – |
-
-## `SnowHeightSplat`
-
-```text
-final class SnowHeightSplat
-```
-
-4-Schicht-Terrain-Splatting mit Höhenmaske (`#1681`): Gras, Schnee, Fels und Matsch. Die RGBA-Splatmap trägt die Gewichte `R` = Gras, `G` = Schnee, `B` = Fels, `A` = Matsch. Gras, Fels und Matsch werden höhenbasiert gemischt (scharfe Steinkanten). Schnee füllt danach von unten: Sein Gewicht ist ein Füllstand, der zuerst die Stellen mit kleinem Height-Channel (Fugen) bedeckt und erst bei höherem Füllstand die Steinkuppen.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SNOW_EDGE` | `float` | `0.04` | Halbe Breite der Schneekante im Height-Channel. |
-| `FRAGMENT_GLSL` | `String` | `"#version 330 core uniform sampler2DArray uAlbedoHeight; uniform sampler2D uSplat; uniform vec2 uViewport; uniform float uDepth; uniform int uMode; out vec4 fragColor; void main() { vec2 uv = gl_FragCoord.xy / uViewport; vec4 s = texture(uSplat, uv); vec4 g = texture(uAlbedoHeight, vec3(uv, 0.0)); vec4 r = texture(uAlbedoHeight, vec3(uv, 2.0)); vec4 m = texture(uAlbedoHeight, vec3(uv, 3.0)); vec3 w = vec3(s.r, s.b, s.a); w /= max(w.x + w.y + w.z, 1e-5); vec3 a = vec3(g.a, r.a, m.a) + w; float top = max(max(w.x > 0.0 ? a.x : -1.0, w.y > 0.0 ? a.y : -1.0), w.z > 0.0 ? a.z : -1.0); vec3 b = max(a - top + uDepth, 0.0) * step(vec3(1e-6), w); b /= max(b.x + b.y + b.z, 1e-5); vec3 base = g.rgb * b.x + r.rgb * b.y + m.rgb * b.z; float ground = g.a * b.x + r.a * b.y + m.a * b.z; const float E = 0.04; float level = s.g * (1.0 + 2.0 * E) - E; float snow = 1.0 - smoothstep(level - E, level + E, ground); vec3 snowAlbedo = texture(uAlbedoHeight, vec3(uv, 1.0)).rgb; fragColor = uMode == 1 ? vec4(snow, snow, snow, 1.0) : vec4(mix(base, snowAlbedo, snow), 1.0); } "` | Fragment-Shader: `uAlbedoHeight` (Array mit 4 Ebenen in der Reihenfolge Gras, Schnee, Fels, Matsch; Höhe in `a`), `uSplat`, `uDepth`. `uMode` 1 liefert die Schneedeckung statt Albedo. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static float snowCoverage(float snowWeight, float ground)` | Schneedeckung an einer Stelle (CPU-Referenz zum Shader). | `snowWeight`: Schneegewicht der Splatmap in `[0, 1]`<br>`ground`: Wert des Height-Channels in `[0, 1]` | Deckung in `[0, 1]` | – |
-
-## `SocketKinematicEmitter`
-
-```text
-final class SocketKinematicEmitter
-```
-
-Partikel-Emitter, der an einen bewegten Socket (Knochen-Endpunkt oder Bahnpunkt) gebunden ist (Ziel `#1192`). Die Weltgeschwindigkeit des Ursprungs wird aus der Verschiebung zwischen zwei Frames abgeleitet (`v = Δp / dt`, Rückwärtsdifferenz). Im ersten Frame gibt es noch keine Verschiebung, daher ist die Geschwindigkeit dort 0. Neue Partikel erben diese Geschwindigkeit und erhalten zusätzlich die Ausstoßgeschwindigkeit. Die Ausstoßrichtung kann entlang einer Bahntangente als Normale gewählt werden.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SocketKinematicEmitter(int capacity)` | Erzeugt einen Emitter mit fester Partikelobergrenze. | `capacity`: maximale Partikelanzahl, muss größer als 0 sein | `IllegalArgumentException`: wenn `capacity` nicht positiv ist |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void update(double dt, double x, double y)` | Aktualisiert die Socket-Position für den aktuellen Frame und leitet die Weltgeschwindigkeit ab. | `dt`: Frame-Zeit in Sekunden, muss größer als 0 sein<br>`x`: Socket-Position x in Weltkoordinaten<br>`y`: Socket-Position y in Weltkoordinaten | – | `IllegalArgumentException`: wenn `dt` nicht positiv ist |
-| `void emit(int count, double dirX, double dirY, double speed)` | Emittiert Partikel in eine feste Richtung; die Richtung wird normiert. | `count`: Anzahl neuer Partikel<br>`dirX`: Richtung x, nicht normiert<br>`dirY`: Richtung y<br>`speed`: Ausstoßgeschwindigkeit relativ zum Socket | – | – |
-| `void emitAlongTangent(int count, double tangentX, double tangentY, double speed)` | Emittiert Partikel senkrecht zur Bahntangente (Normale nach links, also `(-ty, tx)`). | `count`: Anzahl neuer Partikel<br>`tangentX`: Tangente der Bahn, x-Komponente<br>`tangentY`: Tangente der Bahn, y-Komponente<br>`speed`: Ausstoßgeschwindigkeit relativ zum Socket | – | – |
-| `List<SocketKinematicEmitter.Particle> particles()` | Liefert die emittierten Partikel als unveränderliche Sicht. | – | Partikelliste | – |
-| `void clear()` | Entfernt alle Partikel, behält aber den Socket-Zustand. | – | – | – |
-
-## `SocketKinematicEmitter.Particle`
-
-```text
-static final record SocketKinematicEmitter.Particle
-```
-
-Ein emittiertes Partikel.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `x` | `double` | Position x |
-| `y` | `double` | Position y |
-| `vx` | `double` | Geschwindigkeit x, inklusive Socket-Geschwindigkeit |
-| `vy` | `double` | Geschwindigkeit y |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Particle(double x, double y, double vx, double vy)` | – | `x`<br>`y`<br>`vx`<br>`vy` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double x()` | – | – | – | – |
-| `double y()` | – | – | – | – |
-| `double vx()` | – | – | – | – |
-| `double vy()` | – | – | – | – |
-
-## `SoftBodyBlob2D`
-
-```text
-final class SoftBodyBlob2D
-```
-
-Weicher Blob aus einem geschlossenen Ring von Massepunkten mit Kantenfedern und idealem Gasdruck (`#1180`). Der Innendruck folgt dem idealen Gasgesetz `P = P0 * (A0 / A - 1)` mit Ausgangsfläche `A0`: Ist die Fläche durch Stauchung kleiner, drückt der Ring nach außen. Kantenfedern halten den Umfang, eine Dämpfung verhindert Aufschaukeln. Der Ring ist gegen den Uhrzeigersinn angeordnet, damit die Außennormalen nach außen zeigen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SoftBodyBlob2D(int count, double centerX, double centerY, double radius, double pressureGain, double edgeStiffness, double damping)` | Erzeugt einen kreisförmigen Blob im Ruhezustand. | `count`: Anzahl der Ringpunkte, mindestens drei<br>`centerX`: Mittelpunkt X<br>`centerY`: Mittelpunkt Y<br>`radius`: Radius des Ausgangskreises, positiv<br>`pressureGain`: Druckverstärkung `P0`, nicht negativ<br>`edgeStiffness`: Federsteifigkeit der Kanten, positiv<br>`damping`: Geschwindigkeitsdämpfung, nicht negativ | `IllegalArgumentException`: bei ungültigen Parametern |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void compress(double areaFactor)` | Staucht den Blob gleichmäßig um seinen Schwerpunkt, sodass die Fläche auf `areaFactor * A0` sinkt. | `areaFactor`: Zielanteil der Ausgangsfläche in `(0, 1]` | – | `IllegalArgumentException`: wenn `areaFactor` außerhalb von `(0, 1]` liegt |
-| `void step(double dt)` | Berechnet einen Simulationsschritt mit semi-implizitem Euler. | `dt`: Schrittweite in Sekunden, positiv | – | `IllegalArgumentException`: wenn `dt` nicht positiv ist |
-| `double area()` | Liefert die aktuelle Fläche des geschlossenen Rings nach der Gaußschen Flächenformel. | – | Fläche | – |
-| `double referenceArea()` | Liefert die Ausgangsfläche des Blobs. | – | Ausgangsfläche | – |
-| `double x(int index)` | Liefert die X-Position eines Ringpunkts. | `index`: Ringindex | X-Koordinate | – |
-| `double y(int index)` | Liefert die Y-Position eines Ringpunkts. | `index`: Ringindex | Y-Koordinate | – |
-
-## `SolidWorld2D`
-
-```text
-interface SolidWorld2D
-```
-
-Kollisionsabfrage der 2D-Plattformer-Bausteine (`PlatformerMotor2D`, `LedgeMantleMachine2D`). Koordinaten sind Pixel, die Y-Achse zeigt nach unten. Berührung ohne Flächenüberlappung zählt nicht als Überlappung.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean overlaps(double minX, double minY, double maxX, double maxY)` | Prüft, ob ein achsenparalleles Rechteck feste Geometrie überlappt. | `minX`: linke Kante<br>`minY`: obere Kante<br>`maxX`: rechte Kante<br>`maxY`: untere Kante | `true` bei positiver Überlappung | – |
-
-## `SpaceTimePlanner`
-
-```text
-final class SpaceTimePlanner
-```
-
-Raumzeit-Pfadplanung (A\*-artige Suche über `(x, y, t)`) mit beweglichen Gefahrenzonen (Ziel `#1214`). Jede Aktion dauert einen Tick: `Move#WAIT` bleibt stehen, `Move#WALK` geht eine Zelle weit, `Move#SPRINT` zwei Zellen weit. Jede Bewegung wird entlang ihres gesamten kontinuierlichen Weges gegen die `Hazard` geprüft (Stützproben innerhalb des Ticks), nicht nur an den Tick-Grenzen. Da alle Aktionen gleich lang dauern, liefert die Breitensuche über die Zeitschichten die früheste Ankunft.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static Optional<List<SpaceTimePlanner.Step>> plan(int width, int height, int startX, int startY, int goalX, int goalY, int horizon, SpaceTimePlanner.Hazard hazard)` | Sucht den frühesten Pfad vom Start zum Ziel innerhalb des Zeithorizonts. | `width`: Gitterbreite in Zellen<br>`height`: Gitterhöhe in Zellen<br>`startX`: Startzelle x<br>`startY`: Startzelle y<br>`goalX`: Zielzelle x<br>`goalY`: Zielzelle y<br>`horizon`: maximale Anzahl Ticks<br>`hazard`: Gefahrenzonen | Schritte bis zum Ziel oder leer, wenn kein Pfad existiert | `IllegalArgumentException`: bei ungültigen Gittergrößen oder Positionen außerhalb des Gitters |
-
-## `SpaceTimePlanner.Hazard`
-
-```text
-static interface SpaceTimePlanner.Hazard
-```
-
-Gefahrenzone, abhängig von Weltposition und Zeit.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean blocks(double px, double py, double t)` | Liefert `true`, wenn der Agent an dieser Stelle zur Zeit `t` getroffen würde. | `px`: Weltposition x<br>`py`: Weltposition y<br>`t`: Zeit in Ticks, kontinuierlich | `true` bei Treffer | – |
-
-## `SpaceTimePlanner.Move`
-
-```text
-static final enum SpaceTimePlanner.Move
-```
-
-Art eines Schritts.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `WAIT` | Stehen bleiben, eine Tick-Dauer. |
-| `WALK` | Eine Zelle in Richtung, eine Tick-Dauer. |
-| `SPRINT` | Zwei Zellen in Richtung, eine Tick-Dauer. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SpaceTimePlanner.Move[] values()` | – | – | – | – |
-| `static SpaceTimePlanner.Move valueOf(String name)` | – | `name` | – | – |
-
-## `SpaceTimePlanner.Step`
-
-```text
-static final record SpaceTimePlanner.Step
-```
-
-Ein Schritt des Plans.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `move` | `SpaceTimePlanner.Move` | Art des Schritts |
-| `x` | `int` | Zelle x nach dem Schritt |
-| `y` | `int` | Zelle y nach dem Schritt |
-| `t` | `int` | Tick, zu dem die Zelle erreicht ist |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Step(SpaceTimePlanner.Move move, int x, int y, int t)` | – | `move`<br>`x`<br>`y`<br>`t` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `SpaceTimePlanner.Move move()` | – | – | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int t()` | – | – | – | – |
-
-## `SpanDisplayProjector`
-
-```text
-final class SpanDisplayProjector
-```
-
-Verteilt eine Panorama-Bühne über mehrere Displays mit konfigurierbarer Rahmen-Kompensation (`#1588`). Die Panorama-Koordinate läuft über alle Displays hinweg. Zwischen zwei Displays liegt ein physischer Rahmen (Bezel) der Breite `gap`. Ohne Kompensation belegt der Rahmen Panorama-Fläche: Ein Sprite, das im Rahmen liegt, ist unsichtbar, und beim Übergang überspringt die Bewegung genau die Rahmenbreite. Mit Kompensation (`compensateBezel = true`) entfällt die Lücke, und die Panorama-Koordinate läuft ohne Sprung weiter.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpanDisplayProjector(int[] widths, int[] gaps, boolean compensateBezel)` | Erzeugt einen Projektor für nebeneinander liegende Displays. | `widths`: Breite jedes Displays in Pixeln, alle positiv<br>`gaps`: Rahmenbreite zwischen Display `i` und `i+1`, nicht negativ, Länge `widths.length - 1`<br>`compensateBezel`: `true`, wenn der Rahmen aus der Panorama-Fläche herausgerechnet wird | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int panoramaWidth()` | Gesamtbreite der Panorama-Bühne in Panorama-Pixeln. | – | Breite | – |
-| `Optional<SpanDisplayProjector.Position> project(int panoramaX)` | Ordnet eine Panorama-Koordinate einem Display zu. | `panoramaX`: Panorama-Koordinate, im Bereich `[0, panoramaWidth)` | Display-Index und lokale X-Koordinate, leer wenn die Position im Rahmen liegt | – |
-
-## `SpanDisplayProjector.Position`
-
-```text
-static final record SpanDisplayProjector.Position
-```
-
-Sichtbare Position auf einem Display.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `display` | `int` | Index des Displays |
-| `localX` | `int` | X-Koordinate innerhalb des Displays |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Position(int display, int localX)` | – | `display`<br>`localX` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int display()` | – | – | – | – |
-| `int localX()` | – | – | – | – |
-
-## `SpecConstantVariantSet`
-
-```text
-final class SpecConstantVariantSet
-```
-
-Specialization-Constant-Permutationen (`#4641`): Ersetzt Präprozessor-Varianten (`#ifdef`, ein SPIR-V-Modul je Kombination) durch genau ein Modul mit `layout(constant_id = N) const`-Konstanten für Feature-Toggles wie Normal-Map, Alpha-Test und Schattenqualität. Die Variante entsteht erst bei der Pipeline-Erzeugung über `Specialization` (`VkSpecializationInfo`). Das Kompilieren läuft über den `ModuleCompiler`; ohne `glslang`/`shaderc` im Build liefert `SimulatedSpirvCompiler` eine zählende Referenz.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpecConstantVariantSet(String name, List<SpecConstantVariantSet.Toggle> toggles, String body, SpecConstantVariantSet.ModuleCompiler compiler)` | Erzeugt eine Variantenmenge. | `name`: Shader-Name<br>`toggles`: Toggles (eindeutige Namen und `constant_id`)<br>`body`: GLSL-Körper (ab `void main()`), der die Toggles als Konstanten verwendet<br>`compiler`: Modul-Compiler | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SpecConstantVariantSet standardMaterial(SpecConstantVariantSet.ModuleCompiler compiler)` | Erzeugt die Variantenmenge des Standard-Materials: Normal-Map, Alpha-Test, Schattenqualität (4 Stufen), Emissive und Vertex-Farbe — 2·2·4·2·2 = 64 Präprozessor-Kombinationen. | `compiler`: Modul-Compiler | Variantenmenge | – |
-| `static List<SpecConstantVariantSet.Toggle> standardMaterialToggles()` | Liefert die Toggles des Standard-Materials. | – | Toggle-Liste | – |
-| `String source()` | Liefert die Quelle des einen Spezialisierungs-Moduls (ohne Präprozessor-Verzweigungen). | – | GLSL-Quelle | – |
-| `long module()` | Liefert das (einmalig kompilierte) SPIR-V-Modul. | – | Modul-Handle | – |
-| `int variantCount()` | Liefert die Zahl möglicher Toggle-Kombinationen (= Modulzahl der Präprozessor-Variante). | – | Produkt der Wertezahlen | – |
-| `int compiledModuleCount()` | Zahl der mit diesem Satz erzeugten SPIR-V-Module. | – | 0 vor dem ersten Zugriff, danach 1 | – |
-| `SpecConstantVariantSet.Specialization specialize(Map<String, Integer> values)` | Erzeugt (und cached) die Spezialisierung für eine Toggle-Belegung; fehlende Toggles sind 0/`false`. | `values`: Werte je Toggle-Name (Bool: 0/1) | Spezialisierung auf das eine Modul | `IllegalArgumentException`: bei unbekanntem Toggle oder Wert außerhalb des Bereichs |
-| `List<Long> compileAllPreprocessorVariants(SpecConstantVariantSet.ModuleCompiler legacyCompiler)` | Baseline der alten Präprozessor-Strategie: kompiliert für jede Toggle-Kombination ein eigenes Modul. | `legacyCompiler`: Compiler (zählt die Module) | Handles aller Varianten-Module | – |
-| `List<SpecConstantVariantSet.Toggle> toggles()` | Liefert die Toggles. | – | unveränderliche Liste | – |
-| `int specializationCount()` | Zahl der erzeugten Spezialisierungen (Pipeline-Schlüssel). | – | Anzahl gecachter Spezialisierungen | – |
-
-## `SpecConstantVariantSet.MapEntry`
-
-```text
-static final record SpecConstantVariantSet.MapEntry
-```
-
-Eintrag einer `VkSpecializationMapEntry`.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `constantId` | `int` | `constant_id` |
-| `offset` | `int` | Byte-Offset in den Daten |
-| `size` | `int` | Größe in Bytes |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MapEntry(int constantId, int offset, int size)` | – | `constantId`<br>`offset`<br>`size` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int constantId()` | – | – | – | – |
-| `int offset()` | – | – | – | – |
-| `int size()` | – | – | – | – |
-
-## `SpecConstantVariantSet.ModuleCompiler`
-
-```text
-static interface SpecConstantVariantSet.ModuleCompiler
-```
-
-Übersetzt GLSL zu einem SPIR-V-Modul.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `long compile(String shaderName, String glslSource)` | Kompiliert eine Shader-Quelle. | `shaderName`: Name (für Diagnose)<br>`glslSource`: Vulkan-GLSL-Quelle | Handle des SPIR-V-Moduls | – |
-
-## `SpecConstantVariantSet.Specialization`
-
-```text
-static final record SpecConstantVariantSet.Specialization
-```
-
-Pipeline-Spezialisierung (`VkSpecializationInfo`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `module` | `long` | SPIR-V-Modul (immer dasselbe) |
-| `entries` | `List<SpecConstantVariantSet.MapEntry>` | Map-Einträge |
-| `data` | `byte[]` | Konstantenwerte (Little Endian, je 4 Bytes) |
-| `values` | `Map<String, Integer>` | lesbare Werte je Toggle-Name |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Specialization(long module, List<SpecConstantVariantSet.MapEntry> entries, byte[] data, Map<String, Integer> values)` | – | `module`<br>`entries`<br>`data`<br>`values` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long module()` | – | – | – | – |
-| `List<SpecConstantVariantSet.MapEntry> entries()` | – | – | – | – |
-| `byte[] data()` | – | – | – | – |
-| `Map<String, Integer> values()` | – | – | – | – |
-
-## `SpecConstantVariantSet.Toggle`
-
-```text
-static final record SpecConstantVariantSet.Toggle
-```
-
-Ein Feature-Toggle.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | GLSL-Name der Konstante (z. B. `NORMAL_MAP`) |
-| `constantId` | `int` | `constant_id` |
-| `type` | `SpecConstantVariantSet.Type` | Typ |
-| `valueCount` | `int` | Anzahl gültiger Werte (Bool: 2; Int: `0..valueCount-1`) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Toggle(String name, int constantId, SpecConstantVariantSet.Type type, int valueCount)` | Prüft die Felder. | `name`<br>`constantId`<br>`type`<br>`valueCount` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `int constantId()` | – | – | – | – |
-| `SpecConstantVariantSet.Type type()` | – | – | – | – |
-| `int valueCount()` | – | – | – | – |
-
-## `SpecConstantVariantSet.Type`
-
-```text
-static final enum SpecConstantVariantSet.Type
-```
-
-Typ einer Specialization-Konstante.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `BOOL` | `bool` (als `VkBool32`). |
-| `INT` | `int`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SpecConstantVariantSet.Type[] values()` | – | – | – | – |
-| `static SpecConstantVariantSet.Type valueOf(String name)` | – | `name` | – | – |
-
-## `SpecularOcclusion`
-
-```text
-final class SpecularOcclusion
-```
-
-Bent-Normal-Bake und Specular-Occlusion (`#1719`). Der Bake schießt kosinusgewichtete Strahlen über der Normale gegen die Verdecker; die Bent Normal ist die mittlere unverdeckte Richtung, die Sichtbarkeit der unverdeckte Anteil. Die Specular-Occlusion schneidet den Sichtkegel um die Bent Normal mit dem Glanzkegel um die Reflexionsrichtung; disjunkte Kegel ergeben `0`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `GLSL` | `String` | `"float specularOcclusion(vec3 bent, float visibility, vec3 refl, float roughness) { if (visibility <= 0.0) return 0.0; float cv = sqrt(max(1.0 - visibility, 0.0)); float cs = exp2(-3.32193 * roughness * roughness); float tv = acos(cv); float ts = acos(cs); float angle = acos(clamp(dot(normalize(bent), normalize(refl)), -1.0, 1.0)); float inside = clamp((1.0 - cv) / max(1.0 - cs, 1e-4), 0.0, 1.0); return inside * (1.0 - smoothstep(abs(tv - ts), tv + ts, angle)); } "` | GLSL-Funktion `specularOcclusion(bent, visibility, reflection, roughness)`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SpecularOcclusion.Sample bake(float[] triangles, Vector3f point, Vector3f normal, int rays)` | Backt einen Punkt. | `triangles`: Verdecker, je Dreieck neun Werte<br>`point`: Oberflächenpunkt<br>`normal`: Oberflächennormale<br>`rays`: Strahlanzahl | Bake-Ergebnis | – |
-| `static float occlusion(SpecularOcclusion.Sample sample, Vector3f reflection, float roughness)` | CPU-Referenz der Specular-Occlusion. | `sample`: Bake-Ergebnis<br>`reflection`: Reflexionsrichtung<br>`roughness`: Rauheit | Faktor `0..1` | – |
-
-## `SpecularOcclusion.Sample`
-
-```text
-static final record SpecularOcclusion.Sample
-```
-
-Ergebnis des Bakes.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `bentNormal` | `Vector3f` | normierte mittlere freie Richtung (Normale, wenn nichts frei ist) |
-| `visibility` | `float` | freier Anteil `0..1` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Sample(Vector3f bentNormal, float visibility)` | – | `bentNormal`<br>`visibility` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Vector3f bentNormal()` | – | – | – | – |
-| `float visibility()` | – | – | – | – |
-
-## `SpeedEnvelope`
-
-```text
-final class SpeedEnvelope
-```
-
-Geschwindigkeitsprofil mit Ease-Zonen entlang eines normierten Kurvenparameters `s in [0, 1]` (`#1078`). Jede Zone hat eine Zielgeschwindigkeit. Übergänge sind Rampen mit konstanter Beschleunigung, die vollständig in der schnelleren Zone liegen, sodass keine Zielgeschwindigkeit überschritten wird. Damit ist `v²` stückweise linear im Weg und die Gesamtdauer exakt berechenbar.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpeedEnvelope(double pathLength, List<SpeedEnvelope.Zone> zones, double acceleration)` | Erzeugt ein Profil. | `pathLength`: Länge der Bahn (positiv)<br>`zones`: lückenlose Zonen von 0 bis 1<br>`acceleration`: Betrag der Rampenbeschleunigung (positiv) | `IllegalArgumentException`: bei ungültigen Werten oder lückenhaften Zonen |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double totalDuration()` | Berechnete Gesamtdauer. | – | Sekunden | – |
-| `double speedAt(double time)` | Geschwindigkeit zu einem Zeitpunkt. | `time`: Zeit in Sekunden, wird auf die Gesamtdauer geklemmt | Weglänge je Sekunde | – |
-| `double positionAt(double time)` | Kurvenparameter zu einem Zeitpunkt. | `time`: Zeit in Sekunden, wird auf die Gesamtdauer geklemmt | `s in [0, 1]` | – |
-
-## `SpeedEnvelope.Zone`
-
-```text
-static final record SpeedEnvelope.Zone
-```
-
-Zone mit Zielgeschwindigkeit.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `from` | `double` | Anfang in `s` |
-| `to` | `double` | Ende in `s` |
-| `speed` | `double` | Zielgeschwindigkeit in Weglänge je Sekunde (positiv) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Zone(double from, double to, double speed)` | – | `from`<br>`to`<br>`speed` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double from()` | – | – | – | – |
-| `double to()` | – | – | – | – |
-| `double speed()` | – | – | – | – |
-
-## `SpeedLinesOverlay`
-
-```text
-final class SpeedLinesOverlay
-```
-
-Dynamischer Manga-Speedline-Generator (#1573), CPU-Referenz. Die Linien entstehen aus Polarkoordinaten-Noise um einen Fokuspunkt. Der Winkel wird in `lineCount` Sektoren geteilt, und jeder Sektor erhält pro radialem Band einen deterministischen Hash-Wert. Linien bleiben im Zentrum frei und blenden nach außen weich ein. Der Fokuspunkt folgt einem Ziel exponentiell geglättet.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpeedLinesOverlay(int width, int height, int lineCount, double innerRadius, double outerRadius, long seed)` | Erzeugt den Generator. | `width`: Bildbreite<br>`height`: Bildhöhe<br>`lineCount`: Anzahl der Winkelsektoren für Linien (mindestens 8)<br>`innerRadius`: Radius, innerhalb dessen keine Linien gezeichnet werden<br>`outerRadius`: Radius, ab dem Linien voll sichtbar sind; größer als `innerRadius`<br>`seed`: Seed für das Linienmuster | `IllegalArgumentException`: bei ungültigen Werten |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void follow(double targetX, double targetY, double smoothing)` | Bewegt den Fokus um einen Bruchteil der Strecke zum Ziel. | `targetX`: Zielposition x in Pixeln<br>`targetY`: Zielposition y in Pixeln<br>`smoothing`: Anteil der Strecke pro Schritt im Bereich (0, 1\] | – | `IllegalArgumentException`: bei nicht-endlichen Werten oder ungültigem Glättungsfaktor |
-| `double focusX()` | Aktueller Fokus in x. | – | x-Koordinate in Pixeln | – |
-| `double focusY()` | Aktueller Fokus in y. | – | y-Koordinate in Pixeln | – |
-| `int[] render(int frame)` | Rendert das Overlay für einen Animationsschritt. Weiße Linien mit Alpha, sonst transparent. | `frame`: Animationsschritt; verschiebt die Linien radial | ARGB-Overlay gleicher Größe | – |
-
-## `SphericalHarmonicsL2`
-
-```text
-final class SphericalHarmonicsL2
-```
-
-Vorberechnete Himmelsbeleuchtung mit Spherical Harmonics bis Ordnung 2 (`#1809`, CPU-Modell). Eine Himmelsstrahlung `L(ω)` wird über neun reelle SH-Basisfunktionen projiziert. Die Projektion nutzt eine deterministische Fibonacci-Abtastung der Kugel mit gleichen Flächengewichten `4π / N`. Die Irradianz für eine Normale `n` folgt aus der Faltung mit der Lambert-Kosinuskeule: Band `l` wird mit `A₀ = π`, `A₁ = 2π/3`, `A₂ = π/4` multipliziert. Die Farbe ist RGB, die Werte sind lineare Strahlungseinheiten. Es gibt keine Abschattung und keine GPU-Anbindung; Echtzeit-Zeitmessung ist nicht enthalten.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `COEFFICIENTS` | `int` | `9` | Anzahl der SH-Koeffizienten bis Ordnung 2. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SphericalHarmonicsL2 project(SphericalHarmonicsL2.SkyFunction sky, int samples)` | Projiziert eine Himmelsstrahlung in neun SH-Koeffizienten je Farbkanal. | `sky`: Himmelsfunktion<br>`samples`: Anzahl der Abtastpunkte, größer als 0 | projizierte Beleuchtung | `IllegalArgumentException`: bei nicht positiver Abtastzahl |
-| `double[] irradiance(double nx, double ny, double nz)` | Irradianz für eine Oberflächennormale, RGB. | `nx`: Normale x (wird normiert)<br>`ny`: Normale y<br>`nz`: Normale z | RGB-Irradianz als neues Array der Länge 3 | `IllegalArgumentException`: bei Nullvektor |
-
-## `SphericalHarmonicsL2.SkyFunction`
-
-```text
-static interface SphericalHarmonicsL2.SkyFunction
-```
-
-Himmelsstrahlung als Funktion der Richtung.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void radiance(double x, double y, double z, double[] rgbOut)` | Schreibt die lineare RGB-Strahlung für die Richtung in `rgbOut`. | `x`: Richtungs-x-Komponente, Einheitsvektor<br>`y`: Richtungs-y-Komponente, Einheitsvektor<br>`z`: Richtungs-z-Komponente, Einheitsvektor<br>`rgbOut`: Ausgabe mit Länge 3 für Rot, Grün, Blau | – | – |
-
-## `SpineJsonImporter`
-
-```text
-final class SpineJsonImporter
-```
-
-Importer für Spine-Atlas-Dateien und Skeleton-JSON (#1563). Liest die Regionen eines `.atlas`-Textes (Seiten und `bounds`) sowie die Knochenhierarchie einer Skeleton-JSON. Die Welttransformation jedes Knochens wird aus Eltern- und Lokalwerten zusammengesetzt und als starre `SkinnedMesh2D.Rigid2D` ausgegeben. Gewichtete Mesh-Attachments und die Übernahme in `SkinnedMesh2D` sind noch nicht umgesetzt.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SpineJsonImporter.Atlas parseAtlas(String text)` | Wertet den Text einer `.atlas`-Datei aus. Eine Zeile ohne Doppelpunkt ist ein Seitenname, wenn die nächste nichtleere Zeile mit `size:` beginnt, sonst ein Regionsname. Eine Region liefert `xy: x, y` und `size: w, h` oder alternativ `bounds: x,y,w,h`. Alle anderen `key: value`-Zeilen werden übergangen. | `text`: Dateiinhalt | ausgewertete Regionen | `IllegalArgumentException`: bei Region ohne Position, Größe oder mit ungültigen Zahlen |
-| `static SpineJsonImporter.Skeleton parseSkeleton(String json)` | Wertet eine Skeleton-JSON aus und berechnet die Welttransformation jedes Knochens. Jeder Knochen hat `name`, optional `parent`, `x`, `y` und `rotation` in Grad. Ein Kind liegt damit bei Welt-Position `parent.world + R(parent.angle) * (x, y)`; Drehungen addieren sich. Eltern müssen vor ihren Kindern stehen. | `json`: Skeleton-JSON als Text | berechnete Knochen | `IllegalArgumentException`: bei fehlenden Pflichtfeldern oder unbekannten Eltern |
-
-## `SpineJsonImporter.Atlas`
-
-```text
-static final record SpineJsonImporter.Atlas
-```
-
-Ergebnis der Atlas-Auswertung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `regions` | `List<SpineJsonImporter.Region>` | Regionen in Dateireihenfolge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Atlas(List<SpineJsonImporter.Region> regions)` | – | `regions` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<SpineJsonImporter.Region> regions()` | – | – | – | – |
-
-## `SpineJsonImporter.Bone`
-
-```text
-static final record SpineJsonImporter.Bone
-```
-
-Welttransformation eines Knochens.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Knochenname |
-| `world` | `SkinnedMesh2D.Rigid2D` | starre Welttransformation (Drehung um den Ursprung, dann Verschiebung) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Bone(String name, SkinnedMesh2D.Rigid2D world)` | – | `name`<br>`world` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `SkinnedMesh2D.Rigid2D world()` | – | – | – | – |
-
-## `SpineJsonImporter.Region`
-
-```text
-static final record SpineJsonImporter.Region
-```
-
-Eine Atlas-Region mit Position und Größe in der Seitentextur.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `name` | `String` | Regionsname |
-| `page` | `String` | Name der Seite, zu der die Region gehört |
-| `x` | `int` | linke Kante |
-| `y` | `int` | obere Kante |
-| `width` | `int` | Breite |
-| `height` | `int` | Höhe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Region(String name, String page, int x, int y, int width, int height)` | – | `name`<br>`page`<br>`x`<br>`y`<br>`width`<br>`height` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String name()` | – | – | – | – |
-| `String page()` | – | – | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
-| `int width()` | – | – | – | – |
-| `int height()` | – | – | – | – |
-
-## `SpineJsonImporter.Skeleton`
-
-```text
-static final record SpineJsonImporter.Skeleton
-```
-
-Ergebnis der Skeleton-Auswertung.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `bones` | `List<SpineJsonImporter.Bone>` | Knochen in Dateireihenfolge mit Welttransformation |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Skeleton(List<SpineJsonImporter.Bone> bones)` | – | `bones` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SkinnedMesh2D.Rigid2D[] bindPose()` | Liefert die Bind-Pose als Feld, in Knochenreihenfolge. | – | starre Transformationen aller Knochen | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<SpineJsonImporter.Bone> bones()` | – | – | – | – |
-
-## `SpirvReflector`
-
-```text
-final class SpirvReflector
-```
-
-SPIR-V-Reflection für Descriptor-Layouts (`#4640`): liest Descriptor-Bindings, Push-Constant-Ranges und Specialization-Constants direkt aus dem SPIR-V-Binärformat — ohne externe Bibliothek. Das Ergebnis (`Reflection`) lässt sich deterministisch als JSON ausgeben (`Reflection#toJson()`), sortiert nach `(set, binding)` bzw. Spec-ID. Die Stage-Masken entsprechen `VkShaderStageFlagBits`. Unterstützt werden Uniform-/Storage-Buffer, (kombinierte) Sampler/Images, Texel-Buffer, Input-Attachments und Acceleration-Structures sowie Arrays (Länge `0` = Runtime-Array/bindless).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `STAGE_VERTEX` | `int` | `1` | `VK_SHADER_STAGE_VERTEX_BIT`. |
-| `STAGE_FRAGMENT` | `int` | `16` | `VK_SHADER_STAGE_FRAGMENT_BIT`. |
-| `STAGE_COMPUTE` | `int` | `32` | `VK_SHADER_STAGE_COMPUTE_BIT`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SpirvReflector.Reflection reflect(byte[] spirv)` | Reflektiert ein Modul aus Bytes (Little-Endian, wie von `glslc` geschrieben). | `spirv`: SPIR-V-Binärdaten | Reflection | `SpirvFormatException`: bei ungültigem Modul |
-| `static SpirvReflector.Reflection reflect(int[] words)` | Reflektiert ein Modul aus 32-Bit-Wörtern. | `words`: SPIR-V-Wörter inklusive Header | Reflection | `SpirvFormatException`: bei ungültigem Modul |
-
-## `SpirvReflector.Binding`
-
-```text
-static final record SpirvReflector.Binding
-```
-
-Descriptor-Binding.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `set` | `int` | Descriptor-Set |
-| `binding` | `int` | Binding-Nummer |
-| `type` | `SpirvReflector.DescriptorType` | Descriptor-Typ |
-| `count` | `int` | Array-Länge (`1` = kein Array, `0` = Runtime-Array) |
-| `name` | `String` | Variablenname (bei anonymen Blöcken der Blockname) |
-| `stages` | `int` | `VkShaderStageFlags` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Binding(int set, int binding, SpirvReflector.DescriptorType type, int count, String name, int stages)` | – | `set`<br>`binding`<br>`type`<br>`count`<br>`name`<br>`stages` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int set()` | – | – | – | – |
-| `int binding()` | – | – | – | – |
-| `SpirvReflector.DescriptorType type()` | – | – | – | – |
-| `int count()` | – | – | – | – |
-| `String name()` | – | – | – | – |
-| `int stages()` | – | – | – | – |
-
-## `SpirvReflector.DescriptorType`
-
-```text
-static final enum SpirvReflector.DescriptorType
-```
-
-Descriptor-Typ (`VkDescriptorType`).
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `SAMPLER` | `VK_DESCRIPTOR_TYPE_SAMPLER`. |
-| `COMBINED_IMAGE_SAMPLER` | `VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER`. |
-| `SAMPLED_IMAGE` | `VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE`. |
-| `STORAGE_IMAGE` | `VK_DESCRIPTOR_TYPE_STORAGE_IMAGE`. |
-| `UNIFORM_TEXEL_BUFFER` | `VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER`. |
-| `STORAGE_TEXEL_BUFFER` | `VK_DESCRIPTOR_TYPE_STORAGE_TEXEL_BUFFER`. |
-| `UNIFORM_BUFFER` | `VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER`. |
-| `STORAGE_BUFFER` | `VK_DESCRIPTOR_TYPE_STORAGE_BUFFER`. |
-| `INPUT_ATTACHMENT` | `VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT`. |
-| `ACCELERATION_STRUCTURE` | `VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SpirvReflector.DescriptorType[] values()` | – | – | – | – |
-| `static SpirvReflector.DescriptorType valueOf(String name)` | – | `name` | – | – |
-
-## `SpirvReflector.PushConstantRange`
-
-```text
-static final record SpirvReflector.PushConstantRange
-```
-
-Push-Constant-Range (`VkPushConstantRange`).
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `offset` | `int` | Start in Bytes |
-| `size` | `int` | Größe in Bytes (auf 4 aufgerundet) |
-| `stages` | `int` | `VkShaderStageFlags` |
-| `name` | `String` | Name der Variablen bzw. des Blocks |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PushConstantRange(int offset, int size, int stages, String name)` | – | `offset`<br>`size`<br>`stages`<br>`name` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int offset()` | – | – | – | – |
-| `int size()` | – | – | – | – |
-| `int stages()` | – | – | – | – |
-| `String name()` | – | – | – | – |
-
-## `SpirvReflector.Reflection`
-
-```text
-static final record SpirvReflector.Reflection
-```
-
-Ergebnis der Reflection eines Moduls.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `entryPoints` | `List<String>` | Namen der Entry-Points |
-| `stages` | `int` | Vereinigung der Stage-Masken aller Entry-Points |
-| `bindings` | `List<SpirvReflector.Binding>` | Bindings sortiert nach `(set, binding)` |
-| `pushConstants` | `List<SpirvReflector.PushConstantRange>` | Push-Constant-Ranges |
-| `specConstants` | `List<SpirvReflector.SpecConstant>` | Specialization-Constants sortiert nach `constantId` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Reflection(List<String> entryPoints, int stages, List<SpirvReflector.Binding> bindings, List<SpirvReflector.PushConstantRange> pushConstants, List<SpirvReflector.SpecConstant> specConstants)` | Kopiert die Listen. | `entryPoints`: Entry-Points<br>`stages`: Stage-Maske<br>`bindings`: Bindings<br>`pushConstants`: Push-Constant-Ranges<br>`specConstants`: Specialization-Constants | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String toJson()` | Gibt die Reflection als deterministisches JSON aus (stabile Schlüssel- und Listenreihenfolge). | – | JSON-Text | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<String> entryPoints()` | – | – | – | – |
-| `int stages()` | – | – | – | – |
-| `List<SpirvReflector.Binding> bindings()` | – | – | – | – |
-| `List<SpirvReflector.PushConstantRange> pushConstants()` | – | – | – | – |
-| `List<SpirvReflector.SpecConstant> specConstants()` | – | – | – | – |
-
-## `SpirvReflector.SpecConstant`
-
-```text
-static final record SpirvReflector.SpecConstant
-```
-
-Specialization-Constant.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `constantId` | `int` | `SpecId` |
-| `kind` | `SpirvReflector.SpecKind` | Skalartyp |
-| `bitWidth` | `int` | Breite des Typs in Bits |
-| `bits` | `long` | Standardwert als rohe Bits (bei `bool`: 0/1) |
-| `name` | `String` | Name oder leer |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpecConstant(int constantId, SpirvReflector.SpecKind kind, int bitWidth, long bits, String name)` | – | `constantId`<br>`kind`<br>`bitWidth`<br>`bits`<br>`name` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Object defaultValue()` | Liefert den Standardwert als Java-Objekt. | – | `Boolean`, `Integer`, `Long`, `Float` oder `Double` | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int constantId()` | – | – | – | – |
-| `SpirvReflector.SpecKind kind()` | – | – | – | – |
-| `int bitWidth()` | – | – | – | – |
-| `long bits()` | – | – | – | – |
-| `String name()` | – | – | – | – |
-
-## `SpirvReflector.SpecKind`
-
-```text
-static final enum SpirvReflector.SpecKind
-```
-
-Skalartyp einer Specialization-Constant.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `BOOL` | `bool`. |
-| `INT` | Vorzeichenbehaftete Ganzzahl. |
-| `UINT` | Vorzeichenlose Ganzzahl. |
-| `FLOAT` | Gleitkommazahl. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SpirvReflector.SpecKind[] values()` | – | – | – | – |
-| `static SpirvReflector.SpecKind valueOf(String name)` | – | `name` | – | – |
-
-## `SpirvReflector.SpirvFormatException`
-
-```text
-static final class SpirvReflector.SpirvFormatException extends RuntimeException
-```
-
-Ungültiges oder nicht unterstütztes SPIR-V-Modul.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpirvFormatException(String message)` | Erzeugt die Ausnahme. | `message`: Beschreibung | – |
-
-## `SplinePath2D`
-
-```text
-final class SplinePath2D
-```
-
-Pfad aus kubischen Bézier-Segmenten für Bewegungs- und Kamerabahnen (`#1178`). Quadratische Segmente werden exakt in kubische überführt, Geraden als kubische Segmente mit Kontrollpunkten auf den Dritteln. Stützpunkte am Segmentanfang und -ende werden beim Sampling exakt übernommen.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SplinePath2D()` | Erzeugt einen leeren Pfad ohne Segmente. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void moveTo(double x, double y)` | Setzt den Startpunkt eines neuen Teilpfads ohne Segment. | `x`: X-Koordinate<br>`y`: Y-Koordinate | – | – |
-| `void lineTo(double x, double y)` | Fügt eine Gerade vom aktuellen Punkt zu `(x, y)` hinzu. | `x`: Endpunkt X<br>`y`: Endpunkt Y | – | – |
-| `void quadTo(double cx, double cy, double x, double y)` | Fügt ein quadratisches Bézier-Segment hinzu. | `cx`: Kontrollpunkt X<br>`cy`: Kontrollpunkt Y<br>`x`: Endpunkt X<br>`y`: Endpunkt Y | – | – |
-| `void cubicTo(double c1x, double c1y, double c2x, double c2y, double x, double y)` | Fügt ein kubisches Bézier-Segment hinzu. | `c1x`: erster Kontrollpunkt X<br>`c1y`: erster Kontrollpunkt Y<br>`c2x`: zweiter Kontrollpunkt X<br>`c2y`: zweiter Kontrollpunkt Y<br>`x`: Endpunkt X<br>`y`: Endpunkt Y | – | – |
-| `void close()` | Schließt den Teilpfad mit einer Geraden zum Startpunkt. | – | – | – |
-| `int segmentCount()` | Liefert die Anzahl der Segmente. | – | Segmentanzahl | – |
-| `double[] sample(int perSegment)` | Liefert die Stützpunkte jedes Segments als `x0, y0, ...` mit `perSegment` Abtastwerten je Segment. Der letzte Endpunkt wird zusätzlich angehängt. | `perSegment`: Abtastwerte pro Segment, mindestens eins | Punktfolge als `x, y`-Paare | `IllegalArgumentException`: wenn `perSegment` kleiner als eins ist |
-
-## `SplinePathStitcher`
-
-```text
-final class SplinePathStitcher
-```
-
-Verknüpft gemischte Bezier-, Hermite- und B-Spline-Segmente zu einer Bahn und prüft die Übergänge (`#1077`).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SplinePathStitcher(List<PathSegment2D> segments)` | Erzeugt eine Bahn. | `segments`: Segmente in Laufrichtung (mindestens eines) | `IllegalArgumentException`: bei leerer Liste |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double[] point(double t)` | Punkt der Gesamtbahn; jedes Segment belegt den gleichen Parameteranteil. | `t`: Parameter in `[0, 1]` | `{x, y}` | – |
-| `List<SplinePathStitcher.Finding> audit()` | Prüft alle Segmentgrenzen. Ein G0-Bruch überdeckt die höheren Stufen derselben Grenze, ein G1-Bruch den C2-Befund. | – | Befunde in Bahnreihenfolge | – |
-
-## `SplinePathStitcher.Finding`
-
-```text
-static final record SplinePathStitcher.Finding
-```
-
-Befund an einer Segmentgrenze.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `joint` | `int` | Grenze zwischen Segment `joint` und `joint + 1` |
-| `kind` | `SplinePathStitcher.Kind` | Art |
-| `value` | `double` | Lücke (G0), Winkel in Grad (G1) oder Betrag der Differenz (C2) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Finding(int joint, SplinePathStitcher.Kind kind, double value)` | – | `joint`<br>`kind`<br>`value` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int joint()` | – | – | – | – |
-| `SplinePathStitcher.Kind kind()` | – | – | – | – |
-| `double value()` | – | – | – | – |
-
-## `SplinePathStitcher.Kind`
-
-```text
-static final enum SplinePathStitcher.Kind
-```
-
-Art eines Stetigkeitsbruchs.
-
-**Werte**
-
-| Wert | Bedeutung |
-| :--- | :--- |
-| `G0_DISCONTINUITY` | Die Segmente berühren sich nicht. |
-| `G1_DISCONTINUITY` | Die Tangentenrichtungen weichen um mehr als 0,5° ab. |
-| `C2_DISCONTINUITY` | Die zweiten Ableitungen weichen ab. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SplinePathStitcher.Kind[] values()` | – | – | – | – |
-| `static SplinePathStitcher.Kind valueOf(String name)` | – | `name` | – | – |
-
-## `SplitSumIbl`
-
-```text
-final class SplitSumIbl
-```
-
-Split-Sum-PBR-IBL (`#1636`): GGX-importance-gesampelte Specular-Mipmaps und eine `RG16F`-DFG-Tabelle. Die Specular-Beleuchtung wird nach Karis in zwei Faktoren zerlegt: die vorgefilterte Umgebung (`PrefilteredCube`, Mip `m` entspricht Rauheit `m/(Mips-1)`) und die Integrationstabelle (`buildDfgLut`) mit Skalierung `A` und Bias `B` des Fresnel-Terms je `(N·V, Rauheit)`. Beides entsteht beim Start in reinem Java (Hammersley + GGX-Importance-Sampling). Reines Single-Scattering-GGX verliert bei hoher Rauheit Energie (Mikrofacetten-Mehrfachstreuung fehlt). Für energieerhaltendes IBL ergänzt `specular` deshalb die Mehrfachstreuung nach Fdez-Agüera: aus dem Richtungs-Albedo `Ess = A + B` und dem mittleren Fresnel `Favg` folgt der Zusatzterm `Fms·Ems`; im White-Furnace-Test (`F0 = 1`) ergibt die Summe exakt `1`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_LUT_SIZE` | `int` | `64` | Standardkantenlänge der DFG-Tabelle. |
-| `FACES` | `int` | `6` | Anzahl der Würfelseiten. |
-| `FRAGMENT_SHADER_GLSL` | `String` | `"#version 330 core uniform samplerCube uEnv; uniform sampler2D uDfg; uniform float uMipCount; vec3 splitSumSpecular(vec3 R, float NoV, float rough, vec3 f0) { vec3 prefiltered = textureLod(uEnv, R, rough * (uMipCount - 1.0)).rgb; vec2 ab = texture(uDfg, vec2(NoV, rough)).rg; float ess = ab.x + ab.y; vec3 fssEss = f0 * ab.x + ab.y; float ems = 1.0 - ess; vec3 favg = f0 + (1.0 - f0) / 21.0; vec3 fms = fssEss * favg / (1.0 - ems * favg); return prefiltered * (fssEss + fms * ems); } "` | GLSL-330-Auszug: Split-Sum-Auswertung mit Mehrfachstreuungs-Kompensation. Erwartet die vorgefilterte Cubemap (`uEnv`, Mips = Rauheit) und die `RG16F`-Tabelle (`uDfg`, x = N·V, y = Rauheit). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double[] cubeDirection(int face, double sc, double tc)` | Berechnet die Richtung eines Würfeltexels (OpenGL-Seitenreihenfolge +X, -X, +Y, -Y, +Z, -Z). | `face`: Seite `0..5`<br>`sc`: Seitenkoordinate `-1..1` (s-Achse)<br>`tc`: Seitenkoordinate `-1..1` (t-Achse) | normierte Richtung als `{x, y, z}` | – |
-| `static int[] cubeTexel(double x, double y, double z, int size)` | Bestimmt das Würfeltexel einer Richtung (Gegenstück zu `cubeDirection`). | `x`: Richtung x<br>`y`: Richtung y<br>`z`: Richtung z<br>`size`: Kantenlänge der Seite | `{Seite, Texel-x, Texel-y}` | – |
-| `static double[] hammersley(int i, int n)` | Liefert den `i`-ten Punkt der Hammersley-Folge. | `i`: Index<br>`n`: Gesamtanzahl | `{u, v}` in `[0, 1)` | – |
-| `static double[] importanceSampleGgx(double u, double v, double alpha)` | GGX-Importance-Sampling der Halbvektoren im Tangentialraum (Normale = `+z`). | `u`: erste Zufallszahl<br>`v`: zweite Zufallszahl<br>`alpha`: GGX-Rauheit `α = Rauheit²` | Halbvektor `{x, y, z}` | – |
-| `static double[] integrateBrdf(double nDotV, double roughness, int samples)` | Integriert das Specular-BRDF für `F0 = 1` in Skalierung und Bias (Karis). | `nDotV`: Kosinus zwischen Normale und Blickrichtung (`> 0`)<br>`roughness`: wahrgenommene Rauheit `0..1`<br>`samples`: Anzahl der Importance-Samples | `{A, B}` mit `Ess = A + B` | – |
-| `static float[] buildDfgLut(int size, int samples)` | Erzeugt die DFG-Integrationstabelle (x = `N·V`, y = Rauheit; Texelzentren). | `size`: Kantenlänge<br>`samples`: Importance-Samples je Texel | `size·size·2` Floats (`A`, `B`) je Texel, auf Halbpräzision gerundet | – |
-| `static short[] toHalfFloat(float[] lut)` | Wandelt die Tabelle in rohe `RG16F`-Halbfloat-Bits. | `lut`: Tabelle aus `buildDfgLut` | Halbfloat-Bits (IEEE 754 binary16) | – |
-| `static double[] lookup(float[] lut, int size, double nDotV, double roughness)` | Schlägt die Tabelle bilinear nach (CPU-Gegenstück zu `GL_LINEAR`, Klemmung am Rand). | `lut`: Tabelle aus `buildDfgLut`<br>`size`: Kantenlänge<br>`nDotV`: `N·V`<br>`roughness`: Rauheit | `{A, B}` | – |
-| `static double specular(double a, double b, double f0, boolean multiScatter)` | Specular-Reflektanz-Faktor mit optionaler Mehrfachstreuungs-Kompensation (gleiche Formel wie der Shader). | `a`: DFG-Skalierung<br>`b`: DFG-Bias<br>`f0`: Reflektanz bei senkrechtem Einfall<br>`multiScatter`: `true` für Energiekompensation, `false` für reines Single-Scattering | Faktor, mit dem die vorgefilterte Umgebung multipliziert wird | – |
-| `static SplitSumIbl.PrefilteredCube prefilter(SplitSumIbl.EnvSampler env, int baseSize, int mipCount, int samples)` | Filtert eine Umgebung GGX-importance-gesampelt in eine Mip-Kette (Mip `m` ↔ Rauheit `m/(mipCount-1)`; Mip 0 ist die ungefilterte Umgebung). | `env`: Umgebung<br>`baseSize`: Kantenlänge von Mip 0 (Zweierpotenz)<br>`mipCount`: Anzahl der Mips (`>= 2`)<br>`samples`: Importance-Samples je Texel | vorgefilterte Cubemap | – |
-
-## `SplitSumIbl.EnvSampler`
-
-```text
-static interface SplitSumIbl.EnvSampler
-```
-
-Strahlungsfunktion einer Umgebung.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `double[] radiance(double x, double y, double z)` | Liefert die einfallende Strahldichte aus einer Richtung. | `x`: Richtung x (normiert)<br>`y`: Richtung y<br>`z`: Richtung z | RGB-Strahldichte | – |
-
-## `SplitSumIbl.GlUpload`
-
-```text
-static final class SplitSumIbl.GlUpload
-```
-
-GPU-Upload der Ressourcen (verlangt einen aktuellen GL-Kontext).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static int uploadDfgLut(float[] lut, int size)` | Lädt die DFG-Tabelle als `GL_RG16F`-Textur (`GL_LINEAR`, Klemmung). | `lut`: Tabelle aus `buildDfgLut`<br>`size`: Kantenlänge | Textur-ID | – |
-| `static int uploadCube(SplitSumIbl.PrefilteredCube cube)` | Lädt die vorgefilterte Cubemap mit allen Mips als `GL_RGB16F`-Textur. | `cube`: vorgefilterte Cubemap | Textur-ID (`GL_TEXTURE_CUBE_MAP`, trilinear) | – |
-
-## `SplitSumIbl.PrefilteredCube`
-
-```text
-static final record SplitSumIbl.PrefilteredCube
-```
-
-Vorgefilterte Specular-Cubemap.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `baseSize` | `int` | Kantenlänge von Mip 0 |
-| `mipCount` | `int` | Anzahl der Mips |
-| `data` | `float[][][]` | RGB-Floats je `[mip][face]` (`size·size·3`, Zeilen von `t`=0 aufwärts) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PrefilteredCube(int baseSize, int mipCount, float[][][] data)` | – | `baseSize`<br>`mipCount`<br>`data` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int sizeOf(int mip)` | Liefert die Kantenlänge eines Mips. | `mip`: Mip-Stufe | Kantenlänge (mindestens 1) | – |
-| `double[] sample(double x, double y, double z, int mip)` | Tastet die Cubemap mit Nächster-Nachbar-Filter ab (CPU-Gegenstück zu `textureLod`). | `x`: Richtung x<br>`y`: Richtung y<br>`z`: Richtung z<br>`mip`: Mip-Stufe | RGB | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int baseSize()` | – | – | – | – |
-| `int mipCount()` | – | – | – | – |
-| `float[][][] data()` | – | – | – | – |
-
-## `SpringBoneSystem2D`
-
-```text
-final class SpringBoneSystem2D
-```
-
-Spring-Bone-Sekundärphysik (`#1081`): gedämpfte Drehfedern an Knochen eines `Skeleton2D` (Umhänge, Haare, Accessoires), angetrieben von der Geschwindigkeitsänderung der Figur und vom Wind. Die Ruhepose ist die lokale Rotation beim Anhängen. Knochen, die näher an der Wurzel liegen, sollten zuerst angehängt werden. Die Integration läuft in festen Teilschritten von höchstens `1/240` s; unterhalb der Ruheschwelle rastet ein Knochen exakt in die Ruhepose ein.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpringBoneSystem2D(Skeleton2D skeleton)` | Erzeugt das System. | `skeleton`: Skelett, dessen Knochen bewegt werden | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void attach(BoneNode2D bone, SpringBoneSystem2D.Params params)` | Hängt eine Feder an einen Knochen. | `bone`: Knochen mit positiver Länge<br>`params`: Federparameter | – | `IllegalArgumentException`: bei Länge 0 |
-| `void update(double dt, double vx, double vy, double windX, double windY)` | Simuliert einen Frame und aktualisiert das Skelett. | `dt`: Frame-Dauer in Sekunden<br>`vx`: Geschwindigkeit der Figur, X<br>`vy`: Geschwindigkeit der Figur, Y<br>`windX`: Wind, X<br>`windY`: Wind, Y | – | – |
-| `boolean isAtRest()` | Prüft, ob alle Federn exakt ruhen. | – | `true`, wenn keine Auslenkung und keine Drehgeschwindigkeit mehr besteht | – |
-
-## `SpringBoneSystem2D.Params`
-
-```text
-static final record SpringBoneSystem2D.Params
-```
-
-Federparameter eines Knochens.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `stiffness` | `double` | Federsteifigkeit in 1/s² |
-| `damping` | `double` | Dämpfung in 1/s |
-| `inertia` | `double` | Anteil, mit dem Geschwindigkeitsänderungen der Figur wirken |
-| `windScale` | `double` | Anteil, mit dem der Wind wirkt |
-| `maxOffset` | `double` | größte Auslenkung in Radiant |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Params(double stiffness, double damping, double inertia, double windScale, double maxOffset)` | – | `stiffness`<br>`damping`<br>`inertia`<br>`windScale`<br>`maxOffset` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SpringBoneSystem2D.Params defaults()` | Standardwerte: unterkritisch gedämpft mit deutlichem Nachschwingen. | – | Parameter | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double stiffness()` | – | – | – | – |
-| `double damping()` | – | – | – | – |
-| `double inertia()` | – | – | – | – |
-| `double windScale()` | – | – | – | – |
-| `double maxOffset()` | – | – | – | – |
-
-## `SpriteNode`
-
-```text
-class SpriteNode extends SceneNode
-```
-
-Visual Novel sprite node in the `SceneGraph` extending `SceneNode` with VN image metadata (`imageTag`, `attributes`, `assetPath`) and support for plain `Texture`s, `NineSliceDrawable` UI frames, and `CustomDisplayable` renderers. Attaching a `Texture` or `NineSliceDrawable` automatically synchronizes `getTextureId()` and natural `getWidth()`/`getHeight()`. When a `NineSliceDrawable` or `CustomDisplayable` is attached, standard single-quad drawing is suppressed in favor of `onCustomRender(RenderPipeline2D)`; when only a plain `Texture` is set, standard `RenderPipeline2D` textured quad rendering (with full crop, mirror, SDF, rotation, and color-matrix support) is used.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SpriteNode()` | Creates an empty `SpriteNode`. | – | – |
-| `SpriteNode(String id)` | Creates a `SpriteNode` with the given identifier. | `id`: optional node identifier | – |
-| `SpriteNode(String id, String tag)` | Creates a `SpriteNode` with the given identifier and scene lookup tag. | `id`: optional node identifier<br>`tag`: optional scene lookup tag | – |
-| `SpriteNode(String id, String imageTag, List<String> attributes)` | Creates a `SpriteNode` initialized with VN image tag and attribute tokens. The scene lookup `getTag()` is initialized to `imageTag`. | `id`: optional node identifier<br>`imageTag`: VN image tag (e.g. `"eileen"` or `"bg_school"`)<br>`attributes`: optional attribute list (e.g. `["happy", "school"]`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `String getImageTag()` | Returns the VN image tag associated with this sprite. | – | VN image tag associated with this sprite, or `null` | – |
-| `SpriteNode setImageTag(String imageTag)` | Sets the VN image tag for this sprite. | `imageTag`: VN image tag (may be `null`) | `this` for fluent chaining | – |
-| `List<String> getAttributes()` | Returns an unmodifiable list of VN sprite attribute tokens. | – | unmodifiable list of VN sprite attribute tokens | – |
-| `SpriteNode setAttributes(List<String> attributes)` | Replaces the VN sprite attribute token list with a defensive unmodifiable copy. | `attributes`: attribute tokens (null treated as empty; null elements are ignored) | `this` for fluent chaining | – |
-| `String getAssetPath()` | Returns the resolved or declared asset path string. | – | resolved or declared asset path string, or `null` | – |
-| `SpriteNode setAssetPath(String assetPath)` | Sets the diagnostic/logical asset path associated with this sprite. | `assetPath`: asset path string (may be `null`) | `this` for fluent chaining | – |
-| `Texture getTexture()` | Returns the attached `Texture`, if any. | – | attached `Texture`, or `null` | – |
-| `SpriteNode setTexture(Texture texture)` | Attaches a `Texture` and synchronizes `setTextureId(int)` and natural `setSize(float, float)` from the texture dimensions. Passing `null` detaches the texture; if no `NineSliceDrawable` is active, `textureId` is reset to `0`. | `texture`: texture to attach (may be `null`) | `this` for fluent chaining | – |
-| `NineSliceDrawable getNineSlice()` | Returns the attached `NineSliceDrawable`, if any. | – | attached `NineSliceDrawable`, or `null` | – |
-| `SpriteNode setNineSlice(NineSliceDrawable nineSlice)` | Attaches a `NineSliceDrawable` and synchronizes `setTextureId(int)` and natural `setSize(float, float)` from the 9-slice source texture dimensions. Call `setSize(float, float)` after setting the nine-slice if a different target panel size is desired. | `nineSlice`: nine-slice drawable (may be `null`) | `this` for fluent chaining | – |
-| `CustomDisplayable getCustomDisplayable()` | Returns the attached `CustomDisplayable`, if any. | – | attached `CustomDisplayable`, or `null` | – |
-| `SpriteNode setCustomDisplayable(CustomDisplayable customDisplayable)` | Attaches a `CustomDisplayable`. If this node currently has zero dimensions and the displayable reports positive preferred dimensions, they are applied via `setSize(float, float)`. | `customDisplayable`: custom displayable renderer (may be `null`) | `this` for fluent chaining | – |
-| `void update(double dt)` | Advances the attached `CustomDisplayable`, if any, by `dt` seconds. | `dt`: elapsed time in seconds | – | – |
-
-## `SpriteNormalRimLighting`
-
-```text
-final class SpriteNormalRimLighting
-```
-
-2.5D-Sprite-Normal-Map- und Depth-Aware-Rim-Lighting-Shader (`#1646`). Ein handgezeichnetes Sprite-Billboard liegt in der Weltebene `z = 0` (Blick der Kamera entlang `−z`, Blickrichtung zum Betrachter `v = (0, 0, 1)`); die Tangentenbasis ist `T = +x`, `B = +y`, `N = +z`. Die Tangent-Space-Normal-Map ist RGB-kodiert (`n = 2c − 1`, `+y` oben). Jede Punktlichtquelle der 3D-Szene liefert je Pixel • Diffusanteil `albedo · farbe · max(n·l, 0) · atten` mit weichem Radius-Abfall `(1 − (d/r)²)²` – wandert das Licht seitlich, wandern die hellen Flanken der Normal-Map-Falten mit; • Rim-Anteil `farbe · atten · rimIntensity · kante · seitlich · (0,4 + 0,6·(1 − n·v)^p)`: `kante` ist die Tiefenprüfung – entlang der Bildschirmrichtung zum Licht wird bis `rimReach` Pixel weit abgetastet; ist der Nachbar Hintergrund (Alpha `< 0,5`) und liegt laut Szenentiefe um mehr als `rimDepthRange` hinter dem Sprite, ist es eine freiliegende Kante (`0..1`); liegt dort ein näheres Objekt, ist die Kante verdeckt und es entsteht kein Rim. `seitlich` blendet den Rim aus, wenn das Licht frontal steht (kein seitlicher Anteil). Emissive-Masken (`rgb · a`) werden unbeleuchtet addiert. `render` ist die CPU-Referenz, `FRAGMENT_SHADER_GLSL` dieselbe Mathematik als GLSL 3.30 und `GlPass` der GPU-Pass.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_LIGHTS` | `int` | `4` | Größte Zahl gleichzeitiger Lichter. |
-| `FAR_DEPTH` | `float` | `1000.0` | Tiefe des Hintergrunds, wenn keine Szenentiefe vorliegt. |
-| `FRAGMENT_SHADER_GLSL` | `String` | `"#version 330 core uniform sampler2D uAlbedo; uniform sampler2D uNormal; uniform sampler2D uEmissive; uniform sampler2D uSceneDepth; uniform vec2 uSize; uniform float uPpu; uniform float uSpriteDepth; uniform float uAmbient; uniform float uRimPower; uniform float uRimIntensity; uniform float uRimRange; uniform int uRimReach; uniform int uLightCount; uniform vec3 uLightPos[4]; uniform vec3 uLightColor[4]; uniform float uLightRadius[4]; out vec4 fragColor; float edgeAt(ivec2 q) { ivec2 sz = ivec2(uSize); if (q.x < 0 \|\| q.y < 0 \|\| q.x >= sz.x \|\| q.y >= sz.y) { return 1.0; } if (texelFetch(uAlbedo, q, 0).a > 0.5) { return 0.0; } float nd = texelFetch(uSceneDepth, q, 0).r; return clamp((nd - uSpriteDepth) / uRimRange, 0.0, 1.0); } void main() { ivec2 px = ivec2(gl_FragCoord.xy); vec4 a = texelFetch(uAlbedo, px, 0); if (a.a <= 0.0) { fragColor = vec4(0.0); return; } vec3 n = normalize(texelFetch(uNormal, px, 0).rgb * 2.0 - 1.0); vec4 e = texelFetch(uEmissive, px, 0); vec3 pos = vec3((float(px.x) + 0.5 - uSize.x * 0.5) / uPpu, (uSize.y * 0.5 - (float(px.y) + 0.5)) / uPpu, 0.0); vec3 rgb = a.rgb * uAmbient + e.rgb * e.a; float rimShape = 0.4 + 0.6 * pow(1.0 - clamp(n.z, 0.0, 1.0), uRimPower); for (int i = 0; i < uLightCount; i++) { vec3 toLight = uLightPos[i] - pos; float dist = length(toLight); vec3 l = toLight / max(dist, 1e-6); float x = dist / uLightRadius[i]; float att = clamp(1.0 - x * x, 0.0, 1.0); att *= att; rgb += a.rgb * uLightColor[i] * (max(dot(n, l), 0.0) * att); float lat = length(l.xy); float wLat = smoothstep(0.05, 0.5, lat); if (wLat > 0.0 && uRimIntensity > 0.0) { vec2 dir = vec2(l.x, -l.y) / lat; float edge = 0.0; for (int k = 1; k <= uRimReach; k++) { edge = max(edge, edgeAt(ivec2(floor(vec2(px) + dir * float(k) + 0.5)))); } rgb += uLightColor[i] * (att * uRimIntensity * edge * wLat * rimShape); } } fragColor = vec4(rgb, a.a); } "` | Fragment-Shader (Vertex-Shader: `HiZPyramid#VERTEX_SHADER_GLSL`). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static float[] render(SpriteNormalRimLighting.Sprite sprite, List<SpriteNormalRimLighting.Light> lights, float[] sceneDepth, SpriteNormalRimLighting.Params params)` | Rendert das beleuchtete Sprite (CPU-Referenz). | `sprite`: Sprite<br>`lights`: Lichter (höchstens `{@value SpriteNormalRimLighting#MAX_LIGHTS}`)<br>`sceneDepth`: Szenentiefe je Pixel (`w·h`) oder `null` (überall `FAR_DEPTH`)<br>`params`: Parameter | RGBA, `4·w·h` Floats; Alpha ist das Sprite-Alpha, RGB linear und ungeklemmt | – |
-
-## `SpriteNormalRimLighting.GlPass`
-
-```text
-static final class SpriteNormalRimLighting.GlPass implements AutoCloseable
-```
-
-GPU-Pass: beleuchtet ein Sprite in das aktuell gebundene FBO (RGBA32F, Größe des Sprites).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `GlPass()` | Legt Shader-Programm und Vertex-Array an (verlangt einen aktuellen GL-Kontext). | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void render(int albedoTex, int normalTex, int emissiveTex, int depthTex, SpriteNormalRimLighting.Sprite sprite, List<SpriteNormalRimLighting.Light> lights, SpriteNormalRimLighting.Params params)` | Zeichnet das Sprite. | `albedoTex`: Albedo (RGBA, `NEAREST`)<br>`normalTex`: Normal-Map (RGB)<br>`emissiveTex`: Emissive (RGBA)<br>`depthTex`: Szenentiefe (`R32F`)<br>`sprite`: Sprite-Metadaten (Größe, Pixel je Meter, Tiefe)<br>`lights`: Lichter (höchstens `{@value SpriteNormalRimLighting#MAX_LIGHTS}`)<br>`params`: Parameter | – | – |
+| `void render(int position, int normal, int color, Matrix4f projection, Matrix4f reproject, int targetFbo)` | Rechnet einen Frame. | `position`: View-Positionen (`z < 0`; `z >= 0`: Hintergrund)<br>`normal`: View-Normalen<br>`color`: beleuchtete Farbe<br>`projection`: Projektion<br>`reproject`: Vorframe-Projektion × Vorframe-View × inverse aktuelle View<br>`targetFbo`: Ziel in voller Auflösung | – | – |
 | `void close()` | – | – | – | – |
 
-## `SpriteNormalRimLighting.Light`
+## `ScreenSpaceReflections`
 
 ```text
-static final record SpriteNormalRimLighting.Light
+final class ScreenSpaceReflections
 ```
 
-Punktlicht der 3D-Szene (Weltraum, Sprite-Ebene bei `z = 0`).
+Screen-Space-Reflections mit Hi-Z-Raymarching und Temporal-Filter (`#1638`). Der Reflexionsstrahl wird im Bildschirmraum parametrisiert: Position `(x, y)` in Pixeln und `k = 1/z` (linearer Betrachtertiefe `z`) sind entlang des Strahls linear in `s`; damit ist die Tiefeninterpolation perspektivisch korrekt. Der Marsch läuft durch die Hi-Z-Pyramide der nächsten Tiefe je Zelle (Mip-Kette aus linearer Tiefe, gebaut mit `HiZPyramid.Convention#REVERSED_Z`, d. h. die Reduktion nimmt das Minimum): Liegt der Strahl innerhalb einer Zelle vollständig vor der nächsten Fläche, wird die Zelle übersprungen und die Mip-Ebene erhöht; sonst steigt der Marsch eine Ebene ab, bis auf Texelebene entweder die Fläche geschnitten (Treffer exakt am Schnittpunkt von Strahl- und Flächentiefe) oder hinter dünner Geometrie weitergelaufen wird (Dicke `thickness`). Weil jeder Schritt exakt zur Zellgrenze führt und der Schnitt analytisch bestimmt wird, entstehen keine Treppenstufen wie bei festen Schrittweiten. Verdeckte Strahlen, Strahlen, die den Bildrand verlassen, und Treffer nahe am Rand werden über `confidence` weich ausgeblendet; `blend` mischt dann auf die lokale IBL-Probe um (`BoxProjectedProbes`). `temporal` glättet das Ergebnis über die Zeit (TAA-Resolve mit Nachbarschafts-Clipping). `trace` ist die CPU-Referenz; `TRACE_GLSL` enthält denselben Algorithmus als GLSL 3.30 und `GlPass` rendert ihn auf der GPU.
 
-**Komponenten**
+**Felder und Konstanten**
 
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `position` | `Vec3` | Weltposition |
-| `r` | `float` | Rotanteil |
-| `g` | `float` | Grünanteil |
-| `b` | `float` | Blauanteil |
-| `radius` | `double` | Einflussradius in Metern |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
+| Name | Typ | Wert | Beschreibung |
 | :--- | :--- | :--- | :--- |
-| `Light(Vec3 position, float r, float g, float b, double radius)` | Prüft den Radius. | `position`<br>`r`<br>`g`<br>`b`<br>`radius` | `IllegalArgumentException`: bei `radius ≤ 0` |
+| `DEFAULT_MAX_STEPS` | `int` | `192` | Standard-Schrittgrenze des Marsches. |
+| `DEFAULT_THICKNESS` | `double` | `0.3` | Standarddicke dünner Geometrie in Weltmetern (Tiefendifferenz, hinter der ein Strahl hindurchläuft). |
+| `EDGE_FADE` | `double` | `0.1` | Breite des weichen Bildrand-Ausblendens als Anteil der Bildkante. |
+| `START_OFFSET_PX` | `double` | `1.5` | Mindestabstand des Marschstarts von der reflektierenden Fläche in Pixeln. |
+| `TRACE_GLSL` | `String` | `"uniform sampler2D uHiZ; uniform vec2 uSize; uniform int uLevels; uniform float uThickness; uniform int uMaxSteps; uniform float uMaxDistance; uniform float uNear; uniform vec2 uTanHalf; vec3 ssrProject(vec3 v) { float z = -v.z; return vec3((0.5 + 0.5 * v.x / (z * uTanHalf.x)) * uSize.x, (0.5 - 0.5 * v.y / (z * uTanHalf.y)) * uSize.y, 1.0 / z); } bool ssrSetup(vec3 o, vec3 dir, out vec2 p0, out float k0, out vec2 p1, out float k1) { if (o.z >= -uNear) { return false; } float tEnd = uMaxDistance; if (dir.z > 0.0) { float tn = (-uNear - o.z) / dir.z; if (tn <= 0.0) { return false; } tEnd = min(tEnd, tn); } vec3 a = ssrProject(o); vec3 b = ssrProject(o + dir * tEnd); p0 = a.xy; k0 = a.z; vec2 d = b.xy - a.xy; float sMax = 1.0; if (d.x > 0.0) { sMax = min(sMax, (uSize.x - a.x) / d.x); } else if (d.x < 0.0) { sMax = min(sMax, -a.x / d.x); } if (d.y > 0.0) { sMax = min(sMax, (uSize.y - a.y) / d.y); } else if (d.y < 0.0) { sMax = min(sMax, -a.y / d.y); } sMax = max(sMax, 0.0); p1 = a.xy + d * sMax; k1 = a.z + (b.z - a.z) * sMax; return true; } bool ssrTrace(vec2 p0, float k0, vec2 p1, float k1, out vec2 hitPx, out float hitDepth, out int steps) { vec2 d = p1 - p0; float dk = k1 - k0; float len = length(d); steps = 0; if (len < 1e-6) { return false; } float invLen = 1.0 / len; float eps = 0.01 * invLen; float s = min(1.0, 1.5 * invLen); int level = 0; int maxLevel = uLevels - 1; for (int i = 0; i < uMaxSteps; i++) { steps = i; if (s >= 1.0) { return false; } vec2 p = p0 + d * s; int c = 1 << level; ivec2 dims = max(ivec2(uSize) >> level, ivec2(1)); ivec2 cell = min(ivec2(floor(p / float(c))), dims - 1); vec2 lo = vec2(cell * c); vec2 hi = vec2((cell + 1) * c); if (cell.x == dims.x - 1) { hi.x = uSize.x; } if (cell.y == dims.y - 1) { hi.y = uSize.y; } float tx = d.x > 0.0 ? (hi.x - p0.x) / d.x : (d.x < 0.0 ? (lo.x - p0.x) / d.x : 1e30); float ty = d.y > 0.0 ? (hi.y - p0.y) / d.y : (d.y < 0.0 ? (lo.y - p0.y) / d.y : 1e30); float sExit = max(min(min(tx, ty), 1.0), s); float zIn = 1.0 / (k0 + s * dk); float zOut = 1.0 / (k0 + sExit * dk); float zNear = texelFetch(uHiZ, cell, level).r; if (max(zIn, zOut) <= zNear) { s = sExit + eps; level = min(level + 1, maxLevel); continue; } if (level > 0) { level--; continue; } if (zIn >= zNear) { if (zIn - zNear <= uThickness) { hitPx = p; hitDepth = zIn; return true; } s = sExit + eps; continue; } float sc = clamp((1.0 / zNear - k0) / dk, s, sExit); hitPx = p0 + d * sc; hitDepth = zNear; return true; } return false; } "` | GLSL-Funktionen `ssrSetup` und `ssrTrace` (Gegenstück zu `setup` und `trace`). |
+| `FRAGMENT_SHADER_GLSL` | `String` | `"#version 330 core uniform sampler2D uHiZ; uniform vec2 uSize; uniform int uLevels; uniform float uThickness; uniform int uMaxSteps; uniform float uMaxDistance; uniform float uNear; uniform vec2 uTanHalf; vec3 ssrProject(vec3 v) { float z = -v.z; return vec3((0.5 + 0.5 * v.x / (z * uTanHalf.x)) * uSize.x, (0.5 - 0.5 * v.y / (z * uTanHalf.y)) * uSize.y, 1.0 / z); } bool ssrSetup(vec3 o, vec3 dir, out vec2 p0, out float k0, out vec2 p1, out float k1) { if (o.z >= -uNear) { return false; } float tEnd = uMaxDistance; if (dir.z > 0.0) { float tn = (-uNear - o.z) / dir.z; if (tn <= 0.0) { return false; } tEnd = min(tEnd, tn); } vec3 a = ssrProject(o); vec3 b = ssrProject(o + dir * tEnd); p0 = a.xy; k0 = a.z; vec2 d = b.xy - a.xy; float sMax = 1.0; if (d.x > 0.0) { sMax = min(sMax, (uSize.x - a.x) / d.x); } else if (d.x < 0.0) { sMax = min(sMax, -a.x / d.x); } if (d.y > 0.0) { sMax = min(sMax, (uSize.y - a.y) / d.y); } else if (d.y < 0.0) { sMax = min(sMax, -a.y / d.y); } sMax = max(sMax, 0.0); p1 = a.xy + d * sMax; k1 = a.z + (b.z - a.z) * sMax; return true; } bool ssrTrace(vec2 p0, float k0, vec2 p1, float k1, out vec2 hitPx, out float hitDepth, out int steps) { vec2 d = p1 - p0; float dk = k1 - k0; float len = length(d); steps = 0; if (len < 1e-6) { return false; } float invLen = 1.0 / len; float eps = 0.01 * invLen; float s = min(1.0, 1.5 * invLen); int level = 0; int maxLevel = uLevels - 1; for (int i = 0; i < uMaxSteps; i++) { steps = i; if (s >= 1.0) { return false; } vec2 p = p0 + d * s; int c = 1 << level; ivec2 dims = max(ivec2(uSize) >> level, ivec2(1)); ivec2 cell = min(ivec2(floor(p / float(c))), dims - 1); vec2 lo = vec2(cell * c); vec2 hi = vec2((cell + 1) * c); if (cell.x == dims.x - 1) { hi.x = uSize.x; } if (cell.y == dims.y - 1) { hi.y = uSize.y; } float tx = d.x > 0.0 ? (hi.x - p0.x) / d.x : (d.x < 0.0 ? (lo.x - p0.x) / d.x : 1e30); float ty = d.y > 0.0 ? (hi.y - p0.y) / d.y : (d.y < 0.0 ? (lo.y - p0.y) / d.y : 1e30); float sExit = max(min(min(tx, ty), 1.0), s); float zIn = 1.0 / (k0 + s * dk); float zOut = 1.0 / (k0 + sExit * dk); float zNear = texelFetch(uHiZ, cell, level).r; if (max(zIn, zOut) <= zNear) { s = sExit + eps; level = min(level + 1, maxLevel); continue; } if (level > 0) { level--; continue; } if (zIn >= zNear) { if (zIn - zNear <= uThickness) { hitPx = p; hitDepth = zIn; return true; } s = sExit + eps; continue; } float sc = clamp((1.0 / zNear - k0) / dk, s, sExit); hitPx = p0 + d * sc; hitDepth = zNear; return true; } return false; } uniform vec3 uNormal; uniform float uFar; out vec4 fragColor; void main() { ivec2 px = ivec2(gl_FragCoord.xy); float z = texelFetch(uHiZ, px, 0).r; if (z >= uFar) { fragColor = vec4(0.0); return; } vec2 pc = gl_FragCoord.xy; vec3 pos = vec3((pc.x / uSize.x - 0.5) * 2.0 * z * uTanHalf.x, (0.5 - pc.y / uSize.y) * 2.0 * z * uTanHalf.y, -z); vec3 r = reflect(normalize(pos), normalize(uNormal)); vec2 p0; vec2 p1; float k0; float k1; vec2 hitPx = vec2(0.0); float hitDepth = 0.0; int steps; if (ssrSetup(pos, r, p0, k0, p1, k1) && ssrTrace(p0, k0, p1, k1, hitPx, hitDepth, steps)) { fragColor = vec4(hitPx, hitDepth, 1.0); } else { fragColor = vec4(0.0); } } "` | Fragment-Shader des Test-/Referenzpasses: je Pixel Hit-Koordinate, Tiefe und Trefferflag. |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Vec3 position()` | – | – | – | – |
-| `float r()` | – | – | – | – |
-| `float g()` | – | – | – | – |
-| `float b()` | – | – | – | – |
-| `double radius()` | – | – | – | – |
+| `static ScreenSpaceReflections.Ray setup(ScreenSpaceReflections.Camera cam, Vec3 origin, Vec3 direction, double maxDistance)` | Erzeugt aus einem Betrachterraum-Strahl den auf den Bildschirm geklemmten Bildschirmraum-Strahl. | `cam`: Kamera<br>`origin`: Startpunkt (Betrachterraum, vor der Near-Ebene)<br>`direction`: normierte Richtung<br>`maxDistance`: größte Weglänge | Strahl oder `null`, wenn Start hinter der Near-Ebene liegt oder der Strahl sofort endet | – |
+| `static ScreenSpaceReflections.Hit trace(HiZPyramid nearest, ScreenSpaceReflections.Ray ray, double thickness, int maxSteps)` | Marschiert den Strahl durch die Hi-Z-Pyramide der nächsten Tiefe. | `nearest`: Pyramide aus linearer Tiefe, gebaut mit `HiZPyramid.Convention#REVERSED_Z` (Minimum je Zelle)<br>`ray`: Bildschirmraum-Strahl aus `setup`<br>`thickness`: Dicke dünner Geometrie (Tiefendifferenz)<br>`maxSteps`: Schrittgrenze | Treffer oder Fehlschuss | – |
+| `static double confidence(ScreenSpaceReflections.Camera cam, ScreenSpaceReflections.Hit hit)` | Vertrauen in einen Treffer: `0` ohne Treffer, sonst weiches Ausblenden zum Bildrand hin (`smoothstep` über `EDGE_FADE`) und gegen Ende der Strahllänge (letzte 30 %). | `cam`: Kamera<br>`hit`: Treffer | Vertrauen `0..1` | – |
+| `static double[] blend(double[] ssr, double confidence, double[] probe)` | Mischt die SSR-Farbe mit der Probe-Farbe: `ssr·c + probe·(1−c)`. | `ssr`: SSR-Farbe (RGB)<br>`confidence`: Vertrauen `0..1`<br>`probe`: Farbe der lokalen IBL-Probe (RGB, siehe `BoxProjectedProbes#reflection`) | gemischte Farbe | – |
+| `static double[] sampleBilinear(float[] rgb, int width, int height, double x, double y)` | Tastet ein RGB-Bild bilinear an einer kontinuierlichen Pixelposition ab (Pixelmitte bei `+0,5`). | `rgb`: Bild, Zeile 0 zuerst, 3 Floats je Pixel<br>`width`: Breite<br>`height`: Höhe<br>`x`: X in Pixeln<br>`y`: Y in Pixeln | RGB | – |
+| `static float[] temporal(float[] current, float[] history, float[] velocity, int width, int height)` | Temporal-Filter: TAA-Resolve des SSR-Bildes gegen die Historie (Nachbarschafts-Clipping verwirft veraltete Historie, Bewegungsvektoren in Pixeln). | `current`: aktuelles SSR-Bild (RGB)<br>`history`: gefilterte Historie oder `null` im ersten Bild<br>`velocity`: Bewegungsvektoren in Pixeln (2 Floats je Pixel)<br>`width`: Breite<br>`height`: Höhe | gefiltertes Bild | – |
 
-## `SpriteNormalRimLighting.Params`
+## `ScreenSpaceReflections.Camera`
 
 ```text
-static final record SpriteNormalRimLighting.Params
+static final record ScreenSpaceReflections.Camera
 ```
 
-Beleuchtungs- und Rim-Parameter.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `ambient` | `double` | Umgebungslicht-Faktor auf das Albedo |
-| `rimPower` | `double` | Exponent des Rim-Profils `(1 − n·v)^p` |
-| `rimIntensity` | `double` | Rim-Stärke (`0` = aus) |
-| `rimDepthRange` | `double` | Tiefendifferenz in Metern, ab der eine Kante voll als freiliegend gilt |
-| `rimReach` | `int` | Abtastweite des Rims in Pixeln (= Rim-Breite) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Params(double ambient, double rimPower, double rimIntensity, double rimDepthRange, int rimReach)` | Prüft die Parameter. | `ambient`<br>`rimPower`<br>`rimIntensity`<br>`rimDepthRange`<br>`rimReach` | `IllegalArgumentException`: bei negativen Werten, `rimDepthRange ≤ 0` oder `rimReach < 1` |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SpriteNormalRimLighting.Params defaults()` | Liefert Standardwerte. | – | Umgebung 0,1, Exponent 3, Stärke 1,5, Tiefenbereich 0,5 m, Reichweite 3 px | – |
-| `SpriteNormalRimLighting.Params withRimIntensity(double intensity)` | Liefert eine Kopie mit anderer Rim-Stärke. | `intensity`: neue Stärke | Kopie | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double ambient()` | – | – | – | – |
-| `double rimPower()` | – | – | – | – |
-| `double rimIntensity()` | – | – | – | – |
-| `double rimDepthRange()` | – | – | – | – |
-| `int rimReach()` | – | – | – | – |
-
-## `SpriteNormalRimLighting.Sprite`
-
-```text
-static final record SpriteNormalRimLighting.Sprite
-```
-
-Sprite mit Albedo-, Normal- und Emissive-Karte (Zeile 0 oben).
+Perspektivische Kamera (Blick entlang `−z` des Betrachterraums).
 
 **Komponenten**
 
@@ -2153,64 +770,37 @@ Sprite mit Albedo-, Normal- und Emissive-Karte (Zeile 0 oben).
 | :--- | :--- | :--- |
 | `width` | `int` | Breite in Pixeln |
 | `height` | `int` | Höhe in Pixeln |
-| `albedo` | `float[]` | RGBA, `4·w·h` Floats (Alpha = Silhouette) |
-| `normal` | `float[]` | Tangent-Space-Normalen RGB-kodiert `0..1`, `3·w·h` Floats |
-| `emissive` | `float[]` | RGBA (`rgb` Farbe, `a` Maske), `4·w·h` Floats |
-| `pixelsPerUnit` | `double` | Pixel je Weltmeter |
-| `depth` | `double` | lineare Tiefe des Sprites zur Kamera |
+| `tanHalfY` | `double` | Tangens des halben vertikalen Sichtfelds |
+| `near` | `double` | Near-Ebene (positiv) |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `Sprite(int width, int height, float[] albedo, float[] normal, float[] emissive, double pixelsPerUnit, double depth)` | Prüft die Feldgrößen. | `width`<br>`height`<br>`albedo`<br>`normal`<br>`emissive`<br>`pixelsPerUnit`<br>`depth` | `IllegalArgumentException`: bei unpassenden Längen oder Größen |
+| `Camera(int width, int height, double tanHalfY, double near)` | Prüft die Parameter. | `width`<br>`height`<br>`tanHalfY`<br>`near` | `IllegalArgumentException`: bei nicht positiven Werten |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `double tanHalfX()` | Liefert den Tangens des halben horizontalen Sichtfelds. | – | `tanHalfY · width / height` | – |
+| `double[] project(Vec3 v)` | Projiziert einen Betrachterraum-Punkt auf den Bildschirm (Zeile 0 oben, Pixelmitte bei `+0,5`). | `v`: Punkt im Betrachterraum (`z < 0`) | `{x, y, k}` mit `k = 1/z_linear` | – |
+| `Vec3 unproject(double x, double y, double depth)` | Rekonstruiert den Betrachterraum-Punkt eines Pixels bei gegebener linearer Tiefe. | `x`: Pixel-X (Mitte `+0,5`)<br>`y`: Pixel-Y<br>`depth`: lineare Tiefe `z > 0` | Punkt im Betrachterraum | – |
 | `final String toString()` | – | – | – | – |
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `int width()` | – | – | – | – |
 | `int height()` | – | – | – | – |
-| `float[] albedo()` | – | – | – | – |
-| `float[] normal()` | – | – | – | – |
-| `float[] emissive()` | – | – | – | – |
-| `double pixelsPerUnit()` | – | – | – | – |
-| `double depth()` | – | – | – | – |
+| `double tanHalfY()` | – | – | – | – |
+| `double near()` | – | – | – | – |
 
-## `SpritePixelDepthOffset`
+## `ScreenSpaceReflections.GlPass`
 
 ```text
-final class SpritePixelDepthOffset
+static final class ScreenSpaceReflections.GlPass implements AutoCloseable
 ```
 
-2.5D-Pixel-Depth-Offset (PDO) für Sprite-Billboards in 3D-Geometrie (`#1632`). Ein Billboard besitzt eine einzige Tiefe; damit könnte eine 2D-Figur nie „in“ 3D-Gras, Wasser oder hinter Säulen versinken. PDO löst das, indem eine zweite Textur je Sprite-Fragment einen Tiefen-Offset `o ∈ [0, 1]` liefert. Die View-Tiefe des Fragments ist `z = z0 + o·maxOffset` (weg von der Kamera), und der Fragment-Shader schreibt deren Fenstertiefe `f/(f−n)·(1 − n/z)` nach `gl_FragDepth`. Der normale Tiefentest gegen die 3D-Szene (z. B. die Wasseroberfläche als Depth-Maske) schneidet die Füße dadurch pixelgenau ab. Die statischen Funktionen sind die CPU-Referenz des Shaders (`FRAGMENT_SHADER_GLSL`); `GlPass` zeichnet das Billboard auf der GPU.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `VERTEX_SHADER_GLSL` | `String` | `"#version 330 core uniform mat4 uViewProj; uniform vec4 uCenter; uniform vec4 uRight; uniform vec4 uUp; out vec2 vUv; out float vViewZ; void main() { vec2 c = vec2(float(gl_VertexID & 1) * 2.0 - 1.0, float((gl_VertexID >> 1) & 1) * 2.0 - 1.0); vec3 world = uCenter.xyz + uRight.xyz * c.x + uUp.xyz * c.y; vUv = vec2(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5); gl_Position = uViewProj * vec4(world, 1.0); vViewZ = gl_Position.w; } "` | GLSL-330-Vertex-Shader: Billboard-Quad aus `gl_VertexID` (Triangle-Strip), View-Tiefe als `w`. |
-| `FRAGMENT_SHADER_GLSL` | `String` | `"#version 330 core uniform sampler2D uColor; uniform sampler2D uOffset; uniform float uMaxOffset; uniform float uNear; uniform float uFar; uniform float uAlphaCutoff; in vec2 vUv; in float vViewZ; out vec4 fragColor; void main() { vec4 color = texture(uColor, vUv); if (color.a < uAlphaCutoff) { discard; } float z = min(vViewZ + texture(uOffset, vUv).r * uMaxOffset, uFar); gl_FragDepth = (uFar / (uFar - uNear)) * (1.0 - uNear / z); fragColor = color; } "` | GLSL-330-Fragment-Shader: Alpha-Test und Tiefen-Offset nach `gl_FragDepth`. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static double windowDepth(double viewZ, double near, double far)` | Rechnet eine View-Tiefe in die OpenGL-Fenstertiefe (`[0, 1]`) einer Perspektivprojektion um. | `viewZ`: Abstand entlang der Blickachse (`> 0`)<br>`near`: Near-Ebene<br>`far`: Far-Ebene | Fenstertiefe | – |
-| `static double viewZ(double depth, double near, double far)` | Rechnet eine Fenstertiefe zurück in die View-Tiefe. | `depth`: Fenstertiefe<br>`near`: Near-Ebene<br>`far`: Far-Ebene | View-Tiefe | – |
-| `static double fragmentDepth(double spriteViewZ, double offset, double maxOffset, double near, double far)` | Berechnet die Fenstertiefe eines Sprite-Fragments mit Offset (CPU-Gegenstück des Fragment-Shaders). | `spriteViewZ`: View-Tiefe des Billboards (`z0`)<br>`offset`: Offset-Texel `0..1`<br>`maxOffset`: Offset-Skalierung in Weltmetern (weg von der Kamera)<br>`near`: Near-Ebene<br>`far`: Far-Ebene | Fenstertiefe für `gl_FragDepth` | – |
-| `static boolean visible(double spriteDepth, double maskDepth)` | Entscheidet den Tiefentest `GL_LESS`: Das Sprite-Fragment ist sichtbar, wenn es vor der Maske liegt. | `spriteDepth`: Fenstertiefe des Sprite-Fragments<br>`maskDepth`: Fenstertiefe der 3D-Depth-Maske | `true`, wenn sichtbar | – |
-
-## `SpritePixelDepthOffset.GlPass`
-
-```text
-static final class SpritePixelDepthOffset.GlPass implements AutoCloseable
-```
-
-GPU-Ausführung (verlangt einen aktuellen GL-Kontext, Tiefenpuffer am Ziel-FBO und `GL_LESS`).
+GPU-Pass: je Pixel Reflexionsstrahl an einer Ebene mit fester Normale, Ausgabe `(x, y, tiefe, treffer)`.
 
 **Konstruktoren**
 
@@ -2222,412 +812,221 @@ GPU-Ausführung (verlangt einen aktuellen GL-Kontext, Tiefenpuffer am Ziel-FBO u
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `void draw(int colorTex, int offsetTex, float[] viewProj, float[] center, float[] halfRight, float[] halfUp, float maxOffset, float near, float far, float alphaCutoff)` | Zeichnet ein Billboard mit Tiefen-Offset in das aktuell gebundene FBO. | `colorTex`: Sprite-Farbtextur (`NEAREST` oder `LINEAR`, Alpha = Maske)<br>`offsetTex`: Offset-Textur (Kanal `R`, `0..1`)<br>`viewProj`: View-Projektionsmatrix (16 Floats, column-major)<br>`center`: Quadmitte (Welt)<br>`halfRight`: halbe Breite als Weltvektor<br>`halfUp`: halbe Höhe als Weltvektor<br>`maxOffset`: Offset-Skalierung in Weltmetern<br>`near`: Near-Ebene der Projektion<br>`far`: Far-Ebene der Projektion<br>`alphaCutoff`: Alpha-Schwelle | – | – |
+| `void render(int hizTexture, int levels, ScreenSpaceReflections.Camera cam, float[] normal, float thickness, int maxSteps, float maxDist, float far)` | Rendert die Treffer in das aktuell gebundene FBO (RGBA32F, Größe der Kamera). | `hizTexture`: Textur der Nächste-Tiefe-Pyramide (`HiZPyramid.GlBuilder#texture()`)<br>`levels`: Anzahl der Mips<br>`cam`: Kamera<br>`normal`: Normale der reflektierenden Fläche im Betrachterraum<br>`thickness`: Dicke dünner Geometrie<br>`maxSteps`: Schrittgrenze<br>`maxDist`: größte Strahllänge<br>`far`: Tiefen ab diesem Wert gelten als Himmel (keine Reflexion) | – | – |
 | `void close()` | – | – | – | – |
 
-## `SpritePolygonPacker`
+## `ScreenSpaceReflections.Hit`
 
 ```text
-final class SpritePolygonPacker
+static final record ScreenSpaceReflections.Hit
 ```
 
-Enge Polygon-Meshes um Sprites zur Einsparung von Overdraw (`#1491`). `convex` liefert die konvexe Hülle der deckenden Pixel, `concave` ein konkaves Mesh aus waagerechten Streifen. Beide decken jedes deckende Pixel vollständig ab. Koordinaten sind Pixel, Ursprung in der Ecke der ersten Zeile.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static SpritePolygonPacker.Mesh convex(byte[] alpha, int width, int height, int threshold)` | Konvexe Hülle aller deckenden Pixel als Dreiecksfächer. | `alpha`: Alphawerte `0..255`, zeilenweise<br>`width`: Breite<br>`height`: Höhe<br>`threshold`: Pixel mit Alpha über diesem Wert zählen | Mesh, leer bei vollständig transparentem Bild | – |
-| `static SpritePolygonPacker.Mesh concave(byte[] alpha, int width, int height, int threshold, int bandSize)` | Konkaves Mesh: je Streifen ein Rechteck pro zusammenhängendem deckendem Spaltenbereich. | `alpha`: Alphawerte `0..255`, zeilenweise<br>`width`: Breite<br>`height`: Höhe<br>`threshold`: Pixel mit Alpha über diesem Wert zählen<br>`bandSize`: Streifenhöhe in Pixeln; kleiner = enger, mehr Dreiecke | Mesh | – |
-
-## `SpritePolygonPacker.Mesh`
-
-```text
-static final record SpritePolygonPacker.Mesh
-```
-
-Dreiecksmesh.
+Trefferergebnis.
 
 **Komponenten**
 
 | Name | Typ | Beschreibung |
 | :--- | :--- | :--- |
-| `vertices` | `float[]` | `x, y` je Vertex |
-| `indices` | `int[]` | Dreiecksindizes |
+| `hit` | `boolean` | `true` bei Treffer |
+| `x` | `double` | Trefferposition X in Pixeln (kontinuierlich) |
+| `y` | `double` | Trefferposition Y in Pixeln |
+| `depth` | `double` | lineare Tiefe am Treffer |
+| `s` | `double` | Strahlparameter `0..1` des Treffers |
+| `steps` | `int` | verbrauchte Schleifendurchläufe |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `Mesh(float[] vertices, int[] indices)` | – | `vertices`<br>`indices` | – |
+| `Hit(boolean hit, double x, double y, double depth, double s, int steps)` | – | `hit`<br>`x`<br>`y`<br>`depth`<br>`s`<br>`steps` | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `double area()` | Gesamtfläche der Dreiecke. | – | Fläche in Pixeln | – |
 | `final String toString()` | – | – | – | – |
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
-| `float[] vertices()` | – | – | – | – |
-| `int[] indices()` | – | – | – | – |
+| `boolean hit()` | – | – | – | – |
+| `double x()` | – | – | – | – |
+| `double y()` | – | – | – | – |
+| `double depth()` | – | – | – | – |
+| `double s()` | – | – | – | – |
+| `int steps()` | – | – | – | – |
 
-## `SpriteShatterToVfx`
+## `ScreenSpaceReflections.Ray`
 
 ```text
-final class SpriteShatterToVfx implements AutoCloseable
+static final record ScreenSpaceReflections.Ray
 ```
 
-Löst ein Sprite in GPU-Partikel auf (`#1518`). Jeder undurchsichtige Pixel wird ein Partikel an seiner Pixelmitte mit seiner Farbe; die Simulation läuft per Transform-Feedback. Bis zum Freigabezeitpunkt zeichnet der Sprite-Pass den Pixel, ab dann das Partikel an exakt derselben Stelle: kein Sprung, keine Lücke. Koordinaten: Pixel, Ursprung oben links.
+Bildschirmraum-Strahl: Start und (am Bildrand geklemmtes) Ende in Pixeln und `1/z`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `x0` | `double` | Start-X |
+| `y0` | `double` | Start-Y |
+| `k0` | `double` | Start-`1/z` |
+| `x1` | `double` | End-X |
+| `y1` | `double` | End-Y |
+| `k1` | `double` | End-`1/z` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Ray(double x0, double y0, double k0, double x1, double y1, double k1)` | – | `x0`<br>`y0`<br>`k0`<br>`x1`<br>`y1`<br>`k1` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double x0()` | – | – | – | – |
+| `double y0()` | – | – | – | – |
+| `double k0()` | – | – | – | – |
+| `double x1()` | – | – | – | – |
+| `double y1()` | – | – | – | – |
+| `double k1()` | – | – | – | – |
+
+## `ScriptTypographyProfile`
+
+```text
+final record ScriptTypographyProfile
+```
+
+Zeilenhöhe und Laufweite je Schriftsystem (`#2759`). Werte sind Faktoren der Schriftgröße.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `lineHeights` | `Map<String, Float>` | Zeilenhöhe je Kürzel (`Latn`, `Han`, `Hang`, `Arab`, `Deva`, `Thai`) |
+| `tracking` | `Map<String, Float>` | zusätzlicher Zeichenabstand je Kürzel in Geviert |
 
 **Felder und Konstanten**
 
 | Name | Typ | Wert | Beschreibung |
 | :--- | :--- | :--- | :--- |
-| `MAX_RELEASE` | `float` | `0.6` | Größte Freigabeverzögerung in Sekunden. |
+| `NONE` | `ScriptTypographyProfile` | – | Keine Anpassungen. |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `SpriteShatterToVfx(byte[] rgba, int width, int height)` | Sampelt die Pixel eines Sprites (CPU, noch ohne GL). | `rgba`: Straight-RGBA8, Zeile 0 oben<br>`width`: Breite<br>`height`: Höhe | – |
+| `ScriptTypographyProfile(Map<String, Float> lineHeights, Map<String, Float> tracking)` | Kopiert die Tabellen. | `lineHeights`: Zeilenhöhen<br>`tracking`: Laufweiten | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `int particleCount()` | Zahl der Partikel (= undurchsichtige Pixel). | – | Anzahl | – |
-| `float[] startState()` | Startzustand `x, y, vx, vy` je Partikel. | – | Kopie | – |
-| `byte[] colors()` | Partikelfarben RGBA8. | – | Kopie | – |
-| `void initGl()` | Legt Puffer, Texturen und Shader an (GL-Kontext erforderlich). | – | – | – |
-| `void advanceFront(float seconds)` | Rückt nur die Auflösungsfront vor: freigegebene Pixel werden Partikel, bewegen sich aber noch nicht. | `seconds`: Sekunden | – | – |
-| `void step(float dt)` | Schreitet die Auflösung und die GPU-Simulation fort. | `dt`: Sekunden | – | – |
-| `void render(float originX, float originY, int viewportW, int viewportH)` | Zeichnet Restsprite und freigegebene Partikel (mit Alpha-Blending). | `originX`: linke Kante in Pixeln<br>`originY`: obere Kante in Pixeln<br>`viewportW`: Zielbreite<br>`viewportH`: Zielhöhe | – | – |
-| `void close()` | – | – | – | – |
-
-## `SquashStretchDeformer`
-
-```text
-final class SquashStretchDeformer
-```
-
-Prozedurales, volumenwahrendes Squash-and-Stretch aus Beschleunigung, Aufprall und Absprung (`#1095`). `xzoom * yzoom == 1.0` gilt in `double`-Arithmetik exakt. Impulse klingen exponentiell ab.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SquashStretchDeformer(double referenceSpeed, double maxDeform, double halfLife)` | Erzeugt einen Verformer. | `referenceSpeed`: Aufprallgeschwindigkeit für die volle Verformung<br>`maxDeform`: größte Verformung in `(0, 1)`<br>`halfLife`: Halbwertszeit des Impulses in s | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void land(double vy)` | Landung: staucht vertikal. | `vy`: Fallgeschwindigkeit beim Aufprall | – | – |
-| `void takeOff(double vy)` | Absprung: streckt vertikal. | `vy`: Absprunggeschwindigkeit | – | – |
-| `void update(double ax, double ay, double dt)` | Lässt den Impuls abklingen und übernimmt die aktuelle Beschleunigung als anhaltende Streckung entlang der dominanten Achse. | `ax`: Beschleunigung X<br>`ay`: Beschleunigung Y<br>`dt`: Schrittweite in s | – | – |
-| `SquashStretchDeformer.Zoom zoom()` | Aktuelle Zoomfaktoren. | – | Zoom mit Produkt exakt `1.0` | – |
-
-## `SquashStretchDeformer.Zoom`
-
-```text
-static final record SquashStretchDeformer.Zoom
-```
-
-Zoomfaktoren.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `xzoom` | `double` | horizontal |
-| `yzoom` | `double` | vertikal |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Zoom(double xzoom, double yzoom)` | – | `xzoom`<br>`yzoom` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
+| `static ScriptTypographyProfile parse(String lineHeights, String tracking)` | Liest Angaben wie `"Han:1.45, Arab:1.65"`; Unlesbares wird übergangen. | `lineHeights`: Zeilenhöhen<br>`tracking`: Laufweiten | Profil | – |
+| `float lineHeight(int codepoint)` | Zeilenhöhe für ein Zeichen. | `codepoint`: Codepoint | Faktor der Schriftgröße oder `0` ohne Angabe | – |
+| `float trackingOf(int codepoint)` | Zusätzliche Laufweite für ein Zeichen. | `codepoint`: Codepoint | Abstand in Geviert | – |
 | `final String toString()` | – | – | – | – |
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
-| `double xzoom()` | – | – | – | – |
-| `double yzoom()` | – | – | – | – |
+| `Map<String, Float> lineHeights()` | – | – | – | – |
+| `Map<String, Float> tracking()` | – | – | – | – |
 
-## `SquashStretchNode`
+## `SdfShapeMorph`
 
 ```text
-final class SquashStretchNode
+final class SdfShapeMorph
 ```
 
-Flächenerhaltender Squash-and-Stretch entlang eines beliebigen Bewegungsvektors (`#1488`). Die Matrix ist `R(a) * diag(s, 1/s) * R(-a)`; `a` ist die Richtung des Bewegungsvektors. Ihre Determinante ist damit `1`, die Fläche jedes Sprites bleibt erhalten.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `SquashStretchNode()` | Erzeugt einen unverformten Knoten. | – | – |
+Morphing zweier Distanzfelder (`#1466`); negative Werte liegen innen. Beide Felder werden auf den linear wandernden Schwerpunkt ausgerichtet und gemischt. Zerfiele die Form dabei in mehr Teile als die Quellen, wird das Feld so weit aufgeweitet, bis sie wieder zusammenhängt; Löcher, die in keiner Quelle vorkommen, werden gefüllt. Das Ergebnis lässt sich mit `SdfStylePass` zeichnen.
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `SquashStretchNode deform(double dirX, double dirY, double factor)` | Setzt Bewegungsrichtung und Streckfaktor. | `dirX`: Bewegungsvektor X (Nullvektor behält die bisherige Richtung)<br>`dirY`: Bewegungsvektor Y<br>`factor`: Streckung entlang der Bewegung; `> 1` streckt, `< 1` staucht | dieser Knoten | `IllegalArgumentException`: bei nicht positivem oder nicht endlichem Faktor |
-| `double[] matrix()` | Liefert die lineare 2x2-Matrix zeilenweise `[m00, m01, m10, m11]`. | – | Matrix mit Determinante `1` | – |
-| `double[] transform(double[] xy, double pivotX, double pivotY)` | Verformt Eckpunkte um einen Drehpunkt. | `xy`: Punkte als `x0, y0, x1, y1, ...`<br>`pivotX`: Drehpunkt X<br>`pivotY`: Drehpunkt Y | neue Punktliste | – |
+| `static float[] morph(float[] a, float[] b, int width, int height, double t)` | Zwischenfeld. | `a`: Startfeld, zeilenweise<br>`b`: Zielfeld gleicher Größe<br>`width`: Breite<br>`height`: Höhe<br>`t`: Anteil in `[0, 1]` | Distanzfeld; bei `t = 0` und `t = 1` die Quelle selbst | – |
+| `static int components(float[] field, int width, int height)` | Anzahl zusammenhängender Innenflächen (8er-Nachbarschaft). | `field`: Distanzfeld<br>`width`: Breite<br>`height`: Höhe | Anzahl | – |
+| `static int holes(float[] field, int width, int height)` | Anzahl Löcher: Außenflächen (4er-Nachbarschaft), die den Feldrand nicht erreichen. | `field`: Distanzfeld<br>`width`: Breite<br>`height`: Höhe | Anzahl | – |
 
-## `Ssao2DPass`
+## `SdfStylePass`
 
 ```text
-final class Ssao2DPass
+final class SdfStylePass
 ```
 
-Screen-Space-Ambient-Occlusion für 2D-Bühnen (`#1462`) aus Tiefen- und Höhenpuffer. Gewertet wird die Konkavität gegenüberliegender Abtastpaare: ebene Verläufe heben sich auf, Kontaktstellen dunkeln weich ab. Proben, deren Tiefe um mehr als `depthRange` abweicht, zählen nicht — ferne Vordergrund-Sprites erzeugen keine Halos.
+Konturen, Neon-Glow und Bevel aus Distanzfeldern (`#1465`). Alle Breiten sind Bildschirmpixel: der Abstand wird über den SDF-Gradienten und `dFdx`/`dFdy` umgerechnet und bleibt bei jeder (auch nicht-uniformen) Skalierung konstant. Form ist ein abgerundetes Rechteck oder, mit `uUseField = 1`, ein beliebiges Distanzfeld in lokalen Einheiten. Ausgabe vormultipliziert.
 
 **Felder und Konstanten**
 
 | Name | Typ | Wert | Beschreibung |
 | :--- | :--- | :--- | :--- |
-| `SAMPLES` | `int` | `32` | Anzahl der Abtastpaare (Größe des Uniform-Arrays `uOffsets`). |
-| `FRAGMENT_GLSL` | `String` | `"#version 330 core uniform sampler2D uDepth; uniform sampler2D uHeight; uniform ivec2 uOffsets[32]; uniform float uWeights[32]; uniform float uDepthRange; uniform float uHeightScale; uniform float uStrength; out float fragColor; float heightAt(ivec2 p, float depth, float fallback) { p = clamp(p, ivec2(0), textureSize(uDepth, 0) - 1); return abs(texelFetch(uDepth, p, 0).r - depth) <= uDepthRange ? texelFetch(uHeight, p, 0).r : fallback; } void main() { ivec2 p = ivec2(gl_FragCoord.xy); float depth = texelFetch(uDepth, p, 0).r; float h = texelFetch(uHeight, p, 0).r; float occlusion = 0.0; float total = 0.0; for (int i = 0; i < 32; i++) { float c = 0.5 * (heightAt(p + uOffsets[i], depth, h) + heightAt(p - uOffsets[i], depth, h)) - h; occlusion += clamp(c / uHeightScale, 0.0, 1.0) * uWeights[i]; total += uWeights[i]; } fragColor = 1.0 - clamp(uStrength * occlusion / total, 0.0, 1.0); } "` | Fragment-Shader; Ausgabe ist der Sichtbarkeitsfaktor im Rotkanal. Zeile 0 = Zeile 0 der Puffer. |
+| `MAX_BANDS` | `int` | `4` | Maximale Anzahl Konturbänder. |
+| `FRAGMENT_GLSL` | `String` | `"#version 330 core in vec2 vLocal; uniform int uUseField; uniform sampler2D uField; uniform vec2 uFieldSize; uniform vec2 uHalfSize; uniform float uCorner; uniform vec4 uFill; uniform int uBandCount; uniform float uBandWidth[4]; uniform vec4 uBandColor[4]; uniform float uGlowRadius; uniform vec4 uGlowColor; uniform float uBevelWidth; uniform vec2 uLightDir; out vec4 fragColor; float fieldAt(vec2 p) { return textureLod(uField, p / uFieldSize + 0.5, 0.0).r; } float boxSdf(vec2 p) { vec2 q = abs(p) - uHalfSize + uCorner; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uCorner; } vec2 boxGradient(vec2 p) { vec2 q = abs(p) - uHalfSize + uCorner; vec2 s = vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0); if (q.x > 0.0 && q.y > 0.0) { return s * normalize(q); } return q.x > q.y ? vec2(s.x, 0.0) : vec2(0.0, s.y); } void main() { float d; vec2 n; if (uUseField == 1) { vec2 e = uFieldSize / vec2(textureSize(uField, 0)); d = fieldAt(vLocal); n = vec2(fieldAt(vLocal + vec2(e.x, 0.0)) - fieldAt(vLocal - vec2(e.x, 0.0)), fieldAt(vLocal + vec2(0.0, e.y)) - fieldAt(vLocal - vec2(0.0, e.y))); n = length(n) > 1e-6 ? normalize(n) : vec2(1.0, 0.0); } else { d = boxSdf(vLocal); n = boxGradient(vLocal); } vec2 screen = vec2(dot(n, dFdx(vLocal)), dot(n, dFdy(vLocal))); float unit = max(length(screen), 1e-6); float px = d / unit; vec4 color = uFill * clamp(0.5 - px, 0.0, 1.0); if (uBevelWidth > 0.0 && px < 0.0 && px > -uBevelWidth) { float light = dot(screen / unit, uLightDir) * (1.0 + px / uBevelWidth); color.rgb = clamp(color.rgb + light * color.a, 0.0, color.a); } float start = 0.0; for (int i = 0; i < uBandCount; i++) { float end = start + uBandWidth[i]; float cover = clamp(px - start + 0.5, 0.0, 1.0) - clamp(px - end + 0.5, 0.0, 1.0); color += vec4(uBandColor[i].rgb, 1.0) * uBandColor[i].a * cover; start = end; } if (uGlowRadius > 0.0) { float glow = exp(-max(px - start, 0.0) / uGlowRadius) * clamp(px - start + 0.5, 0.0, 1.0); color += vec4(uGlowColor.rgb, 1.0) * uGlowColor.a * glow; } fragColor = color; } "` | Fragment-Shader; `vLocal` sind lokale Koordinaten um die Formmitte. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static double bandCoverage(double distancePx, double startPx, double widthPx)` | CPU-Referenz der Band-Deckung. | `distancePx`: Bildschirmabstand zur Kontur (außen positiv)<br>`startPx`: Bandbeginn<br>`widthPx`: Bandbreite | Deckung in `[0, 1]` | – |
+
+## `SdfUiBoxShader`
+
+```text
+final class SdfUiBoxShader implements AutoCloseable
+```
+
+Analytischer SDF-Shader für UI-Kästen (`#1913`): abgerundete Rechtecke und Squircles mit Verlauf, gestricheltem Rahmen, Innen- und Schlagschatten. Alle Kästen eines Aufrufs sind Instanzen eines einzigen Draw-Calls.
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `Ssao2DPass(double radius, double depthRange, double heightScale, double strength)` | Erzeugt den Pass. | `radius`: Abtastradius in Pixeln<br>`depthRange`: größter Tiefenunterschied, der noch als Kontakt gilt<br>`heightScale`: Höhenunterschied für volle Verdeckung<br>`strength`: Stärke | – |
+| `SdfUiBoxShader()` | Übersetzt den Shader; verlangt einen aktuellen GL-Kontext. | – | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `int[] offsets()` | Ganzzahlige Versätze für `uOffsets`. | – | Kopie, `x, y` je Probe | – |
-| `float[] weights()` | Gewichte für `uWeights`. | – | Kopie | – |
-| `float[] render(float[] depth, float[] height, int w, int h)` | CPU-Referenz. | `depth`: Tiefe je Pixel<br>`height`: Höhe über dem Boden je Pixel<br>`w`: Breite<br>`h`: Höhe | Sichtbarkeit in `[0, 1]` je Pixel | – |
-
-## `StateDrivenCamera`
-
-```text
-final class StateDrivenCamera
-```
-
-Wählt anhand eines Zustandsautomaten (Charakter, Dialog) eine `VirtualCamera` und blendet mit dem hinterlegten Profil (`#1728`). Der Automat bleibt unverändert: Es genügt ein `Supplier`. Ohne Bindung für einen Zustand bleibt die bisherige Kamera aktiv.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StateDrivenCamera(Supplier<?> stateSource)` | Koppelt an einen Zustandsautomaten. | `stateSource`: liefert den aktuellen Zustand (Enum oder String; verglichen wird `toString()`) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `StateDrivenCamera bind(String state, VirtualCamera camera, CameraBrain.BlendCurve curve, double seconds)` | Hinterlegt Kamera und Blend-Profil für einen Zustand. | `state`: Zustandsname, z. B. `Aiming`<br>`camera`: Kamera<br>`curve`: Blendkurve<br>`seconds`: Blenddauer | diese Instanz | – |
-| `VirtualCamera.State update(double dt)` | Liest den Zustand und führt die Blende weiter. | `dt`: Zeitschritt in Sekunden | aktueller Kamerazustand, `null` solange kein gebundener Zustand erreicht wurde | – |
-| `VirtualCamera activeCamera()` | `{@return aktive Kamera oder {@code null}}` | – | – | – |
-
-## `StaticBatchCompiler`
-
-```text
-final class StaticBatchCompiler
-```
-
-Verschmilzt statische Meshes gleichen Materials beim Szenen-Load zu einem Vertex-/Index-Puffer und behält je Quell-Mesh einen Subchunk mit AABB für das Culling (`#1673`).
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `VERTEX_FLOATS` | `int` | `8` | Floats je Vertex: Position (3), Normale (3), UV (2). |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<StaticBatchCompiler.Batch> compile(List<StaticBatchCompiler.Source> sources)` | Führt die Meshes je Material zusammen; gespiegelte Transformationen behalten die Windungsrichtung. | `sources`: Quell-Meshes | ein Batch je Material in Reihenfolge des ersten Auftretens | – |
-
-## `StaticBatchCompiler.Batch`
-
-```text
-static final record StaticBatchCompiler.Batch
-```
-
-Zusammengeführtes Mesh eines Materials.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `material` | `String` | Materialschlüssel |
-| `vertices` | `float[]` | Welt-Vertices |
-| `indices` | `int[]` | Indizes |
-| `subchunks` | `List<StaticBatchCompiler.Subchunk>` | Abschnitte in Index-Reihenfolge |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Batch(String material, float[] vertices, int[] indices, List<StaticBatchCompiler.Subchunk> subchunks)` | – | `material`<br>`vertices`<br>`indices`<br>`subchunks` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<StaticBatchCompiler.Subchunk> visible(Predicate<StaticBatchCompiler.Subchunk> visible)` | Wählt die sichtbaren Abschnitte als Bereiche für `glMultiDrawElements`. | `visible`: Sichtbarkeitstest | sichtbare Abschnitte | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String material()` | – | – | – | – |
-| `float[] vertices()` | – | – | – | – |
-| `int[] indices()` | – | – | – | – |
-| `List<StaticBatchCompiler.Subchunk> subchunks()` | – | – | – | – |
-
-## `StaticBatchCompiler.Source`
-
-```text
-static final record StaticBatchCompiler.Source
-```
-
-Statisches Quell-Mesh.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `material` | `String` | Materialschlüssel |
-| `vertices` | `float[]` | Vertices im Objektraum (`{@value #VERTEX_FLOATS}` Floats je Vertex) |
-| `indices` | `int[]` | Dreiecksindizes |
-| `transform` | `Matrix4f` | Weltmatrix |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Source(String material, float[] vertices, int[] indices, Matrix4f transform)` | – | `material`<br>`vertices`<br>`indices`<br>`transform` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String material()` | – | – | – | – |
-| `float[] vertices()` | – | – | – | – |
-| `int[] indices()` | – | – | – | – |
-| `Matrix4f transform()` | – | – | – | – |
-
-## `StaticBatchCompiler.Subchunk`
-
-```text
-static final record StaticBatchCompiler.Subchunk
-```
-
-Cullbarer Abschnitt eines Batches.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `firstIndex` | `int` | erster Index |
-| `indexCount` | `int` | Indexzahl |
-| `min` | `Vector3f` | AABB-Minimum (Welt) |
-| `max` | `Vector3f` | AABB-Maximum (Welt) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Subchunk(int firstIndex, int indexCount, Vector3f min, Vector3f max)` | – | `firstIndex`<br>`indexCount`<br>`min`<br>`max` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int firstIndex()` | – | – | – | – |
-| `int indexCount()` | – | – | – | – |
-| `Vector3f min()` | – | – | – | – |
-| `Vector3f max()` | – | – | – | – |
-
-## `StaticBatchGpuMesh`
-
-```text
-final class StaticBatchGpuMesh implements AutoCloseable
-```
-
-GL-Puffer eines `StaticBatchCompiler.Batch`: ein VBO, ein IBO, ein `glMultiDrawElements` für alle sichtbaren Subchunks (`#1673`). Attribute: 0 Position, 1 Normale, 2 UV.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StaticBatchGpuMesh(StaticBatchCompiler.Batch batch)` | Lädt den Batch hoch. | `batch`: Batch | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `int draw(List<StaticBatchCompiler.Subchunk> chunks)` | Zeichnet die Subchunks mit dem gebundenen Programm. | `chunks`: sichtbare Subchunks | Anzahl der Draw-Calls (`0` oder `1`) | – |
+| `void render(List<SdfUiBoxShader.Box> boxes, int viewportWidth, int viewportHeight)` | Zeichnet alle Kästen in Listenreihenfolge in das gebundene Ziel (Premultiplied Alpha). | `boxes`: Kästen<br>`viewportWidth`: Breite des Ziels in Pixeln<br>`viewportHeight`: Höhe des Ziels in Pixeln | – | – |
+| `int drawCalls()` | Zahl der bisher abgesetzten Draw-Calls. | – | Zähler | – |
 | `void close()` | – | – | – | – |
 
-## `StaticShadowCache`
+## `SdfUiBoxShader.Box`
 
 ```text
-final class StaticShadowCache implements AutoCloseable
+static final record SdfUiBoxShader.Box
 ```
 
-Shadow-Atlas mit persistenter Ebene für statische Werfer und kachelweiser Invalidierung (`#1667`). Die statische Ebene wird nur für ungültige Kacheln neu gezeichnet; Kacheln mit bewegten Werfern werden aus ihr kopiert und mit den dynamischen Werfern überzeichnet. Eine ruhende Szene erzeugt keinen Draw-Call. Benötigt einen GL-Kontext.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `StaticShadowCache(int tileSize, int tiles)` | Legt die beiden Tiefenebenen an. | `tileSize`: Kachelkante in Pixeln<br>`tiles`: Kacheln je Atlaskante | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void invalidateAll()` | Markiert alle statischen Kacheln als ungültig (z. B. nach einer Lichtdrehung). | – | – | – |
-| `void invalidate(int x, int y, int width, int height)` | Markiert die Kacheln eines Rechtecks als ungültig (geänderte Architektur). | `x`: linke Kante<br>`y`: untere Kante<br>`width`: Breite<br>`height`: Höhe | – | – |
-| `void update(List<StaticShadowCache.Caster> statics, Map<Object, StaticShadowCache.Caster> dynamics)` | Bringt den Atlas auf den Stand des Frames. | `statics`: statische Werfer<br>`dynamics`: dynamische Werfer je stabilem Schlüssel; Bewegung = geändertes Rechteck oder `Runnable` | – | – |
-| `int staticDraws()` | Statische Draw-Calls des letzten `update`. | – | Anzahl | – |
-| `int dynamicDraws()` | Dynamische Draw-Calls des letzten `update`. | – | Anzahl | – |
-| `int depthTexture()` | Tiefentextur mit statischen und dynamischen Werfern. | – | Textur-ID | – |
-| `void close()` | – | – | – | – |
-
-## `StaticShadowCache.Caster`
-
-```text
-static final record StaticShadowCache.Caster
-```
-
-Schattenwerfer mit seinem Rechteck im Atlas (Pixel).
+Ein Kasten. Farben sind `r,g,b,a` ohne Premultiplikation, Maße Pixel von oben links.
 
 **Komponenten**
 
 | Name | Typ | Beschreibung |
 | :--- | :--- | :--- |
-| `x` | `int` | linke Kante |
-| `y` | `int` | untere Kante |
-| `width` | `int` | Breite |
-| `height` | `int` | Höhe |
-| `draw` | `Runnable` | zeichnet den Werfer in das gebundene Tiefenziel (Viewport = ganzer Atlas) |
+| `x` | `float` | linke Kante |
+| `y` | `float` | obere Kante |
+| `width` | `float` | Breite |
+| `height` | `float` | Höhe |
+| `fillTop` | `float[]` | Füllung oben |
+| `fillBottom` | `float[]` | Füllung unten (senkrechter Verlauf) |
+| `radius` | `float` | Eckenradius |
+| `exponent` | `float` | Superellipsen-Exponent der Ecken: `2` Kreisbogen, ab `4` Squircle |
+| `border` | `float[]` | Rahmenfarbe |
+| `borderWidth` | `float` | Rahmenbreite (`0` = keiner) |
+| `dash` | `float` | Strich- und Lückenlänge (`0` = durchgezogen) |
+| `shadow` | `float[]` | Farbe des Schlagschattens |
+| `shadowX` | `float` | Versatz des Schlagschattens |
+| `shadowY` | `float` | Versatz des Schlagschattens |
+| `shadowBlur` | `float` | Weichheit des Schlagschattens |
+| `inner` | `float[]` | Farbe des Innenschattens |
+| `innerBlur` | `float` | Weichheit des Innenschattens (`0` = keiner) |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `Caster(int x, int y, int width, int height, Runnable draw)` | – | `x`<br>`y`<br>`width`<br>`height`<br>`draw` | – |
+| `Box(float x, float y, float width, float height, float[] fillTop, float[] fillBottom, float radius, float exponent, float[] border, float borderWidth, float dash, float[] shadow, float shadowX, float shadowY, float shadowBlur, float[] inner, float innerBlur)` | – | `x`<br>`y`<br>`width`<br>`height`<br>`fillTop`<br>`fillBottom`<br>`radius`<br>`exponent`<br>`border`<br>`borderWidth`<br>`dash`<br>`shadow`<br>`shadowX`<br>`shadowY`<br>`shadowBlur`<br>`inner`<br>`innerBlur` | – |
 
 **Methoden**
 
@@ -2636,183 +1035,432 @@ Schattenwerfer mit seinem Rechteck im Atlas (Pixel).
 | `final String toString()` | – | – | – | – |
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
-| `int x()` | – | – | – | – |
-| `int y()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `float width()` | – | – | – | – |
+| `float height()` | – | – | – | – |
+| `float[] fillTop()` | – | – | – | – |
+| `float[] fillBottom()` | – | – | – | – |
+| `float radius()` | – | – | – | – |
+| `float exponent()` | – | – | – | – |
+| `float[] border()` | – | – | – | – |
+| `float borderWidth()` | – | – | – | – |
+| `float dash()` | – | – | – | – |
+| `float[] shadow()` | – | – | – | – |
+| `float shadowX()` | – | – | – | – |
+| `float shadowY()` | – | – | – | – |
+| `float shadowBlur()` | – | – | – | – |
+| `float[] inner()` | – | – | – | – |
+| `float innerBlur()` | – | – | – | – |
+
+## `SdfUiCompiler`
+
+```text
+final class SdfUiCompiler
+```
+
+Wandelt eine pixelige Form in ein auflösungsunabhängiges SDF-Template um (`#1590`). Die Form wird binär über den Alpha-Schwellwert ausgewertet. Danach berechnet eine Zwei-Pass-Chamfer-Distanz die Abstände nach innen und außen, und das Ergebnis wird als 8-Bit-Signed-Distance abgelegt. Der Wert `128` liegt genau auf der Kante, Werte darüber sind innen. Das Template ist auf dem Pixelraster des Eingabebildes abgetastet, geteilt durch `downscale`. Die Darstellung mit scharfer Kante bei 4K braucht einen SDF-Shader, der hier nicht gebaut ist.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SdfUiCompiler.Template compile(int[] argb, int width, int height, int downscale, double spread)` | Kompiliert eine Form in ein SDF-Template. | `argb`: Eingabe als `ARGB`, zeilenweise<br>`width`: Breite der Eingabe in Pixeln, positiv<br>`height`: Höhe der Eingabe in Pixeln, positiv<br>`downscale`: Teilungsfaktor, mindestens 1<br>`spread`: Distanz in Eingabe-Pixeln, die auf den Wertebereich `0..255` abgebildet wird, positiv | Template | – |
+
+## `SdfUiCompiler.Template`
+
+```text
+static final record SdfUiCompiler.Template
+```
+
+SDF-Template.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `width` | `int` | Breite in Template-Pixeln |
+| `height` | `int` | Höhe in Template-Pixeln |
+| `distance` | `byte[]` | 8-Bit-Abstand je Pixel, `128` ist die Kante, Länge `width * height` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Template(int width, int height, byte[] distance)` | – | `width`<br>`height`<br>`distance` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long bytes()` | Speicherbedarf des Templates in Bytes. | – | Länge des Distanzfeldes | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
 | `int width()` | – | – | – | – |
 | `int height()` | – | – | – | – |
-| `Runnable draw()` | – | – | – | – |
+| `byte[] distance()` | – | – | – | – |
 
-## `SteeringBehaviors`
-
-```text
-final class SteeringBehaviors
-```
-
-Steering-Behavior-Framework nach Reynolds (`#1050`): `Seek`, `Arrive`, `Flee`, `Pursuit`, `Evade` und `Avoid` liefern je eine Steuerkraft, `Blender` akkumuliert sie gewichtet und abgeschnitten auf `Agent#maxForce()`; `Agent#integrate(Vec2f, float)` bewegt den Agenten (semi-implizites Euler). Alle Verhalten berechnen die Kraft als `(Wunschgeschwindigkeit - Geschwindigkeit) * Masse / Reaktionszeit`. `Arrive` wählt die Reaktionszeit aus dem Bremsradius so, dass die Annäherung überdämpft ist (`k * tau <= 0,2` mit `k = maxSpeed / slowingRadius`): der Agent bremst innerhalb des Radius glatt bis zum Ziel, ohne zu überschwingen oder zu oszillieren (vorausgesetzt, `maxForce` reicht für die geforderte Beschleunigung).
-
-## `SteeringBehaviors.Agent`
+## `SecondaryRenderQueue`
 
 ```text
-static final class SteeringBehaviors.Agent
+final class SecondaryRenderQueue
 ```
 
-Beweglicher Agent mit Geschwindigkeits- und Kraftlimit.
+Paralleles Aufnehmen von Render-Befehlen in Buckets (#1559) mit deterministischem Merge. Jeder Bucket wird von genau einem Worker-Thread befüllt und liefert seine eigene Befehlsliste. Der Merge hängt die Listen strikt in Bucket-Reihenfolge aneinander, unabhängig davon, welcher Thread zuerst fertig wird. Dadurch ist die Befehlsreihenfolge bit-identisch zur Einzel-Thread-Aufnahme. Die Aufnahme ist ein reiner CPU-Schritt; der GPU-Submit erfolgt danach durch den Aufrufer.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BUCKET_TIMEOUT_SECONDS` | `long` | `30` | Obergrenze für das Warten auf einen einzelnen Bucket, damit kein Aufruf unbegrenzt blockiert. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static <T> List<T> record(int bucketCount, int threads, IntFunction<List<T>> recorder)` | Nimmt `bucketCount` Buckets auf, verteilt auf `threads` Worker-Threads. | `bucketCount`: Anzahl der Buckets; Bucket `i` wird von `recorder.apply(i)` befüllt<br>`threads`: Anzahl der Worker-Threads (mindestens 1)<br>`recorder`: liefert die Befehle eines Buckets; darf nur auf eigenen Daten arbeiten | alle Befehle in fester Bucket-Reihenfolge | `IllegalArgumentException`: wenn `bucketCount` negativ oder `threads` kleiner 1 ist<br>`IllegalStateException`: wenn ein Bucket fehlschlägt oder das Zeitlimit überschritten wird |
+
+## `SelectiveEmissionPass`
+
+```text
+final class SelectiveEmissionPass
+```
+
+Emissive-Mask-Bloom-Routing (`#1455`): Nur der Emissionskanal des MRT-Ziels speist den HDR-Bloom. Die Farbe (helle UI, weißer Text) wird nie gefiltert und kann deshalb keinen Halo erzeugen. Bilder sind linear, `3 · width · height` Floats. Der Bloom ist ein separabler Gauß-Filter mit `sigma = radius / 2`, Ränder werden geklemmt.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `BLUR_FRAGMENT_GLSL` | `String` | `"#version 330 core uniform sampler2D uSource; uniform ivec2 uStep; uniform int uRadius; out vec4 fragColor; void main() { ivec2 size = textureSize(uSource, 0); float sigma = float(uRadius) * 0.5; vec3 sum = vec3(0.0); float total = 0.0; for (int i = -uRadius; i <= uRadius; i++) { ivec2 q = clamp(ivec2(gl_FragCoord.xy) + uStep * i, ivec2(0), size - 1); float w = exp(-float(i * i) / (2.0 * sigma * sigma)); sum += texelFetch(uSource, q, 0).rgb * w; total += w; } fragColor = vec4(sum / total, 1.0); } "` | Separabler Gauß-Durchgang über den Emissionspuffer; `uStep` ist `(1,0)` oder `(0,1)`. |
+| `COMPOSITE_FRAGMENT_GLSL` | `String` | `"#version 330 core uniform sampler2D uColor; uniform sampler2D uBloom; uniform float uStrength; out vec4 fragColor; void main() { ivec2 px = ivec2(gl_FragCoord.xy); fragColor = vec4(texelFetch(uColor, px, 0).rgb + uStrength * texelFetch(uBloom, px, 0).rgb, 1.0); } "` | Addiert den gefilterten Emissions-Bloom auf die Farbe. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static float[] composite(float[] color, float[] emission, int width, int height, int radius, float strength)` | Berechnet Farbe plus Bloom des Emissionskanals. | `color`: Farb-Attachment<br>`emission`: Emissions-Attachment<br>`width`: Breite<br>`height`: Höhe<br>`radius`: Filterradius in Pixeln (`>= 1`)<br>`strength`: Bloom-Stärke | Ergebnisbild | `IllegalArgumentException`: bei unpassenden Größen oder `radius < 1` |
+
+## `SelectiveFxMask`
+
+```text
+final class SelectiveFxMask
+```
+
+Beschränkt Post-Effekte über einen ID-Puffer auf bestimmte Render-Layer oder Charakter-IDs (`#1553`). Je Pixel steht im ID-Puffer die Kennung der zuoberst sichtbaren Figur (`idFor`). Der Effekt wirkt nur auf ausgewählte Pixel, und versetzte Abtastungen zählen nur, wenn sie in derselben Figur liegen; so bleiben alle übrigen Pixel bitgleich und keine Nachbarfarbe wandert in die Figur. Der Aufrufer füllt den Puffer beim Zeichnen (`stamp`); eine Anbindung an `RenderPipeline2D` gibt es noch nicht.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `FRAGMENT_SHADER_GLSL` | `String` | `"#version 330 core uniform sampler2D uSource; uniform sampler2D uIds; uniform int uSelected[32]; uniform int uCount; uniform int uEffect; uniform int uAmount; out vec4 fragColor; int idAt(ivec2 p) { return int(texelFetch(uIds, p, 0).r * 255.0 + 0.5); } vec3 same(ivec2 p, ivec2 q, int id) { ivec2 size = textureSize(uSource, 0); bool inside = all(greaterThanEqual(q, ivec2(0))) && all(lessThan(q, size)); return texelFetch(uSource, inside && idAt(q) == id ? q : p, 0).rgb; } void main() { ivec2 p = ivec2(gl_FragCoord.xy); vec4 src = texelFetch(uSource, p, 0); int id = idAt(p); bool selected = false; for (int i = 0; i < uCount; ++i) { selected = selected \|\| uSelected[i] == id; } if (!selected) { fragColor = src; return; } vec3 c = src.rgb; if (uEffect == 0) { int shift = ((p.y / 3) % 2 == 0 ? 1 : -1) * uAmount; c = vec3(same(p, p + ivec2(shift, 0), id).r, src.g, same(p, p - ivec2(shift, 0), id).b); } else if (uEffect == 1) { c = same(p, p - p % uAmount + uAmount / 2, id); } else if (uEffect == 2) { c = 1.0 - src.rgb; } else { vec3 halo = same(p, p + ivec2(uAmount, 0), id) + same(p, p - ivec2(uAmount, 0), id) + same(p, p + ivec2(0, uAmount), id) + same(p, p - ivec2(0, uAmount), id); c = min(src.rgb + 0.125 * halo, vec3(1.0)); } fragColor = vec4(c, src.a); } "` | Fragment-Shader. |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `Agent(Vec2f position, float maxSpeed, float maxForce, float mass, float radius)` | Erzeugt einen ruhenden Agenten. | `position`: Startposition<br>`maxSpeed`: größte Geschwindigkeit (positiv)<br>`maxForce`: größte Steuerkraft (positiv)<br>`mass`: Masse (positiv)<br>`radius`: Körperradius für `Avoid` (nicht negativ) | `IllegalArgumentException`: bei ungültigen Werten |
+| `SelectiveFxMask(int width, int height)` | Erzeugt einen leeren ID-Puffer. | `width`: Breite<br>`height`: Höhe | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `Vec2f position()` | Liefert die Position. | – | aktuelle Position | – |
-| `Vec2f velocity()` | Liefert die Geschwindigkeit. | – | aktuelle Geschwindigkeit | – |
-| `void setVelocity(Vec2f velocity)` | Setzt die Geschwindigkeit (z. B. für Ziel-Agenten, die von außen bewegt werden). | `velocity`: neue Geschwindigkeit | – | – |
-| `float maxSpeed()` | Liefert die Höchstgeschwindigkeit. | – | maxSpeed | – |
-| `float maxForce()` | Liefert die größte Steuerkraft. | – | maxForce | – |
-| `float mass()` | Liefert die Masse. | – | Masse | – |
-| `float radius()` | Liefert den Körperradius. | – | Radius | – |
-| `void integrate(Vec2f force, float dt)` | Integriert eine Kraft über `dt`: `v += F/m * dt` (auf `maxSpeed` begrenzt), danach `p += v * dt`. | `force`: Steuerkraft (wird auf `maxForce` begrenzt)<br>`dt`: Zeitschritt in Sekunden | – | – |
+| `int idFor(String layer, String character)` | Liefert die Kennung zu Ebene und Figur (höchstens 255 Kombinationen). | `layer`: Ebenenname<br>`character`: Charakter-ID | Kennung `1..255` | – |
+| `void clear()` | Leert den ID-Puffer. | – | – | – |
+| `void stamp(int id, int x, int y, int w, int h, float[] alpha)` | Zeichnet die Deckung einer Figur in Zeichenreihenfolge; spätere Figuren verdecken frühere. | `id`: Kennung aus `idFor`<br>`x`: linke Kante<br>`y`: obere Kante<br>`w`: Breite<br>`h`: Höhe<br>`alpha`: Deckung je Texel (`w·h`); Werte ab `0,5` zählen | – | – |
+| `void selectLayer(String layer)` | Wählt eine ganze Ebene. | `layer`: Ebenenname | – | – |
+| `void selectCharacter(String character)` | Wählt eine Figur. | `character`: Charakter-ID | – | – |
+| `int[] selectedIds()` | Liefert die ausgewählten Kennungen. | – | Kennungen | – |
+| `float[] apply(float[] rgb, SelectiveFxMask.Effect effect, int amount)` | CPU-Referenz des Shaders. | `rgb`: Bild, `3·w·h`<br>`effect`: Effekt<br>`amount`: Versatz bzw. Blockgröße in Pixeln (`>= 1`) | Ausgabe | – |
+| `void upload(int texture)` | Lädt den ID-Puffer in eine `R32F`-/`R8`-Textur passender Größe. | `texture`: Zieltextur | – | – |
 
-## `SteeringBehaviors.Arrive`
+## `SelectiveFxMask.Effect`
 
 ```text
-static final class SteeringBehaviors.Arrive implements SteeringBehaviors.Behavior
+static final enum SelectiveFxMask.Effect
 ```
 
-Läuft auf das Ziel zu und bremst innerhalb des Bremsradius glatt bis zum Stillstand.
+Verfügbare Effekte.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `GLITCH` | Zeilenversatz mit Kanaltrennung. |
+| `PIXELATE` | Grobe Pixelblöcke. |
+| `INVERT` | Farbumkehr. |
+| `GLOW` | Aufhellendes Leuchten. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static SelectiveFxMask.Effect[] values()` | – | – | – | – |
+| `static SelectiveFxMask.Effect valueOf(String name)` | – | `name` | – | – |
+
+## `SelectiveFxMask.GlPass`
+
+```text
+static final class SelectiveFxMask.GlPass implements AutoCloseable
+```
+
+GPU-Ausführung mit eigener ID-Textur.
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `Arrive(Supplier<Vec2f> target, float slowingRadius, float responseTime)` | Erzeugt das Verhalten. | `target`: liefert die Zielposition<br>`slowingRadius`: Bremsradius (positiv); innerhalb sinkt die Wunschgeschwindigkeit linear auf 0<br>`responseTime`: größte Zeitkonstante in Sekunden; wird für Überdämpfung zusätzlich durch den Bremsradius begrenzt | – |
+| `GlPass()` | Legt das Programm an (verlangt einen aktuellen GL-Kontext). | – | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `Vec2f steer(SteeringBehaviors.Agent self, float dt)` | – | `self`<br>`dt` | – | – |
+| `void render(int sourceTexture, SelectiveFxMask mask, SelectiveFxMask.Effect effect, int amount, int targetFbo)` | Rendert den maskierten Effekt. | `sourceTexture`: Quelle<br>`mask`: Maske mit gefülltem ID-Puffer<br>`effect`: Effekt<br>`amount`: Versatz bzw. Blockgröße<br>`targetFbo`: Ziel | – | – |
+| `void close()` | – | – | – | – |
 
-## `SteeringBehaviors.Avoid`
+## `SequencerAnimTrack`
 
 ```text
-static final class SteeringBehaviors.Avoid implements SteeringBehaviors.Behavior
+final class SequencerAnimTrack
 ```
 
-Weicht kreisförmigen Hindernissen seitlich aus (Ahead-Vektor-Verfahren).
+Deterministische Cutscene-Animations-Spur für Clips, Blend-Kurven und Root-Motion-Offsets (`#4910`). Die Auswertung ist eine reine Funktion der Abspielzeit `time` (bzw. `frame / frameRate`), sodass Editor-Vorschau, Scrubbing und finaler Build stets bitidentische Posen und Root-Offsets liefern.
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `Avoid(List<SteeringBehaviors.Obstacle> obstacles, float lookAhead)` | Erzeugt das Verhalten. | `obstacles`: Hindernisse (wird kopiert)<br>`lookAhead`: Vorausschau-Länge bei Höchstgeschwindigkeit (positiv) | – |
+| `SequencerAnimTrack(SkeletonAsset skeleton, int rootBone, List<SequencerAnimTrack.Segment> segments)` | Erzeugt eine deterministische Cutscene-Spur. | `skeleton`: Skelett<br>`rootBone`: Index des Root-Bones für Root-Motion-Offsets<br>`segments`: Liste der Segmente (wird nach Startzeit sortiert) | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `Vec2f steer(SteeringBehaviors.Agent self, float dt)` | – | `self`<br>`dt` | – | – |
+| `void evaluateFrame(int frame, float frameRate, PoseBuffer out, int poseIndex)` | Wertet die Spur deterministisch für einen exakten Frame aus. | `frame`: Frame-Nummer (&ge; 0)<br>`frameRate`: Bildrate in Hz (&gt; 0)<br>`out`: Zielpuffer<br>`poseIndex`: Zielindex | – | – |
+| `void evaluate(float time, PoseBuffer out, int poseIndex)` | Wertet die Spur deterministisch zum Zeitpunkt `time` aus. | `time`: Sequencer-Zeit in Sekunden<br>`out`: Zielpuffer<br>`poseIndex`: Zielindex | – | – |
+| `List<SequencerAnimTrack.Segment> segments()` | Liefert die sortierten Segmente. | – | unveränderliche Segmentliste | – |
+| `SkeletonAsset skeleton()` | Liefert das Skelett. | – | Skelett | – |
 
-## `SteeringBehaviors.Behavior`
-
-```text
-static interface SteeringBehaviors.Behavior
-```
-
-Einzelnes Steuerverhalten.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Vec2f steer(SteeringBehaviors.Agent self, float dt)` | Berechnet die Steuerkraft. | `self`: steuernder Agent<br>`dt`: Zeitschritt in Sekunden (positiv) | Kraft (noch nicht auf `maxForce` begrenzt) | – |
-
-## `SteeringBehaviors.Blender`
+## `SequencerAnimTrack.Segment`
 
 ```text
-static final class SteeringBehaviors.Blender
+static final record SequencerAnimTrack.Segment
 ```
 
-Gewichtete Kraft-Akkumulation (gewichtete, abgeschnittene Summe).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Blender()` | Erzeugt einen leeren Blender. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `SteeringBehaviors.Blender add(SteeringBehaviors.Behavior behavior, float weight)` | Fügt ein Verhalten hinzu. | `behavior`: Verhalten<br>`weight`: Gewicht (nicht negativ) | dieses Objekt | `IllegalArgumentException`: bei negativem Gewicht |
-| `Vec2f steer(SteeringBehaviors.Agent self, float dt)` | Summiert die gewichteten Kräfte und begrenzt sie auf `maxForce` des Agenten. | `self`: steuernder Agent<br>`dt`: Zeitschritt in Sekunden (positiv) | resultierende Kraft | – |
-| `void update(SteeringBehaviors.Agent self, float dt)` | Berechnet die Kraft und bewegt den Agenten. | `self`: steuernder Agent<br>`dt`: Zeitschritt in Sekunden (positiv) | – | – |
-
-## `SteeringBehaviors.Evade`
-
-```text
-static final class SteeringBehaviors.Evade implements SteeringBehaviors.Behavior
-```
-
-Weicht einem Verfolger durch Flee von dessen vorhergesagter Position aus.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Evade(SteeringBehaviors.Agent pursuer, float responseTime)` | Erzeugt das Verhalten. | `pursuer`: Verfolger<br>`responseTime`: Zeitkonstante in Sekunden (positiv) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Vec2f steer(SteeringBehaviors.Agent self, float dt)` | – | `self`<br>`dt` | – | – |
-
-## `SteeringBehaviors.Flee`
-
-```text
-static final class SteeringBehaviors.Flee implements SteeringBehaviors.Behavior
-```
-
-Läuft vom Ziel weg (optional nur innerhalb eines Panikradius).
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Flee(Supplier<Vec2f> threat, float panicRadius, float responseTime)` | Erzeugt das Verhalten. | `threat`: liefert die Position der Bedrohung<br>`panicRadius`: Wirkradius (positiv; `Float#POSITIVE_INFINITY` = immer)<br>`responseTime`: Zeitkonstante in Sekunden (positiv) | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Vec2f steer(SteeringBehaviors.Agent self, float dt)` | – | `self`<br>`dt` | – | – |
-
-## `SteeringBehaviors.Obstacle`
-
-```text
-static final record SteeringBehaviors.Obstacle
-```
-
-Kreisförmiges Hindernis für `Avoid`.
+Ein einzelnes Animationssegment auf der Zeitleiste.
 
 **Komponenten**
 
 | Name | Typ | Beschreibung |
 | :--- | :--- | :--- |
-| `center` | `Vec2f` | Mittelpunkt |
-| `radius` | `float` | Radius |
+| `clip` | `PoseSource` | Animations-Quelle |
+| `startTime` | `float` | Startzeit auf der Sequencer-Zeitleiste in Sekunden (&ge; 0) |
+| `endTime` | `float` | Endzeit auf der Sequencer-Zeitleiste in Sekunden (&gt; `startTime`) |
+| `clipStartOffset` | `float` | Startoffset innerhalb des Clips in Sekunden (&ge; 0) |
+| `blendIn` | `float` | Einblenddauer in Sekunden (&ge; 0) |
+| `blendOut` | `float` | Ausblenddauer in Sekunden (&ge; 0) |
+| `rootOffsetX` | `float` | konstanter Root-Offset X |
+| `rootOffsetY` | `float` | konstanter Root-Offset Y |
+| `rootOffsetZ` | `float` | konstanter Root-Offset Z |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `Obstacle(Vec2f center, float radius)` | – | `center`<br>`radius` | – |
+| `Segment(PoseSource clip, float startTime, float endTime, float clipStartOffset, float blendIn, float blendOut, float rootOffsetX, float rootOffsetY, float rootOffsetZ)` | Validiert Clip und Zeitgrenzen. | `clip`: Clip<br>`startTime`: Startzeit<br>`endTime`: Endzeit<br>`clipStartOffset`: Clip-Offset<br>`blendIn`: Einblenddauer<br>`blendOut`: Ausblenddauer<br>`rootOffsetX`: Root-Offset X<br>`rootOffsetY`: Root-Offset Y<br>`rootOffsetZ`: Root-Offset Z | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `float weightAt(float time)` | Berechnet das Blend-Gewicht dieses Segments zum Zeitpunkt `time`. | `time`: Sequencer-Zeit in Sekunden | Gewicht in `[0, 1]` | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `PoseSource clip()` | – | – | – | – |
+| `float startTime()` | – | – | – | – |
+| `float endTime()` | – | – | – | – |
+| `float clipStartOffset()` | – | – | – | – |
+| `float blendIn()` | – | – | – | – |
+| `float blendOut()` | – | – | – | – |
+| `float rootOffsetX()` | – | – | – | – |
+| `float rootOffsetY()` | – | – | – | – |
+| `float rootOffsetZ()` | – | – | – | – |
+
+## `ShaderCompareOverlay`
+
+```text
+final class ShaderCompareOverlay implements AutoCloseable
+```
+
+Split-Screen-Vergleich zweier Render-Graph-Pässe mit ziehbarer Trennlinie (`#1499`). Spalten links der Trennspalte zeigen Pass A, ab der Trennspalte Pass B, Texel für Texel.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ShaderCompareOverlay(String passA, String passB)` | Erzeugt das Overlay. | `passA`: Pass links<br>`passB`: Pass rechts | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void select(String left, String right)` | Wählt die verglichenen Pässe. | `left`: Pass links<br>`right`: Pass rechts | – | – |
+| `boolean press(float mouseX, int viewportWidth)` | Beginnt das Ziehen, wenn die Maus nahe der Trennlinie ist. | `mouseX`: Maus-X im Viewport<br>`viewportWidth`: Viewport-Breite | `true`, wenn gezogen wird | – |
+| `void drag(float mouseX, int viewportWidth)` | Zieht die Trennlinie. | `mouseX`: Maus-X im Viewport<br>`viewportWidth`: Viewport-Breite | – | – |
+| `void release()` | Beendet das Ziehen. | – | – | – |
+| `int splitColumn(int viewportWidth)` | Erste Spalte von Pass B. | `viewportWidth`: Viewport-Breite | Spalte in `0..viewportWidth` | – |
+| `void render(ToIntFunction<String> passOutput, int targetFbo, int width, int height, int lineWidth)` | Zeichnet den Vergleich. | `passOutput`: liefert zum Pass-Namen die Ausgabetextur in Viewport-Größe<br>`targetFbo`: Ziel-Framebuffer<br>`width`: Viewport-Breite<br>`height`: Viewport-Höhe<br>`lineWidth`: Breite der sichtbaren Trennlinie in Pixeln (`0` = keine) | – | – |
+| `void close()` | – | – | – | – |
+
+## `ShaderComplexityPass`
+
+```text
+final class ShaderComplexityPass
+```
+
+Statische Kostenanalyse von SPIR-V-Funktionen für das Studio-Overlay (`#1581`). Zählt je Funktion die ALU-Operationen und die bedingten Verzweigungen im SPIR-V-Wortstrom. Eine Funktion mit mehr als `ALU_BUDGET` ALU-Operationen gilt als über Budget. Die Überschreitung wird als rote Markierung vorgesehen. Den Overlay-Anschluss im Studio gibt es noch nicht; `overlayArgb` liefert nur die Farbe dafür.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ALU_BUDGET` | `int` | `64` | ALU-Operationen pro Fragment, ab denen eine Funktion als über Budget gilt. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<ShaderComplexityPass.FunctionCost> analyze(int[] spirv)` | Analysiert ein SPIR-V-Modul. | `spirv`: Wörter des Moduls, Little-Endian bereits decodiert | Kosten je Funktion in Modulreihenfolge | – |
+| `static int overlayArgb(ShaderComplexityPass.FunctionCost cost)` | Farbe für das Studio-Overlay einer Funktion. | `cost`: Kosten der Funktion | `0xFFFF0000` (rot) bei Überschreitung, sonst `0x00000000` (keine Markierung) | – |
+
+## `ShaderComplexityPass.FunctionCost`
+
+```text
+static final record ShaderComplexityPass.FunctionCost
+```
+
+Kosten einer Funktion.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `functionIndex` | `int` | laufende Nummer der Funktion im Modul, ab 0 |
+| `aluOps` | `int` | Anzahl der ALU-Operationen |
+| `branches` | `int` | Anzahl der bedingten Verzweigungen und Switches |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FunctionCost(int functionIndex, int aluOps, int branches)` | – | `functionIndex`<br>`aluOps`<br>`branches` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean overBudget()` | Gibt an, ob die Funktion das ALU-Budget überschreitet. | – | `true` bei mehr als `ALU_BUDGET` ALU-Operationen | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int functionIndex()` | – | – | – | – |
+| `int aluOps()` | – | – | – | – |
+| `int branches()` | – | – | – | – |
+
+## `ShaderGraphCompiler`
+
+```text
+final class ShaderGraphCompiler
+```
+
+Shader-Graph-zu-GLSL/SPIR-V-Codegen (`#4637`): topologische Sortierung, Common-Subexpression-Elimination und Ausgabe eines GLSL-450-Fragment-Shaders (vereinheitlichter Engine-Dialekt), der über `glslc` (`shaderc`) zu SPIR-V kompiliert werden kann. Ein `Graph` wird mit den Knoten-Fabriken aufgebaut (Konstanten, Eingaben, Uniforms, Sampler, Rechenknoten, Swizzle, Vektorbau). Der Builder dedupliziert nicht ; `compile(Graph)` arbeitet dann in drei Schritten; es • findet per iterativer Tiefensuche ab den Ausgaben alle erreichbaren Knoten und ordnet sie topologisch (Post-Order, deterministisch nach Ausgabe- und Argumentreihenfolge), • fasst strukturell gleiche Knoten zusammen (CSE; kommutative Operanden werden kanonisch sortiert), • gibt je verbleibendem Rechenknoten genau eine lokale Variable `n<k>` aus. Eingaben werden `layout(location)`-Varyings, Uniforms ein `std140`-Block `Params` (`binding = 0`), Sampler `sampler2D` (`binding = 1 + i`), Ausgaben `layout(location) out vec4`. Das ist der „vereinheitlichte“ Dialekt der Engine (ohne `set`): für Vulkan landen alle Bindings in Set 0, `ShaderTranspiler` bildet ihn auf OpenGL und Vulkan ab.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ShaderGraphCompiler.Result compile(ShaderGraphCompiler.Graph graph)` | Kompiliert den Graphen zu GLSL 450. | `graph`: Graph mit mindestens einer Ausgabe | Ergebnis | `GraphException`: bei fehlender Ausgabe oder widersprüchlichen Deklarationen |
+| `static Optional<Path> findGlslc()` | Sucht `glslc` (shaderc-Kommandozeile) im `PATH`. | – | Pfad, falls vorhanden | – |
+| `static byte[] toSpirv(String glsl)` | Kompiliert einen generierten Fragment-Shader mit `glslc --target-env=vulkan1.2` zu SPIR-V. | `glsl`: GLSL-450-Fragment-Shader | SPIR-V-Binärdaten (Little-Endian) | `IOException`: wenn `glslc` fehlt, nicht fehlerfrei durchläuft oder Dateifehler auftreten |
+| `static ShaderGraphCompiler.Graph pbrStandardGraph()` | Baut den PBR-Standardgraphen (Cook-Torrance: GGX-NDF, Smith-Schlick-Geometrie, Schlick-Fresnel, eine gerichtete Lichtquelle und Umgebungsterm). Gemeinsame Teilausdrücke (z. B. `N·L`) werden bewusst mehrfach angelegt — die CSE des Compilers fasst sie zusammen. | – | Graph mit der Ausgabe `outColor` | – |
+
+## `ShaderGraphCompiler.Graph`
+
+```text
+static final class ShaderGraphCompiler.Graph
+```
+
+Veränderlicher Shader-Graph (Builder).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Graph()` | Erzeugt einen leeren Graphen. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ShaderGraphCompiler.Node constant(float v)` | Skalare Konstante. | `v`: Wert (endlich) | Knoten | – |
+| `ShaderGraphCompiler.Node constant(float... values)` | Vektorkonstante (`vec2..vec4`). | `values`: 2 bis 4 endliche Komponenten | Knoten | – |
+| `ShaderGraphCompiler.Node input(String name, ShaderGraphCompiler.Type type)` | Varying-Eingabe des Fragment-Shaders. | `name`: Bezeichner<br>`type`: Typ | Knoten | – |
+| `ShaderGraphCompiler.Node uniform(String name, ShaderGraphCompiler.Type type)` | Uniform (im Block `Params`). | `name`: Bezeichner<br>`type`: Typ | Knoten | – |
+| `ShaderGraphCompiler.Node sampler(String name)` | 2D-Sampler. | `name`: Bezeichner | Knoten (nur für `sample(Node, Node)` verwendbar) | – |
+| `ShaderGraphCompiler.Node sample(ShaderGraphCompiler.Node sampler, ShaderGraphCompiler.Node uv)` | Texturzugriff `texture(sampler, uv)`. | `sampler`: Sampler-Knoten<br>`uv`: `vec2`-Koordinate | `vec4`-Knoten | – |
+| `ShaderGraphCompiler.Node add(ShaderGraphCompiler.Node a, ShaderGraphCompiler.Node b)` | Komponentenweise Addition. | `a`: Operand<br>`b`: Operand | Knoten | – |
+| `ShaderGraphCompiler.Node sub(ShaderGraphCompiler.Node a, ShaderGraphCompiler.Node b)` | Komponentenweise Subtraktion. | `a`: Operand<br>`b`: Operand | Knoten | – |
+| `ShaderGraphCompiler.Node mul(ShaderGraphCompiler.Node a, ShaderGraphCompiler.Node b)` | Komponentenweise Multiplikation. | `a`: Operand<br>`b`: Operand | Knoten | – |
+| `ShaderGraphCompiler.Node div(ShaderGraphCompiler.Node a, ShaderGraphCompiler.Node b)` | Komponentenweise Division. | `a`: Operand<br>`b`: Operand | Knoten | – |
+| `ShaderGraphCompiler.Node max(ShaderGraphCompiler.Node a, ShaderGraphCompiler.Node b)` | Komponentenweises Maximum. | `a`: Operand<br>`b`: Operand | Knoten | – |
+| `ShaderGraphCompiler.Node min(ShaderGraphCompiler.Node a, ShaderGraphCompiler.Node b)` | Komponentenweises Minimum. | `a`: Operand<br>`b`: Operand | Knoten | – |
+| `ShaderGraphCompiler.Node dot(ShaderGraphCompiler.Node a, ShaderGraphCompiler.Node b)` | Skalarprodukt. | `a`: Vektor<br>`b`: Vektor gleichen Typs | `float`-Knoten | – |
+| `ShaderGraphCompiler.Node normalize(ShaderGraphCompiler.Node a)` | Normalisierung. | `a`: Vektor | Knoten gleichen Typs | – |
+| `ShaderGraphCompiler.Node negate(ShaderGraphCompiler.Node a)` | Negation. | `a`: Operand | Knoten gleichen Typs | – |
+| `ShaderGraphCompiler.Node saturate(ShaderGraphCompiler.Node a)` | Begrenzung auf `[0, 1]`. | `a`: Operand | Knoten gleichen Typs | – |
+| `ShaderGraphCompiler.Node pow(ShaderGraphCompiler.Node a, ShaderGraphCompiler.Node b)` | Potenz `pow(a, b)`. | `a`: Basis<br>`b`: Exponent gleichen Typs | Knoten | – |
+| `ShaderGraphCompiler.Node mix(ShaderGraphCompiler.Node a, ShaderGraphCompiler.Node b, ShaderGraphCompiler.Node t)` | Lineare Interpolation `mix(a, b, t)`. | `a`: Start<br>`b`: Ende gleichen Typs<br>`t`: `float` oder gleicher Typ | Knoten | – |
+| `ShaderGraphCompiler.Node swizzle(ShaderGraphCompiler.Node a, String mask)` | Swizzle, z. B. `"xyz"`. | `a`: Vektor<br>`mask`: 1 bis 4 Komponenten aus `xyzw` | Knoten | – |
+| `ShaderGraphCompiler.Node compose(ShaderGraphCompiler.Node... parts)` | Baut einen Vektor aus Teilen, z. B. `vec4(rgb, 1.0)`. | `parts`: Teile mit insgesamt 2 bis 4 Komponenten | Knoten | – |
+| `void output(String name, ShaderGraphCompiler.Node value)` | Legt eine Fragment-Ausgabe fest. | `name`: Bezeichner<br>`value`: `vec4`-Knoten | – | – |
+| `int nodeCount()` | Anzahl der Knoten (inklusive nicht erreichbarer). | – | Knotenzahl | – |
+
+## `ShaderGraphCompiler.GraphException`
+
+```text
+static final class ShaderGraphCompiler.GraphException extends RuntimeException
+```
+
+Ungültiger Graph (Typfehler, fehlende Ausgabe, ungültiger Name).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GraphException(String message)` | Erzeugt die Ausnahme. | `message`: Beschreibung | – |
+
+## `ShaderGraphCompiler.Node`
+
+```text
+static final record ShaderGraphCompiler.Node
+```
+
+Verweis auf einen Knoten eines `Graph`.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `int` | Knotennummer im Graphen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Node(int id)` | – | `id` | – |
 
 **Methoden**
 
@@ -2821,25 +1469,641 @@ Kreisförmiges Hindernis für `Avoid`.
 | `final String toString()` | – | – | – | – |
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
-| `Vec2f center()` | – | – | – | – |
-| `float radius()` | – | – | – | – |
+| `int id()` | – | – | – | – |
 
-## `SteeringBehaviors.Pursuit`
+## `ShaderGraphCompiler.Result`
 
 ```text
-static final class SteeringBehaviors.Pursuit implements SteeringBehaviors.Behavior
+static final record ShaderGraphCompiler.Result
 ```
 
-Fängt ein bewegtes Ziel durch Seek auf dessen vorhergesagte Position ab.
+Ergebnis der Kompilierung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `glsl` | `String` | GLSL-450-Fragment-Shader |
+| `order` | `List<Integer>` | erreichbare Knoten in topologischer Reihenfolge (vor CSE, Graph-IDs) |
+| `nodesReachable` | `int` | Zahl der erreichbaren Knoten vor CSE |
+| `nodesEmitted` | `int` | Zahl der Knoten nach CSE (inklusive Eingaben, Uniforms, Sampler, Konstanten) |
+| `variables` | `int` | Zahl der ausgegebenen Rechen-Variablen `n<k>` |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `Pursuit(SteeringBehaviors.Agent quarry, float responseTime)` | Erzeugt das Verhalten. | `quarry`: verfolgter Agent<br>`responseTime`: Zeitkonstante in Sekunden (positiv) | – |
+| `Result(String glsl, List<Integer> order, int nodesReachable, int nodesEmitted, int variables)` | Kopiert die Ordnung. | `glsl`: GLSL<br>`order`: Reihenfolge<br>`nodesReachable`: erreichbare Knoten<br>`nodesEmitted`: Knoten nach CSE<br>`variables`: Variablenzahl | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `Vec2f steer(SteeringBehaviors.Agent self, float dt)` | – | `self`<br>`dt` | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String glsl()` | – | – | – | – |
+| `List<Integer> order()` | – | – | – | – |
+| `int nodesReachable()` | – | – | – | – |
+| `int nodesEmitted()` | – | – | – | – |
+| `int variables()` | – | – | – | – |
+
+## `ShaderGraphCompiler.Type`
+
+```text
+static final enum ShaderGraphCompiler.Type
+```
+
+Skalar- und Vektortypen des Graphen.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FLOAT` | `float`. |
+| `VEC2` | `vec2`. |
+| `VEC3` | `vec3`. |
+| `VEC4` | `vec4`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ShaderGraphCompiler.Type[] values()` | – | – | – | – |
+| `static ShaderGraphCompiler.Type valueOf(String name)` | – | `name` | – | – |
+| `String glsl()` | GLSL-Typname. | – | Name | – |
+| `int components()` | Komponentenzahl. | – | 1..4 | – |
+
+## `ShaderProgram`
+
+```text
+final class ShaderProgram
+```
+
+OpenGL 3.3 Core GLSL shader program compiler, linker, and uniform binder with location caching.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ShaderProgram()` | Creates an uncompiled `ShaderProgram`. Call `compile(String, String)` before binding. | – | – |
+| `ShaderProgram(String vertexSrc, String fragmentSrc)` | Creates and immediately compiles a `ShaderProgram` from GLSL vertex and fragment sources. | `vertexSrc`: GLSL vertex shader source<br>`fragmentSrc`: GLSL fragment shader source | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void setAudioUniforms(float bass, float rms, float beat)` | Sets the values every program receives on `bind()` as `u_audio_bass`, `u_audio_rms` and `u_audio_beat` (`#2189`). | `bass`: bass energy<br>`rms`: level<br>`beat`: beat envelope | – | – |
+| `static void setBinaryCache(ShaderBinaryCache cache)` | Installiert den Binär-Cache für alle folgenden `compile(String, String)`-Aufrufe (`#5561`). | `cache`: Cache oder `null` zum Abschalten | – | – |
+| `void compile(String vertexSrc, String fragmentSrc)` | Compiles and links the vertex and fragment shader stages into an OpenGL program. Any previously compiled program held by this instance is disposed first. | `vertexSrc`: GLSL vertex shader source (non-null, non-blank)<br>`fragmentSrc`: GLSL fragment shader source (non-null, non-blank) | – | `IllegalStateException`: if shader compilation or program linking fails |
+| `void bind()` | Binds this shader program as the active OpenGL program. | – | – | `IllegalStateException`: if the shader program has not been compiled or was disposed |
+| `void unbind()` | Unbinds any active OpenGL shader program (`glUseProgram(0)`). | – | – | – |
+| `void setUniformMat4(String name, float[] columnMajorMatrix)` | Uploads a 16-element column-major matrix to a `mat4` uniform. The shader program must currently be bound via `bind()`. | `name`: uniform variable name<br>`columnMajorMatrix`: 16-float column-major matrix array | – | – |
+| `void setUniformMat4(String name, Matrix4f matrix)` | Uploads a JOML `Matrix4f` to a `mat4` uniform. The shader program must currently be bound via `bind()`. | `name`: uniform variable name<br>`matrix`: JOML 4x4 matrix (must not be `null`) | – | – |
+| `void setUniformVec4(String name, float x, float y, float z, float w)` | Sets a `vec4` uniform. The shader program must currently be bound via `bind()`. | `name`: uniform variable name<br>`x`: X component<br>`y`: Y component<br>`z`: Z component<br>`w`: W component | – | – |
+| `void setUniformVec2(String name, float x, float y)` | Sets a `vec2` uniform. The shader program must currently be bound via `bind()`. | `name`: uniform variable name<br>`x`: X component<br>`y`: Y component | – | – |
+| `void setUniformFloat(String name, float value)` | Sets a `float` uniform. The shader program must currently be bound via `bind()`. | `name`: uniform variable name<br>`value`: scalar float value | – | – |
+| `void setUniformInt(String name, int value)` | Sets an `int` or `sampler2D` texture-unit uniform. The shader program must currently be bound via `bind()`. | `name`: uniform variable name<br>`value`: integer value | – | – |
+| `int getUniformLocation(String name)` | Looks up and caches the OpenGL uniform location for `name`. | `name`: uniform variable name (non-null) | uniform location index, or `-1` if unused/absent in the linked program | – |
+| `int getProgramId()` | Returns the native OpenGL program handle. | – | native OpenGL program handle, or `0` if not compiled or disposed | – |
+| `boolean isCompiled()` | Returns whether a compiled and linked OpenGL program is held. | – | `true` if a compiled and linked OpenGL program is currently held | – |
+| `void dispose()` | Deletes the native OpenGL program and clears cached uniform locations. Safe to invoke multiple times. | – | – | – |
+
+## `ShaderTranspiler`
+
+```text
+final class ShaderTranspiler
+```
+
+Shader-Cross-Compiler-Pipeline (`#1426`): einheitliche GLSL-4.50-Quellen (sowie `.vjava`-Shader- Blöcke) werden verlustfrei nach OpenGL Core und Vulkan-GLSL (Eingabe für `shaderc`/`glslc` → SPIR-V) übersetzt, für Vertex-, Fragment- und Compute-Stufen. Die Referenz-Implementierung arbeitet als deterministische Token-Transformation in reinem Java: • Vereinheitlichen (`unify(String)`): beliebiger Dialekt → `#version 450 core` (bzw. 460 bei `gl_BaseInstance`/`gl_DrawID`); von dieser Klasse erzeugte `#pragma kagayaki_*`-Annotationen werden zurückgespielt. • OpenGL Core : kleinste ausreichende Version (330/400/430/460); was die Zielversion nicht kennt (`binding` unter 420, Varying-`location` unter 410), wird entfernt und als `#pragma kagayaki_layout` festgehalten (zugleich die Sampler-Unit-Tabelle für die Engine). • Vulkan : lose Uniforms werden an Ort und Stelle durch Platzhalter ersetzt und in einen `std140`-Block `KagayakiGlobals<Stufe>` verschoben, Sampler/Blöcke erhalten programmweit eindeutige `set`/`binding`, Ein-/Ausgaben `location`s (Varyings programmweit nach Namen), `gl_VertexID`/`gl_InstanceID` werden auf `gl_VertexIndex`/ `(gl_InstanceIndex - gl_BaseInstance)` abgebildet; alles Hinzugefügte wird per `#pragma kagayaki_strip`/`kagayaki_global` annotiert. „Verlustfrei“ heißt: `unify(lower(U, Ziel))` ist kanonisch identisch zu `U`, und für GLSL-330-Quellen reproduziert das OpenGL-Ziel die Quelle tokengenau. `roundTrip(ProgramSource)` prüft das zusammen mit Ziel-Validierung und Determinismus (SHA-256 zweier Läufe); der CLI-Validator `ShaderValidatorCli` liefert darauf Exit-Code 0/1. Die echten Werkzeuge `glslc` und `spirv-cross` sind über `ExternalToolchain` optional angebunden.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static String unify(String glsl)` | Überführt eine Quelle beliebigen unterstützten Dialekts (GLSL 330–460, Vulkan-GLSL, Ausgaben dieser Klasse) in die kanonische, einheitliche GLSL-4.50/4.60-Form. | `glsl`: Quelltext | kanonischer einheitlicher Quelltext | `IllegalArgumentException`: bei strukturell defektem Quelltext |
+| `static ShaderTranspiler.CompiledStage compile(ShaderTranspiler.StageSource source, ShaderTranspiler.Target target)` | Übersetzt eine einzelne Stufe (Programm aus einer Stufe). | `source`: Stufe<br>`target`: Ziel | übersetzte Stufe | – |
+| `static List<ShaderTranspiler.CompiledStage> compile(ShaderTranspiler.ProgramSource program, ShaderTranspiler.Target target)` | Übersetzt ein Programm deterministisch für ein Ziel. | `program`: Programm<br>`target`: Ziel | übersetzte Stufen in Eingabereihenfolge | `IllegalArgumentException`: bei strukturell defektem Quelltext |
+| `static List<String> validate(List<ShaderTranspiler.CompiledStage> program)` | Validiert übersetzte Stufen eines Programms gegen die Regeln ihres Ziels. | `program`: übersetzte Stufen eines Programms (gleiches Ziel) | Fehlermeldungen (leer = gültig) | – |
+| `static ShaderTranspiler.RoundTripReport roundTrip(ShaderTranspiler.ProgramSource program)` | Führt die vollständige Round-Trip-Prüfung eines Programms für beide Ziele durch: Übersetzen, Validieren, Zurückführen in die einheitliche Form (muss kanonisch identisch sein), zweiter Lauf (muss bitgleich sein) und — für Quellen mit OpenGL-Version unter 450 — tokengenaue Reproduktion der Quelle durch das OpenGL-Ziel. | `program`: Programm | Bericht | – |
+| `static List<ShaderTranspiler.ProgramSource> parseVJavaShaders(String vjava)` | Liest Shader-Blöcke aus `.vjava`-Quelltext: `define shader <name> <vertex\|fragment\|compute> @->{ <GLSL> }<<`. Blöcke gleichen Namens bilden ein Programm. | `vjava`: Quelltext | Programme in Reihenfolge des ersten Auftretens | – |
+| `static List<ShaderTranspiler.ProgramSource> engineCoreShaders()` | Liefert alle Engine-Core-Shader als Programme (2D-Pipeline, Transitions, Licht, Text, 3D, Terrain, Post-FX, Deferred-2D, AZDO-Sprites, Radiance-Cascades- und JFA-Compute). | – | Programme | – |
+
+## `ShaderTranspiler.CompiledStage`
+
+```text
+static final record ShaderTranspiler.CompiledStage
+```
+
+Übersetzte Stufe.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Name |
+| `stage` | `ShaderTranspiler.Stage` | Stufe |
+| `target` | `ShaderTranspiler.Target` | Ziel |
+| `glsl` | `String` | erzeugter Quelltext (`\n`-Zeilenenden) |
+| `sha256` | `String` | SHA-256 des Quelltexts (hex) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CompiledStage(String name, ShaderTranspiler.Stage stage, ShaderTranspiler.Target target, String glsl, String sha256)` | – | `name`<br>`stage`<br>`target`<br>`glsl`<br>`sha256` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `ShaderTranspiler.Stage stage()` | – | – | – | – |
+| `ShaderTranspiler.Target target()` | – | – | – | – |
+| `String glsl()` | – | – | – | – |
+| `String sha256()` | – | – | – | – |
+
+## `ShaderTranspiler.ExternalToolchain`
+
+```text
+static final class ShaderTranspiler.ExternalToolchain
+```
+
+Optionale Anbindung an `glslc` (shaderc) und `spirv-cross` über Prozesse. Ohne die Werkzeuge im `PATH` ist sie nicht verfügbar; die Referenz-Pipeline dieser Klasse bleibt dann maßgeblich.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Optional<ShaderTranspiler.ExternalToolchain> detect()` | Sucht `glslc` und `spirv-cross` im `PATH`. | – | Toolchain, falls beide gefunden wurden | – |
+| `String crossCompile(ShaderTranspiler.CompiledStage vulkan, int glVersion)` | Kompiliert Vulkan-GLSL mit `glslc` zu SPIR-V und rekonstruiert mit `spirv-cross` GLSL für OpenGL Core. | `vulkan`: Vulkan-Ausgabe dieser Pipeline<br>`glVersion`: Ziel-GLSL-Version für SPIRV-Cross | rekonstruierter GLSL-Quelltext | `IOException`: bei Prozess- oder Dateifehlern bzw. Exit-Code ungleich 0 |
+
+## `ShaderTranspiler.ProgramSource`
+
+```text
+static final record ShaderTranspiler.ProgramSource
+```
+
+Ein Programm aus einer oder mehreren Stufen (gemeinsame Bindings und Varying-Locations).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Programmname |
+| `stages` | `List<ShaderTranspiler.StageSource>` | Stufen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ProgramSource(String name, List<ShaderTranspiler.StageSource> stages)` | Kopiert die Stufenliste. | `name`: Programmname<br>`stages`: Stufen | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `List<ShaderTranspiler.StageSource> stages()` | – | – | – | – |
+
+## `ShaderTranspiler.RoundTripReport`
+
+```text
+static final record ShaderTranspiler.RoundTripReport
+```
+
+Ergebnis einer Round-Trip-Prüfung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `program` | `String` | Programmname |
+| `outputs` | `List<ShaderTranspiler.CompiledStage>` | übersetzte Stufen beider Ziele |
+| `errors` | `List<String>` | Fehler (leer = bestanden) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RoundTripReport(String program, List<ShaderTranspiler.CompiledStage> outputs, List<String> errors)` | Kopiert die Listen. | `program`: Programmname<br>`outputs`: übersetzte Stufen<br>`errors`: Fehler | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean ok()` | Prüft, ob der Round-Trip fehlerfrei war. | – | `true` ohne Fehler | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String program()` | – | – | – | – |
+| `List<ShaderTranspiler.CompiledStage> outputs()` | – | – | – | – |
+| `List<String> errors()` | – | – | – | – |
+
+## `ShaderTranspiler.Stage`
+
+```text
+static final enum ShaderTranspiler.Stage
+```
+
+Shader-Stufe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `VERTEX` | Vertex-Shader. |
+| `FRAGMENT` | Fragment-Shader. |
+| `COMPUTE` | Compute-Shader. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ShaderTranspiler.Stage[] values()` | – | – | – | – |
+| `static ShaderTranspiler.Stage valueOf(String name)` | – | `name` | – | – |
+| `String extension()` | Liefert die übliche Dateiendung (`glslc -fshader-stage`). | – | Endung ohne Punkt | – |
+
+## `ShaderTranspiler.StageSource`
+
+```text
+static final record ShaderTranspiler.StageSource
+```
+
+Eine Shader-Stufe als Quelltext.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Name |
+| `stage` | `ShaderTranspiler.Stage` | Stufe |
+| `glsl` | `String` | Quelltext (beliebiger unterstützter Dialekt) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `StageSource(String name, ShaderTranspiler.Stage stage, String glsl)` | Prüft die Felder. | `name`: Name<br>`stage`: Stufe<br>`glsl`: Quelltext | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `ShaderTranspiler.Stage stage()` | – | – | – | – |
+| `String glsl()` | – | – | – | – |
+
+## `ShaderTranspiler.Target`
+
+```text
+static final enum ShaderTranspiler.Target
+```
+
+Zielplattform.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `OPENGL_CORE` | OpenGL Core Profile (330–460). |
+| `VULKAN` | Vulkan-GLSL 450/460 als Eingabe für SPIR-V. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ShaderTranspiler.Target[] values()` | – | – | – | – |
+| `static ShaderTranspiler.Target valueOf(String name)` | – | `name` | – | – |
+
+## `ShaderUniformLayout`
+
+```text
+final class ShaderUniformLayout
+```
+
+Uniform-Buffer-Reflection und Material-Parametrisierung (`#1447`): liest `std140`-/`std430`- Blocklayouts direkt aus SPIR-V-Metadaten (Offsets, Array- und Matrix-Strides, Namen — reiner Java-Parser ohne Bibliothek) und bindet `.vjava`-Materialdeklarationen typgeprüft an einen GLSL-Block. Material-Syntax in `.vjava`: define material Stone block Material &#64;-&gt;\{ vec4 tint = vec4(1.0, 0.5, 0.0, 1.0); float roughness = 0.5; float weights\[3\] = \{0.1, 0.2, 0.3\}; int mode; \}&lt;&lt; Beim Laden (`load`) wird jeder Parameter gegen das gleichnamige Member des GLSL-Blocks geprüft: Eine Typabweichung (Skalartyp, Vektor-/Matrixdimension oder Array-Länge) wirft eine `ShaderLayoutException` mit dem Diagnosecode `{@value #CODE_TYPE_MISMATCH}`; ein unbekanntes Member oder ein unbekannter Block den Code `{@value #CODE_UNKNOWN_MEMBER}`; ungültiges SPIR-V den Code `{@value #CODE_INVALID_SPIRV}`. Grenzen: Verschachtelte Structs, Arrays von Arrays, Doubles und Arrays von Blöcken werden nicht unterstützt (Fehler `{@value #CODE_INVALID_SPIRV}`). SPIR-V muss Debug-Namen enthalten (`glslc` ohne `-O` bzw. mit `-g`). Das Layout wird aus den expliziten Offsets abgelesen und gegen die eigene `std140`-/`std430`-Berechnung abgeglichen.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `CODE_INVALID_SPIRV` | `String` | `"KGY-SHD-101"` | Diagnosecode: ungültiges oder nicht unterstütztes SPIR-V. |
+| `CODE_TYPE_MISMATCH` | `String` | `"KGY-SHD-104"` | Diagnosecode: Typabweichung zwischen `.vjava`-Material und GLSL-Block. |
+| `CODE_UNKNOWN_MEMBER` | `String` | `"KGY-SHD-105"` | Diagnosecode: Material verweist auf ein unbekanntes Block-Member oder einen unbekannten Block. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static List<ShaderUniformLayout.Block> fromSpirv(byte[] spirv)` | Liest alle Uniform-/Storage-Blöcke aus einem SPIR-V-Binärmodul (Little-Endian). | `spirv`: Modul als Bytes | Blöcke in Reihenfolge ihrer Variablen | `ShaderLayoutException`: (`{@value #CODE_INVALID_SPIRV}`) bei ungültigem oder nicht unterstütztem Modul |
+| `static List<ShaderUniformLayout.Block> fromSpirv(int[] words)` | Liest alle Uniform-/Storage-Blöcke aus einem SPIR-V-Modul. | `words`: Modul als 32-Bit-Wörter | Blöcke in Reihenfolge ihrer Variablen | `ShaderLayoutException`: (`{@value #CODE_INVALID_SPIRV}`) bei ungültigem oder nicht unterstütztem Modul |
+| `static List<ShaderUniformLayout.MaterialDecl> parseVJavaMaterials(String vjava)` | Liest `define material <name> block <Block> @->{ <typ> <name> [= wert]; … }<<`-Deklarationen. | `vjava`: `.vjava`-Quelltext | Materialdeklarationen in Reihenfolge | `ShaderLayoutException`: (`{@value #CODE_TYPE_MISMATCH}`) bei unbekanntem Typ oder falscher Standardwert-Anzahl |
+| `static ShaderUniformLayout.MaterialBinding bind(ShaderUniformLayout.MaterialDecl decl, ShaderUniformLayout.Block block)` | Bindet ein Material typgeprüft an einen Block. | `decl`: Materialdeklaration<br>`block`: GLSL-Block | Bindung | `ShaderLayoutException`: (`{@value #CODE_TYPE_MISMATCH}`) bei abweichendem Typ oder Array-Länge; (`{@value #CODE_UNKNOWN_MEMBER}`) wenn das Member im Block fehlt |
+| `static List<ShaderUniformLayout.MaterialBinding> load(byte[] spirv, String vjava)` | Lädt SPIR-V-Layouts und bindet alle `.vjava`-Materialien typgeprüft. | `spirv`: SPIR-V-Modul (Little-Endian-Bytes)<br>`vjava`: `.vjava`-Quelltext mit `define material`-Deklarationen | Bindungen in Deklarationsreihenfolge | `ShaderLayoutException`: `{@value #CODE_TYPE_MISMATCH}` bei Typabweichung, `{@value #CODE_UNKNOWN_MEMBER}` bei unbekanntem Block oder Member, `{@value #CODE_INVALID_SPIRV}` bei ungültigem Modul |
+
+## `ShaderUniformLayout.Block`
+
+```text
+static final record ShaderUniformLayout.Block
+```
+
+Uniform- oder Storage-Block.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Typname des Blocks (GLSL: Blockname) |
+| `instanceName` | `String` | Instanzname der Variablen (kann leer sein) |
+| `set` | `int` | Descriptor-Set oder `-1` |
+| `binding` | `int` | Binding oder `-1` |
+| `std` | `ShaderUniformLayout.Std` | erkanntes Layout |
+| `storage` | `boolean` | `true` bei Storage-Buffer (`buffer`), `false` bei `uniform` |
+| `members` | `List<ShaderUniformLayout.Member>` | Member in Deklarationsreihenfolge |
+| `size` | `int` | Blockgröße in Bytes (aufgerundet auf das Layout-Alignment, ohne Laufzeit-Array) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Block(String name, String instanceName, int set, int binding, ShaderUniformLayout.Std std, boolean storage, List<ShaderUniformLayout.Member> members, int size)` | – | `name`<br>`instanceName`<br>`set`<br>`binding`<br>`std`<br>`storage`<br>`members`<br>`size` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Optional<ShaderUniformLayout.Member> member(String memberName)` | Sucht ein Member. | `memberName`: Name | Member oder leer | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `String instanceName()` | – | – | – | – |
+| `int set()` | – | – | – | – |
+| `int binding()` | – | – | – | – |
+| `ShaderUniformLayout.Std std()` | – | – | – | – |
+| `boolean storage()` | – | – | – | – |
+| `List<ShaderUniformLayout.Member> members()` | – | – | – | – |
+| `int size()` | – | – | – | – |
+
+## `ShaderUniformLayout.GlslType`
+
+```text
+static final record ShaderUniformLayout.GlslType
+```
+
+Skalar, Vektor oder Matrix: `columns == 1` und `rows == 1` Skalar; `columns == 1` Vektor mit `rows` Komponenten; sonst Matrix mit `columns` Spalten zu je `rows` Zeilen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `scalar` | `ShaderUniformLayout.Scalar` | Komponententyp |
+| `columns` | `int` | Spaltenzahl `1..4` |
+| `rows` | `int` | Zeilenzahl bzw. Vektorlänge `1..4` |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `GlslType(ShaderUniformLayout.Scalar scalar, int columns, int rows)` | Validiert den Typ. | `scalar`: Komponententyp<br>`columns`: Spaltenzahl<br>`rows`: Zeilenzahl | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `int components()` | Liefert die Komponentenzahl. | – | `columns · rows` | – |
+| `boolean isMatrix()` | Gibt an, ob es eine Matrix ist. | – | `true` bei `columns > 1` | – |
+| `String glslName()` | Liefert den GLSL-Namen (`float`, `ivec3`, `mat4`, `mat2x3` …). | – | Typname | – |
+| `static Optional<ShaderUniformLayout.GlslType> parse(String name)` | Liest einen GLSL-Typnamen. | `name`: Name wie `vec3`, `uint`, `mat2x3` | Typ oder leer bei unbekanntem Namen | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `ShaderUniformLayout.Scalar scalar()` | – | – | – | – |
+| `int columns()` | – | – | – | – |
+| `int rows()` | – | – | – | – |
+
+## `ShaderUniformLayout.MaterialBinding`
+
+```text
+static final class ShaderUniformLayout.MaterialBinding
+```
+
+Material, das typgeprüft an einen GLSL-Block gebunden ist und dessen Bytes im Block-Layout erzeugt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ShaderUniformLayout.MaterialDecl decl()` | Liefert die Deklaration. | – | Materialdeklaration | – |
+| `ShaderUniformLayout.Block block()` | Liefert den gebundenen Block. | – | Block | – |
+| `ByteBuffer pack(Map<String, Object> values)` | Schreibt Standardwerte und `values` in einen Puffer im `std140`-/`std430`-Layout des Blocks. Werte: `Float`/`Double`/`float[]` für `float`-Typen, `Integer`/`int[]` für `int`/`uint`, `Boolean` für `bool`; Vektor-, Matrix- und Array-Parameter erwarten ein Array mit allen Komponenten (Matrizen spaltenweise). | `values`: Parameterwerte nach Name (fehlende bleiben beim Standardwert) | Puffer der Blockgröße (Little-Endian, Position 0) | `ShaderLayoutException`: (`{@value ShaderUniformLayout#CODE_TYPE_MISMATCH}`) bei falschem Werttyp oder falscher Anzahl; (`{@value ShaderUniformLayout#CODE_UNKNOWN_MEMBER}`) bei unbekanntem Parameter |
+
+## `ShaderUniformLayout.MaterialDecl`
+
+```text
+static final record ShaderUniformLayout.MaterialDecl
+```
+
+`.vjava`-Materialdeklaration.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Materialname |
+| `blockName` | `String` | Name des GLSL-Blocks, an den gebunden wird |
+| `params` | `List<ShaderUniformLayout.MaterialParam>` | Parameter in Deklarationsreihenfolge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MaterialDecl(String name, String blockName, List<ShaderUniformLayout.MaterialParam> params)` | – | `name`<br>`blockName`<br>`params` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `String blockName()` | – | – | – | – |
+| `List<ShaderUniformLayout.MaterialParam> params()` | – | – | – | – |
+
+## `ShaderUniformLayout.MaterialParam`
+
+```text
+static final record ShaderUniformLayout.MaterialParam
+```
+
+Parameter einer Materialdeklaration.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Parametername |
+| `type` | `ShaderUniformLayout.GlslType` | deklarierter Typ |
+| `arrayLength` | `int` | Array-Länge (`0` = kein Array) |
+| `defaults` | `double[]` | Standardwerte (leer = `0`); bei Arrays Elemente hintereinander |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MaterialParam(String name, ShaderUniformLayout.GlslType type, int arrayLength, double[] defaults)` | – | `name`<br>`type`<br>`arrayLength`<br>`defaults` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `ShaderUniformLayout.GlslType type()` | – | – | – | – |
+| `int arrayLength()` | – | – | – | – |
+| `double[] defaults()` | – | – | – | – |
+
+## `ShaderUniformLayout.Member`
+
+```text
+static final record ShaderUniformLayout.Member
+```
+
+Member eines Blocks mit explizitem Speicherlayout.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Member-Name |
+| `type` | `ShaderUniformLayout.GlslType` | Skalar-/Vektor-/Matrixtyp |
+| `arrayLength` | `int` | Array-Länge, `0` = kein Array, `-1` = Laufzeit-Array |
+| `offset` | `int` | Byte-Offset im Block |
+| `size` | `int` | belegte Bytes (bei Arrays `arrayLength · arrayStride`, bei Laufzeit-Array 0) |
+| `arrayStride` | `int` | Abstand der Array-Elemente in Bytes (`0` ohne Array) |
+| `matrixStride` | `int` | Abstand der Matrixspalten (bzw. -zeilen bei `rowMajor`), sonst `0` |
+| `rowMajor` | `boolean` | `true`, wenn die Matrix zeilenweise abgelegt ist |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Member(String name, ShaderUniformLayout.GlslType type, int arrayLength, int offset, int size, int arrayStride, int matrixStride, boolean rowMajor)` | – | `name`<br>`type`<br>`arrayLength`<br>`offset`<br>`size`<br>`arrayStride`<br>`matrixStride`<br>`rowMajor` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `ShaderUniformLayout.GlslType type()` | – | – | – | – |
+| `int arrayLength()` | – | – | – | – |
+| `int offset()` | – | – | – | – |
+| `int size()` | – | – | – | – |
+| `int arrayStride()` | – | – | – | – |
+| `int matrixStride()` | – | – | – | – |
+| `boolean rowMajor()` | – | – | – | – |
+
+## `ShaderUniformLayout.Scalar`
+
+```text
+static final enum ShaderUniformLayout.Scalar
+```
+
+Skalartyp.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FLOAT` | 32-Bit-Float. |
+| `INT` | 32-Bit-Integer mit Vorzeichen. |
+| `UINT` | 32-Bit-Integer ohne Vorzeichen. |
+| `BOOL` | Boolean (4 Byte). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ShaderUniformLayout.Scalar[] values()` | – | – | – | – |
+| `static ShaderUniformLayout.Scalar valueOf(String name)` | – | `name` | – | – |
+
+## `ShaderUniformLayout.ShaderLayoutException`
+
+```text
+static final class ShaderUniformLayout.ShaderLayoutException extends RuntimeException
+```
+
+Fehler beim Laden von SPIR-V-Layouts oder beim Binden eines Materials; trägt einen Diagnosecode.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ShaderLayoutException(String code, String message)` | Erzeugt die Ausnahme. | `code`: Diagnosecode, z. B. `{@value ShaderUniformLayout#CODE_TYPE_MISMATCH}`<br>`message`: Beschreibung (ohne Code) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `String code()` | Liefert den Diagnosecode. | – | Code, z. B. `KGY-SHD-104` | – |
+
+## `ShaderUniformLayout.Std`
+
+```text
+static final enum ShaderUniformLayout.Std
+```
+
+Speicherlayout-Regelwerk eines Blocks.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `STD140` | OpenGL-`std140`: Array- und Matrixspalten-Strides auf 16 Byte aufgerundet. |
+| `STD430` | OpenGL-`std430`: kompaktere Strides (nur Basis-Alignment). |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ShaderUniformLayout.Std[] values()` | – | – | – | – |
+| `static ShaderUniformLayout.Std valueOf(String name)` | – | `name` | – | – |
+
+## `ShaderValidatorCli`
+
+```text
+final class ShaderValidatorCli
+```
+
+Kommandozeilen-Validator der Shader-Cross-Compiler-Pipeline (`#1426`). Aufruf: `java -cp <classpath> de.swfdtf.graphics.ShaderValidatorCli [--engine-core] [--external] [Dateien…]`. Dateien `name.vert|.frag|.comp|.glsl` mit gleichem Basisnamen bilden ein Programm; `.vjava`-Dateien liefern `define shader`-Blöcke. Jedes Programm durchläuft `ShaderTranspiler#roundTrip(ShaderTranspiler.ProgramSource)` für OpenGL Core und Vulkan; mit `--external` werden die Vulkan-Ausgaben zusätzlich durch `glslc`/`spirv-cross` geschickt, sofern verfügbar. Exit-Codes: `0` alle Programme gültig und verlustfrei, `1` mindestens ein Fehler, `2` Aufruf- oder Lesefehler.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `EXIT_OK` | `int` | `0` | Exit-Code: alles gültig. |
+| `EXIT_INVALID` | `int` | `1` | Exit-Code: Validierungs- oder Round-Trip-Fehler. |
+| `EXIT_USAGE` | `int` | `2` | Exit-Code: Aufruf- oder Lesefehler. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static void main(String[] args)` | Einstiegspunkt; beendet die JVM mit dem Exit-Code von `run(String[], PrintStream, PrintStream)`. | `args`: Argumente | – | – |
+| `static int run(String[] args, PrintStream out, PrintStream err)` | Führt den Validator aus. | `args`: Argumente<br>`out`: Standardausgabe<br>`err`: Fehlerausgabe | Exit-Code | – |

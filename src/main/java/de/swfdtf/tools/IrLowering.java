@@ -181,7 +181,29 @@ public final class IrLowering {
             throw new UnsupportedConstructException("Unbekanntes Einstiegslabel '" + entryLabel + "'", null);
         }
         List<String> texts = new ArrayList<>();
-        Lowerer low = new Lowerer(entry.sourceFile(), Map.of(), texts);
+        Lowerer low = new Lowerer(entry.sourceFile(), Map.of(), texts, false);
+        KagayakiIr.Function main = low.script(project, entry);
+        return new LoweredScript(new KagayakiIr.Module("script", entry.sourceFile(), List.of(main)), texts);
+    }
+
+    /**
+     * Senkt ein vollständiges VN-Projekt ab dem Einstiegslabel in ein verifizierbares Kontrollfluss-KIR
+     * ({@code #5306}): Präsentations-, Audio-, Bewegungs- und Java-Block-Anweisungen werden als opake
+     * Host-Builtins mit erhaltenem Quellanker abgebildet, dynamische Bedingungen als {@code flow_cond}-Builtins
+     * und Sprung-/Aufruf-/Kollisions-/Timeout-Kanten als explizite KIR-Kontrollflusskanten.
+     *
+     * @param project    gescanntes Projekt
+     * @param entryLabel Einstiegslabel
+     * @return KIR-Modul {@code script} mit Funktion {@code main} und Texttabelle
+     * @throws UnsupportedConstructException wenn das Einstiegslabel unbekannt ist
+     */
+    public static LoweredScript lowerScriptForFlow(VJavaAst.ProjectAst project, String entryLabel) {
+        VJavaAst.LabelNode entry = project.labels().get(entryLabel);
+        if (entry == null) {
+            throw new UnsupportedConstructException("Unbekanntes Einstiegslabel '" + entryLabel + "'", null);
+        }
+        List<String> texts = new ArrayList<>();
+        Lowerer low = new Lowerer(entry.sourceFile(), Map.of(), texts, true);
         KagayakiIr.Function main = low.script(project, entry);
         return new LoweredScript(new KagayakiIr.Module("script", entry.sourceFile(), List.of(main)), texts);
     }
@@ -279,11 +301,13 @@ public final class IrLowering {
         private final String file;
         private final Map<String, Sig> sigs;
         private final List<String> texts;
+        private final boolean flowMode;
         private final Map<String, Integer> textIds = new HashMap<>();
         private final List<Blk> blocks = new ArrayList<>();
         private final Map<Integer, Type> valueTypes = new HashMap<>();
         private final Deque<Map<String, String>> scopes = new ArrayDeque<>();
         private final Map<String, Type> keyTypes = new HashMap<>();
+        private VJavaAst.ProjectAst currentProject;
         private int nextValue;
         private int nextKey;
         private Blk cur;
@@ -291,9 +315,14 @@ public final class IrLowering {
         private VJavaCoreAst.Pos forced;
 
         Lowerer(String file, Map<String, Sig> sigs, List<String> texts) {
+            this(file, sigs, texts, false);
+        }
+
+        Lowerer(String file, Map<String, Sig> sigs, List<String> texts, boolean flowMode) {
             this.file = file;
             this.sigs = sigs;
             this.texts = texts;
+            this.flowMode = flowMode;
         }
 
         // ---------------------------------------------------------------------------------------------------------
@@ -858,6 +887,7 @@ public final class IrLowering {
         // ---------------------------------------------------------------------------------------------------------
 
         KagayakiIr.Function script(VJavaAst.ProjectAst project, VJavaAst.LabelNode entryLabel) {
+            this.currentProject = project;
             Blk entry = newBlock();
             entry.sealed = true;
             cur = entry;
@@ -865,8 +895,10 @@ public final class IrLowering {
             Map<String, Blk> labelBlocks = new LinkedHashMap<>();
             Deque<String> work = new ArrayDeque<>();
             forced = new VJavaCoreAst.Pos(entryLabel.sourceFile(), entryLabel.lineNumber(), 1);
-            for (VJavaAst.SetVarStatement d : project.defaultVariables()) {
-                setVar(d);
+            if (!flowMode) {
+                for (VJavaAst.SetVarStatement d : project.defaultVariables()) {
+                    setVar(d);
+                }
             }
             Function<String, Blk> labelBlock = name -> {
                 Blk b = labelBlocks.get(name);
@@ -932,7 +964,11 @@ public final class IrLowering {
                 }
                 case VJavaAst.SetVarStatement set -> {
                     setForced(set.sourceFile(), set.lineNumber());
-                    setVar(set);
+                    if (flowMode) {
+                        emitFlowEffect(set.varName());
+                    } else {
+                        setVar(set);
+                    }
                 }
                 case VJavaAst.IfStatement i -> {
                     setForced(i.sourceFile(), i.lineNumber());
@@ -943,7 +979,7 @@ public final class IrLowering {
                         if (b.conditionExpr() == null) {
                             elseBody = () -> vnBlock(b.body());
                         } else {
-                            conds.add(() -> vnExpr(b.conditionExpr(), i.sourceFile(), i.lineNumber()));
+                            conds.add(() -> vnCondExpr(b.conditionExpr(), i.sourceFile(), i.lineNumber()));
                             bodies.add(() -> vnBlock(b.body()));
                         }
                     }
@@ -951,7 +987,7 @@ public final class IrLowering {
                 }
                 case VJavaAst.WhileStatement w -> {
                     setForced(w.sourceFile(), w.lineNumber());
-                    whileLoop(() -> vnExpr(w.conditionExpr(), w.sourceFile(), w.lineNumber()),
+                    whileLoop(() -> vnCondExpr(w.conditionExpr(), w.sourceFile(), w.lineNumber()),
                             () -> vnBlock(w.body()), forced);
                 }
                 case VJavaAst.MenuStatement m -> {
@@ -961,23 +997,151 @@ public final class IrLowering {
                 case VJavaAst.JumpStatement j -> {
                     setForced(j.sourceFile(), j.lineNumber());
                     if (j.isExpression()) {
+                        if (flowMode) {
+                            emitFlowEffect("jump_expr");
+                            return;
+                        }
                         throw unsupported("jump auf Ausdruck", forced);
                     }
-                    jumpTo(labelResolver.apply(j.targetLabel().trim()), forced);
+                    String target = j.targetLabel().trim();
+                    if (flowMode && !currentProject.labels().containsKey(target)) {
+                        emitFlowEffect("jump_missing:" + target);
+                        return;
+                    }
+                    jumpTo(labelResolver.apply(target), forced);
                 }
                 case VJavaAst.ReturnStatement r -> {
                     setForced(r.sourceFile(), r.lineNumber());
-                    if (r.expression() != null && !r.expression().isBlank()) {
+                    if (!flowMode && r.expression() != null && !r.expression().isBlank()) {
                         throw unsupported("return mit Wert", forced);
                     }
                     terminate(new Term(null, null, null, anchor(forced)));
                 }
                 default -> {
+                    if (flowMode) {
+                        vnFlowStmt(s);
+                        return;
+                    }
                     setForced(null, 1);
                     throw new UnsupportedConstructException("Anweisung " + s.getClass().getSimpleName()
                             + " ist nicht in KIR senkbar", null);
                 }
             }
+        }
+
+        private void vnFlowStmt(VJavaAst.Statement s) {
+            switch (s) {
+                case VJavaAst.CallStatement c -> {
+                    setForced(c.sourceFile(), c.lineNumber());
+                    flowOptionalJump(c.targetLabel());
+                }
+                case VJavaAst.OnCollideStatement oc -> {
+                    setForced(oc.sourceFile(), oc.lineNumber());
+                    flowOptionalJump(oc.targetLabel());
+                }
+                case VJavaAst.OnOverlapStatement oo -> {
+                    setForced(oo.sourceFile(), oo.lineNumber());
+                    flowOptionalJump(oo.targetLabel());
+                }
+                case VJavaAst.OnInteractStatement oi -> {
+                    setForced(oi.sourceFile(), oi.lineNumber());
+                    flowOptionalJump(oi.targetLabel());
+                }
+                case VJavaAst.OnTweenEndStatement ot -> {
+                    setForced(ot.sourceFile(), ot.lineNumber());
+                    flowOptionalJump(ot.targetLabel());
+                }
+                case VJavaAst.OnEventStatement oe -> {
+                    setForced(oe.sourceFile(), oe.lineNumber());
+                    flowOptionalJump(oe.targetLabel());
+                }
+                case VJavaAst.AfterTimerStatement at -> {
+                    setForced(at.sourceFile(), at.lineNumber());
+                    flowOptionalJump(at.targetLabel());
+                }
+                case VJavaAst.TriggerZoneStatement tz -> {
+                    setForced(tz.sourceFile(), tz.lineNumber());
+                    flowOptionalJump(tz.targetLabel());
+                }
+                case VJavaAst.SpawnCutsceneStatement sc -> {
+                    setForced(sc.sourceFile(), sc.lineNumber());
+                    flowOptionalJump(sc.targetLabel());
+                }
+                case VJavaAst.MatchStatement ms -> {
+                    setForced(ms.sourceFile(), ms.lineNumber());
+                    List<Supplier<Val>> conds = new ArrayList<>();
+                    List<Runnable> bodies = new ArrayList<>();
+                    for (VJavaAst.MatchCase mc : ms.cases()) {
+                        conds.add(() -> flowCond(mc.patternExpr(), mc.sourceFile(), mc.lineNumber()));
+                        bodies.add(() -> vnBlock(mc.body()));
+                    }
+                    Runnable def = ms.defaultBody() == null ? null : () -> vnBlock(ms.defaultBody());
+                    if (!conds.isEmpty()) {
+                        ifChain(conds, bodies, def, forced);
+                    } else if (def != null) {
+                        def.run();
+                    }
+                }
+                case VJavaAst.RandomStatement rs -> {
+                    setForced(rs.sourceFile(), rs.lineNumber());
+                    List<Supplier<Val>> conds = new ArrayList<>();
+                    List<Runnable> bodies = new ArrayList<>();
+                    for (VJavaAst.RandomBranch rb : rs.branches()) {
+                        conds.add(() -> flowCond("random", rb.sourceFile(), rb.lineNumber()));
+                        bodies.add(() -> vnBlock(rb.body()));
+                    }
+                    if (!conds.isEmpty()) {
+                        ifChain(conds, bodies, null, forced);
+                    }
+                }
+                case VJavaAst.RepeatStatement rep -> {
+                    setForced(rep.sourceFile(), rep.lineNumber());
+                    whileLoop(() -> flowCond(rep.countExpr(), rep.sourceFile(), rep.lineNumber()),
+                            () -> vnBlock(rep.body()), forced);
+                }
+                case VJavaAst.ParallelStatement par -> {
+                    setForced(par.sourceFile(), par.lineNumber());
+                    vnBlock(par.statements());
+                }
+                default -> {
+                    setForced(s.sourceFile(), s.lineNumber());
+                    emitFlowEffect(s.getClass().getSimpleName());
+                }
+            }
+        }
+
+        private void flowOptionalJump(String targetLabel) {
+            if (targetLabel == null || targetLabel.isBlank()) {
+                return;
+            }
+            String target = targetLabel.trim();
+            if (!currentProject.labels().containsKey(target)) {
+                emitFlowEffect("missing_target:" + target);
+                return;
+            }
+            Val cond = emit(Opcode.BUILTIN, Type.BOOL, "flow_cond", List.of(new IntConst(intern(target))), forced);
+            Blk cont = newBlock();
+            branch(cond.op(), labelResolver.apply(target), cont, forced);
+            cont.sealed = true;
+            cur = cont;
+        }
+
+        private Val vnCondExpr(String text, String sourceFile, int line) {
+            if (flowMode) {
+                return flowCond(text, sourceFile, line);
+            }
+            return vnExpr(text, sourceFile, line);
+        }
+
+        private Val flowCond(String text, String sourceFile, int line) {
+            setForced(sourceFile, line);
+            return emit(Opcode.BUILTIN, Type.BOOL, "flow_cond",
+                    List.of(new IntConst(intern(text == null ? "" : text))), forced);
+        }
+
+        private void emitFlowEffect(String tag) {
+            emit(Opcode.BUILTIN, Type.VOID, "flow_effect",
+                    List.of(new IntConst(intern(tag == null ? "" : tag))), forced);
         }
 
         private Val vnExpr(String text, String sourceFile, int line) {
@@ -1014,23 +1178,32 @@ public final class IrLowering {
             List<Operand> ops = new ArrayList<>();
             ops.add(new IntConst(say.speakerId() == null ? -1 : intern(say.speakerId())));
             ops.add(new IntConst(intern(say.text())));
-            Matcher m = PLACEHOLDER.matcher(say.text());
-            while (m.find()) {
-                String key = lookup(m.group(1));
-                if (key == null) {
-                    throw unsupported("Interpolation unbekannter Variable '" + m.group(1) + "'", forced);
+            if (!flowMode) {
+                Matcher m = PLACEHOLDER.matcher(say.text());
+                while (m.find()) {
+                    String key = lookup(m.group(1));
+                    if (key == null) {
+                        throw unsupported("Interpolation unbekannter Variable '" + m.group(1) + "'", forced);
+                    }
+                    ops.add(read(key, cur));
                 }
-                ops.add(read(key, cur));
             }
             emit(Opcode.BUILTIN, Type.VOID, "say", ops, forced);
         }
 
         private void menu(VJavaAst.MenuStatement m) {
-            if (m.timeoutSeconds() != null || m.timeoutJumpLabel() != null) {
+            if (!flowMode && (m.timeoutSeconds() != null || m.timeoutJumpLabel() != null)) {
                 throw unsupported("menu mit Timeout", forced);
+            }
+            if (flowMode && m.timeoutJumpLabel() != null && !m.timeoutJumpLabel().isBlank()) {
+                setForced(m.sourceFile(), m.lineNumber());
+                flowOptionalJump(m.timeoutJumpLabel());
             }
             int n = m.choices().size();
             if (n == 0) {
+                if (flowMode) {
+                    return;
+                }
                 throw unsupported("leeres menu", forced);
             }
             List<Operand> ops = new ArrayList<>();
@@ -1040,7 +1213,7 @@ public final class IrLowering {
                 if (c.conditionExpr() == null || c.conditionExpr().isBlank()) {
                     ops.add(new BoolConst(true));
                 } else {
-                    Val cond = vnExpr(c.conditionExpr(), c.sourceFile(), c.lineNumber());
+                    Val cond = vnCondExpr(c.conditionExpr(), c.sourceFile(), c.lineNumber());
                     requireType(cond, Type.BOOL, forced);
                     ops.add(cond.op());
                 }

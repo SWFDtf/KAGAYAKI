@@ -1,8 +1,159 @@
-# `de.swfdtf.ui`: ModalElevationShadowPass.Shadow bis RichCodeTextArea.Span
+# `de.swfdtf.ui`: MinimapWidget bis ReorderableVirtualList
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `MinimapWidget`
+
+```text
+final class MinimapWidget extends UiNode
+```
+
+Minimap-HUD mit Kachel- oder Vektorkarte, Fog-of-War, Blickkegel, Quest-Markern und stufenlosem Zoom (`#1836`). Weltkoordinaten entsprechen Texeln der `FogOfWarMask` (Ursprung oben links). Die Karte wird nur nach Änderungen neu gerastert, die Maske nur im geänderten Rechteck hochgeladen. Der GL-Kontext muss beim Rendern und bei `dispose()` aktuell sein.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MIN_ZOOM` | `float` | `1.0` | Kleinster Zoom (ganze Karte). |
+| `MAX_ZOOM` | `float` | `8.0` | Größter Zoom. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MinimapWidget(int worldWidth, int worldHeight)` | Erzeugt eine Minimap über einer Karte von `worldWidth × worldHeight` Einheiten. | `worldWidth`: Breite der Fog-Maske<br>`worldHeight`: Höhe der Fog-Maske | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `FogOfWarMask fog()` | Fog-of-War-Maske. | – | Maske | – |
+| `void setTileMap(int columns, int rows, int[] indices, String[] colors)` | Setzt eine Kachelkarte, die die gesamte Welt abdeckt. | `columns`: Spalten<br>`rows`: Zeilen<br>`indices`: Kachelindizes zeilenweise (`columns * rows`)<br>`colors`: Hex-Farbe je Index | – | – |
+| `void addVectorLine(float x0, float y0, float x1, float y1, float width, String colorHex)` | Fügt eine Linie der Vektorkarte hinzu (wird über die Kacheln gezeichnet). | `x0`: Start x<br>`y0`: Start y<br>`x1`: Ende x<br>`y1`: Ende y<br>`width`: Strichbreite in Welteinheiten<br>`colorHex`: Farbe | – | – |
+| `void setPlayer(float x, float y, float heading, float revealRadius)` | Setzt Position und Blickrichtung des Spielers und deckt den Umkreis auf. | `x`: Welt-x<br>`y`: Welt-y<br>`heading`: Grad im Uhrzeigersinn, 0 = nach oben<br>`revealRadius`: Sichtradius in Welteinheiten | – | – |
+| `void setViewCone(float halfAngleDegrees, float length)` | Konfiguriert den Blickkegel. | `halfAngleDegrees`: halber Öffnungswinkel<br>`length`: Länge in Welteinheiten | – | – |
+| `void putMarker(MinimapWidget.QuestMarker marker)` | Setzt oder ersetzt einen Quest-Marker. | `marker`: Marker | – | – |
+| `void removeMarker(String id)` | Entfernt einen Quest-Marker. | `id`: Kennung | – | – |
+| `void setZoom(float value)` | Setzt den Zoom stufenlos. | `value`: Faktor, auf `MIN_ZOOM`..`MAX_ZOOM` begrenzt | – | – |
+| `float zoom()` | Aktueller Zoom. | – | Faktor | – |
+| `Rect2f viewRect()` | Sichtbarer Weltausschnitt: um den Spieler zentriert, an den Kartenrändern geklemmt. | – | Ausschnitt in Welteinheiten | – |
+| `float[] markerScreenPosition(String id)` | Bildschirmposition eines Markers; außerhalb des Ausschnitts wird er an den Rand geklemmt. | `id`: Kennung | Mittelpunkt in Canvas-Koordinaten oder `null`, wenn unbekannt | – |
+| `void uploadFog()` | Lädt nur die geänderte Masken-Region hoch (beim ersten Mal die ganze Textur). Wird von `render` aufgerufen und braucht einen aktuellen GL-Kontext. | – | – | – |
+| `void dispose()` | Gibt Texturen und nativen Puffer frei. | – | – | – |
+
+## `MinimapWidget.QuestMarker`
+
+```text
+static final record MinimapWidget.QuestMarker
+```
+
+Quest-Marker.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Kennung |
+| `x` | `float` | Welt-x |
+| `y` | `float` | Welt-y |
+| `colorHex` | `String` | Farbe |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `QuestMarker(String id, float x, float y, String colorHex)` | – | `id`<br>`x`<br>`y`<br>`colorHex` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `float x()` | – | – | – | – |
+| `float y()` | – | – | – | – |
+| `String colorHex()` | – | – | – | – |
+
+## `MixerConsolePanel`
+
+```text
+final class MixerConsolePanel extends VBox
+```
+
+Mischpult über eine `AudioBusMatrix` (`#2146`): je Bus eine Zeile mit Solo, Mute und Spitzenpegel.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `MixerConsolePanel(AudioBusMatrix matrix)` | Erzeugt das Pult. | `matrix`: gesteuerte Matrix | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void refresh()` | Übernimmt Schalter und Spitzenpegel der Matrix in die Anzeige. | – | – | – |
+| `List<MixerConsolePanel.Strip> strips()` | Zeilen in Busreihenfolge. | – | Zeilen | – |
+
+## `MixerConsolePanel.Strip`
+
+```text
+static final record MixerConsolePanel.Strip
+```
+
+Zeile eines Busses.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `bus` | `String` | Busname |
+| `solo` | `TextButton` | Solo-Schalter |
+| `mute` | `TextButton` | Stumm-Schalter |
+| `level` | `TextWidget` | Name und Spitzenpegel |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Strip(String bus, TextButton solo, TextButton mute, TextWidget level)` | – | `bus`<br>`solo`<br>`mute`<br>`level` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String bus()` | – | – | – | – |
+| `TextButton solo()` | – | – | – | – |
+| `TextButton mute()` | – | – | – | – |
+| `TextWidget level()` | – | – | – | – |
+
+## `ModalElevationShadowPass`
+
+```text
+final class ModalElevationShadowPass
+```
+
+Weiche Schlagschatten nach Höhenstufe 1 bis 5 (`#1994`): Breite, Versatz und Deckkraft wachsen mit der Stufe, der Verlauf wird zugleich flacher. Gezeichnet als gestapelte, größer werdende Rechtecke.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `MAX_ELEVATION` | `int` | `5` | Höchste Stufe. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ModalElevationShadowPass.Shadow shadow(int elevation)` | Schatten einer Stufe. | `elevation`: Stufe `1..5` | Form | – |
+| `static void draw(RenderPipeline2D pipeline, Rect2f bounds, float radius, int elevation, float alpha)` | Zeichnet den Schatten unter eine Fläche. | `pipeline`: 2D-Pipeline<br>`bounds`: Fläche<br>`radius`: Eckenradius der Fläche<br>`elevation`: Stufe<br>`alpha`: Deckkraft des Knotens | – | – |
 
 ## `ModalElevationShadowPass.Shadow`
 
@@ -87,6 +238,7 @@ Mod-Manager (`#1984`): Umschalter, Reihenfolge per Ziehen, Warnung bei fehlenden
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
+| `ModLoadOrderScreen setOnApplied(Runnable onApplied)` | Setzt einen Rückruf, der nach dem Anwenden von Änderungen aufgerufen wird (`#5844`). | `onApplied`: Rückruf oder `null` | `this` | – |
 | `void onShow()` | – | – | – | – |
 | `List<String> order()` | Reihenfolge der Arbeitskopie. | – | Mod-IDs, niedrigste Ebene zuerst | – |
 | `UiNode row(String id)` | Zeile eines Mods. | `id`: Mod-ID | Zeile oder `null` | – |
@@ -1878,6 +2030,42 @@ Built-in Dark-Slate Preferences screen (`Z = 400`, modal) exposing live audio sl
 | `TextButton getSelfVoicingToggle()` | Returns the selfVoicingToggle value. | – | the resulting value | – |
 | `TextButton getDyslexiaFontToggle()` | Returns the dyslexiaFontToggle value. | – | the resulting value | – |
 
+## `PrivacyMenuScreen`
+
+```text
+final class PrivacyMenuScreen extends Screen
+```
+
+Datenschutzmenü im Spiel (`#5829`) für Auskunft (Art. 15 DSGVO) und Löschung (Art. 17 DSGVO) über die Ingest-API sowie Zurücksetzen der pseudonymen Installations-ID (`#5828`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"privacy_menu"` | Name des Bildschirms im `ScreenManager`. |
+| `EXPORT_BUTTON_ID` | `String` | `"privacy-export"` | Widget-ID des Export-Knopfs. |
+| `DELETE_BUTTON_ID` | `String` | `"privacy-delete"` | Widget-ID des Lösch-Knopfs. |
+| `STATUS_TEXT_ID` | `String` | `"privacy-status"` | Widget-ID des Status- und Ergebnisbereichs. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PrivacyMenuScreen(PrivacyRequests requests, InstallationId installationId, ScreenManager screenManager)` | Erzeugt das Datenschutzmenü. | `requests`: Datenschutzanfragen gegen die Ingest-API<br>`installationId`: pseudonyme Installations-ID<br>`screenManager`: Screen-Manager (darf in isolierten Tests `null` sein) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void triggerExport()` | Löst den Datenexport (Art. 15 DSGVO) aus. | – | – | – |
+| `void triggerDelete()` | Löst die Löschanfrage (Art. 17 DSGVO) aus. | – | – | – |
+| `void triggerResetId()` | Erzeugt eine neue pseudonyme Installations-ID. | – | – | – |
+| `String getLastExportPayload()` | Liefert die zuletzt empfangenen Exportdaten. | – | Export-JSON oder leer | – |
+| `String getLastDeleteResponse()` | Liefert die letzte Bestätigung einer Löschanfrage. | – | Serverantwort oder leer | – |
+| `TextWidget getStatusText()` | Liefert das Status-Widget. | – | Status-Textwidget | – |
+| `TextButton getExportButton()` | Liefert den Export-Knopf. | – | Export-Knopf | – |
+| `TextButton getDeleteButton()` | Liefert den Lösch-Knopf. | – | Lösch-Knopf | – |
+
 ## `ProgressSpinnerModal`
 
 ```text
@@ -2924,147 +3112,3 @@ Virtuelle Liste mit Umsortieren (`#1864`), gebunden an eine Liste im `StateStore
 | `boolean navigate(GamepadNavigationRouter.NavigationDirection direction)` | – | `direction` | – | – |
 | `int cursorIndex()` | Zeile des Tastatur-/Gamepad-Cursors. | – | Index | – |
 | `void render(RenderPipeline2D pipeline, FontManager fontManager, TextureManager textureManager, double elapsedSeconds)` | – | `pipeline`<br>`fontManager`<br>`textureManager`<br>`elapsedSeconds` | – | – |
-
-## `RichCodeTextArea`
-
-```text
-class RichCodeTextArea extends UiNode
-```
-
-Mehrzeiliges Code- und Rich-Edit-Eingabefeld (`#1844`) mit Zeilennummern, Undo/Redo-Kommandostack, Wortumbruch, Selektion, Syntax-Token-Spans und IME-Preedit-Positionierung. Das Raster ist nichtproportional: eine Zelle ist `CELL_WIDTH` breit, CJK-Zeichen und andere breite Zeichen belegen zwei Zellen, kombinierende Akzente keine, ein Tabulator vier. Damit lassen sich Cursor, Auswahl und Umbruch exakt in logischen Pixeln berechnen. `imeRect()` liefert das Rechteck, das dem Betriebssystem als Cursor-Rechteck für das Kandidatenfenster gemeldet wird: Es sitzt an der Preedit-Cursor-Zelle, und seine Unterkante liegt exakt auf der Grundlinie der Cursor-Zeile (`BASELINE`). Tasten: Pfeile (mit `Shift` auswählen, mit `Ctrl`/`Cmd` wortweise), Pos1/Ende, Bild auf/ab, `Backspace`/`Entf`, `Enter`, `Ctrl+A`, `Ctrl+Z`, `Ctrl+Shift+Z` und `Ctrl+Y`.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `LINE_HEIGHT` | `float` | `18.0` | Höhe einer Zeile in logischen Pixeln. |
-| `CELL_WIDTH` | `float` | `8.0` | Breite einer Zelle in logischen Pixeln. |
-| `BASELINE` | `float` | `14.0` | Abstand der Grundlinie von der Oberkante der Zeile. |
-| `TAB_CELLS` | `int` | `4` | Zellen eines Tabulators. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `RichCodeTextArea()` | Erzeugt ein leeres Eingabefeld. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setText(String value)` | Ersetzt den Inhalt; der Undo-Verlauf wird verworfen. | `value`: neuer Text (`\r\n` wird zu `\n`) | – | – |
-| `String getText()` | Liefert den Inhalt. | – | Text mit `\n` als Zeilenende | – |
-| `int length()` | Liefert die Länge des Inhalts. | – | Länge in UTF-16-Einheiten | – |
-| `void setWordWrap(boolean enabled)` | Schaltet den Wortumbruch. | `enabled`: `true` für Umbruch an der Feldbreite | – | – |
-| `boolean isWordWrap()` | Liefert, ob Wortumbruch aktiv ist. | – | `true` bei Umbruch | – |
-| `void setLineNumbers(boolean enabled)` | Schaltet die Zeilennummern. | `enabled`: `true` für Zeilennummern am linken Rand | – | – |
-| `void setClock(LongSupplier nanoClock)` | Ersetzt die Zeitquelle für das Zusammenfassen von Tipp-Befehlen (Tests). | `nanoClock`: Uhr in Nanosekunden | – | – |
-| `void setSpans(List<RichCodeTextArea.Span> newSpans)` | Setzt feste Syntax-Spans (werden bei Änderungen des Textes nicht verschoben; besser `setHighlighter`). | `newSpans`: Spans, nach Beginn sortiert | – | – |
-| `void setHighlighter(Function<String, List<RichCodeTextArea.Span>> function)` | Setzt einen Highlighter, der nach jeder Änderung die Spans neu berechnet. | `function`: Text zu Spans (nach Beginn sortiert, überlappungsfrei) | – | – |
-| `List<RichCodeTextArea.Span> spans()` | Liefert die aktuellen Syntax-Spans. | – | unveränderliche Liste | – |
-| `void setEditListener(RichCodeTextArea.EditListener listener)` | Setzt den Änderungs-Beobachter, z. B. für inkrementelles Parsen. | `listener`: Beobachter oder `null` | – | – |
-| `static int cellWidth(int codePoint)` | Liefert die Zellenbreite eines Zeichens. | `codePoint`: Unicode-Zeichen | `0` für kombinierende Zeichen, `2` für breite (CJK u. a.), `{@value #TAB_CELLS}` für Tabulator, sonst `1` | – |
-| `int rowCount()` | Liefert die Anzahl der Anzeigezeilen (nach Umbruch). | – | Zeilenanzahl | – |
-| `String rowText(int row)` | Liefert den Text einer Anzeigezeile. | `row`: Anzeigezeile ab `0` | Text ohne Zeilenende | – |
-| `int logicalLineOfRow(int row)` | Liefert die logische Zeile (`0`-basiert) einer Anzeigezeile. | `row`: Anzeigezeile | logische Zeile | – |
-| `int rowOfOffset(int offset)` | Liefert die Anzeigezeile eines Zeichenindex. | `offset`: Zeichenindex | Anzeigezeile | – |
-| `int caret()` | Liefert die Cursor-Position. | – | Zeichenindex | – |
-| `int anchor()` | Liefert den Ankerpunkt der Selektion. | – | Zeichenindex (gleich `caret()` ohne Auswahl) | – |
-| `void setSelection(int newAnchor, int newCaret)` | Setzt Anker und Cursor. | `newAnchor`: Ankerindex<br>`newCaret`: Cursorindex | – | – |
-| `String selectedText()` | Liefert den ausgewählten Text. | – | Auswahl oder leerer Text | – |
-| `boolean hasSelection()` | Liefert, ob etwas ausgewählt ist. | – | `true` bei Auswahl | – |
-| `void insert(String value)` | Fügt Text an der Cursor-Position ein und ersetzt eine vorhandene Auswahl. | `value`: einzufügender Text | – | – |
-| `void deleteBackward()` | Löscht die Auswahl oder das Zeichen (samt kombinierender Akzente) vor dem Cursor. | – | – | – |
-| `void deleteForward()` | Löscht die Auswahl oder das Zeichen hinter dem Cursor. | – | – | – |
-| `boolean undo()` | Macht den letzten Befehl rückgängig. | – | `false`, wenn nichts rückgängig zu machen ist | – |
-| `boolean redo()` | Stellt den zuletzt rückgängig gemachten Befehl wieder her. | – | `false`, wenn nichts wiederherzustellen ist | – |
-| `int undoDepth()` | Liefert die Tiefe des Undo-Stapels. | – | Anzahl rückgängig machbarer Befehle | – |
-| `int redoDepth()` | Liefert die Tiefe des Redo-Stapels. | – | Anzahl wiederherstellbarer Befehle | – |
-| `void attachIme(RichCodeTextArea.ImeBridge bridge)` | Verbindet die IME-Anbindung; sie erhält bei jeder Änderung von Cursor, Preedit oder Layout das Rechteck. | `bridge`: Empfänger oder `null` | – | – |
-| `void setPreedit(String value, int caretInValue)` | Setzt den aktuellen Preedit-Text (Zeichen, die die IME noch nicht eingefügt hat). | `value`: Preedit-Text; leer beendet die Komposition<br>`caretInValue`: Cursorposition im Preedit (UTF-16-Index, `0..length`) | – | – |
-| `String preedit()` | Liefert den aktuellen Preedit-Text. | – | Preedit oder leerer Text | – |
-| `void clearPreedit()` | Beendet die Komposition ohne Einfügen. | – | – | – |
-| `Rect2f imeRect()` | Liefert das Cursor-Rechteck für die IME in logischen Koordinaten: Breite `1`, Höhe `BASELINE`; die Oberkante ist die Zeilenoberkante, die Unterkante die Grundlinie. Mit aktivem Preedit steht es am Preedit-Cursor. | – | Rechteck in logischen Koordinaten | – |
-| `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
-| `int topRow()` | Liefert die oberste sichtbare Anzeigezeile. | – | Zeile ab `0` | – |
-| `void setKeyInterceptor(RichCodeTextArea.KeyInterceptor interceptor)` | Setzt die Tastaturbelegung. | `interceptor`: Belegung oder `null` für die Standardbelegung | – | – |
-| `int offsetAtPoint(float lx, float ly)` | Liefert den Zeichenindex unter einem Punkt. | `lx`: logische X-Koordinate<br>`ly`: logische Y-Koordinate | nächstgelegener Zeichenindex | – |
-| `List<RichCodeTextArea.Span> spansOfRow(int row)` | Liefert eine Kopie der Zeilen-Spans zur Diagnose: alle Spans, die die Anzeigezeile berühren. | `row`: Anzeigezeile | Spans der Zeile | – |
-| `Rect2f caretRect(int offset)` | Liefert das Cursor-Rechteck eines Zeichenindex. | `offset`: Zeichenindex | Rechteck in logischen Koordinaten (Breite `1`, Höhe `LINE_HEIGHT`) | – |
-| `void centerOnLine(int line)` | Scrollt so, dass eine logische Zeile möglichst in der Mitte steht; der Cursor bleibt unverändert. | `line`: logische Zeile ab `0` | – | – |
-
-## `RichCodeTextArea.EditListener`
-
-```text
-static interface RichCodeTextArea.EditListener
-```
-
-Meldet jede Textänderung (Tippen, Löschen, Einfügen, Undo, Redo, `setText`) (`#1232`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void edited(int offset, int removedLength, String inserted)` | Text wurde geändert. | `offset`: Beginn der Änderung<br>`removedLength`: Anzahl ersetzter Zeichen<br>`inserted`: eingefügter Text | – | – |
-
-## `RichCodeTextArea.ImeBridge`
-
-```text
-static interface RichCodeTextArea.ImeBridge
-```
-
-Empfänger für das Cursor-Rechteck der IME (z. B. `GlfwImeBridge`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void setPreeditCursorRectangle(Rect2f logicalRect)` | Meldet das Cursor-Rechteck in logischen Koordinaten. | `logicalRect`: Rechteck; die Unterkante ist die Grundlinie der Cursor-Zeile | – | – |
-
-## `RichCodeTextArea.KeyInterceptor`
-
-```text
-static interface RichCodeTextArea.KeyInterceptor
-```
-
-Fängt Tasten vor der Standardbehandlung ab (modale Tastaturbelegungen, `#1362`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `boolean keyPressed(int key, int mods)` | Behandelt eine Funktions- oder Steuertaste. | `key`: GLFW-Tastencode<br>`mods`: GLFW-Modifikatoren | `true`, wenn die Taste verbraucht ist | – |
-| `boolean charTyped(char ch)` | Behandelt ein getipptes Zeichen. | `ch`: Zeichen | `true`, wenn das Zeichen verbraucht ist | – |
-
-## `RichCodeTextArea.Span`
-
-```text
-static final record RichCodeTextArea.Span
-```
-
-Farbspanne eines Syntax-Tokens.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `start` | `int` | erster Zeichenindex (UTF-16, einschließlich) |
-| `end` | `int` | Zeichenindex hinter dem Token (ausschließlich) |
-| `colorHex` | `String` | Farbe als `#RRGGBB` |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Span(int start, int end, String colorHex)` | – | `start`<br>`end`<br>`colorHex` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int start()` | – | – | – | – |
-| `int end()` | – | – | – | – |
-| `String colorHex()` | – | – | – | – |

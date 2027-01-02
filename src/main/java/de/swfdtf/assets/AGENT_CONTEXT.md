@@ -70,6 +70,26 @@ begrenzten Plattenzugriffen. Reines Java (`java.base`), kein AWT/ImageIO, keine 
 | `AtomicArtifactWriter` (+ `Stage`, `Probe`) | `final class` | Atomares Schreiben: Staging-Datei, `force`, `ATOMIC_MOVE`; Fehlerinjektion je Block/Stufe, `sweepStale` für Reste abgebrochener Prozesse; vom `ArtifactCache` genutzt (`#5647`). |
 | `AssetRenamer` (+ `RenameReport`) | `final class` | GUID-basiertes Umbenennen: schreibt vollständig quotierte Pfadliterale in `.vjava`/`.scene`/`.vscene`/`.json`/`.tmj` atomar um und verschiebt Quelle + `.vmeta`, Rollback bei Fehlern (`#5648`). |
 | `AssetReachability` (+ `Report`) | `final class` | Erreichbarkeitsanalyse ab Einstiegsskripten (Include, Label-Sprünge, Literale, `guid:`, transitive Textassets); liefert erreichbare/ausgeschlossene Assets (`#5651`). |
+| `TiledObjectComponentMapper` (+ `MappingRule`, `MappedComponent`, `MappedEntity`) | `final class` | Bildet Tiled-Objektklassen und benutzerdefinierte Eigenschaften per Zuordnungstabelle auf typisierte Komponenten ab (`#5658`). |
+| `TiledInfiniteMapStreamer` (+ `ChunkKey`, `TiledChunk`) | `final class` | Zerlegt unendliche TMJ/TMX-Karten in `KTC1`-Chunks und streamt kamerabasiert mit LRU-Speicherlimit (`#5659`). |
+| `TiledTileExtensions` (+ `AnimationFrame`, `TileAnimation`, `WangColor`, `WangTile`, `WangSet`, `TilesetExtensions`) | `final class` | Parst Tiled-Kachelanimationen und Wang-Sets aus TSX/TMX/TSJ/TMJ inkl. Laufzeit-Abfrage und Autotiling (`#5660`). |
+| `TiledTemplateResolver` (+ `ObjectTemplate`) | `final class` | Löst Tiled-Objektvorlagen (`.tx`/`.tj`) auf; lokale Attribute und Eigenschaften überschreiben Vorlagenwerte (`#5661`). |
+| `AudioLoopDetector` (+ `LoopPoints`) | `final class` | Erkennt WAV-`smpl`-Chunks und Ogg-Tags `LOOPSTART`/`LOOPLENGTH`/`LOOPEND`, speichert in `ImportSettings` und loopt per Kreuzblende (`#5668`). |
+| `AudioLoudnessReport` (+ `TrackInput`, `TrackReport`, `Report`) | `final class` | Misst LUFS, LRA (EBU Tech 3342) und True Peak je Track und markiert Überschreitungen über −1 dBTP als Warnung (`#5669`). |
+| `VoiceAssetMapper` (+ `DialogueLineRef`, `ParsedVoiceFile`, `VoiceAssignment`, `MappingReport`) | `final class` | Ordnet Voice-Dateien per konfigurierbarem Namensmuster automatisch Dialogzeilen und Sprechern zu (`#5670`). |
+| `VoiceSilenceTrimmer` (+ `TrimResult`) | `final class` | Trimmt führende/nachlaufende Stille anhand dBFS-Schwelle mit Sicherheitsrand und Hann-Fade (`#5671`). |
+| `RemoteArtifactCache` (+ `CacheServer`) | `final class` | HTTP-Client und eingebetteter Loopback-Server für geteilte Team-Artefakt-Caches mit BLAKE3-Prüfung (`#5682`). |
+| `ArtifactCacheGc` (+ `GcReport`) | `final class` | Größenbasierte LRU-Bereinigung für `.kagayaki/cache` inkl. `cache gc --max <size>`-CLI (`#5683`). |
+| `CompositeCacheKey` (+ `Factor`) | `final class` | Zusammengesetzter BLAKE3-Cache-Schlüssel aus Quelle, Einstellungen, Importer, Zielplattform und Abhängigkeiten mit Einzel-Faktor-Vergleich (`#5684`). |
+| `ImporterDeterminismChecker` (+ `CheckReport`) | `final class` | Führt einen `AssetImporter` mehrfach aus und meldet Abweichungen in Artefakten oder Abhängigkeiten (`#5685`). |
+| `ResumableImportRunner` (+ `RunReport`) | `final class` | Abbrechbarer Batch-Import mit atomarer Fortschrittsdatei `.kagayaki/import.progress` zum Fortsetzen ab Restmenge (`#5687`). |
+| `ImportCycleDetector` (+ `ImportCycleException`) | `final class` | Deterministische Zykluserkennung in Importketten mit vollständigem Zykluspfad (`#5688`). |
+| `AssetReferenceRegistry` (+ `Strength`, `AssetReference`) | `final class` | Unterscheidet harte (sofort geladene) und weiche (erst bei Bedarf geladene) Asset-Referenzen (`#5689`). |
+| `ChunkAssignmentRules` | `final class` | Glob-basierte Zuordnung von Assets zu Download-/Archiv-Chunks (`#5690`). |
+| `ByteLoadProgressEstimator` | `final class` | Byte- und dekodierkostengewichteter, monotoner Ladefortschrittsschätzer (`#5696`). |
+| `AssetMetaMigrator` (+ `MigrationResult`, `ProjectReport`) | `final class` | Atomare Schema-Migration von `.vmeta`-Sidecars von v1 nach v2 inkl. Schlüssel-Umbenennung und Änderungsprotokoll (`#5698`). |
+| `AssetRuleValidator` (+ `AssetDescriptor`, `Violation`, `ValidationReport`, `RuleCheck`, `AssetRule`) | `final class` | Konfigurierbare Asset-Regeln (`max-size`, `aspect-ratio`, `naming`) per Glob-Muster (`#5705`). |
+| `ChapterSizeReport` (+ `AssetSizeEntry`, `Report`) | `final class` | Größenbericht nach Kapitel, Asset-Typ und Sprache inkl. Build-Delta (`#5707`). |
 
 ## Öffentliche API-Signaturen
 

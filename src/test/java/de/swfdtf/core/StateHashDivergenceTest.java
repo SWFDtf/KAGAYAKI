@@ -1,7 +1,12 @@
 package de.swfdtf.core;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -50,5 +55,51 @@ class StateHashDivergenceTest {
     void mismatchedLengthsAreRejected() {
         assertThrows(IllegalArgumentException.class,
                 () -> StateHashDivergence.firstDivergence(new long[1], new long[2], List.of(), List.of()));
+    }
+
+    @Test
+    void goldenFileRoundTripsWithEscapedValuesAndDetectsDivergence(@TempDir Path tmp) throws IOException {
+        Path golden = tmp.resolve("golden/run.sha");
+        long[] expectedHashes = {0x1234ABCDL, 0xFEDCBA9876543210L, 42L};
+        List<Map<String, String>> expectedVars = List.of(
+                Map.of("dialog", "a=b;c\\d\n\"ok\""),
+                Map.of("gold", "10", "hp", "100"),
+                Map.of());
+
+        StateHashDivergence.writeGolden(golden, expectedHashes, expectedVars);
+        assertFalse(StateHashDivergence.compareWithGolden(golden, expectedHashes, expectedVars).isPresent());
+
+        long[] actualHashes = {0x1234ABCDL, 0xDEADL, 42L};
+        List<Map<String, String>> actualVars = List.of(
+                Map.of("dialog", "a=b;c\\d\n\"ok\""),
+                Map.of("gold", "10", "hp", "99"),
+                Map.of());
+
+        Optional<StateHashDivergence.Divergence> mismatch =
+                StateHashDivergence.compareWithGolden(golden, actualHashes, actualVars);
+        assertTrue(mismatch.isPresent());
+        assertEquals(1L, mismatch.get().tick());
+        assertEquals("hp", mismatch.get().variable());
+        String report = StateHashDivergence.formatReport(mismatch.get());
+        assertTrue(report.contains("Tick 1"), report);
+        assertTrue(report.contains("hp"), report);
+        assertTrue(report.contains("0xdead"), report);
+    }
+
+    @Test
+    void hashOnlyDivergenceReportsHashPlaceholderAndInvalidGoldenFails(@TempDir Path tmp) throws IOException {
+        Path golden = tmp.resolve("golden.sha");
+        long[] expected = {1L};
+        List<Map<String, String>> vars = List.of(Map.of("flag", "true"));
+        StateHashDivergence.writeGolden(golden, expected, vars);
+
+        Optional<StateHashDivergence.Divergence> divergence =
+                StateHashDivergence.compareWithGolden(golden, new long[]{2L}, vars);
+        assertTrue(divergence.isPresent());
+        assertEquals("<hash>", divergence.get().variable());
+
+        Path broken = tmp.resolve("broken.sha");
+        Files.writeString(broken, "WRONG-HEADER\n", StandardCharsets.UTF_8);
+        assertThrows(IOException.class, () -> StateHashDivergence.readGolden(broken));
     }
 }

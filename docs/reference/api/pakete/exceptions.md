@@ -16,6 +16,10 @@ Paket `de.swfdtf.ai`. Übersetzungsfehler der Behavior-DSL mit allen Diagnosen (
 
 Paket `de.swfdtf.assets`. Wird geworfen, wenn ein Asset trotz Verdrängung nicht ins Kategorie-Limit passt.
 
+## `ImportCycleDetector.ImportCycleException`
+
+Paket `de.swfdtf.assets`. Ausnahme bei erkanntem Abhängigkeitszyklus inklusive vollständigem Zykluspfad.
+
 ## `KagayakiException`
 
 Paket `de.swfdtf.core`. Common unchecked base exception hierarchy for KAGAYAKI engine subsystems (`#0974`). Allows UI crash boundaries and tooling diagnostics to distinguish structured engine failures (script syntax, Java block compilation, save corruption, and driver initialization) from unexpected internal bugs.

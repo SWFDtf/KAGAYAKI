@@ -365,6 +365,70 @@ Komforteinstellungen für XR (`#6031`).
 | `boolean motionReduction()` | – | – | – | – |
 | `boolean horizonLock()` | – | – | – | – |
 
+## `XrDepthLayer`
+
+```text
+final record XrDepthLayer
+```
+
+2D-Figuren- oder Hintergrundebene für tiefengestaffelte Darstellung mit Parallaxe in XR (`#6052`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Kennung der Ebene |
+| `widthMeters` | `float` | Breite der Ebene in Metern (&gt; 0) |
+| `heightMeters` | `float` | Höhe der Ebene in Metern (&gt; 0) |
+| `depthMeters` | `float` | Tiefenabstand entlang der lokalen −Z-Achse in Metern (&gt; 0) |
+| `offsetX` | `float` | horizontaler Versatz auf der Ebene in Metern |
+| `offsetY` | `float` | vertikaler Versatz auf der Ebene in Metern |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `XrDepthLayer(String id, float widthMeters, float heightMeters, float depthMeters, float offsetX, float offsetY)` | Prüft die Ebenenparameter. | `id`: Kennung, nicht leer<br>`widthMeters`: Breite (&gt; 0)<br>`heightMeters`: Höhe (&gt; 0)<br>`depthMeters`: Tiefe (&gt; 0)<br>`offsetX`: X-Versatz (endlich)<br>`offsetY`: Y-Versatz (endlich) | `IllegalArgumentException`: bei ungültigen Maßen oder leerer Kennung |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `XrPose worldPose(XrPose stageOrigin)` | Berechnet die Weltpose der Ebene relativ zum Bühnenursprung. | `stageOrigin`: Bühnenursprung (Blickrichtung −Z) | Weltpose der Ebenenmitte | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `float widthMeters()` | – | – | – | – |
+| `float heightMeters()` | – | – | – | – |
+| `float depthMeters()` | – | – | – | – |
+| `float offsetX()` | – | – | – | – |
+| `float offsetY()` | – | – | – | – |
+
+## `XrDepthLayerStage`
+
+```text
+final class XrDepthLayerStage
+```
+
+Verwaltet tiefengestaffelte 2D-Ebenen (Hintergrund, Figuren, Vordergrund) und berechnet deren perspektivische Projektion sowie die bei Kopfbewegung entstehende Parallaxe (`#6052`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `XrDepthLayerStage(XrPose stageOrigin)` | Erzeugt eine Bühne mit tiefengestaffelten Ebenen. | `stageOrigin`: Bühnenursprung (Blickrichtung −Z) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void addLayer(XrDepthLayer layer)` | Fügt eine Ebene hinzu. | `layer`: Ebene | – | `IllegalArgumentException`: bei doppelter Kennung |
+| `List<XrDepthLayer> layersBackToFront()` | Liefert die Ebenen in Zeichenreihenfolge von hinten (größter Tiefenabstand) nach vorne. | – | unveränderliche, tiefensortierte Liste | – |
+| `XrPose stageOrigin()` | Liefert den Bühnenursprung. | – | Bühnenursprung | – |
+| `float[] projectCenterNdc(XrDepthLayer layer, XrView view, float near, float far)` | Projiziert den Mittelpunkt einer Ebene für eine Augen-Ansicht in normalisierte Gerätekoordinaten (NDC). | `layer`: Ebene<br>`view`: Augen-Ansicht<br>`near`: nahe Clip-Ebene (&gt; 0)<br>`far`: ferne Clip-Ebene (&gt; near) | `{ndcX, ndcY, ndcZ}` | – |
+| `float lateralParallaxNdc(XrDepthLayer foreground, XrDepthLayer background, XrView viewA, XrView viewB, float near, float far)` | Berechnet die relative horizontale Parallaxe in NDC zwischen einer vorderen und einer hinteren Ebene beim Wechsel zwischen zwei Kopf-/Augen-Ansichten. | `foreground`: vordere Ebene (z. B. Figur)<br>`background`: hintere Ebene (z. B. Hintergrund)<br>`viewA`: erste Ansicht<br>`viewB`: zweite Ansicht<br>`near`: nahe Clip-Ebene (&gt; 0)<br>`far`: ferne Clip-Ebene (&gt; near) | absolute Differenz der horizontalen Bildverschiebungen in NDC | – |
+
 ## `XrException`
 
 ```text
@@ -487,6 +551,30 @@ Ergebnis von `xrWaitFrame` (`#6023`).
 | `long predictedDisplayTimeNanos()` | – | – | – | – |
 | `boolean shouldRender()` | – | – | – | – |
 
+## `XrHeadLockedSubtitles`
+
+```text
+final class XrHeadLockedSubtitles
+```
+
+Kopfgebundene Untertitel mit verzögerter, geglätteter Nachführung (`#6055`). Die Blickrichtung der Untertitel folgt dem Kopf exponentiell geglättet und mit begrenzter Winkelgeschwindigkeit, sodass schnelle Kopfbewegungen weder zu ruckartigen Sprüngen noch zu Kippen des Horizonts führen. Innerhalb der Totzone bleibt die Ausrichtung ruhig stehen.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `XrHeadLockedSubtitles(float distanceMeters, float verticalOffsetMeters, float smoothingSeconds, float maxDegreesPerSecond, float deadzoneDegrees)` | Erzeugt die geglättete Untertitel-Nachführung. | `distanceMeters`: Abstand vor dem Kopf in Metern (&gt; 0)<br>`verticalOffsetMeters`: vertikaler Versatz gegenüber der Blickmitte in Metern<br>`smoothingSeconds`: Zeitkonstante der Glättung in Sekunden (&gt; 0)<br>`maxDegreesPerSecond`: maximale Nachführgeschwindigkeit in Grad/Sekunde (&gt; 0)<br>`deadzoneDegrees`: Totzone in Grad (&ge; 0), in der keine Nachführung startet | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `XrPose update(XrPose head, float seconds)` | Aktualisiert die Untertitelpose für einen Frame. | `head`: aktuelle Kopfpose<br>`seconds`: Frame-Dauer in Sekunden (&gt; 0) | geglättete, waagerecht ausgerichtete Untertitelpose | – |
+| `void reset()` | Setzt die Nachführung zurück, sodass das nächste `update(XrPose, float)` direkt einrastet. | – | – | – |
+| `XrPose currentPose()` | Liefert die zuletzt berechnete Untertitelpose oder `null` vor dem ersten Update. | – | Untertitelpose oder `null` | – |
+| `float lastErrorDegrees()` | Liefert die aktuelle Winkelabweichung zur Ziel-Blickrichtung in Grad. | – | Abweichung in Grad | – |
+| `float distanceMeters()` | Liefert den konfigurierten Abstand in Metern. | – | Abstand in Metern | – |
+
 ## `XrMenuTarget`
 
 ```text
@@ -571,6 +659,93 @@ Software-Passthrough-Simulator (`#6034`): blendet Figuren und Textbox als ARGB-E
 | `List<XrPassthroughLayer> layers()` | Liefert die Ebenen in Zeichenreihenfolge. | – | unveränderliche Kopie der Ebenen | – |
 | `int[] renderOverlay()` | Erzeugt nur die Überlagerung: Pixel ohne Ebene bleiben mit Alpha `0` transparent. | – | ARGB-Pixel der Bildfläche, zeilenweise | – |
 | `int[] composite(int[] environment)` | Setzt die Überlagerung über ein Kamerabild der realen Umgebung. | `environment`: ARGB-Pixel des Kamerabilds, Länge `width * height`; wird nicht verändert | zusammengesetzte ARGB-Pixel, Umgebung dort, wo die Überlagerung transparent ist | `IllegalArgumentException`: bei falscher Pixelanzahl |
+
+## `XrPlayProfile`
+
+```text
+final enum XrPlayProfile
+```
+
+Nutzungsprofil für XR-Sitzungen (`#6061`): bestimmt Standard-Augenhöhe, Bühnenabstand und sicheren Bewegungsradius.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SEATED` | Sitzende Nutzung; Bühne wird passend zur niedrigeren Augenhöhe abgesenkt. |
+| `STANDING` | Stehende Nutzung auf fester Grundfläche. |
+| `ROOM_SCALE` | Raumnutzung mit Bodenreferenz bei `y = 0`. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static XrPlayProfile[] values()` | – | – | – | – |
+| `static XrPlayProfile valueOf(String name)` | – | `name` | – | – |
+| `float defaultEyeHeightMeters()` | Standard-Augenhöhe des Profils in Metern. | – | Augenhöhe in Metern | – |
+| `float stageDistanceMeters()` | Empfohlener Abstand zur Bühnenmitte in Metern. | – | Bühnenabstand in Metern | – |
+| `float safeRadiusMeters()` | Empfohlener sicherer Bewegungsradius um den Ursprung in Metern. | – | Radius in Metern | – |
+
+## `XrPlayProfileLayout`
+
+```text
+final class XrPlayProfileLayout
+```
+
+Berechnet Bühnenhöhe und Objektplatzierung für Sitz-, Steh- und Raumprofile (`#6061`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `STANDING_REFERENCE_EYE_HEIGHT` | `float` | `1.65` | Referenz-Augenhöhe stehend in Metern, relativ zu der die Bühne angepasst wird. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static XrPlayProfileLayout.Layout compute(XrPlayProfile profile)` | Berechnet das Layout mit der Standard-Augenhöhe des Profils. | `profile`: Nutzungsprofil | Bühnenlayout | – |
+| `static XrPlayProfileLayout.Layout compute(XrPlayProfile profile, float measuredEyeHeightMeters)` | Berechnet das Layout anhand einer gemessenen Augenhöhe des Spielers. | `profile`: Nutzungsprofil<br>`measuredEyeHeightMeters`: gemessene Augenhöhe in Metern (zwischen 0,3 m und 2,5 m) | Bühnenlayout | `IllegalArgumentException`: bei unplausibler Augenhöhe |
+| `static XrPose placeStageElement(XrPlayProfileLayout.Layout layout, float localX, float localY, float localZ)` | Rechnet eine lokale Bühnenkoordinate in eine Weltpose gemäß Profil um. | `layout`: aktives Bühnenlayout<br>`localX`: lokaler X-Versatz in Metern<br>`localY`: lokale Höhe über Bühnenboden in Metern<br>`localZ`: lokaler Z-Versatz relativ zur Bühnenmitte in Metern | Weltpose des Bühnenelements | – |
+
+## `XrPlayProfileLayout.Layout`
+
+```text
+static final record XrPlayProfileLayout.Layout
+```
+
+Berechnete Bühnenparameter für ein Profil.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `profile` | `XrPlayProfile` | aktives Profil |
+| `eyeHeightMeters` | `float` | zugrunde gelegte Augenhöhe in Metern |
+| `stageElevationMeters` | `float` | Höhenversatz des Bühnenbodens in Metern |
+| `stageDistanceMeters` | `float` | Abstand der Bühnenmitte vor dem Spieler in Metern |
+| `safeRadiusMeters` | `float` | sicherer Bewegungsradius in Metern |
+| `stageOrigin` | `XrPose` | resultierender Bühnenursprung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Layout(XrPlayProfile profile, float eyeHeightMeters, float stageElevationMeters, float stageDistanceMeters, float safeRadiusMeters, XrPose stageOrigin)` | – | `profile`<br>`eyeHeightMeters`<br>`stageElevationMeters`<br>`stageDistanceMeters`<br>`safeRadiusMeters`<br>`stageOrigin` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `XrPlayProfile profile()` | – | – | – | – |
+| `float eyeHeightMeters()` | – | – | – | – |
+| `float stageElevationMeters()` | – | – | – | – |
+| `float stageDistanceMeters()` | – | – | – | – |
+| `float safeRadiusMeters()` | – | – | – | – |
+| `XrPose stageOrigin()` | – | – | – | – |
 
 ## `XrPose`
 
@@ -703,6 +878,79 @@ Referenzräume nach OpenXR `XrReferenceSpaceType` (`#6028`).
 | `static XrReferenceSpace[] values()` | – | – | – | – |
 | `static XrReferenceSpace valueOf(String name)` | – | `name` | – | – |
 
+## `XrRoomPlane`
+
+```text
+final record XrRoomPlane
+```
+
+Erkannte ebene Raumfläche aus dem Szenenverständnis (Boden, Tisch, Wand, Decke) (`#6064`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Kennung der Fläche |
+| `kind` | `XrRoomPlane.Kind` | Flächenart |
+| `centerX` | `float` | Mittelpunkt X in Metern |
+| `centerY` | `float` | Mittelpunkt Y in Metern |
+| `centerZ` | `float` | Mittelpunkt Z in Metern |
+| `widthMeters` | `float` | Ausdehnung entlang X in Metern (&gt; 0) |
+| `depthMeters` | `float` | Ausdehnung entlang Z in Metern (&gt; 0) |
+| `normalX` | `float` | Normale X |
+| `normalY` | `float` | Normale Y |
+| `normalZ` | `float` | Normale Z |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `XrRoomPlane(String id, XrRoomPlane.Kind kind, float centerX, float centerY, float centerZ, float widthMeters, float depthMeters, float normalX, float normalY, float normalZ)` | Prüft die Flächenparameter. | `id`: Kennung (nicht leer)<br>`kind`: Flächenart<br>`centerX`: Mittelpunkt X<br>`centerY`: Mittelpunkt Y<br>`centerZ`: Mittelpunkt Z<br>`widthMeters`: Breite (&gt; 0)<br>`depthMeters`: Tiefe (&gt; 0)<br>`normalX`: Normale X<br>`normalY`: Normale Y<br>`normalZ`: Normale Z | `IllegalArgumentException`: bei ungültigen Maßen oder leerer Kennung |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `boolean isHorizontalSupport()` | Gibt an, ob die Fläche als waagerechte Standfläche (Boden oder Tisch) taugt. | – | `true` für nach oben zeigende Boden- oder Tischflächen | – |
+| `boolean containsXZ(float x, float z)` | Prüft, ob die XZ-Position innerhalb der Flächengrenzen liegt. | `x`: Zielkoordinate X<br>`z`: Zielkoordinate Z | `true`, wenn innerhalb der Fläche | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `XrRoomPlane.Kind kind()` | – | – | – | – |
+| `float centerX()` | – | – | – | – |
+| `float centerY()` | – | – | – | – |
+| `float centerZ()` | – | – | – | – |
+| `float widthMeters()` | – | – | – | – |
+| `float depthMeters()` | – | – | – | – |
+| `float normalX()` | – | – | – | – |
+| `float normalY()` | – | – | – | – |
+| `float normalZ()` | – | – | – | – |
+
+## `XrRoomPlane.Kind`
+
+```text
+static final enum XrRoomPlane.Kind
+```
+
+Art einer erkannten Raumfläche.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FLOOR` | Bodenfläche. |
+| `TABLE` | Waagerechte Ablage oder Tischfläche. |
+| `WALL` | Senkrechte Wandfläche. |
+| `CEILING` | Deckenfläche. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static XrRoomPlane.Kind[] values()` | – | – | – | – |
+| `static XrRoomPlane.Kind valueOf(String name)` | – | `name` | – | – |
+
 ## `XrRuntime`
 
 ```text
@@ -733,6 +981,194 @@ SPI auf die OpenXR-Kernfunktionen, die `XrSession` benötigt (`#6023`). Eine nat
 | `void destroySwapchain(long swapchain)` | Zerstört eine Swapchain. | `swapchain`: Swapchain-Handle | – | – |
 | `void destroySession(long session)` | Zerstört eine Sitzung. | `session`: Sitzungs-Handle | – | – |
 | `void destroyInstance(long instance)` | Zerstört eine Instanz. | `instance`: Instanz-Handle | – | – |
+
+## `XrSceneComfortAnalyzer`
+
+```text
+final class XrSceneComfortAnalyzer
+```
+
+Analysiert Kamerafahrten und Effekte einer Szene auf Übelkeitsrisiken und bewertet den XR-Komfort (`#6062`).
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `ROTATION_WARN_DEG_PER_SEC` | `double` | `45.0` | Warnschwelle für Winkelgeschwindigkeit der Kamera in Grad/Sekunde. |
+| `ROTATION_CRITICAL_DEG_PER_SEC` | `double` | `90.0` | Kritische Schwelle für Winkelgeschwindigkeit der Kamera in Grad/Sekunde. |
+| `ROLL_WARN_DEGREES` | `double` | `10.0` | Warnschwelle für Horizontneigung (Roll) in Grad. |
+| `ACCEL_WARN_MPS2` | `double` | `4.0` | Warnschwelle für Linearbeschleunigung in m/s². |
+| `EFFECT_WARN_INTENSITY` | `float` | `0.5` | Warnschwelle für Effektintensitäten wie Kamerawackeln oder Stroboskoplicht. |
+| `COMFORTABLE_MIN_SCORE` | `int` | `70` | Mindestpunktzahl für eine als komfortabel eingestufte Szene. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `XrSceneComfortAnalyzer()` | Erzeugt einen Analysator. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `XrSceneComfortAnalyzer.ComfortReport analyze(List<XrSceneComfortAnalyzer.CameraKeyframe> keyframes, List<XrSceneComfortAnalyzer.EffectSample> effects)` | Bewertet Kamerafahrt und Effekte einer Szene. | `keyframes`: streng aufsteigend sortierte Kameraschlüsselpunkte<br>`effects`: Effekt-Stichproben der Szene | Komfortbericht | `IllegalArgumentException`: wenn Schlüsselpunkte nicht streng aufsteigend sortiert sind |
+
+## `XrSceneComfortAnalyzer.CameraKeyframe`
+
+```text
+static final record XrSceneComfortAnalyzer.CameraKeyframe
+```
+
+Zeitgestempelter Kameraschlüsselpunkt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `timeSeconds` | `double` | Zeitpunkt in Sekunden (&ge; 0) |
+| `pose` | `XrPose` | Kamerapose |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CameraKeyframe(double timeSeconds, XrPose pose)` | Prüft Zeitpunkt und Pose. | `timeSeconds`: Zeitpunkt (&ge; 0)<br>`pose`: Kamerapose | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double timeSeconds()` | – | – | – | – |
+| `XrPose pose()` | – | – | – | – |
+
+## `XrSceneComfortAnalyzer.ComfortReport`
+
+```text
+static final record XrSceneComfortAnalyzer.ComfortReport
+```
+
+Gesamtbewertung einer Szene.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `score` | `int` | Komfortpunktzahl im Bereich `0..100` |
+| `warnings` | `List<XrSceneComfortAnalyzer.ComfortWarning>` | gefundene Warnungen |
+| `comfortable` | `boolean` | `true`, wenn die Szene komfortabel ist |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ComfortReport(int score, List<XrSceneComfortAnalyzer.ComfortWarning> warnings, boolean comfortable)` | Kopiert die Warnungsliste unveränderlich. | `score`: Komfortpunktzahl<br>`warnings`: Warnungen<br>`comfortable`: Komforturteil | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int score()` | – | – | – | – |
+| `List<XrSceneComfortAnalyzer.ComfortWarning> warnings()` | – | – | – | – |
+| `boolean comfortable()` | – | – | – | – |
+
+## `XrSceneComfortAnalyzer.ComfortWarning`
+
+```text
+static final record XrSceneComfortAnalyzer.ComfortWarning
+```
+
+Einzelne Komfortwarnung mit Zeitspanne.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `severity` | `XrSceneComfortAnalyzer.Severity` | Schweregrad |
+| `code` | `String` | maschinenlesbarer Diagnosecode |
+| `message` | `String` | verständliche Beschreibung |
+| `startSeconds` | `double` | Beginn in Sekunden |
+| `endSeconds` | `double` | Ende in Sekunden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ComfortWarning(XrSceneComfortAnalyzer.Severity severity, String code, String message, double startSeconds, double endSeconds)` | – | `severity`<br>`code`<br>`message`<br>`startSeconds`<br>`endSeconds` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `XrSceneComfortAnalyzer.Severity severity()` | – | – | – | – |
+| `String code()` | – | – | – | – |
+| `String message()` | – | – | – | – |
+| `double startSeconds()` | – | – | – | – |
+| `double endSeconds()` | – | – | – | – |
+
+## `XrSceneComfortAnalyzer.EffectSample`
+
+```text
+static final record XrSceneComfortAnalyzer.EffectSample
+```
+
+Effekt-Stichprobe (z. B. `"shake"`, `"strobe"`, `"flash"`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `timeSeconds` | `double` | Zeitpunkt in Sekunden (&ge; 0) |
+| `kind` | `String` | Effektart |
+| `intensity` | `float` | normierte Intensität (&ge; 0) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `EffectSample(double timeSeconds, String kind, float intensity)` | Prüft die Stichprobe. | `timeSeconds`: Zeitpunkt (&ge; 0)<br>`kind`: Effektart (nicht leer)<br>`intensity`: Intensität (&ge; 0) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double timeSeconds()` | – | – | – | – |
+| `String kind()` | – | – | – | – |
+| `float intensity()` | – | – | – | – |
+
+## `XrSceneComfortAnalyzer.Severity`
+
+```text
+static final enum XrSceneComfortAnalyzer.Severity
+```
+
+Schweregrad eines Komfortbefunds.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `INFO` | Hinweis ohne akutes Risiko. |
+| `WARNING` | Spürbares Risiko, sollte entschärft werden. |
+| `CRITICAL` | Hohes Übelkeitsrisiko. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static XrSceneComfortAnalyzer.Severity[] values()` | – | – | – | – |
+| `static XrSceneComfortAnalyzer.Severity valueOf(String name)` | – | `name` | – | – |
 
 ## `XrSession`
 
@@ -824,6 +1260,80 @@ Referenzräume und Neuzentrierung (`#6028`). Die Laufzeit liefert Posen im `XrRe
 | `XrPose locate(XrPose poseInStage, XrPose headInStage, XrReferenceSpace space)` | Drückt eine `STAGE`-Pose in einem Referenzraum aus. | `poseInStage`: Pose im `STAGE`-Raum<br>`headInStage`: Kopfpose im `STAGE`-Raum (Ursprung von `VIEW`)<br>`space`: Zielraum | Pose im Zielraum | – |
 | `XrPose toScene(XrPose poseInStage)` | Rechnet eine `STAGE`-Pose in Szenenkoordinaten um (Boden bleibt Höhe 0). | `poseInStage`: Pose im `STAGE`-Raum | Pose in Szenenkoordinaten | – |
 | `List<XrView> toScene(List<XrView> stageViews)` | Rechnet die Augen-Ansichten der Laufzeit in Szenenkoordinaten um; die Szene selbst bleibt unverändert. | `stageViews`: Ansichten aus `xrLocateViews` | Ansichten zum Rendern der Szene | – |
+
+## `XrSpatialAnchor`
+
+```text
+final record XrSpatialAnchor
+```
+
+Persistenter räumlicher Anker einer Mixed-Reality-Bühne (`#6063`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | eindeutige Ankerkennung |
+| `pose` | `XrPose` | gespeicherte Weltpose der Bühne |
+| `roomId` | `String` | Kennung des zugehörigen physischen Raums |
+| `savedAt` | `Instant` | Speicherzeitpunkt |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `XrSpatialAnchor(String id, XrPose pose, String roomId, Instant savedAt)` | Prüft die Ankerdaten. | `id`: Ankerkennung (nicht leer)<br>`pose`: Weltpose (nicht `null`)<br>`roomId`: Raumkennung (nicht leer)<br>`savedAt`: Zeitstempel (nicht `null`) | `IllegalArgumentException`: bei leerer Kennung |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `XrPose pose()` | – | – | – | – |
+| `String roomId()` | – | – | – | – |
+| `Instant savedAt()` | – | – | – | – |
+
+## `XrSpatialAnchorStore`
+
+```text
+final class XrSpatialAnchorStore
+```
+
+Speichert räumliche Anker dauerhaft als JSON-Datei, damit die Bühne im Mixed-Reality-Modus nach einem Neustart wieder am selben realen Ort erscheint (`#6063`). Schreibvorgänge erfolgen atomar über eine temporäre Datei. Thread-sicher innerhalb einer Instanz.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `XrSpatialAnchorStore(Path file)` | Öffnet den Ankerspeicher und lädt bereits vorhandene Anker von der Platte. | `file`: Zieldatei für die JSON-Speicherung | `IOException`: wenn eine vorhandene Datei nicht gelesen werden kann |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void save(XrSpatialAnchor anchor)` | Speichert oder aktualisiert einen Anker und schreibt den Bestand atomar auf die Platte. | `anchor`: zu speichernder Anker | – | `IOException`: bei Schreibfehlern |
+| `Optional<XrSpatialAnchor> find(String id)` | Sucht einen Anker nach seiner Kennung. | `id`: Ankerkennung | Anker oder leer | – |
+| `boolean remove(String id)` | Entfernt einen Anker und persistiert die Änderung. | `id`: Ankerkennung | `true`, wenn ein Eintrag entfernt wurde | `IOException`: bei Schreibfehlern |
+| `List<XrSpatialAnchor> list()` | Liefert alle gespeicherten Anker in Einfügereihenfolge. | – | unveränderliche Ankerliste | – |
+| `void reload()` | Lädt den Bestand neu aus der JSON-Datei. | – | – | `IOException`: bei Lese- oder Formatfehlern |
+
+## `XrSurfacePlacer`
+
+```text
+final class XrSurfacePlacer
+```
+
+Platziert Figuren und Requisiten auf erkannten waagerechten Raumflächen wie Böden oder Tischen (`#6064`).
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static Optional<XrPose> placeOnSurface(List<XrRoomPlane> planes, float targetX, float targetZ, float maxSearchY, XrPose viewer)` | Sucht die höchste waagerechte Standfläche (Boden oder Tisch) unterhalb von `maxSearchY`, die `(targetX, targetZ)` umschließt, und liefert eine aufrecht stehende Pose auf genau dieser Höhe. | `planes`: erkannte Raumflächen<br>`targetX`: gewünschte X-Koordinate in Metern<br>`targetZ`: gewünschte Z-Koordinate in Metern<br>`maxSearchY`: maximale Suchhöhe in Metern<br>`viewer`: optionale Betrachterpose zur Ausrichtung der Figur (nullable) | platzierte Pose oder leer, falls keine passende Standfläche gefunden wurde | – |
+| `static Optional<XrPose> placeOnFloor(List<XrRoomPlane> planes, float targetX, float targetZ, XrPose viewer)` | Platziert eine Figur ausschließlich auf einer erkannten Bodenfläche (`XrRoomPlane.Kind#FLOOR`). | `planes`: erkannte Raumflächen<br>`targetX`: gewünschte X-Koordinate in Metern<br>`targetZ`: gewünschte Z-Koordinate in Metern<br>`viewer`: optionale Betrachterpose zur Ausrichtung (nullable) | platzierte Bodenpose oder leer | – |
 
 ## `XrSystemInfo`
 
@@ -999,3 +1509,96 @@ Weltverankerte Textbox mit Lesbarkeitsregeln (`#6030`). Die Box bleibt an ihrem 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
 | `XrTextboxLayout layout(XrPose head)` | Platziert die Box für die aktuelle Kopfpose. | `head`: Kopfpose im selben Raum wie der Anker | Platzierung mit Schriftgröße | – |
+
+## `XrWristMenu`
+
+```text
+final class XrWristMenu
+```
+
+Handgelenk-Menüpanel für Schnellmenü und Lesefortschritt (`#6066`). Das Panel blendet sich mit Hysterese ein, sobald die Innenseite des Handgelenks (lokale `+Y`-Achse) zum Kopf zeigt, und blendet sich beim Wegdrehen weich wieder aus.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `XrWristMenu(float showAngleDegrees, float hideAngleDegrees, float fadeSeconds, float panelOffsetMeters, List<XrWristMenu.Action> actions)` | Erzeugt das Handgelenk-Menüpanel. | `showAngleDegrees`: Einschaltwinkel zwischen Handgelenknormale und Blickvektor in Grad<br>`hideAngleDegrees`: Ausschaltwinkel (größer als Einschaltwinkel für Hysterese) in Grad<br>`fadeSeconds`: Ein-/Ausblenddauer in Sekunden (&gt; 0)<br>`panelOffsetMeters`: Abstand des Panels über dem Handgelenk in Metern (&ge; 0)<br>`actions`: Einträge des Schnellmenüs | `IllegalArgumentException`: bei ungültigen Winkeln oder Zeiten |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void setReadingProgress(float progress)` | Aktualisiert den angezeigten Lesefortschritt (wird auf `0..1` begrenzt). | `progress`: Fortschritt | – | `IllegalArgumentException`: bei `NaN` |
+| `XrWristMenu.State update(XrPose wristPose, XrPose headPose, float seconds)` | Aktualisiert Sichtbarkeit, Deckkraft und Weltpose des Panels anhand von Handgelenk- und Kopfpose. | `wristPose`: Pose des Handgelenks (lokale `+Y`-Achse = Panel-Normale)<br>`headPose`: aktuelle Kopfpose<br>`seconds`: Frame-Dauer in Sekunden (&gt; 0) | neuer Panel-Zustand | – |
+| `boolean isVisible()` | Gibt an, ob das Panel aktuell eingeblendet ist. | – | `true` wenn sichtbar | – |
+| `float opacity()` | Aktuelle Deckkraft im Bereich `0..1`. | – | Deckkraft | – |
+| `float readingProgress()` | Aktueller Lesefortschritt im Bereich `0..1`. | – | Lesefortschritt | – |
+| `List<XrWristMenu.Action> actions()` | Konfigurierte Schnellmenü-Aktionen. | – | unveränderliche Aktionsliste | – |
+
+## `XrWristMenu.Action`
+
+```text
+static final record XrWristMenu.Action
+```
+
+Eintrag im Schnellmenü am Handgelenk.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `id` | `String` | Befehlskennung |
+| `label` | `String` | Beschriftung |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Action(String id, String label)` | Prüft den Menüeintrag. | `id`: Befehlskennung (nicht leer)<br>`label`: Beschriftung (nicht leer) | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String id()` | – | – | – | – |
+| `String label()` | – | – | – | – |
+
+## `XrWristMenu.State`
+
+```text
+static final record XrWristMenu.State
+```
+
+Momentaufnahme des Handgelenk-Menüpanels.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `visible` | `boolean` | ob das Panel aktuell aktiv eingeblendet ist |
+| `opacity` | `float` | Deckkraft im Bereich `0..1` |
+| `panelPose` | `XrPose` | Weltpose des Panels über dem Handgelenk |
+| `readingProgress` | `float` | Lesefortschritt im Bereich `0..1` |
+| `actions` | `List<XrWristMenu.Action>` | verfügbare Schnellmenü-Einträge |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `State(boolean visible, float opacity, XrPose panelPose, float readingProgress, List<XrWristMenu.Action> actions)` | – | `visible`<br>`opacity`<br>`panelPose`<br>`readingProgress`<br>`actions` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `boolean visible()` | – | – | – | – |
+| `float opacity()` | – | – | – | – |
+| `XrPose panelPose()` | – | – | – | – |
+| `float readingProgress()` | – | – | – | – |
+| `List<XrWristMenu.Action> actions()` | – | – | – | – |

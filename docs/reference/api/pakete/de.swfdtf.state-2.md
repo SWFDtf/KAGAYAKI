@@ -1,8 +1,70 @@
-# `de.swfdtf.state`: FactionReputationSystem bis PersistentStateTrie
+# `de.swfdtf.state`: ErrorSmoother bis NetReplayRecorder.ReplaySimulation
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ErrorSmoother`
+
+```text
+final class ErrorSmoother
+```
+
+Visuelle Fehlerglättung nach Server-Reconciliation (`#5058`): hält den autoritativen Simulationszustand unverfälscht und verteilt Positionskorrekturen ausschließlich über einen exponentiell abklingenden visuellen Versatz auf mehrere Render-Frames. Bei großen Teleports oberhalb von `Config#snapDistance()` wird sofort ohne Nachziehen gesprungen. Nicht thread-sicher.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ErrorSmoother(Vec3 initialPosition)` | Erzeugt eine Fehlerglättung mit Standardkonfiguration. | `initialPosition`: Startposition | – |
+| `ErrorSmoother(Vec3 initialPosition, ErrorSmoother.Config config)` | Erzeugt eine Fehlerglättung mit gegebener Konfiguration. | `initialPosition`: Startposition<br>`config`: Konfiguration | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void onReconciliation(Vec3 previousPredicted, Vec3 correctedSimulated)` | Übernimmt eine korrigierte Simulationsposition nach Reconciliation, ohne die sichtbare Position im selben Frame springen zu lassen. Die Simulationsposition wird sofort exakt übernommen. | `previousPredicted`: vorherige vorhergesagte Simulationsposition<br>`correctedSimulated`: neue korrigierte Simulationsposition | – | – |
+| `void setSimulatedPosition(Vec3 simulatedPosition)` | Aktualisiert die Simulationsposition bei normalem Tick-Fortschritt, ohne den laufenden visuellen Fehlerversatz zu verändern. | `simulatedPosition`: neue Simulationsposition | – | – |
+| `Vec3 update(double dtSeconds)` | Lässt den visuellen Versatz über `dtSeconds` exponentiell abklingen und liefert die resultierende Darstellungsposition. | `dtSeconds`: Frame-Dauer in Sekunden (`>= 0`) | geglättete Darstellungsposition | `IllegalArgumentException`: bei negativer oder nicht endlicher Zeitspanne |
+| `void reset(Vec3 position)` | Setzt Simulations- und Darstellungsposition hart auf `position` zurück. | `position`: neue Position | – | – |
+| `Vec3 simulatedPosition()` | Unverfälschte autoritative bzw. vorhergesagte Simulationsposition. | – | Simulationsposition | – |
+| `Vec3 visualPosition()` | Aktuelle geglättete Darstellungsposition (`simulatedPosition + currentOffset`). | – | Darstellungsposition | – |
+| `Vec3 currentOffset()` | Aktueller visueller Restversatz. | – | Versatzvektor | – |
+| `ErrorSmoother.Config config()` | Aktive Konfiguration. | – | Konfiguration | – |
+
+## `ErrorSmoother.Config`
+
+```text
+static final record ErrorSmoother.Config
+```
+
+Konfiguration der Fehlerglättung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `halfLifeSeconds` | `double` | Halbwertszeit des exponentiellen Abklingens in Sekunden (`> 0`) |
+| `snapDistance` | `double` | Abstandsschwelle in Metern, ab der sofort gesprungen wird (`> 0`) |
+| `epsilon` | `double` | Restfehler in Metern, unterhalb dessen der Versatz exakt auf null gesetzt wird |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Config(double halfLifeSeconds, double snapDistance, double epsilon)` | Validiert die Konfigurationswerte. | `halfLifeSeconds`<br>`snapDistance`<br>`epsilon` | `IllegalArgumentException`: bei ungültigen Parametern |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ErrorSmoother.Config defaults()` | Standardkonfiguration: Halbwertszeit 22 ms (20-cm-Korrektur klingt in 100 ms auf unter 1 cm ab), Teleport-Schwelle 2,0 m, Restschwelle 0,1 mm. | – | Standardkonfiguration | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `double halfLifeSeconds()` | – | – | – | – |
+| `double snapDistance()` | – | – | – | – |
+| `double epsilon()` | – | – | – | – |
 
 ## `FactionReputationSystem`
 
@@ -593,6 +655,105 @@ Immutable dialogue backlog entry linked to a deterministic `RevertableStateStore
 | `String text()` | – | – | – | – |
 | `String voicePath()` | – | – | – | – |
 | `Instant timestamp()` | – | – | – | – |
+
+## `HitboxHistory`
+
+```text
+final class HitboxHistory
+```
+
+Historien-Puffer für Hitbox-Transformationen (`#5056`): speichert pro Entität Position, Orientierung und halbe Ausdehnung der letzten `retentionMillis` (Standard 1000 ms) in flachen Ringpuffern und interpoliert beliebige Zeitpunkte zwischen Ticks per binärer Suche (`O(log N)`). Mit `sampleInto(int, long, PoseOut)` erfolgt eine Abfrage vollständig allokationsfrei im Sub-Mikrosekunden- Bereich. Nicht thread-sicher.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_RETENTION_MILLIS` | `long` | `1000` | Standard-Vorhaltedauer in Millisekunden (1000 ms). |
+| `DEFAULT_CAPACITY` | `int` | `128` | Standard-Ringkapazität pro Entität (genügt für 1000 ms bis 128 Hz). |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HitboxHistory()` | Erzeugt einen Historien-Puffer mit 1000 ms Vorhaltedauer und Kapazität 128 pro Entität. | – | – |
+| `HitboxHistory(long retentionMillis, int capacityPerEntity)` | Erzeugt einen Historien-Puffer mit konfigurierbarer Dauer und Kapazität. | `retentionMillis`: Vorhaltedauer in Millisekunden (`> 0`)<br>`capacityPerEntity`: maximale Anzahl gespeicherter Ticks je Entität (`>= 2`) | `IllegalArgumentException`: bei ungültigen Parametern |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void record(int entityId, long timeMillis, Vec3 position, Quat orientation, Vec3 halfExtents)` | Zeichnet die Hitbox-Transformation einer Entität zum angegebenen Tick-Zeitpunkt auf. | `entityId`: Entitäts-ID<br>`timeMillis`: Zeitstempel in Millisekunden (monoton je Entität)<br>`position`: Mittelpunkt in Weltkoordinaten<br>`orientation`: Orientierung (wird normiert)<br>`halfExtents`: halbe Ausdehnungen (positiv) | – | – |
+| `boolean sampleInto(int entityId, long queryTimeMillis, HitboxHistory.PoseOut out)` | Fragt die historische Pose einer Entität allokationsfrei ab (mit linearer/NLERP-Interpolation zwischen Ticks). | `entityId`: Entitäts-ID<br>`queryTimeMillis`: Zielzeitpunkt in Millisekunden<br>`out`: Ausgabepuffer | `true`, wenn eine Pose für den Zeitpunkt verfügbar ist | – |
+| `HitboxHistory.HitboxPose sample(int entityId, long queryTimeMillis)` | Fragt die historische Pose einer Entität als unveränderliches `HitboxPose`-Objekt ab. | `entityId`: Entitäts-ID<br>`queryTimeMillis`: Zielzeitpunkt in Millisekunden | interpolierte Pose oder `null`, wenn kein Eintrag vorliegt | – |
+| `void removeEntity(int entityId)` | Entfernt die gesamte Historie einer Entität. | `entityId`: Entitäts-ID | – | – |
+| `long retentionMillis()` | Vorhaltedauer in Millisekunden. | – | Vorhaltedauer | – |
+| `int sampleCount(int entityId)` | Anzahl gespeicherter Zeitstempel für eine Entität. | `entityId`: Entitäts-ID | Anzahl Proben | – |
+| `long oldestTimeMillis(int entityId)` | Ältester gespeicherter Zeitstempel einer Entität. | `entityId`: Entitäts-ID | Zeitstempel in ms oder `Long#MIN_VALUE`, falls unbekannt | – |
+| `long newestTimeMillis(int entityId)` | Neuester gespeicherter Zeitstempel einer Entität. | `entityId`: Entitäts-ID | Zeitstempel in ms oder `Long#MIN_VALUE`, falls unbekannt | – |
+| `int entityCount()` | Anzahl aktuell verfolgter Entitäten. | – | Anzahl Entitäten | – |
+
+## `HitboxHistory.HitboxPose`
+
+```text
+static final record HitboxHistory.HitboxPose
+```
+
+Unveränderliche Hitbox-Pose zu einem Zeitpunkt.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `position` | `Vec3` | Mittelpunkt der Hitbox in Weltkoordinaten |
+| `orientation` | `Quat` | Orientierung (Einheitsquaternion) |
+| `halfExtents` | `Vec3` | halbe Kantenlängen entlang der lokalen Achsen |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `HitboxPose(Vec3 position, Quat orientation, Vec3 halfExtents)` | Validiert Nicht-Null der Komponenten. | `position`<br>`orientation`<br>`halfExtents` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Vec3 position()` | – | – | – | – |
+| `Quat orientation()` | – | – | – | – |
+| `Vec3 halfExtents()` | – | – | – | – |
+
+## `HitboxHistory.PoseOut`
+
+```text
+static final class HitboxHistory.PoseOut
+```
+
+Wiederverwendbarer Ausgabepuffer für allokationsfreie Abfragen (`sampleInto(int, long, PoseOut)`).
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `PoseOut()` | Erzeugt einen leeren Ausgabepuffer. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `double px()` | X-Koordinate der Position. | – | X | – |
+| `double py()` | Y-Koordinate der Position. | – | Y | – |
+| `double pz()` | Z-Koordinate der Position. | – | Z | – |
+| `double qx()` | X-Komponente des Orientierungs-Quaternions. | – | qx | – |
+| `double qy()` | Y-Komponente des Orientierungs-Quaternions. | – | qy | – |
+| `double qz()` | Z-Komponente des Orientierungs-Quaternions. | – | qz | – |
+| `double qw()` | W-Komponente des Orientierungs-Quaternions. | – | qw | – |
+| `double hx()` | Halbe Breite (lokale X-Achse). | – | hx | – |
+| `double hy()` | Halbe Höhe (lokale Y-Achse). | – | hy | – |
+| `double hz()` | Halbe Tiefe (lokale Z-Achse). | – | hz | – |
+| `HitboxHistory.HitboxPose toPose()` | Wandelt den Inhalt in ein unveränderliches `HitboxPose`-Record um. | – | Pose | – |
 
 ## `Hkdf`
 
@@ -1395,6 +1556,67 @@ Ergebnis einer Dekodierung.
 | `final boolean equals(Object o)` | – | `o` | – | – |
 | `long schemaFingerprint()` | – | – | – | – |
 | `Map<String, Object> values()` | – | – | – | – |
+
+## `LagCompensator`
+
+```text
+final class LagCompensator
+```
+
+Server-seitige Lag-Kompensation für Trefferprüfungen (`#5055`): spult die Hitboxen aller Entitäten über `HitboxHistory` auf den historischen Zeitpunkt zurück, den der Schütze gesehen hat (`serverTime - min(maxRewind, rtt + interpolationDelay)`), und prüft den Schussstrahl exakt gegen die orientierte historische Hitbox (OBB-Slab-Test). Nicht thread-sicher; läuft auf dem autoritativen Server-Tick.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `LagCompensator(HitboxHistory history)` | Erzeugt einen Lag-Kompensator mit maximalem Rückspulfenster gleich `HitboxHistory#retentionMillis()`. | `history`: Historien-Puffer der Hitboxen | – |
+| `LagCompensator(HitboxHistory history, long maxRewindMillis)` | Erzeugt einen Lag-Kompensator mit begrenztem Rückspulfenster. | `history`: Historien-Puffer der Hitboxen<br>`maxRewindMillis`: maximal zulässiges Rückspulen in Millisekunden (`1 .. history.retentionMillis()`) | `IllegalArgumentException`: bei ungültigem Rückspulfenster |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `long computeRewindTime(long serverTimeMillis, long rttMillis, long interpolationDelayMillis)` | Berechnet den geklemmten historischen Prüfzeitpunkt aus Serverzeit, RTT (Snapshot-Hinweg + Schuss-Rückweg) und client-seitigem Interpolationsverzug. | `serverTimeMillis`: Empfangszeit auf dem Server in ms<br>`rttMillis`: gemessene Round-Trip-Time des Schützen in ms (`>= 0`)<br>`interpolationDelayMillis`: Interpolationsverzug des Clients in ms (`>= 0`) | geklemmter historischer Zeitpunkt in ms | – |
+| `Optional<LagCompensator.RayHit> verifyShot(Vec3 origin, Vec3 direction, double maxDistance, long serverTimeMillis, long rttMillis, long interpolationDelayMillis, int shooterEntityId)` | Prüft einen Schuss gegen die historische Szene zum Zeitpunkt, den der Schütze gesehen hat. | `origin`: Strahlursprung in Weltkoordinaten<br>`direction`: Strahlrichtung (wird normiert)<br>`maxDistance`: maximale Reichweite in Metern (`> 0`)<br>`serverTimeMillis`: aktuelle Serverzeit in ms<br>`rttMillis`: RTT des Schützen in ms<br>`interpolationDelayMillis`: Interpolationsverzug des Clients in ms<br>`shooterEntityId`: ID des Schützen (wird übersprungen) | nächster Treffer oder leer | – |
+| `Optional<LagCompensator.RayHit> verifyShotAt(Vec3 origin, Vec3 direction, double maxDistance, long clientViewTimeMillis, long serverTimeMillis, int shooterEntityId)` | Prüft einen Schuss mit explizit vom Client gemeldetem Ansichtszeitpunkt, geklemmt auf `[serverTimeMillis - maxRewindMillis, serverTimeMillis]`. | `origin`: Strahlursprung in Weltkoordinaten<br>`direction`: Strahlrichtung (wird normiert)<br>`maxDistance`: maximale Reichweite in Metern (`> 0`)<br>`clientViewTimeMillis`: vom Client gesehene Weltzeit in ms<br>`serverTimeMillis`: aktuelle Serverzeit in ms<br>`shooterEntityId`: ID des Schützen (wird übersprungen) | nächster Treffer oder leer | – |
+| `Optional<LagCompensator.RayHit> raycast(Vec3 origin, Vec3 direction, double maxDistance, long queryTimeMillis, int ignoreEntityId)` | Führt einen Strahltest gegen alle historischen Hitboxen zum exakten Zeitpunkt `queryTimeMillis` aus. | `origin`: Strahlursprung<br>`direction`: Strahlrichtung (wird normiert)<br>`maxDistance`: maximale Reichweite (`> 0`)<br>`queryTimeMillis`: Prüfzeitpunkt in ms<br>`ignoreEntityId`: zu überspringende Entitäts-ID (z. B. Schütze) | nächster Treffer oder leer | – |
+| `boolean verifyTargetHit(int targetEntityId, Vec3 origin, Vec3 direction, double maxDistance, long queryTimeMillis)` | Prüft gezielt eine einzelne Ziel-Entität zum Zeitpunkt `queryTimeMillis`. | `targetEntityId`: Ziel-Entität<br>`origin`: Strahlursprung<br>`direction`: Strahlrichtung<br>`maxDistance`: maximale Reichweite<br>`queryTimeMillis`: Prüfzeitpunkt in ms | `true` bei Treffer | – |
+| `long maxRewindMillis()` | Maximales Rückspulfenster in Millisekunden. | – | maximales Rückspulfenster | – |
+
+## `LagCompensator.RayHit`
+
+```text
+static final record LagCompensator.RayHit
+```
+
+Ergebnis eines bestätigten Treffers auf einer historischen Hitbox.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `entityId` | `int` | getroffene Entitäts-ID |
+| `distance` | `double` | Entfernung entlang des Strahls in Metern |
+| `hitPoint` | `Vec3` | Trefferpunkt in Weltkoordinaten |
+| `evaluatedTimeMillis` | `long` | historischer Zeitpunkt der Trefferprüfung in Millisekunden |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `RayHit(int entityId, double distance, Vec3 hitPoint, long evaluatedTimeMillis)` | – | `entityId`<br>`distance`<br>`hitPoint`<br>`evaluatedTimeMillis` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int entityId()` | – | – | – | – |
+| `double distance()` | – | – | – | – |
+| `Vec3 hitPoint()` | – | – | – | – |
+| `long evaluatedTimeMillis()` | – | – | – | – |
 
 ## `LegacyV1SaveUpgrader`
 
@@ -2380,406 +2602,105 @@ Eine synchronisierte Entität.
 | `long id()` | – | – | – | – |
 | `String prefab()` | – | – | – | – |
 
-## `NpcNavProgress`
+## `NetReplayRecorder`
 
 ```text
-final record NpcNavProgress
+final class NetReplayRecorder
 ```
 
-Persistierter Patrouillenfortschritt eines NPC (`#1108`): Wegpunktindex, Bogenlänge und verbleibende Pausenzeit.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `npcId` | `long` | stabile NPC-Kennung |
-| `waypointIndex` | `int` | Index des zuletzt passierten Wegpunkts |
-| `arcLength` | `double` | zurückgelegte Bogenlänge auf dem `NavPath` |
-| `pauseRemaining` | `int` | verbleibende Pausenzeit in Ticks |
+Deterministische Replay-Aufzeichnung aus bestätigten Netzwerk-Eingaben (`#5064`): speichert den Anfangs-Seed, Metadaten, den erwarteten Endzustands-Hash sowie die bestätigten Eingaben aller Spieler lauflängenkodiert und CRC32-gesichert im Binärformat `.kagreplay` (`KRPL`). Beim Abspielen erzeugt `ReplayData#replay(ReplaySimulation)` keine pro-Tick-Allokationen und führt eine deterministische Simulation bitidentisch zum ursprünglichen Match-Ende aus. Nicht thread-sicher.
 
 **Felder und Konstanten**
 
 | Name | Typ | Wert | Beschreibung |
 | :--- | :--- | :--- | :--- |
-| `MAGIC` | `int` | `1263423537` | Format-Magic des Binärformats (`"KNP1"`). |
+| `MAGIC` | `int` | `1263685708` | Dateimagie für `.kagreplay` (`"KRPL"`). |
+| `FORMAT_VERSION` | `int` | `1` | Aktuelle Dateiformat-Version. |
+| `FILE_EXTENSION` | `String` | `".kagreplay"` | Standard-Dateiendung. |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `NpcNavProgress(long npcId, int waypointIndex, double arcLength, int pauseRemaining)` | – | `npcId`<br>`waypointIndex`<br>`arcLength`<br>`pauseRemaining` | – |
+| `NetReplayRecorder(long seed, int playerCount, int tickRateHz)` | Erzeugt einen Replay-Rekorder. | `seed`: Start-Seed der Simulation<br>`playerCount`: Anzahl Spieler (`1 .. 64`)<br>`tickRateHz`: Tickrate in Hz (`>= 1`) | `IllegalArgumentException`: bei ungültigen Parametern |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `static byte[] encodeAll(List<NpcNavProgress> progress)` | Kodiert eine Liste von Fortschritten. | `progress`: Fortschritte aller NPCs einer Szene | kodierte Bytes (Magic, Anzahl, je Eintrag fester Satz) | – |
-| `static List<NpcNavProgress> decodeAll(byte[] data)` | Dekodiert eine mit `encodeAll(List)` erzeugte Liste. | `data`: kodierte Bytes | Fortschritte in gespeicherter Reihenfolge | `IllegalArgumentException`: bei falschem Magic |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `long npcId()` | – | – | – | – |
-| `int waypointIndex()` | – | – | – | – |
-| `double arcLength()` | – | – | – | – |
-| `int pauseRemaining()` | – | – | – | – |
+| `void recordConfirmedTick(long tick, int[] inputs)` | Zeichnet die bestätigten Eingaben des nächsten sequenziellen Ticks auf. | `tick`: Simulations-Tick (muss gleich `totalTicks()` sein)<br>`inputs`: bestätigte Eingaben der Länge `playerCount` | – | `IllegalArgumentException`: bei nicht sequenziellem Tick oder falscher Eingabelänge |
+| `void setExpectedFinalHash(long finalStateHash)` | Hinterlegt den erwarteten Endzustands-Hash des ursprünglichen Matches. | `finalStateHash`: 64-Bit-Zustands-Hash | – | – |
+| `long totalTicks()` | Anzahl bisher aufgezeichneter Ticks. | – | Tick-Anzahl | – |
+| `int runCount()` | Anzahl komprimierter Lauflängen-Blöcke. | – | RLE-Anzahl | – |
+| `byte[] toBytes()` | Serialisiert die Aufzeichnung inklusive CRC32-Prüfsumme in das `.kagreplay`-Binärformat. | – | Binärdaten | – |
+| `void writeTo(Path file)` | Schreibt die Aufzeichnung als `.kagreplay`-Datei. | `file`: Zieldatei | – | `IOException`: bei Schreibfehlern |
+| `static NetReplayRecorder.ReplayData fromBytes(byte[] data)` | Liest und prüft eine `.kagreplay`-Datei aus einem Byte-Array. | `data`: Binärdaten | eingelesene `ReplayData` | `IllegalArgumentException`: bei beschädigter Magie, Version, Länge oder CRC32 |
+| `static NetReplayRecorder.ReplayData readFrom(Path file)` | Liest und prüft eine `.kagreplay`-Datei von der Festplatte. | `file`: Quelldatei | eingelesene `ReplayData` | `IOException`: bei Lesefehlern |
 
-## `ObjectiveTrigger`
-
-```text
-sealed interface ObjectiveTrigger
-```
-
-Reaktive Bindung eines Quest-Ziels an ein Eingangsereignis des `QuestEventBus` (`#4043`). Ein Trigger liefert je passendem Ereignis das Fortschritts-Inkrement (`0` = passt nicht). Dieselben Trigger dienen als Fehlschlag-Auslöser (`QuestDefinition.Objective#failTrigger()`).
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Class<? extends QuestEvent> eventType()` | Liefert den gebundenen Ereignistyp. | – | Ereignistyp | – |
-| `int increment(QuestEvent event)` | Liefert das Inkrement für ein Ereignis. | `event`: Ereignis | Inkrement (`0`, wenn das Ereignis nicht passt) | – |
-
-## `ObjectiveTrigger.DialogueFlagObjective`
+## `NetReplayRecorder.Header`
 
 ```text
-static final record ObjectiveTrigger.DialogueFlagObjective implements ObjectiveTrigger
+static final record NetReplayRecorder.Header
 ```
 
-Erfüllt, wenn ein Dialog-Flag auf `true` gesetzt wird.
+Kopfdaten einer `.kagreplay`-Aufzeichnung.
 
 **Komponenten**
 
 | Name | Typ | Beschreibung |
 | :--- | :--- | :--- |
-| `flag` | `String` | Flag-Name |
+| `seed` | `long` | Start-Seed der deterministischen Simulation |
+| `playerCount` | `int` | Anzahl Spieler |
+| `tickRateHz` | `int` | Simulations-Tickrate in Hz |
+| `totalTicks` | `long` | Gesamtanzahl aufgezeichneter Ticks |
+| `expectedFinalHash` | `long` | optionaler erwarteter Endzustands-Hash |
 
 **Konstruktoren**
 
 | Signatur | Beschreibung | Argumente | Exceptions |
 | :--- | :--- | :--- | :--- |
-| `DialogueFlagObjective(String flag)` | Prüft die Komponenten. | `flag` | – |
+| `Header(long seed, int playerCount, int tickRateHz, long totalTicks, long expectedFinalHash)` | – | `seed`<br>`playerCount`<br>`tickRateHz`<br>`totalTicks`<br>`expectedFinalHash` | – |
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `Class<? extends QuestEvent> eventType()` | – | – | – | – |
-| `int increment(QuestEvent event)` | – | `event` | – | – |
 | `final String toString()` | – | – | – | – |
 | `final int hashCode()` | – | – | – | – |
 | `final boolean equals(Object o)` | – | `o` | – | – |
-| `String flag()` | – | – | – | – |
+| `long seed()` | – | – | – | – |
+| `int playerCount()` | – | – | – | – |
+| `int tickRateHz()` | – | – | – | – |
+| `long totalTicks()` | – | – | – | – |
+| `long expectedFinalHash()` | – | – | – | – |
 
-## `ObjectiveTrigger.ItemObjective`
+## `NetReplayRecorder.ReplayData`
 
 ```text
-static final record ObjectiveTrigger.ItemObjective implements ObjectiveTrigger
+static final class NetReplayRecorder.ReplayData
 ```
 
-Zählt erhaltene Gegenstände.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `itemId` | `String` | Gegenstands-ID |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ItemObjective(String itemId)` | Prüft die Komponenten. | `itemId` | – |
+Eingelesene, unveränderliche Replay-Daten zur deterministischen Wiedergabe.
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `Class<? extends QuestEvent> eventType()` | – | – | – | – |
-| `int increment(QuestEvent event)` | – | `event` | – | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String itemId()` | – | – | – | – |
+| `NetReplayRecorder.Header header()` | Kopfdaten der Aufzeichnung. | – | Kopfdaten | – |
+| `int runCount()` | Anzahl gespeicherter Lauflängen-Blöcke. | – | Anzahl RLE-Läufe | – |
+| `void replay(NetReplayRecorder.ReplaySimulation simulation)` | Spielt sämtliche Ticks deterministisch und allokationsfrei über `simulation` ab. | `simulation`: Ziel-Simulation | – | – |
+| `long replayAndHash(NetReplayRecorder.ReplaySimulation simulation, LongSupplier stateHashSupplier)` | Spielt die komplette Partie ab und liefert den abschließenden Zustands-Hash der Simulation. | `simulation`: Ziel-Simulation<br>`stateHashSupplier`: Lieferant des abschließenden 64-Bit-Zustands-Hashes | endgültiger Zustands-Hash nach der Wiedergabe | – |
 
-## `ObjectiveTrigger.KillObjective`
+## `NetReplayRecorder.ReplaySimulation`
 
 ```text
-static final record ObjectiveTrigger.KillObjective implements ObjectiveTrigger
+static interface NetReplayRecorder.ReplaySimulation
 ```
 
-Zählt besiegte Entitäten, deren Typ oder ID `target` entspricht.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `target` | `String` | Entitätstyp oder -ID |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `KillObjective(String target)` | Prüft die Komponenten. | `target` | – |
+Ziel-Simulation für die deterministische Wiedergabe.
 
 **Methoden**
 
 | Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
 | :--- | :--- | :--- | :--- | :--- |
-| `Class<? extends QuestEvent> eventType()` | – | – | – | – |
-| `int increment(QuestEvent event)` | – | `event` | – | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String target()` | – | – | – | – |
-
-## `ObjectiveTrigger.LocationObjective`
-
-```text
-static final record ObjectiveTrigger.LocationObjective implements ObjectiveTrigger
-```
-
-Erfüllt beim Betreten eines Ortes.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `locationId` | `String` | Orts-ID |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LocationObjective(String locationId)` | Prüft die Komponenten. | `locationId` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `Class<? extends QuestEvent> eventType()` | – | – | – | – |
-| `int increment(QuestEvent event)` | – | `event` | – | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String locationId()` | – | – | – | – |
-
-## `ObservableFilteredList`
-
-```text
-final class ObservableFilteredList<K, E> extends AbstractList<E>
-```
-
-Gefilterte und sortierte Sicht auf eine Liste (`#1860`). Eine Einzeländerung findet alte und neue Position per binärer Suche (`O(log n)` Vergleiche) statt neu zu sortieren. Elemente sind unveränderlich zu behandeln: Änderungen kommen als neue Instanz mit gleichem Schlüssel.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ObservableFilteredList(Function<? super E, ? extends K> key, Predicate<? super E> filter, Comparator<? super E> comparator)` | Erzeugt eine leere Sicht. | `key`: stabiler Schlüssel eines Elements<br>`filter`: Prädikat<br>`comparator`: Sortierung; Gleichstände behalten die Einfügereihenfolge | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void addListener(ObservableFilteredList.Listener listener)` | Registriert einen Beobachter. | `listener`: Beobachter | – | – |
-| `void upsert(E item)` | Fügt ein Element ein oder ersetzt das mit gleichem Schlüssel. | `item`: Element | – | – |
-| `void removeKey(K itemKey)` | Entfernt ein Element. | `itemKey`: Schlüssel | – | – |
-| `void sync(Collection<? extends E> source)` | Gleicht mit dem Stand der Quellliste ab; nur geänderte Elemente werden umsortiert. | `source`: Quellliste | – | – |
-| `void sync(StateStore store, String path, Class<E> type)` | Gleicht mit einer Liste im `StateStore` ab; fehlt sie, wird die Sicht leer. | `store`: Variablen<br>`path`: Name der Listen-Variable<br>`type`: Elementtyp | – | – |
-| `E get(int index)` | – | `index` | – | – |
-| `int size()` | – | – | – | – |
-
-## `ObservableFilteredList.Listener`
-
-```text
-static interface ObservableFilteredList.Listener
-```
-
-Beobachter einzelner Änderungen.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void changed(int oldIndex, int newIndex)` | Ein Element hat die Sicht verlassen, betreten oder die Position gewechselt. | `oldIndex`: alte Position oder `-1`<br>`newIndex`: neue Position oder `-1` | – | – |
-
-## `ObservedRemoveSet`
-
-```text
-final class ObservedRemoveSet<E>
-```
-
-Observed-remove set for cloud sync of collections (`#2273`). A remove only cancels the additions it has seen, so merging is commutative, associative and idempotent. Not thread-safe.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ObservedRemoveSet()` | Creates an empty set. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void add(E element)` | Adds an element. | `element`: element | – | – |
-| `void remove(E element)` | Removes the additions of an element known here. | `element`: element | – | – |
-| `void merge(ObservedRemoveSet<E> other)` | Takes over the state of another replica. | `other`: replica | – | – |
-| `Set<E> elements()` | Present elements. | – | copy | – |
-
-## `OfflineSyncOutboxQueue`
-
-```text
-final class OfflineSyncOutboxQueue implements AutoCloseable
-```
-
-Persistent outbox for sync operations with idempotency keys and jittered exponential backoff (`#2276`). Operations are journalled in a `WriteAheadSaveLog` and removed once the endpoint accepted them. A lost acknowledgement leads to a second send with the same key; the endpoint has to ignore known keys.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static OfflineSyncOutboxQueue open(Path file, DoubleSupplier random)` | Opens the outbox and restores unsent operations. | `file`: journal file<br>`random`: jitter source in `[0, 1)` | outbox | `IOException`: on file errors |
-| `String enqueue(byte[] payload)` | Stores an operation durably. | `payload`: operation | its idempotency key | `IOException`: on file errors |
-| `int flush(OfflineSyncOutboxQueue.Endpoint endpoint, long nowMillis)` | Sends pending operations in order unless a backoff is running. | `endpoint`: receiver<br>`nowMillis`: current time | number of operations acknowledged | `IOException`: if the journal cannot be written |
-| `int size()` | Number of unsent operations. | – | count | – |
-| `long nextAttemptMillis()` | Earliest time of the next attempt. | – | time in milliseconds, 0 if none is scheduled | – |
-| `void close()` | – | – | – | `IOException` |
-
-## `OfflineSyncOutboxQueue.Endpoint`
-
-```text
-static interface OfflineSyncOutboxQueue.Endpoint
-```
-
-Receiving side.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void apply(String key, byte[] payload)` | Applies one operation; must ignore a key it has already applied. | `key`: idempotency key<br>`payload`: operation | – | `IOException`: if unreachable or the answer got lost |
-
-## `PersistentAccess`
-
-```text
-interface PersistentAccess
-```
-
-Contract for global cross-save persistent storage exposed as `persistent` inside `@->{ ... }<<` Java script blocks. Stores custom persistent variables, seen dialogue line hashes (for unread/read Skip), unlocked CG gallery entries, music tracks, reached story endings, and unlocked achievements.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void set(String key, Object value)` | Stores a global persistent variable. | `key`: property key<br>`value`: property value | – | – |
-| `Object get(String key)` | Retrieves a global persistent variable or `null`. | `key`: property key | stored value or `null` | – |
-| `Object getOrDefault(String key, Object defaultValue)` | Retrieves a global persistent variable or `defaultValue`. | `key`: property key<br>`defaultValue`: fallback value | stored or fallback value | – |
-| `boolean has(String key)` | Returns whether `key` is defined in persistent storage. | `key`: property key | `true` if present | – |
-| `void markLineRead(String lineId)` | Marks a dialogue line identifier as read across all save files. | `lineId`: canonical line identifier | – | – |
-| `boolean isLineRead(String lineId)` | Returns whether a dialogue line identifier was previously read. | `lineId`: canonical line identifier | `true` if read | – |
-| `void unlockCg(String cgId)` | Unlocks a CG gallery entry by ID. | `cgId`: CG identifier | – | – |
-| `boolean isCgUnlocked(String cgId)` | Returns whether a CG gallery entry is unlocked. | `cgId`: CG identifier | `true` if unlocked | – |
-| `void unlockTrack(String trackId)` | Unlocks a music room track by ID/path. | `trackId`: track identifier | – | – |
-| `boolean isTrackUnlocked(String trackId)` | Returns whether a music room track is unlocked. | `trackId`: track identifier | `true` if unlocked | – |
-| `void unlockEnding(String endingId)` | Records a reached story ending by ID. | `endingId`: ending identifier | – | – |
-| `boolean isEndingUnlocked(String endingId)` | Returns whether a story ending has been reached. | `endingId`: ending identifier | `true` if reached | – |
-| `void unlockAchievement(String achievementId)` | Unlocks an achievement by ID. | `achievementId`: achievement identifier | – | – |
-| `boolean isAchievementUnlocked(String achievementId)` | Returns whether an achievement is unlocked. | `achievementId`: achievement identifier | `true` if unlocked | – |
-| `Set<String> getUnlockedCgs()` | Returns an immutable view of unlocked CG IDs. | – | immutable view of unlocked CG IDs | – |
-| `Set<String> getUnlockedTracks()` | Returns an immutable view of unlocked track IDs. | – | immutable view of unlocked track IDs | – |
-| `Set<String> getUnlockedEndings()` | Returns an immutable view of unlocked ending IDs. | – | immutable view of unlocked ending IDs | – |
-| `Set<String> getUnlockedAchievements()` | Returns an immutable view of unlocked achievement IDs. | – | immutable view of unlocked achievement IDs | – |
-
-## `PersistentRedBlackTree`
-
-```text
-final class PersistentRedBlackTree<K extends Comparable<? super K>, V>
-```
-
-Immutable sorted map as left-leaning red-black tree with path copying (`#2313`). Reads allocate nothing.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static <K extends Comparable<? super K>, V> PersistentRedBlackTree<K, V> empty()` | The empty map. | – | empty map | – |
-| `int size()` | Number of entries. | – | size | – |
-| `V get(K key)` | Looks a key up. | `key`: key | value or `null` | – |
-| `PersistentRedBlackTree<K, V> put(K key, V value)` | Adds or replaces an entry. | `key`: key<br>`value`: value | new map | – |
-| `PersistentRedBlackTree<K, V> remove(K key)` | Removes a key. | `key`: key | new map, or this one if the key is absent | – |
-| `void forRange(K from, K to, BiConsumer<? super K, ? super V> action)` | Visits the entries from `from` (inclusive) to `to` (exclusive) in order. | `from`: lower bound<br>`to`: upper bound<br>`action`: receiver | – | – |
-
-## `PersistentState`
-
-```text
-final class PersistentState implements PersistentAccess
-```
-
-Tier 3 cross-save persistent storage implementing `PersistentAccess` and backed by GZIP-compressed JSON at `saves/persistent.dat`. Persists global custom properties, read dialogue line IDs, unlocked CGs, music room tracks, reached endings, and unlocked achievements atomically across save slots and game sessions.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `FILE_NAME` | `String` | `"persistent.dat"` | Standard persistent storage file name inside the saves directory. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `PersistentState()` | Creates an empty `PersistentState`. | – | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static PersistentState load(Path savesDir)` | Loads persistent data from `savesDir/persistent.dat`, returning a fresh instance if the file does not exist yet. | `savesDir`: saves directory path (must not be `null`) | loaded or fresh `PersistentState` | `IOException`: if the file exists but cannot be read, decompressed, or parsed |
-| `static PersistentState load(Path savesDir, ClassLoader optionalUserClassLoader)` | Loads persistent data from `savesDir/persistent.dat` with an optional user classloader for custom serialized classes, returning a fresh instance if the file does not exist yet. | `savesDir`: saves directory path (must not be `null`)<br>`optionalUserClassLoader`: optional classloader for `__vjavaClass` objects (nullable) | loaded or fresh `PersistentState` | `IOException`: if the file exists but cannot be read, decompressed, or parsed |
-| `void bindSavesDir(Path savesDir)` | Binds this `PersistentState` to `savesDir` so critical unlocks and flags flush immediately to disk without requiring an explicit save call. | `savesDir`: saves directory path (nullable to disable auto-flush) | – | – |
-| `Path getBoundSavesDir()` | Returns the bound saves directory used for immediate unlock flushing, if any. | – | bound saves directory path, or `null` | – |
-| `void save(Path savesDir)` | Atomically writes all persistent data as GZIP-compressed JSON to `savesDir/persistent.dat`. | `savesDir`: saves directory path (must not be `null`) | – | `IOException`: if creating directories or writing/moving the file fails |
-| `void set(String key, Object value)` | – | `key`<br>`value` | – | – |
-| `Object get(String key)` | – | `key` | – | – |
-| `Object getOrDefault(String key, Object defaultValue)` | – | `key`<br>`defaultValue` | – | – |
-| `boolean has(String key)` | – | `key` | – | – |
-| `void markLineRead(String lineId)` | – | `lineId` | – | – |
-| `boolean isLineRead(String lineId)` | – | `lineId` | – | – |
-| `void unlockCg(String cgId)` | – | `cgId` | – | – |
-| `boolean isCgUnlocked(String cgId)` | – | `cgId` | – | – |
-| `void unlockTrack(String trackId)` | – | `trackId` | – | – |
-| `boolean isTrackUnlocked(String trackId)` | – | `trackId` | – | – |
-| `void unlockEnding(String endingId)` | – | `endingId` | – | – |
-| `boolean isEndingUnlocked(String endingId)` | – | `endingId` | – | – |
-| `void unlockAchievement(String achievementId)` | – | `achievementId` | – | – |
-| `boolean isAchievementUnlocked(String achievementId)` | – | `achievementId` | – | – |
-| `Set<String> getUnlockedCgs()` | – | – | – | – |
-| `Set<String> getUnlockedTracks()` | – | – | – | – |
-| `Set<String> getUnlockedEndings()` | – | – | – | – |
-| `Set<String> getUnlockedAchievements()` | – | – | – | – |
-| `Set<String> getReadLines()` | Returns an immutable view of all read dialogue line identifiers. | – | immutable view of all read dialogue line identifiers | – |
-| `Map<String, Object> getDataSnapshot()` | Returns an immutable copy of all custom persistent key-value pairs. | – | immutable copy of all custom persistent key-value pairs | – |
-| `void clear()` | Clears all stored persistent variables, read line records, and unlocks in memory. | – | – | – |
-
-## `PersistentStateTrie`
-
-```text
-final class PersistentStateTrie
-```
-
-Persistenter, unveränderlicher State-Graph als 32-Wege-Hash-Array-Mapped-Trie (HAMT) mit Copy-on-Write und Structural-Sharing (`#2223`). Jeder innere Knoten trägt eine 32-Bit-Bitmap und ein dicht gepacktes Kind-Array (Popcount-Indizierung). Eine Mutation kopiert nur den Pfad von der Wurzel zum geänderten Blatt (≤ 7 Knoten); alle übrigen Knoten werden geteilt. `fork()` ist O(1) und kopiert nichts. Instanzen sind unveränderlich und damit thread-sicher. Schlüssel dürfen nicht `null` sein, Werte schon.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static PersistentStateTrie empty()` | Leerer Trie. | – | leerer Trie | – |
-| `static PersistentStateTrie of(Map<String, ?> values)` | Baut einen Trie aus einer Map. | `values`: Ausgangswerte | Trie mit allen Einträgen | – |
-| `PersistentStateTrie put(String key, Object value)` | Liefert eine neue Version mit gesetztem Wert (Pfad-Kopie, Rest geteilt). | `key`: Schlüssel<br>`value`: Wert (darf `null` sein) | neue Version, oder `this`, falls der Wert bereits identisch gesetzt ist | – |
-| `PersistentStateTrie remove(String key)` | Liefert eine neue Version ohne den Schlüssel. | `key`: Schlüssel | neue Version, oder `this`, falls der Schlüssel fehlt | – |
-| `Object get(String key)` | Liest einen Wert. | `key`: Schlüssel | Wert oder `null` | – |
-| `boolean containsKey(String key)` | Prüft, ob ein Schlüssel vorhanden ist. | `key`: Schlüssel | `true`, falls vorhanden | – |
-| `int size()` | Anzahl der Einträge. | – | Eintragszahl | – |
-| `PersistentStateTrie fork()` | O(1)-Snapshot-Fork: eine neue Handle-Instanz, die dieselbe Wurzel teilt (keine Tiefenkopie). | – | Fork mit identischer Wurzel | – |
-| `boolean sharesRootWith(PersistentStateTrie other)` | Prüft, ob zwei Versionen exakt dieselbe Wurzel teilen. | `other`: andere Version | `true` bei identischer Wurzel | – |
-| `void forEach(BiConsumer<String, Object> action)` | Iteriert alle Einträge (Reihenfolge durch die Hash-Struktur bestimmt, aber deterministisch). | `action`: Callback | – | – |
-| `int nodeCount()` | Anzahl aller Knoten (innere Knoten und Blätter) dieser Version. | – | Knotenzahl | – |
-| `static double sharedNodeRatio(PersistentStateTrie previous, PersistentStateTrie next)` | Anteil der Knoten von `next`, die identisch (per Referenz) aus `previous` übernommen wurden. | `previous`: ältere Version<br>`next`: neuere Version | geteilter Anteil in `[0, 1]` | – |
+| `void step(long tick, int[] inputs)` | Führt einen einzelnen Simulationstick mit den bestätigten Eingaben aus. Das Eingabe-Array wird wiederverwendet und ist nur während des Aufrufs gültig. | `tick`: Simulations-Tick<br>`inputs`: bestätigte Eingaben aller Spieler | – | – |

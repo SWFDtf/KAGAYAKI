@@ -898,7 +898,7 @@ preload asset "<pfad>"
 ### Laufzeit-, Event- und Savegame-Verhalten
 
 - **Ausführungszeitpunkt / Lebenszyklus:** Sofort, ohne Warten.
-- **Nebeneffekte / Ausgelöste Events:** Ruft den `ScriptRuntime.PreloadHandler` auf, falls Java ihn mit `setPreloadHandler` gesetzt hat. Ein fertiger Empfänger ist [`SceneAssetSwitcher`](../api/pakete/de.swfdtf.assets.md#sceneassetswitcher).
+- **Nebeneffekte / Ausgelöste Events:** Ruft den `ScriptRuntime.PreloadHandler` auf, falls Java ihn mit `setPreloadHandler` gesetzt hat. Ein fertiger Empfänger ist [`SceneAssetSwitcher`](../api/pakete/de.swfdtf.assets-2.md#sceneassetswitcher).
 - **Persistenz im Savegame:** Keine.
 
 ### Minimalbeispiel
@@ -1120,7 +1120,7 @@ vfx.stop("<id>")
 ### Laufzeit-, Event- und Savegame-Verhalten
 
 - **Ausführungszeitpunkt / Lebenszyklus:** Sofort, ohne Warten.
-- **Nebeneffekte / Ausgelöste Events:** Ruft den Empfänger auf, den Java mit `runtime.setHostCommandHandler("vfx", api::execute)` angemeldet hat. Der passende Baustein ist [`VfxScriptApi`](../api/pakete/de.swfdtf.vfx.md#vfxscriptapi). Dein Code ruft dann in jedem Bild `api.update(dt)` auf und zeichnet die Partikel.
+- **Nebeneffekte / Ausgelöste Events:** Ruft den Empfänger auf, den Java mit `runtime.setHostCommandHandler("vfx", api::execute)` angemeldet hat. Der passende Baustein ist [`VfxScriptApi`](../api/pakete/de.swfdtf.vfx-1.md#vfxscriptapi). Dein Code ruft dann in jedem Bild `api.update(dt)` auf und zeichnet die Partikel.
 - **Persistenz im Savegame:** Keine durch die Zeile selbst.
 
 ### Minimalbeispiel

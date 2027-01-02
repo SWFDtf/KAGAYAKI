@@ -1,8 +1,108 @@
-# `de.swfdtf.ai`: UtilityAction.Consideration bis WallSegment
+# `de.swfdtf.ai`: TransmissionLog.Entry bis WallSegment
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `TransmissionLog.Entry`
+
+```text
+static final record TransmissionLog.Entry
+```
+
+Ein Protokolleintrag.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `sequence` | `long` | laufende Nummer ab 1 |
+| `at` | `Instant` | Zeitpunkt laut Uhr des Protokolls |
+| `projectId` | `String` | Projekt, dessen Daten betroffen sind |
+| `providerId` | `String` | Anbieter der Anfrage |
+| `capability` | `String` | angefragte Fähigkeit |
+| `dataScope` | `String` | Beschreibung des Datenumfangs (Zeichenzahl der Eingabe, Parameternamen) |
+| `outcome` | `TransmissionLog.Outcome` | Ergebnis der Anfrage |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Entry(long sequence, Instant at, String projectId, String providerId, String capability, String dataScope, TransmissionLog.Outcome outcome)` | – | `sequence`<br>`at`<br>`projectId`<br>`providerId`<br>`capability`<br>`dataScope`<br>`outcome` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `long sequence()` | – | – | – | – |
+| `Instant at()` | – | – | – | – |
+| `String projectId()` | – | – | – | – |
+| `String providerId()` | – | – | – | – |
+| `String capability()` | – | – | – | – |
+| `String dataScope()` | – | – | – | – |
+| `TransmissionLog.Outcome outcome()` | – | – | – | – |
+
+## `TransmissionLog.Outcome`
+
+```text
+static final enum TransmissionLog.Outcome
+```
+
+Ergebnis einer protokollierten Anfrage.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `SENT` | Anfrage gesendet und beantwortet. |
+| `FAILED` | Anfrage gesendet, Anbieter lieferte keine Antwort. |
+| `BLOCKED_NOT_APPROVED` | Nicht gesendet: Anbieter nicht freigegeben oder Trainingsnutzung nicht deaktiviert. |
+| `BLOCKED_BUDGET` | Nicht gesendet: Monatsbudget erschöpft. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static TransmissionLog.Outcome[] values()` | – | – | – | – |
+| `static TransmissionLog.Outcome valueOf(String name)` | – | `name` | – | – |
+
+## `UtilityAction`
+
+```text
+final record UtilityAction
+```
+
+Kandidaten-Aktion der Utility-AI (`#4432`).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Name |
+| `rank` | `int` | Prioritätsklasse (erste Bewertungsstufe: höherer Rang mit Score `> 0` gewinnt) |
+| `weight` | `double` | Gewicht des Scores (`> 0`) |
+| `considerations` | `List<UtilityAction.Consideration>` | Considerations |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `UtilityAction(String name, int rank, double weight, List<UtilityAction.Consideration> considerations)` | Prüft die Parameter. | `name`: Name<br>`rank`: Rang<br>`weight`: Gewicht<br>`considerations`: Considerations | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int rank()` | – | – | – | – |
+| `double weight()` | – | – | – | – |
+| `List<UtilityAction.Consideration> considerations()` | – | – | – | – |
 
 ## `UtilityAction.Consideration`
 

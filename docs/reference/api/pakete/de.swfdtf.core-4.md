@@ -996,7 +996,7 @@ Kurze Haptik-Klicks für Menüs und Regler (`#2501`). Nicht thread-sicher.
 final class MicroRuntimeBundler
 ```
 
-Baut ein beschnittenes, startbares JAR: nur Klassen, die vom Einstiegspunkt aus erreichbar sind, plus alle Ressourcen und nativen Bibliotheken (`#5609`, Prototyp). Ein JRE ist nicht enthalten. Erreichbarkeit: jede UTF-8-Konstante einer Klasse, die einen vorhandenen Klassennamen oder Deskriptor nennt, zählt als Verweis (auch Zeichenketten für `Class.forName`).
+Baut ein beschnittenes, startbares JAR: nur Klassen, die vom Einstiegspunkt aus erreichbar sind, plus alle Ressourcen und nativen Bibliotheken (shaderc nur, wenn erreichbar; `#5609`, Prototyp). Ein JRE ist nicht enthalten. Erreichbarkeit: jede UTF-8-Konstante einer Klasse, die einen vorhandenen Klassennamen oder Deskriptor nennt, zählt als Verweis (auch Zeichenketten für `Class.forName`).
 
 **Methoden**
 

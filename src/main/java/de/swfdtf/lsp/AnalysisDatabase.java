@@ -355,7 +355,15 @@ public final class AnalysisDatabase {
      */
     public synchronized int evictColdMemos() {
         int before = memos.size();
-        memos.values().removeIf(memo -> memo.verifiedAt < revision);
+        memos.entrySet().removeIf(entry -> {
+            if (entry.getValue().verifiedAt < revision) {
+                if (entry.getKey().kind() == QueryKind.PARSE && entry.getKey().file() != null) {
+                    syntaxTrees.remove(entry.getKey().file());
+                }
+                return true;
+            }
+            return false;
+        });
         return before - memos.size();
     }
 

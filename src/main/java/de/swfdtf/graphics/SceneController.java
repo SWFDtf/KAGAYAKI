@@ -709,6 +709,59 @@ public final class SceneController {
     }
 
     /**
+     * Liefert den tatsächlich wirksamen Dateipfad eines Assets unter Berücksichtigung eines aktiven
+     * Mod-Overlays im {@link TextureManager} ({@code #5844}).
+     *
+     * @param assetPath relativer oder absoluter Asset-Pfad
+     * @return aufgelöster Dateipfad oder {@code null} bei leerem Pfad
+     */
+    public Path getEffectiveAssetPath(String assetPath) {
+        if (assetPath == null || assetPath.isBlank()) {
+            return null;
+        }
+        if (textureManager != null) {
+            return textureManager.resolveAssetPath(assetPath);
+        }
+        Path p = Path.of(assetPath);
+        return (!p.isAbsolute() && projectRoot != null)
+                ? projectRoot.resolve(p).toAbsolutePath().normalize()
+                : p.toAbsolutePath().normalize();
+    }
+
+    /**
+     * Liefert den aktuell wirksamen Dateipfad des aktiven Hintergrundbilds ({@code #5844}).
+     *
+     * @return Dateipfad des Hintergrundbilds (Original oder Mod-Überlagerung) oder {@code null}
+     */
+    public Path getEffectiveBackgroundPath() {
+        if (backgroundNode == null || backgroundNode.getAssetPath() == null) {
+            return null;
+        }
+        return getEffectiveAssetPath(backgroundNode.getAssetPath());
+    }
+
+    /**
+     * Aktualisiert Hintergrund- und Sprite-Texturen nach einem Wechsel des Mod-Overlays sofort ({@code #5844}).
+     */
+    public void refreshActiveAssets() {
+        if (textureManager != null) {
+            textureManager.invalidateOverlayCache();
+        }
+        if (!glTextureUploadEnabled || textureManager == null) {
+            return;
+        }
+        if (backgroundNode != null && backgroundNode.getAssetPath() != null) {
+            backgroundNode.setTexture(textureManager.loadTexture(backgroundNode.getAssetPath()));
+            backgroundNode.setSize(canvasWidth, canvasHeight);
+        }
+        for (SpriteNode sprite : activeSprites.values()) {
+            if (sprite.getAssetPath() != null && !sprite.getAssetPath().isBlank()) {
+                sprite.setTexture(textureManager.loadTexture(sprite.getAssetPath()));
+            }
+        }
+    }
+
+    /**
      * Returns the most recent transition expression requested.
      *
      * @return most recent transition expression requested, or {@code null}

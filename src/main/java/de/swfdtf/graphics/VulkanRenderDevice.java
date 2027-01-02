@@ -23,12 +23,14 @@ import java.util.Objects;
  * Dynamic-Rendering-Befehle (führender Clear → {@code LOAD_OP_CLEAR}, späterer Clear →
  * {@code vkCmdClearAttachments}, GL-Viewport → Vulkan-Viewport mit negativer Höhe, Blend-Modus → Pipeline) und führt
  * sie aus. Pipelines werden je Blend-Modus einmal über das Gerät erzeugt; {@code VkRenderPass}- oder
- * {@code VkFramebuffer}-Objekte entstehen nie. Headless läuft die Ausführung über
- * {@link DynamicRenderingEncoder#replay} auf dem {@link SoftwareRasterizer} mit voller Float-Genauigkeit.</p>
+ * {@code VkFramebuffer}-Objekte entstehen nie. Mit {@link LwjglVulkanDriver} rendert {@link VulkanDynamicRenderer}
+ * echt über {@code vkCmdBeginRendering}; headless läuft die Ausführung über {@link DynamicRenderingEncoder#replay}
+ * auf dem {@link SoftwareRasterizer}.</p>
  */
-public final class VulkanRenderDevice implements RenderDevice {
+public final class VulkanRenderDevice implements RenderDevice, AutoCloseable {
 
     private final VulkanDevice device;
+    private final VulkanDynamicRenderer nativeRenderer;
     private final SoftwareRasterizer rasterizer = new SoftwareRasterizer(false);
     private final Map<RenderBlendMode, Long> pipelines = new EnumMap<>(RenderBlendMode.class);
     private List<DynamicRenderingEncoder.Command> lastCommands = List.of();
@@ -44,6 +46,8 @@ public final class VulkanRenderDevice implements RenderDevice {
         if (!device.isEnabled(VulkanFeature.DYNAMIC_RENDERING)) {
             throw new IllegalArgumentException("VulkanRenderDevice benötigt dynamicRendering");
         }
+        this.nativeRenderer = device.driver() instanceof LwjglVulkanDriver
+                ? new VulkanDynamicRenderer(device) : null;
     }
 
     @Override
@@ -88,7 +92,7 @@ public final class VulkanRenderDevice implements RenderDevice {
         enc.beginRendering("forward", w, h, clears);
         setViewport(enc, h, 0, 0, w, h);
         enc.setScissor(0, 0, w, h);
-        enc.bindPipeline(pipeline(RenderBlendMode.REPLACE), RenderBlendMode.REPLACE);
+        enc.bindPipeline(pipeline(format, RenderBlendMode.REPLACE), RenderBlendMode.REPLACE);
         for (int i = start; i < list.size(); i++) {
             switch (list.get(i)) {
                 case RenderCommandBuffer.Clear c -> enc.clearAttachment(0,
@@ -101,13 +105,17 @@ public final class VulkanRenderDevice implements RenderDevice {
                         enc.setScissor(0, 0, w, h);
                     }
                 }
-                case RenderCommandBuffer.Blend b -> enc.bindPipeline(pipeline(b.mode()), b.mode());
+                case RenderCommandBuffer.Blend b -> enc.bindPipeline(pipeline(format, b.mode()), b.mode());
                 case RenderCommandBuffer.DrawTriangles d -> enc.draw(d.vertices());
             }
         }
         enc.endRendering();
         lastCommands = enc.commands();
-        DynamicRenderingEncoder.replay(lastCommands, name -> target, rasterizer, null);
+        if (nativeRenderer != null) {
+            nativeRenderer.execute(lastCommands, target);
+        } else {
+            DynamicRenderingEncoder.replay(lastCommands, name -> target, rasterizer, null);
+        }
     }
 
     private static void setViewport(DynamicRenderingEncoder enc, int targetHeight, int x, int y, int w, int h) {
@@ -115,7 +123,10 @@ public final class VulkanRenderDevice implements RenderDevice {
         enc.setViewport(x, top + h, w, -h);
     }
 
-    private long pipeline(RenderBlendMode mode) {
+    private long pipeline(GpuTextureFormat format, RenderBlendMode mode) {
+        if (nativeRenderer != null) {
+            return nativeRenderer.ensurePipeline(format, mode);
+        }
         return pipelines.computeIfAbsent(mode, m -> device.createObject(VulkanObjectType.PIPELINE));
     }
 
@@ -134,7 +145,7 @@ public final class VulkanRenderDevice implements RenderDevice {
      * @return Anzahl
      */
     public int pipelineCount() {
-        return pipelines.size();
+        return nativeRenderer != null ? nativeRenderer.pipelineCount() : pipelines.size();
     }
 
     /**
@@ -144,5 +155,13 @@ public final class VulkanRenderDevice implements RenderDevice {
      */
     public VulkanDevice device() {
         return device;
+    }
+
+    /** Gibt ggf. erzeugte Vulkan-GPU-Ressourcen frei; das {@link VulkanDevice} gehört dem Aufrufer. */
+    @Override
+    public void close() {
+        if (nativeRenderer != null) {
+            nativeRenderer.close();
+        }
     }
 }

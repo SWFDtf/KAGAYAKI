@@ -5,11 +5,17 @@ import com.google.gson.JsonObject;
 import de.swfdtf.parser.LayoutResolver;
 import de.swfdtf.parser.VJavaDiagnostic;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * Liefert Diagnosen für Push ({@code publishDiagnostics}) und Pull ({@code textDocument/diagnostic}). Enthalten sind
@@ -22,6 +28,8 @@ final class DiagnosticsProvider {
     private final AnalysisDatabase db;
     private final ProjectIndex index;
     private final Predicate<String> assetExists;
+    private Function<String, Path> assetPathResolver;
+    private Supplier<List<Path>> saveCompatRoots;
     private AssetLinkProvider assetLinks;
     private WritingAssistance writing;
     private QueryCacheSnapshot cache;
@@ -58,6 +66,24 @@ final class DiagnosticsProvider {
      */
     void assetLinks(AssetLinkProvider provider) {
         this.assetLinks = provider;
+    }
+
+    /**
+     * Setzt den Dateiauflöser für tiefere Asset-Prüfungen (Dateikopf-Format und Bildabmessungen, {@code #5267}).
+     *
+     * @param resolver löst einen Asset-Pfad zu einem Dateipfad auf oder liefert {@code null}
+     */
+    void assetPathResolver(Function<String, Path> resolver) {
+        this.assetPathResolver = resolver;
+    }
+
+    /**
+     * Setzt die Arbeitsbereichs-Wurzeln für die Speicherstand-Kompatibilitätsprüfung ({@code #5317}).
+     *
+     * @param roots Lieferant der Workspace-Wurzeln
+     */
+    void saveCompatRoots(Supplier<List<Path>> roots) {
+        this.saveCompatRoots = roots;
     }
 
     /**
@@ -140,12 +166,41 @@ final class DiagnosticsProvider {
                 }
             }
         }
-        out.addAll(AssetReferenceChecker.check(db, uri));
+        out.addAll(AssetReferenceChecker.check(db, uri, assetPathResolver, false));
         out.addAll(LocalizationLinter.diagnostics(db, uri));
         if (writing != null) {
             out.addAll(writing.diagnostics(uri));
         }
+        appendSaveCompatDiagnostics(uri, out);
         return out;
+    }
+
+    private void appendSaveCompatDiagnostics(String uri, List<AnalysisDatabase.Diagnostic> out) {
+        if (saveCompatRoots == null) {
+            return;
+        }
+        var files = db.files();
+        if (files.isEmpty() || !uri.equals(files.iterator().next())) {
+            return;
+        }
+        Map<String, String> allTexts = new LinkedHashMap<>();
+        for (String fileUri : files) {
+            String content = db.fileText(fileUri);
+            if (content != null) {
+                allTexts.put(fileUri, content);
+            }
+        }
+        for (Path root : saveCompatRoots.get()) {
+            try {
+                for (SaveCompatChecker.Warning w : SaveCompatChecker.checkWorkspaceAgainstSaves(
+                        allTexts, root.resolve("saves"))) {
+                    out.add(new AnalysisDatabase.Diagnostic(AnalysisDatabase.Severity.WARNING, w.code(),
+                            w.message() + " Vorschlag: " + w.suggestion(), 1, 1));
+                }
+            } catch (IOException ignored) {
+                // Unlesbare Speicherdateien brechen die übrigen Diagnosen nicht ab.
+            }
+        }
     }
 
     /**

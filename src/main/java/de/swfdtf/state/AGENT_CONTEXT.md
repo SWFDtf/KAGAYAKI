@@ -41,7 +41,7 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `SaveSlotData.SaveMetadata` | `record` | Leichtgewichtige Slot-Metadaten inklusive PNG-Thumbnail-Bytes (`slotId`, `customName`, `savedAt`, `currentLabel`, `dialoguePreview`, `playtimeSeconds`, `gameVersion`, `thumbnailWidth`, `thumbnailHeight`, `thumbnailPng`). |
 | `SaveSlotData.SavedStackFrame` | `record` | Von AST-Objekten entkoppelter Call-/Block-Frame (`labelName`, `statementIndex`, `isCallBoundary`). |
 | `SaveSlotData.SavedScriptPosition` | `record` | Entkoppelter Skript-Ausführungszustand inklusive NVL-Puffer, Voice-Pfad und `SceneController.StageSnapshot`. |
-| `SaveManager` | `final class` | Tier-2-Save/Load-Manager für atomare `.ksav`-Dateien (`saves/<slotId>.ksav`), LWJGL-STB-PNG-Thumbnails (`encodeRgbaToPng`), Seiten-Listing, Quick-Save (`"quick"`) und rotierenden Auto-Save (`auto_1`..`auto_3`). |
+| `SaveManager` | `final class` | Tier-2-Save/Load-Manager für atomare `.ksav`-Dateien (`saves/<slotId>.ksav`), LWJGL-STB-PNG-Thumbnails (`encodeRgbaToPng`), Seiten-Listing, Mod-Listen-Leser (`readSlotActiveMods`, `#5850`), Quick-Save (`"quick"`) und rotierenden Auto-Save (`auto_1`..`auto_3`). |
 | `AchievementManager` | `class` | Verwaltet Achievement-Definitionen (`AchievementDef`), persistenten Unlock-Status über `PersistentAccess`, Toast-Warteschlange (`AchievementToast`) und Unlock-Listener. |
 | `GalleryManager` | `class` | Verwaltet CG-Galerie-Einträge (`GalleryEntry` mit Variationen/Kategorien) und deren persistenten Unlock-Status. |
 | `EndingsManager` | `class` | Verwaltet verzweigte Story-Endings (`EndingDef` mit `parentEndingId`-Baumstruktur) inklusive Completion-Prozentwert. |
@@ -283,6 +283,14 @@ Vollständige 4-Schichten-State-, Rollback-, Save/Load-, Verlaufs-, Meta-Progres
 | `InputMerkleProof` | `final class` | Ausbau-Ziel `#1220`: BLAKE3-Blätter je Eingabeframe, Hash-Kette (`chainNext`), Merkle-Wurzel mit Inklusionsbeweis (`prove`/`verify`). |
 | `LwwElementSet<K, V>` | `final class` | Ausbau-Ziel `#1221`: Last-Writer-Wins-Set für `$`-Variablen mit Lamport-Stempeln, Grabsteinen und Delta (`drainChanges`/`apply`). |
 | `RgaSequence<T>` | `final class` | Ausbau-Ziel `#1221`: RGA für geordnete Listen (Wegpunkte, Splines) mit Zwischenspeicher für fehlende Abhängigkeiten (`insertAfter`/`delete`/`apply`). |
+| `ReplicationPrioritizer` | `final class` | Kapitel 21 (`#5052`): Prioritäts-Akkumulator für Snapshot-Budgets nach Distanz, Wichtigkeit, Wartezeit und Starvation-Boost (`Config`, `EntitySnapshotInfo`, `Allocation`). |
+| `LagCompensator` | `final class` | Kapitel 21 (`#5055`): Server-seitige Trefferprüfung gegen historische OBB-Posen aus `HitboxHistory` mit geklemmtem Rückspulfenster (`RayHit`, `verifyShot`, `raycast`). |
+| `HitboxHistory` | `final class` | Kapitel 21 (`#5056`): SoA-Ringpuffer pro Entität für die letzten 1000 ms mit O(log N)-Suche, linearer/NLERP-Interpolation und allokationsfreier Abfrage (`HitboxPose`, `PoseOut`, `sampleInto`). |
+| `PredictedProjectile` | `final class` | Kapitel 21 (`#5057`): Client-Projektilvorhersage mit Spawn-ID-Abgleich, nahtlosem Verschmelzen ohne Doppel-Spawn, exponentiellem Versatz-Abbau und Timeout (`Authority`, `Snapshot`, `Stats`). |
+| `ErrorSmoother` | `final class` | Kapitel 21 (`#5058`): Visuelle Fehlerglättung nach Reconciliation über exponentielles Abklingen mit Teleport-Snap ohne Veränderung der Simulationsposition (`Config`, `onReconciliation`, `update`). |
+| `RollbackPhysicsAdapter` | `final class` | Kapitel 21 (`#5059`): Deterministischer 2D-Physikkern (Kreise/AABBs, Spatial-Hash-Broadphase, Kontakte + Warm-Start-Cache) mit bitidentischem `KP2D`-Snapshot/Restore und `RollbackStateRing`-Anbindung (`ShapeKind`, `ContactState`). |
+| `RollbackEventFilter` | `final class` | Kapitel 21 (`#5060`): Rollback-sicherer Audio-/VFX-Ereignisfilter zur Duplikat-Unterdrückung bei Resimulation und Stornierung entfallener Vorhersage-Ereignisse (`Kind`, `EventKey`, `Listener`). |
+| `NetReplayRecorder` | `final class` | Kapitel 21 (`#5064`): Deterministische `.kagreplay`-Aufzeichnung (`KRPL`, RLE + CRC32) bestätigter Mehrspieler-Eingaben samt Seed und End-Hash mit allokationsfreier Wiedergabe (`Header`, `ReplaySimulation`, `ReplayData`). |
 
 ## Öffentliche API-Signaturen
 

@@ -36,6 +36,7 @@ public final class ModLoadOrderScreen extends Screen {
     private final Set<String> enabled = new LinkedHashSet<>();
     private final Map<String, UiNode> rows = new LinkedHashMap<>();
     private TextButton apply;
+    private Runnable onApplied;
 
     /**
      * Erzeugt den Screen.
@@ -50,6 +51,17 @@ public final class ModLoadOrderScreen extends Screen {
         addKeyBinding(GLFW.GLFW_KEY_ESCAPE, () -> screens.hideScreen(SCREEN_NAME));
         load();
         setVisible(false);
+    }
+
+    /**
+     * Setzt einen Rückruf, der nach dem Anwenden von Änderungen aufgerufen wird ({@code #5844}).
+     *
+     * @param onApplied Rückruf oder {@code null}
+     * @return {@code this}
+     */
+    public ModLoadOrderScreen setOnApplied(Runnable onApplied) {
+        this.onApplied = onApplied;
+        return this;
     }
 
     @Override
@@ -197,6 +209,9 @@ public final class ModLoadOrderScreen extends Screen {
             library.setOrder(order);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+        if (onApplied != null) {
+            onApplied.run();
         }
         screens.hideScreen(SCREEN_NAME);
     }

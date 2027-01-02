@@ -64,7 +64,7 @@ mit `-XX:ErrorFile=…` (`CrashReporter.errorFileJvmOption`) sicher im Absturzve
 | `CrashDialogModel` | `final class` | Absturzdialog-Zustand: Datenvorschau (Übertragungsbytes), Kommentar, Wahl `SEND`/`DISCARD` (`#5833`). |
 | `CrashDialogModel.Choice` | `enum` | Nutzerwahl `SEND` (überträgt) oder `DISCARD` (überträgt nichts) (`#5833`). |
 | `CrashReport.Kind` | `enum` | `UNCAUGHT_EXCEPTION`, `JVM_FATAL_ERROR`, `NATIVE_SIGNAL`, `UNKNOWN_TERMINATION`. |
-| `CrashReporter` | `final class` | In-Prozess-Handler, Sitzungsdatei, Wächterstart, Sammeln/Upload ausstehender Berichte (`#5824`). |
+| `CrashReporter` | `final class` | In-Prozess-Handler, Sitzungsdatei, Wächterstart, direkte `ScriptRuntime`-Anbindung (`attachScriptRuntime`), Sammeln/Upload ausstehender Berichte (`#5824`, `#5830`). |
 | `CrashWatchdog` | `final class` | Wächterprozess (`main`), Auswertung nach Prozessende, hs_err-Parser (`#5824`). |
 | `ModManifest` | `record` | `mod.toml`-Parser (TOML-Teilmenge) (`#5826`). |
 | `ModManifest.Version` / `ModManifest.VersionRange` | `record` / `record` | SemVer `x.y.z`, Versionsbereich als Konjunktion von Bedingungen. |
@@ -76,7 +76,7 @@ mit `-XX:ErrorFile=…` (`CrashReporter.errorFileJvmOption`) sicher im Absturzve
 | `ModCapability` / `ModCapabilityException` | `enum` / `final class` | Deklarierte Mod-Fähigkeiten und Laufzeitfehler ohne sie (`#5843`). |
 | `ModScriptRunner` / `ModScriptRunner.NetAccess` / `ModScriptRunner.FileAccess` | `final class` | vJava-Mods ohne Java-Blöcke mit fähigkeitsgeprüftem `net`/`fs` (`#5843`). |
 | `InstalledMod` / `ModLibrary` | `record` / `final class` | Installierte Mods, Aktivierungszustand, Ladereihenfolge (`order`/`setOrder` als Wunsch, Abhängigkeiten gehen vor), Abgleich mit Anbietern. |
-| `ModOverlay` | `final class` | Mods als VFS-Ebenen, Pfad-Umleitung für `TextureManager` (`#5844`). |
+| `ModOverlay` | `final class` | Mods als VFS-Ebenen, Pfad-Umleitung für `TextureManager`, Änderungs-Listener für sofortige Aktualisierung (`#5844`). |
 | `ModConflicts` / `ModConflicts.Conflict` / `ModConflicts.Kind` | `final class` / `record` / `enum` | Gleiche Datei oder gleicher Hook, gewinnende Ebene (`#5845`). |
 | `ModProvider` / `ModListing` / `ModInstaller` | `interface` / `record` / `final class` | Gemeinsame Anbieter-Schnittstelle und gehärtete Paketinstallation (`#5847`, `#5848`). |
 | `WorkshopUgc` / `SteamWorkshopProvider` | `interface` / `final class` | Steam-Workshop über UGC-SPI; kein nativer Adapter enthalten (`#5847`). |
@@ -85,7 +85,7 @@ mit `-XX:ErrorFile=…` (`CrashReporter.errorFileJvmOption`) sicher im Absturzve
 | `RemoteConfig.Status` / `RemoteConfig.Source` | `enum` / `@FunctionalInterface` | Ladeergebnis, Dokumentquelle-SPI. |
 | `InstallationId` | `final class` | Rotierbare pseudonyme Installations-ID (zufällige UUID v4, persistiert, `reset()` ersetzt sie) (`#5828`). |
 | `PrivacyRequests` | `final class` | Datenschutzanfragen über die Ingest-API: Export (Art. 15) und Löschung (Art. 17), beide direkt über `LiveOpsTransport`, bewusst ohne Einwilligungs-Schranke, nur für die eigene ID (`#5829`). |
-| `TelemetryRecorder` | `final class` | Sendet Telemetrie nur über `ConsentGatedTransport` (Kategorie `TELEMETRY`), validiert per Schema, als NDJSON (`#5836`, `#5838`). |
+| `TelemetryRecorder` | `final class` | Sendet Telemetrie nur über `ConsentGatedTransport` (Kategorie `TELEMETRY`), validiert per Schema, als NDJSON; optional mit pseudonymer `InstallationId` im Umschlag (außer `ChoiceSelected`) (`#5829`, `#5836`, `#5838`). |
 | `TelemetryEvents.ChapterStep` | `enum` | Kapitelschritt `START`, `COMPLETE`, `ENDING` (`#5836`). |
 | `TelemetryEvents.ChapterProgress` | `record` | Kapitelfortschritt für den Funnel, Version 1 (`#5836`). |
 | `TelemetryEvents.ChoiceSelected` | `record` | Auswahl in einem Menü, nur `menuId` und `choiceIndex`, ohne Sitzungs- oder Installations-ID (`#5837`). |
@@ -93,17 +93,21 @@ mit `-XX:ErrorFile=…` (`CrashReporter.errorFileJvmOption`) sicher im Absturzve
 | `SessionTimer` | `final class` | Sitzungsdauer und Pausen über einen monotonen Takt, ohne Uhrzeit oder Ortszeit; `sessionMillis` zählt nur aktive Zeit (`#5838`). |
 | `FrameHistogram` | `final class` | Lokales Frame-Zeit-Histogramm mit 24 Zweierpotenz-Buckets, Paket `frame_histogram` (`#5839`). |
 | `SceneFrameTimes` | `final class` | Sammelt Histogramme je Szene und liefert nur deren Aggregat-Pakete (`#5839`). |
-| `EventStore` | `interface` | Speicher für validierte Ingest-Zeilen, konfigurierbar (`#5835`). |
-| `EventStore.MemoryStore` / `EventStore.FileStore` | `final class` | Speicher im Arbeitsspeicher bzw. append-only Datei (`#5835`). |
-| `IngestPipeline` | `final class` | Validiert NDJSON-Ereignisse gegen die eingebauten Schemata (Name, Version, exakte Felder, Typen, Enum-Werte), speichert gültige Zeilen und pflegt das Dashboard-Aggregat (`#5835`, `#5837`, `#5838`). |
+| `EventStore` | `interface` | Speicher für validierte Ingest-Zeilen mit Abfrage und Löschung nach `installationId` (`#5829`, `#5835`). |
+| `EventStore.MemoryStore` / `EventStore.FileStore` | `final class` | Speicher im Arbeitsspeicher bzw. Datei mit atomarer Löschung nach ID (`#5829`, `#5835`). |
+| `IngestPipeline` | `final class` | Validiert NDJSON-Ereignisse gegen die eingebauten Schemata (Name, Version, exakte Felder, Typen, Enum-Werte), speichert gültige Zeilen, pflegt das Dashboard-Aggregat und bedient Export/Löschung nach `installationId` (`#5829`, `#5835`, `#5837`, `#5838`). |
 | `IngestPipeline.Result` | `record` | Anzahl gespeicherter und verworfener Zeilen (`#5835`). |
-| `IngestServer` | `final class` | Selbst hostbarer Referenz-Ingest-Server nur auf Loopback mit `POST /v1/events`, `POST /v1/histograms` und `GET /v1/dashboard`; Anfragekörper höchstens 64 KiB, ein Arbeitsthread (`#5835`). |
+| `IngestServer` | `final class` | Selbst hostbarer Referenz-Ingest-Server nur auf Loopback mit `POST /v1/events`, `POST /v1/histograms`, `POST /privacy/export`, `POST /privacy/delete` und `GET /v1/dashboard`; Anfragekörper höchstens 64 KiB, ein Arbeitsthread (`#5829`, `#5835`). |
 | `RemoteFlags` | `final class` | Verbindet `RemoteConfig` mit `flag("name")` der vJava-DSL; unbekannte Namen sind aus (`#5840`). |
 | `ModCatalogEntry` | `record` | Mod-Browser-Eintrag: Installationsangebot (`ModListing`), Name, Bewertung 0–5, Größe, Kurztext (`#5849`). |
 | `ModCatalog` | `interface` | Angebotsquelle des Mod-Browsers, austauschbar; öffnet selbst keine Verbindung (`#5849`). |
 | `ModBrowser` | `final class` | Katalog, Installationsstatus und Installation, die danach die `ModOverlay` neu aufbaut, ohne Neustart (`#5849`). |
 | `NewsItem` | `record` | Bereinigte Ankündigung aus dem Feed: Titel, Datum, Fließtext ohne Markup oder Verweise (`#5851`). |
 | `NewsFeed` | `final class` | Ed25519-signierter Neuigkeiten-Feed mit Cache der signierten Hülle; Abruf über `ANNOUNCEMENTS`-Schranke, keine Bilder, keine Tracking-Pixel (`#5851`). |
+| `ChapterProgressTracker` | `final class` | Bindet `ChapterProgress`-Ereignisse (`START`, `COMPLETE`, `ENDING`) an Labelwechsel und Skriptende der `ScriptRuntime` (`#5836`). |
+| `ConsentAuditLog` / `ConsentAuditLog.Entry` | `final class` / `record` | Lokales Einwilligungsprotokoll mit Zeitstempel, Kategorie, Entscheidung und Datenschutztext-Version; erkennt notwendige Neueinwilligung bei Versionswechsel (`#5853`). |
+| `AgeGateProfile` / `AgeGateProfile.CommunityFeature` | `final class` / `enum` | Altersabfrage mit konfigurierbarem Mindestalter und Jugendschutzprofil; sperrt optionale Datenübertragungen und Community-Funktionen unterhalb der Altersgrenze (`#5854`). |
+| `ClientMetricsAggregator` | `final class` | Clientseitige Datenminimierung: verdichtet Zähler und Histogramme lokal in Minuten-Zeitfenstern (`60_000 ms`) ohne Sub-Minuten-Zeitstempel (`#5856`). |
 
 ## Öffentliche API-Signaturen
 

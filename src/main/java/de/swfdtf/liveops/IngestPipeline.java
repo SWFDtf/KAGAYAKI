@@ -12,6 +12,7 @@ import java.lang.reflect.RecordComponent;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -118,6 +119,40 @@ public final class IngestPipeline {
     }
 
     /**
+     * Exportiert alle gespeicherten Ereignisse einer Installations-ID als JSON (Art. 15 DSGVO, {@code #5829}).
+     *
+     * @param installationId pseudonyme Installations-ID
+     * @return JSON-Dokument mit {@code installationId}, {@code count} und {@code events}
+     * @throws IOException bei Lesefehlern im Speicher
+     */
+    public synchronized String exportByInstallationId(String installationId) throws IOException {
+        List<String> matched = store.findByInstallationId(installationId);
+        JsonObject root = new JsonObject();
+        root.addProperty("installationId", installationId);
+        root.addProperty("count", matched.size());
+        JsonArray events = new JsonArray();
+        for (String line : matched) {
+            JsonObject parsed = parseObject(line);
+            if (parsed != null) {
+                events.add(parsed);
+            }
+        }
+        root.add("events", events);
+        return GSON.toJson(root);
+    }
+
+    /**
+     * Entfernt alle gespeicherten Ereignisse einer Installations-ID (Art. 17 DSGVO, {@code #5829}).
+     *
+     * @param installationId pseudonyme Installations-ID
+     * @return Anzahl gelöschter Ereignisse
+     * @throws IOException bei Schreibfehlern im Speicher
+     */
+    public synchronized long deleteByInstallationId(String installationId) throws IOException {
+        return store.deleteByInstallationId(installationId);
+    }
+
+    /**
      * Liefert das Dashboard als JSON: Auswahlverteilung je Menü, Sitzungsdaten, Kapitelfortschritt, Histogramme.
      *
      * @return JSON-Text
@@ -191,6 +226,10 @@ public final class IngestPipeline {
         JsonElement version = obj.get("v");
         JsonElement fields = obj.get("fields");
         if (!isString(name) || !isNumber(version) || fields == null || !fields.isJsonObject()) {
+            return null;
+        }
+        JsonElement installationId = obj.get("installationId");
+        if (installationId != null && (!isString(installationId) || installationId.getAsString().isBlank())) {
             return null;
         }
         Class<? extends TelemetryEvent> type = BY_KEY.get(name.getAsString() + "@" + version.getAsString());

@@ -1,8 +1,116 @@
-# `de.swfdtf.ui`: FrameBudgetGraph.FrameSample bis ModalElevationShadowPass
+# `de.swfdtf.ui`: FontPairingTester bis MiniInspectorScreen
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `FontPairingTester`
+
+```text
+final class FontPairingTester extends Screen
+```
+
+Schrift-Paarungen und Kontrast im Studio (`#2774`, `Shift+K`): Titel-, Oberflächen- und Dialogschrift gleichzeitig vor den Textbox-Hintergründen, mit WCAG-Stufe.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"font_pairing"` | Name in der Screen-Registry. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FontPairingTester(Path projectDir)` | Erzeugt den Tester. | `projectDir`: Projektwurzel; Schriften unter `assets/fonts` und `fonts` bilden die Paarungen | – |
+
+## `FontPairingTester.Level`
+
+```text
+static final enum FontPairingTester.Level
+```
+
+WCAG-Stufe.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `FAIL` | Nicht erreicht. |
+| `AA` | AA. |
+| `AAA` | AAA. |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static FontPairingTester.Level[] values()` | – | – | – | – |
+| `static FontPairingTester.Level valueOf(String name)` | – | `name` | – | – |
+
+## `Frame`
+
+```text
+class Frame extends UiNode
+```
+
+Styled panel container defaulting to a Dark-Slate `ThemePalette#PANEL_SURFACE` rounded box with a 1px `ThemePalette#BORDER` outline, or rendering a custom `NineSliceDrawable`.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `DEFAULT_CORNER_RADIUS` | `float` | `8.0` | Default corner radius in logical pixels. |
+| `DEFAULT_BORDER_THICKNESS` | `float` | `1.0` | Default border thickness in logical pixels. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Frame()` | Creates a `Frame` with Dark-Slate surface and border styling. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `Frame setNineSlice(NineSliceDrawable nineSlice)` | Attaches a `NineSliceDrawable` texture frame (or `null` to revert to Dark-Slate box). | `nineSlice`: nine-slice drawable (nullable) | `this` | – |
+| `NineSliceDrawable getNineSlice()` | Returns attached `NineSliceDrawable`, or `null`. | – | attached `NineSliceDrawable`, or `null` | – |
+| `Vec2f measure(float availableWidth, float availableHeight)` | – | `availableWidth`<br>`availableHeight` | – | – |
+
+## `FrameBudgetGraph`
+
+```text
+final class FrameBudgetGraph extends UiNode
+```
+
+CPU-Frame-Budget-Graph über die letzten `{@value #HISTORY}` Frames mit zwei Budgetlinien (`#1244`). Oben stehen die Balken (neuester Frame rechts), unten der Call-Tree des per Klick eingefrorenen Ausreißers. Ausreißer sind Frames über dem Hauptbudget (rot); nur sie sind anklickbar. Die Auswahl hält eine eigene Referenz auf den Frame und bleibt deshalb auch bestehen, wenn dieser aus der Historie herausläuft.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `HISTORY` | `int` | `240` | Anzahl gehaltener Frames. |
+| `GRAPH_FRACTION` | `float` | `0.5` | Anteil der Widget-Höhe, den die Balken belegen. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FrameBudgetGraph()` | Erzeugt einen leeren Graphen mit den Budgets 16,6 ms und 8,3 ms. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `FrameBudgetGraph setBudgetsMillis(double budget, double strict)` | Setzt die beiden Budgetlinien. | `budget`: Hauptbudget in ms (darüber gilt ein Frame als Ausreißer)<br>`strict`: strengeres Budget in ms | `this` | `IllegalArgumentException`: wenn nicht `0 < strict <= budget` gilt |
+| `void addFrame(long durationNanos, List<FrameBudgetGraph.Zone> zones)` | Nimmt einen Frame auf; der älteste fällt nach `{@value #HISTORY}` Frames heraus. | `durationNanos`: Frame-Dauer<br>`zones`: Wurzelzonen des Frames | – | – |
+| `void addFrame(FrameProfiler profiler, long durationNanos)` | Übernimmt den zuletzt beendeten Frame eines `FrameProfiler`. | `profiler`: Profiler nach `FrameProfiler#endFrame()`<br>`durationNanos`: Frame-Dauer | – | – |
+| `List<FrameBudgetGraph.FrameSample> frames()` | Frames der Historie, ältester zuerst. | – | Kopie | – |
+| `String barColorHex(FrameBudgetGraph.FrameSample frame)` | Balkenfarbe eines Frames. | `frame`: Frame | Hex-Farbe: rot über dem Hauptbudget, gelb über dem strengen Budget, sonst grün | – |
+| `Rect2f barBounds(int position)` | Bildschirmrechteck des Balkens eines Frames im aktuellen Layout. | `position`: Position in `frames()` | Rechteck in Canvas-Koordinaten | – |
+| `Rect2f graphBounds()` | Fläche der Balken. | – | oberer Teil der Widget-Grenzen | – |
+| `Optional<FrameBudgetGraph.FrameSample> frozenFrame()` | Eingefrorener Ausreißer. | – | Frame, falls per Klick gewählt | – |
+| `List<String> culpritPath()` | Verursachende Zone des eingefrorenen Frames: die Zone mit der größten Eigenzeit. | – | Pfad von der Wurzel bis zur Zone; leer, wenn nichts eingefroren ist oder die meiste Zeit außerhalb aller Zonen liegt | – |
+| `List<String> detailLines()` | Textzeilen des Call-Trees, wie sie unter dem Graphen gezeichnet werden. | – | Zeilen; die verursachende Zone trägt den Zusatz `<== Ursache` | – |
 
 ## `FrameBudgetGraph.FrameSample`
 
@@ -3035,154 +3143,3 @@ Kompakte Leiste über Fenster B bei minimiertem Studio (`#1354`): Play/Pause, Va
 | `TextButton playPauseButton()` | Liefert die Play/Pause-Schaltfläche. | – | Schaltfläche | – |
 | `TextButton reloadButton()` | Liefert die Hot-Reload-Schaltfläche. | – | Schaltfläche | – |
 | `String watchText()` | Liefert den angezeigten Watch-Text. | – | Zeilen `name = wert` | – |
-
-## `MinimapWidget`
-
-```text
-final class MinimapWidget extends UiNode
-```
-
-Minimap-HUD mit Kachel- oder Vektorkarte, Fog-of-War, Blickkegel, Quest-Markern und stufenlosem Zoom (`#1836`). Weltkoordinaten entsprechen Texeln der `FogOfWarMask` (Ursprung oben links). Die Karte wird nur nach Änderungen neu gerastert, die Maske nur im geänderten Rechteck hochgeladen. Der GL-Kontext muss beim Rendern und bei `dispose()` aktuell sein.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MIN_ZOOM` | `float` | `1.0` | Kleinster Zoom (ganze Karte). |
-| `MAX_ZOOM` | `float` | `8.0` | Größter Zoom. |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MinimapWidget(int worldWidth, int worldHeight)` | Erzeugt eine Minimap über einer Karte von `worldWidth × worldHeight` Einheiten. | `worldWidth`: Breite der Fog-Maske<br>`worldHeight`: Höhe der Fog-Maske | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `FogOfWarMask fog()` | Fog-of-War-Maske. | – | Maske | – |
-| `void setTileMap(int columns, int rows, int[] indices, String[] colors)` | Setzt eine Kachelkarte, die die gesamte Welt abdeckt. | `columns`: Spalten<br>`rows`: Zeilen<br>`indices`: Kachelindizes zeilenweise (`columns * rows`)<br>`colors`: Hex-Farbe je Index | – | – |
-| `void addVectorLine(float x0, float y0, float x1, float y1, float width, String colorHex)` | Fügt eine Linie der Vektorkarte hinzu (wird über die Kacheln gezeichnet). | `x0`: Start x<br>`y0`: Start y<br>`x1`: Ende x<br>`y1`: Ende y<br>`width`: Strichbreite in Welteinheiten<br>`colorHex`: Farbe | – | – |
-| `void setPlayer(float x, float y, float heading, float revealRadius)` | Setzt Position und Blickrichtung des Spielers und deckt den Umkreis auf. | `x`: Welt-x<br>`y`: Welt-y<br>`heading`: Grad im Uhrzeigersinn, 0 = nach oben<br>`revealRadius`: Sichtradius in Welteinheiten | – | – |
-| `void setViewCone(float halfAngleDegrees, float length)` | Konfiguriert den Blickkegel. | `halfAngleDegrees`: halber Öffnungswinkel<br>`length`: Länge in Welteinheiten | – | – |
-| `void putMarker(MinimapWidget.QuestMarker marker)` | Setzt oder ersetzt einen Quest-Marker. | `marker`: Marker | – | – |
-| `void removeMarker(String id)` | Entfernt einen Quest-Marker. | `id`: Kennung | – | – |
-| `void setZoom(float value)` | Setzt den Zoom stufenlos. | `value`: Faktor, auf `MIN_ZOOM`..`MAX_ZOOM` begrenzt | – | – |
-| `float zoom()` | Aktueller Zoom. | – | Faktor | – |
-| `Rect2f viewRect()` | Sichtbarer Weltausschnitt: um den Spieler zentriert, an den Kartenrändern geklemmt. | – | Ausschnitt in Welteinheiten | – |
-| `float[] markerScreenPosition(String id)` | Bildschirmposition eines Markers; außerhalb des Ausschnitts wird er an den Rand geklemmt. | `id`: Kennung | Mittelpunkt in Canvas-Koordinaten oder `null`, wenn unbekannt | – |
-| `void uploadFog()` | Lädt nur die geänderte Masken-Region hoch (beim ersten Mal die ganze Textur). Wird von `render` aufgerufen und braucht einen aktuellen GL-Kontext. | – | – | – |
-| `void dispose()` | Gibt Texturen und nativen Puffer frei. | – | – | – |
-
-## `MinimapWidget.QuestMarker`
-
-```text
-static final record MinimapWidget.QuestMarker
-```
-
-Quest-Marker.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | eindeutige Kennung |
-| `x` | `float` | Welt-x |
-| `y` | `float` | Welt-y |
-| `colorHex` | `String` | Farbe |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `QuestMarker(String id, float x, float y, String colorHex)` | – | `id`<br>`x`<br>`y`<br>`colorHex` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `float x()` | – | – | – | – |
-| `float y()` | – | – | – | – |
-| `String colorHex()` | – | – | – | – |
-
-## `MixerConsolePanel`
-
-```text
-final class MixerConsolePanel extends VBox
-```
-
-Mischpult über eine `AudioBusMatrix` (`#2146`): je Bus eine Zeile mit Solo, Mute und Spitzenpegel.
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `MixerConsolePanel(AudioBusMatrix matrix)` | Erzeugt das Pult. | `matrix`: gesteuerte Matrix | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `void refresh()` | Übernimmt Schalter und Spitzenpegel der Matrix in die Anzeige. | – | – | – |
-| `List<MixerConsolePanel.Strip> strips()` | Zeilen in Busreihenfolge. | – | Zeilen | – |
-
-## `MixerConsolePanel.Strip`
-
-```text
-static final record MixerConsolePanel.Strip
-```
-
-Zeile eines Busses.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `bus` | `String` | Busname |
-| `solo` | `TextButton` | Solo-Schalter |
-| `mute` | `TextButton` | Stumm-Schalter |
-| `level` | `TextWidget` | Name und Spitzenpegel |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Strip(String bus, TextButton solo, TextButton mute, TextWidget level)` | – | `bus`<br>`solo`<br>`mute`<br>`level` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String bus()` | – | – | – | – |
-| `TextButton solo()` | – | – | – | – |
-| `TextButton mute()` | – | – | – | – |
-| `TextWidget level()` | – | – | – | – |
-
-## `ModalElevationShadowPass`
-
-```text
-final class ModalElevationShadowPass
-```
-
-Weiche Schlagschatten nach Höhenstufe 1 bis 5 (`#1994`): Breite, Versatz und Deckkraft wachsen mit der Stufe, der Verlauf wird zugleich flacher. Gezeichnet als gestapelte, größer werdende Rechtecke.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_ELEVATION` | `int` | `5` | Höchste Stufe. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static ModalElevationShadowPass.Shadow shadow(int elevation)` | Schatten einer Stufe. | `elevation`: Stufe `1..5` | Form | – |
-| `static void draw(RenderPipeline2D pipeline, Rect2f bounds, float radius, int elevation, float alpha)` | Zeichnet den Schatten unter eine Fläche. | `pipeline`: 2D-Pipeline<br>`bounds`: Fläche<br>`radius`: Eckenradius der Fläche<br>`elevation`: Stufe<br>`alpha`: Deckkraft des Knotens | – | – |

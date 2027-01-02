@@ -1,8 +1,85 @@
-# `de.swfdtf.tools`: ClassObfuscator.Result bis DocTestRunner.Example
+# `de.swfdtf.tools`: ChurnHeatMap.Commit bis DialogScriptGitDiffService.ChangeKind
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
 [Alle Pakete](index.md)
+
+## `ChurnHeatMap.Commit`
+
+```text
+static final record ChurnHeatMap.Commit
+```
+
+Ein Commit mit Zeitpunkt und geänderten Pfaden.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `time` | `Instant` | Commit-Zeitpunkt |
+| `files` | `List<String>` | geänderte Pfade |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Commit(Instant time, List<String> files)` | Macht die Dateiliste unveränderlich. | `time`<br>`files` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `Instant time()` | – | – | – | – |
+| `List<String> files()` | – | – | – | – |
+
+## `ChurnHeatMap.Heat`
+
+```text
+static final record ChurnHeatMap.Heat
+```
+
+Heat-Eintrag einer Datei.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `commits` | `int` | Commits im Fenster |
+| `level` | `int` | Stufe 1 bis `LEVELS`, relativ zur aktivsten Datei im Fenster |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Heat(int commits, int level)` | – | `commits`<br>`level` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `int commits()` | – | – | – | – |
+| `int level()` | – | – | – | – |
+
+## `ClassObfuscator`
+
+```text
+final class ClassObfuscator
+```
+
+Benennt eine Menge von Klassendateien um und entfernt Debug-Angaben. Kein Ersatz für ProGuard: kein Entfernen ungenutzten Codes, keine Verschleierung des Kontrollflusses. Neue Namen hängen nur vom alten Namen ab (Hash), bleiben also über Builds gleich. Namen behalten: Blocktypen (`VJavaUserTypes`, sie stehen in Spielständen), `@Keep`, `@VJava`-Methoden, `@Save`-Felder, Namen von Klassen mit Annotationen aus `de.swfdtf.game` samt Unterklassen, Enum- und Record-Zugriffe sowie alles, was eine Methode außerhalb der Menge überschreibt. Methoden- und Feldnamen werden global je Name behandelt.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ClassObfuscator.Result obfuscate(Map<String, byte[]> classes, Set<String> keep, ClassLoader external)` | Benennt Klassen um und entfernt Debug-Angaben. | `classes`: Binärname zu Klassendatei; nur diese Klassen werden verändert<br>`keep`: zusätzliche Klassen (Binärnamen), die samt Mitgliedern bleiben<br>`external`: Lader für Oberklassen und Schnittstellen außerhalb der Menge | umbenannte Klassen und Zuordnung | – |
+| `static ClassObfuscator.Result obfuscate(Map<String, byte[]> classes, Set<String> keep, Set<String> data, ClassLoader external)` | Wie `obfuscate(Map, Set, ClassLoader)`; fuer `data` bleiben ausserdem Klassen-, Feld- und Parameternamen (sie werden gespeichert), nur Methoden ohne Annotation werden umbenannt. | `classes`: Binärname zu Klassendatei<br>`keep`: Klassen, die samt Mitgliedern bleiben<br>`data`: Klassen, deren Daten ueber Namen gefunden werden (eigene `.java`-Klassen)<br>`external`: Lader für Oberklassen und Schnittstellen außerhalb der Menge | umbenannte Klassen und Zuordnung | – |
 
 ## `ClassObfuscator.Result`
 
@@ -36,6 +113,24 @@ Ergebnis eines Laufs.
 | `Map<String, byte[]> classes()` | – | – | – | – |
 | `Map<String, String> classMapping()` | – | – | – | – |
 | `String mapping()` | – | – | – | – |
+
+## `ClipEditOperations`
+
+```text
+final class ClipEditOperations
+```
+
+Nicht-destruktive Clip-Bearbeitungsoperationen: Trim, Loop-Angleichung, Root-Nullung und Tempo (`#4884`). Alle Methoden lassen den Eingangs-`ClipAsset` unverändert und liefern einen neuen Clip zurück.
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `static ClipAsset trim(ClipAsset clip, int startFrame, int endFrame)` | Schneidet einen Clip auf den Frame-Bereich `[startFrame, endFrame]` (beide inklusiv) zu. | `clip`: Quell-Clip<br>`startFrame`: erster Frame (&ge; 0)<br>`endFrame`: letzter Frame (&ge; `startFrame` und &lt; `frameCount`) | neuer zugeschnittener Clip | – |
+| `static ClipAsset scaleSpeed(ClipAsset clip, float speedFactor)` | Skaliert die Wiedergabegeschwindigkeit eines Clips über Anpassung der Abtastrate. | `clip`: Quell-Clip<br>`speedFactor`: Geschwindigkeitsfaktor (&gt; 0; z. B. `2.0` = doppeltes Tempo) | neuer Clip mit skalierter Rate | – |
+| `static ClipAsset zeroRootHorizontal(ClipAsset clip, int rootBone)` | Nullt die horizontale Root-Translation (`X/Z`) auf die Startposition des ersten Frames. | `clip`: Quell-Clip<br>`rootBone`: Index des Root-Bones | neuer Clip mit genullter horizontaler Root-Translation | – |
+| `static ClipAsset makeLoopable(ClipAsset clip, int blendFrames)` | Gleicht die Endpose eines Clips über die letzten `blendFrames` Frames glatt an die Startpose an, sodass der Rotationssprung am Schleifenpunkt verschwindet. | `clip`: Quell-Clip<br>`blendFrames`: Anzahl der Übergangsframes am Ende (&ge; 2 und &lt; `frameCount`) | neuer loop-angepasster Clip | – |
+| `static float loopSeamMaxAngleDeg(ClipAsset clip)` | Berechnet den maximalen Rotationssprung (in Grad) zwischen dem letzten und ersten Frame eines Clips. | `clip`: Clip | größter Gelenkwinkel-Unterschied in Grad | – |
 
 ## `ClipPreviewViewport`
 
@@ -177,6 +272,39 @@ Strukturierter JSON-Bericht eines CLI-Unterkommandos.
 | `String outputPath()` | – | – | – | – |
 | `List<CliReportSchema.Finding> findings()` | – | – | – | – |
 | `Map<String, Object> metrics()` | – | – | – | – |
+
+## `CloudSaveConflictDialog`
+
+```text
+final class CloudSaveConflictDialog extends Screen implements CloudSaveProvider.ConflictDialog
+```
+
+Modaler Auswahldialog für divergierende Cloud-Spielstände (`#5496`). Zeigt Metadaten und hält die Vorschaubild-Bytes beider Versionen (lokal und Cloud) bereit; die Vorauswahl folgt `CloudSaveProvider.ConflictRequest#preselected()`. Erst ein Klick auf einen der beiden Auswahl-Buttons löst den Konflikt auf. Das Dekodieren und Zeichnen der Vorschaubilder als OpenGL-Texturen ist noch nicht angebunden.
+
+**Felder und Konstanten**
+
+| Name | Typ | Wert | Beschreibung |
+| :--- | :--- | :--- | :--- |
+| `SCREEN_NAME` | `String` | `"cloud_save_conflict_dialog"` | Fester Screen-Name des Konfliktdialogs. |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CloudSaveConflictDialog()` | Erzeugt den zunächst ausgeblendeten Konfliktdialog. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `CompletableFuture<CloudSaveProvider.Choice> choose(CloudSaveProvider.ConflictRequest request)` | – | `request` | – | – |
+| `CloudSaveProvider.ConflictRequest getActiveRequest()` | Liefert die aktuelle Konfliktanfrage oder `null`, wenn kein Konflikt offen ist. | – | aktive Anfrage oder `null` | – |
+| `byte[] getLocalPreviewBytes()` | Liefert die Vorschaubild-Bytes des lokalen Stands. | – | Kopie der lokalen Vorschau-Bytes oder leeres Array ohne aktiven Konflikt | – |
+| `byte[] getCloudPreviewBytes()` | Liefert die Vorschaubild-Bytes des Cloud-Stands. | – | Kopie der Cloud-Vorschau-Bytes oder leeres Array ohne aktiven Konflikt | – |
+| `String getLocalSummaryText()` | Liefert die Zusammenfassung des lokalen Stands. | – | Anzeigetext | – |
+| `String getCloudSummaryText()` | Liefert die Zusammenfassung des Cloud-Stands. | – | Anzeigetext | – |
+| `TextButton getKeepLocalButton()` | Liefert die Schaltfläche zum Behalten des lokalen Stands. | – | Button | – |
+| `TextButton getUseCloudButton()` | Liefert die Schaltfläche zum Übernehmen des Cloud-Stands. | – | Button | – |
 
 ## `ColdBootTimerGate`
 
@@ -440,6 +568,70 @@ Die erzeugte Geschichte in drei Sprachen.
 | `String ink()` | – | – | – | – |
 | `int dialogues()` | – | – | – | – |
 
+## `CompressionErrorView`
+
+```text
+final class CompressionErrorView
+```
+
+Fehlerkarten- und Größenvergleichs-Modell für die Animations-Kompressions-Vorschau (`#4887`). Komprimiert einen `ClipAsset` mit `CompressedClipCodec` gegen eine wählbare Fehlerschwelle, misst den maximalen Positionsfehler je Bone im Modellraum, kodiert jeden Bone als ARGB-Heatmapfarbe und liefert den Größenvergleich gegenüber den Rohdaten.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CompressionErrorView(SkeletonAsset skeleton, ClipAsset clip)` | Erzeugt eine Vorschau und wertet initial mit den Standard-Codec-Einstellungen aus. | `skeleton`: zugehöriges Skelett<br>`clip`: zu analysierender Roh-Clip | `IllegalArgumentException`: bei abweichender Bone-Anzahl |
+| `CompressionErrorView(SkeletonAsset skeleton, ClipAsset clip, float initialThreshold, int segmentFrames, float minLeverArm)` | Erzeugt eine Vorschau mit konfigurierbaren Codec-Parametern. | `skeleton`: Skelett<br>`clip`: Roh-Clip<br>`initialThreshold`: initiale Endeffektor-Fehlerschwelle (&gt; 0)<br>`segmentFrames`: Frames je Segment<br>`minLeverArm`: minimaler Hebelarm | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `CompressionErrorView.Report setThreshold(float threshold)` | Aktualisiert die Fehlerschwelle und berechnet Fehlerkarte sowie Größenvergleich neu. | `threshold`: neue Fehlerschwelle (&gt; 0) | neuer Bericht | – |
+| `CompressionErrorView.Report currentReport()` | Liefert den zuletzt berechneten Bericht. | – | aktueller Bericht | – |
+| `static int errorColorArgb(float error, float threshold)` | Kodiert einen Bone-Fehler relativ zur Schwelle als ARGB-Farbe (Grün → Gelb → Rot). | `error`: gemessener Fehler<br>`threshold`: Fehlerschwelle (&gt; 0) | ARGB-Farbe | – |
+
+## `CompressionErrorView.Report`
+
+```text
+static final record CompressionErrorView.Report
+```
+
+Snapshot einer Kompressions-Auswertung.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `threshold` | `float` | angewendete Fehlerschwelle |
+| `rawBytes` | `long` | Größe der unkomprimierten Rohdaten in Bytes |
+| `compressedBytes` | `long` | Größe des komprimierten Clips in Bytes |
+| `compressionRatio` | `double` | Verhältnis `rawBytes / compressedBytes` |
+| `maxBoneError` | `float` | größter gemessener Positionsfehler über alle Bones |
+| `perBoneError` | `float[]` | maximaler Positionsfehler je Bone |
+| `perBoneColorArgb` | `int[]` | farbcodierte Heatmap (ARGB) je Bone |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `Report(float threshold, long rawBytes, long compressedBytes, double compressionRatio, float maxBoneError, float[] perBoneError, int[] perBoneColorArgb)` | – | `threshold`<br>`rawBytes`<br>`compressedBytes`<br>`compressionRatio`<br>`maxBoneError`<br>`perBoneError`<br>`perBoneColorArgb` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float threshold()` | – | – | – | – |
+| `long rawBytes()` | – | – | – | – |
+| `long compressedBytes()` | – | – | – | – |
+| `double compressionRatio()` | – | – | – | – |
+| `float maxBoneError()` | – | – | – | – |
+| `float[] perBoneError()` | – | – | – | – |
+| `int[] perBoneColorArgb()` | – | – | – | – |
+
 ## `ContextCardBuilder`
 
 ```text
@@ -679,6 +871,174 @@ Ein Kontinuitätsfehler.
 | `String code()` | – | – | – | – |
 | `String message()` | – | – | – | – |
 
+## `ControlRigBuilder`
+
+```text
+final class ControlRigBuilder
+```
+
+Builder für Animator-freundliche Control-Rigs (IK-Handles, Fußroll, Finger-Kurls) (`#4883`). Übersetzt kompakte Steuerparameter auf zugrundeliegende Skelett-Bones. Der Fußroll-Controller aktiviert Ferse (`roll < 0`), Ballen (`0 < roll <= ballBreak`) und Zehen (`ballBreak < roll <= 1`) in exakt geordneter Reihenfolge.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ControlRigBuilder(SkeletonAsset skeleton)` | Erzeugt einen Builder für das angegebene Skelett. | `skeleton`: Ziel-Skelett | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ControlRigBuilder addFootRoll(String name, String heelBoneName, String ballBoneName, String toeBoneName)` | Fügt einen Fußroll-Controller mit Standard-Abrollwinkelgrenzen hinzu. | `name`: Controller-Name<br>`heelBoneName`: Fersen-/Sprunggelenks-Bone<br>`ballBoneName`: Ballen-Bone<br>`toeBoneName`: Zehen-Bone | `this` | – |
+| `ControlRigBuilder addFootRoll(String name, String heelBoneName, String ballBoneName, String toeBoneName, float ballBreak, float maxHeelDeg, float maxBallDeg, float maxToeDeg)` | Fügt einen konfigurierbaren Fußroll-Controller hinzu. | `name`: Controller-Name<br>`heelBoneName`: Fersen-/Sprunggelenks-Bone<br>`ballBoneName`: Ballen-Bone<br>`toeBoneName`: Zehen-Bone<br>`ballBreak`: Übergangswert in `(0, 1)`<br>`maxHeelDeg`: maximaler Fersenwinkel in Grad<br>`maxBallDeg`: maximaler Ballenwinkel in Grad<br>`maxToeDeg`: maximaler Zehenwinkel in Grad | `this` | – |
+| `ControlRigBuilder addFingerCurl(String name, List<String> boneNames, float maxCurlDeg)` | Fügt einen Finger-Kurl-Controller hinzu. | `name`: Controller-Name<br>`boneNames`: Namen der Fingerglieder<br>`maxCurlDeg`: maximaler Beugewinkel je Glied in Grad | `this` | – |
+| `ControlRigBuilder.ControlRig build()` | Erstellt das fertige Control-Rig. | – | Control-Rig | – |
+
+## `ControlRigBuilder.ControlRig`
+
+```text
+static final record ControlRigBuilder.ControlRig
+```
+
+Gebautes Control-Rig mit unveränderlichen Controller-Listen.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `skeleton` | `SkeletonAsset` | Ziel-Skelett |
+| `footRolls` | `List<ControlRigBuilder.FootRollControl>` | Fußroll-Controller |
+| `fingerCurls` | `List<ControlRigBuilder.FingerCurlControl>` | Finger-Kurl-Controller |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `ControlRig(SkeletonAsset skeleton, List<ControlRigBuilder.FootRollControl> footRolls, List<ControlRigBuilder.FingerCurlControl> fingerCurls)` | – | `skeleton`<br>`footRolls`<br>`fingerCurls` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `SkeletonAsset skeleton()` | – | – | – | – |
+| `List<ControlRigBuilder.FootRollControl> footRolls()` | – | – | – | – |
+| `List<ControlRigBuilder.FingerCurlControl> fingerCurls()` | – | – | – | – |
+
+## `ControlRigBuilder.FingerCurlControl`
+
+```text
+static final record ControlRigBuilder.FingerCurlControl
+```
+
+Finger-Kurl-Steuerung über beliebig viele Fingerglieder.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Controller-Name |
+| `boneIndices` | `int[]` | Bone-Indizes der Glieder |
+| `maxCurlDeg` | `float` | maximaler Beugewinkel je Glied in Grad (&gt; 0) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FingerCurlControl(String name, int[] boneIndices, float maxCurlDeg)` | Validiert Name, Glieder und Winkel. | `name`: Controller-Name<br>`boneIndices`: Bone-Indizes (defensiv kopiert)<br>`maxCurlDeg`: maximaler Beugewinkel je Glied | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void apply(PoseBuffer pose, int poseIndex, float curl)` | Wendet den Kurl-Wert `[0, 1]` auf alle Fingerglieder an. | `pose`: Zielpuffer<br>`poseIndex`: Pose-Index<br>`curl`: Beugung in `[0, 1]` | – | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int[] boneIndices()` | – | – | – | – |
+| `float maxCurlDeg()` | – | – | – | – |
+
+## `ControlRigBuilder.FootRollAngles`
+
+```text
+static final record ControlRigBuilder.FootRollAngles
+```
+
+Berechnete Gelenkwinkel des Fußroll-Controllers in Grad.
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `heelDeg` | `float` | Fersen-Kippwinkel (&ge; 0 bei negativem Roll) |
+| `ballDeg` | `float` | Ballen-Abrollwinkel (&ge; 0 ab `roll > 0`) |
+| `toeDeg` | `float` | Zehen-Abrollwinkel (&ge; 0 ab `roll > ballBreak`) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FootRollAngles(float heelDeg, float ballDeg, float toeDeg)` | – | `heelDeg`<br>`ballDeg`<br>`toeDeg` | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `float heelDeg()` | – | – | – | – |
+| `float ballDeg()` | – | – | – | – |
+| `float toeDeg()` | – | – | – | – |
+
+## `ControlRigBuilder.FootRollControl`
+
+```text
+static final record ControlRigBuilder.FootRollControl
+```
+
+Fußroll-Steuerung über drei geordnete Gelenke (Ferse, Ballen, Zehe).
+
+**Komponenten**
+
+| Name | Typ | Beschreibung |
+| :--- | :--- | :--- |
+| `name` | `String` | Controller-Name |
+| `heelBone` | `int` | Index des Fersen-/Sprunggelenks |
+| `ballBone` | `int` | Index des Ballen-Bones |
+| `toeBone` | `int` | Index des Zehen-Bones |
+| `ballBreak` | `float` | Übergangswert in `(0, 1)` vom Ballen auf die Zehe |
+| `maxHeelDeg` | `float` | maximaler Fersenwinkel in Grad (&gt; 0) |
+| `maxBallDeg` | `float` | maximaler Ballenwinkel in Grad (&gt; 0) |
+| `maxToeDeg` | `float` | maximaler Zehenwinkel in Grad (&gt; 0) |
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `FootRollControl(String name, int heelBone, int ballBone, int toeBone, float ballBreak, float maxHeelDeg, float maxBallDeg, float maxToeDeg)` | Validiert Name und Winkelparameter. | `name`: Controller-Name<br>`heelBone`: Fersen-Bone<br>`ballBone`: Ballen-Bone<br>`toeBone`: Zehen-Bone<br>`ballBreak`: Übergangswert in `(0, 1)`<br>`maxHeelDeg`: maximaler Fersenwinkel<br>`maxBallDeg`: maximaler Ballenwinkel<br>`maxToeDeg`: maximaler Zehenwinkel | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `ControlRigBuilder.FootRollAngles evaluate(float roll)` | Berechnet die geordneten Abrollwinkel für `roll ∈ [-1, 1]`. | `roll`: Steuerwert (geklemmt auf `[-1, 1]`) | Winkel für Ferse, Ballen und Zehe in Grad | – |
+| `ControlRigBuilder.FootRollAngles apply(PoseBuffer pose, int poseIndex, float roll)` | Wendet die Fußroll-Winkel als lokale X-Rotationen auf einen `PoseBuffer` an. | `pose`: Zielpuffer<br>`poseIndex`: Pose-Index<br>`roll`: Steuerwert in `[-1, 1]` | angewendete Winkel | – |
+| `final String toString()` | – | – | – | – |
+| `final int hashCode()` | – | – | – | – |
+| `final boolean equals(Object o)` | – | `o` | – | – |
+| `String name()` | – | – | – | – |
+| `int heelBone()` | – | – | – | – |
+| `int ballBone()` | – | – | – | – |
+| `int toeBone()` | – | – | – | – |
+| `float ballBreak()` | – | – | – | – |
+| `float maxHeelDeg()` | – | – | – | – |
+| `float maxBallDeg()` | – | – | – | – |
+| `float maxToeDeg()` | – | – | – | – |
+
 ## `CoopGateStarter`
 
 ```text
@@ -880,6 +1240,37 @@ Interaktive Kalibrierung des CRT-Filters mit Testbild (`#1542`): Phosphor-Layout
 | `String toVJava()` | Erzeugt das Preset; jeder Wert heißt wie sein Shader-Uniform. | – | `.vjava`-Quelltext | – |
 | `void export(Path file)` | Schreibt das Preset. | `file`: Zieldatei | – | `IOException`: bei Schreibfehlern |
 | `void layout(Rect2f resolvedBounds)` | – | `resolvedBounds` | – | – |
+
+## `CurvePresetShelf`
+
+```text
+final class CurvePresetShelf
+```
+
+Projektweite Ablage für speicherbare VFX-Kurven- und Farbverlaufsvorlagen (`#4908`). Serialisiert benannte `BezierCurve`- und `ColorGradient`-Presets als menschenlesbares JSON, sodass Vorlagen nach einem Studio-Neustart exakt wiederhergestellt werden.
+
+**Konstruktoren**
+
+| Signatur | Beschreibung | Argumente | Exceptions |
+| :--- | :--- | :--- | :--- |
+| `CurvePresetShelf()` | Erzeugt eine leere Preset-Ablage. | – | – |
+
+**Methoden**
+
+| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
+| :--- | :--- | :--- | :--- | :--- |
+| `void saveCurvePreset(String name, BezierCurve curve)` | Speichert oder aktualisiert ein Kurven-Preset unter dem angegebenen Namen. | `name`: eindeutiger Preset-Name<br>`curve`: Bezier-Kurve | – | `IllegalArgumentException`: bei leerem Namen |
+| `BezierCurve curvePreset(String name)` | Liefert ein gespeichertes Kurven-Preset. | `name`: Preset-Name | Kurve oder `null`, falls nicht vorhanden | – |
+| `boolean removeCurvePreset(String name)` | Entfernt ein Kurven-Preset. | `name`: Preset-Name | `true`, wenn ein Eintrag entfernt wurde | – |
+| `Set<String> curveNames()` | Liefert die Namen aller gespeicherten Kurven-Presets in Einfügereihenfolge. | – | unveränderliche Namensmenge | – |
+| `void saveGradientPreset(String name, ColorGradient gradient)` | Speichert oder aktualisiert ein Farbverlaufs-Preset unter dem angegebenen Namen. | `name`: eindeutiger Preset-Name<br>`gradient`: Farbverlauf | – | `IllegalArgumentException`: bei leerem Namen |
+| `ColorGradient gradientPreset(String name)` | Liefert ein gespeichertes Farbverlaufs-Preset. | `name`: Preset-Name | Farbverlauf oder `null`, falls nicht vorhanden | – |
+| `boolean removeGradientPreset(String name)` | Entfernt ein Farbverlaufs-Preset. | `name`: Preset-Name | `true`, wenn ein Eintrag entfernt wurde | – |
+| `Set<String> gradientNames()` | Liefert die Namen aller gespeicherten Farbverlaufs-Presets in Einfügereihenfolge. | – | unveränderliche Namensmenge | – |
+| `String toJson()` | Serialisiert die gesamte Preset-Ablage als JSON-Text. | – | JSON-String | – |
+| `void save(Path path)` | Speichert die Preset-Ablage atomar in die angegebene JSON-Datei. | `path`: Zieldatei | – | `IOException`: bei Schreibfehlern |
+| `static CurvePresetShelf fromJson(String json)` | Lädt eine Preset-Ablage aus einem JSON-Text. | `json`: JSON-String | geladene Preset-Ablage | `IllegalArgumentException`: bei ungültiger Formatversion oder fehlenden Feldern |
+| `static CurvePresetShelf load(Path path)` | Lädt eine Preset-Ablage von Disk. | `path`: Quelldatei | geladene Preset-Ablage | `IOException`: bei Lesefehlern |
 
 ## `CycloneDxSbomGenerator`
 
@@ -2575,517 +2966,3 @@ Granular change classification for a label or dialogue/choice entry.
 | :--- | :--- | :--- | :--- | :--- |
 | `static DialogScriptGitDiffService.ChangeKind[] values()` | – | – | – | – |
 | `static DialogScriptGitDiffService.ChangeKind valueOf(String name)` | – | `name` | – | – |
-
-## `DialogScriptGitDiffService.LabelDiff`
-
-```text
-static final record DialogScriptGitDiffService.LabelDiff
-```
-
-Aggregated dialogue and choice delta for one modified/added/removed label.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `labelName` | `String` | script label name |
-| `sourceFile` | `String` | project-relative `.vjava` path |
-| `kind` | `DialogScriptGitDiffService.ChangeKind` | overall label change classification |
-| `lineDiffs` | `List<DialogScriptGitDiffService.LineDiff>` | changed dialogue lines within this label |
-| `addedChoices` | `List<String>` | menu choices present in working script but absent in `HEAD` |
-| `removedChoices` | `List<String>` | menu choices present in `HEAD` but absent in working script |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LabelDiff(String labelName, String sourceFile, DialogScriptGitDiffService.ChangeKind kind, List<DialogScriptGitDiffService.LineDiff> lineDiffs, List<String> addedChoices, List<String> removedChoices)` | Normalizes null collections to immutable empty lists. | `labelName`<br>`sourceFile`<br>`kind`<br>`lineDiffs`<br>`addedChoices`<br>`removedChoices` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String labelName()` | – | – | – | – |
-| `String sourceFile()` | – | – | – | – |
-| `DialogScriptGitDiffService.ChangeKind kind()` | – | – | – | – |
-| `List<DialogScriptGitDiffService.LineDiff> lineDiffs()` | – | – | – | – |
-| `List<String> addedChoices()` | – | – | – | – |
-| `List<String> removedChoices()` | – | – | – | – |
-
-## `DialogScriptGitDiffService.LineDiff`
-
-```text
-static final record DialogScriptGitDiffService.LineDiff
-```
-
-Difference on a single dialogue line within a changed label.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `lineNumber` | `int` | 1-based line number in the working (or `HEAD` if removed) script |
-| `kind` | `DialogScriptGitDiffService.ChangeKind` | line change kind |
-| `beforeLine` | `String` | previous dialogue line text (empty when added) |
-| `afterLine` | `String` | new dialogue line text (empty when removed) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `LineDiff(int lineNumber, DialogScriptGitDiffService.ChangeKind kind, String beforeLine, String afterLine)` | Normalizes optional strings. | `lineNumber`<br>`kind`<br>`beforeLine`<br>`afterLine` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int lineNumber()` | – | – | – | – |
-| `DialogScriptGitDiffService.ChangeKind kind()` | – | – | – | – |
-| `String beforeLine()` | – | – | – | – |
-| `String afterLine()` | – | – | – | – |
-
-## `DialogScriptGitDiffService.ScriptDiffReport`
-
-```text
-static final record DialogScriptGitDiffService.ScriptDiffReport
-```
-
-Story-review diff report listing exclusively changed labels with paging helpers.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `changedLabels` | `List<DialogScriptGitDiffService.LabelDiff>` | ordered list of changed, added, or removed labels |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `ScriptDiffReport(List<DialogScriptGitDiffService.LabelDiff> changedLabels)` | Copies changed label list defensively. | `changedLabels` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `List<DialogScriptGitDiffService.LabelDiff> page(int pageIndex, int pageSize)` | Returns a single page slice of changed labels for paginated Studio reviews. | `pageIndex`: zero-based page index<br>`pageSize`: maximum labels per page (`> 0`) | immutable sublist of `LabelDiff` entries for the requested page | – |
-| `int totalPages(int pageSize)` | Computes total page count for `pageSize`. | `pageSize`: labels per page (`> 0`) | number of pages (`>= 0`) | – |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<DialogScriptGitDiffService.LabelDiff> changedLabels()` | – | – | – | – |
-
-## `DialogTreeMonteCarlo`
-
-```text
-final class DialogTreeMonteCarlo
-```
-
-Simuliert gewichtete Spieldurchläufe eines Dialogbaums und zählt die erreichten Endings (`#1378`). Ein Durchlauf wählt in jedem `Step` zufällig eine `Option` nach Gewicht, wendet deren Zustandsänderungen an und prüft danach die Endings in Reihenfolge. Das erste Ending, dessen Bedingung zutrifft, wird gezählt. Endings ohne Treffer erzeugen eine Balance-Warnung. Der Zufall ist seed-basiert und daher reproduzierbar.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `DEFAULT_RUNS` | `int` | `10000` | Standardanzahl an Durchläufen aus `#1378`. |
-| `NO_ENDING` | `String` | `"(kein Ending)"` | Schlüssel im Ergebnis für Durchläufe, die kein Ending erreichen. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static DialogTreeMonteCarlo.Report simulate(List<DialogTreeMonteCarlo.Step> steps, List<DialogTreeMonteCarlo.Ending> endings, int runs, long seed)` | Simuliert den Dialogbaum. | `steps`: Entscheidungspunkte in Reihenfolge<br>`endings`: mögliche Endings in Prioritätsreihenfolge<br>`runs`: Anzahl der Durchläufe<br>`seed`: Zufallsseed | Trefferkarte und Warnungen | – |
-
-## `DialogTreeMonteCarlo.Ending`
-
-```text
-static final record DialogTreeMonteCarlo.Ending
-```
-
-Ende des Dialogs mit Bedingung über den Endzustand.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `id` | `String` | Kennung des Endings |
-| `condition` | `Predicate<Map<String, Integer>>` | Bedingung über die Zustandsvariablen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Ending(String id, Predicate<Map<String, Integer>> condition)` | – | `id`<br>`condition` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String id()` | – | – | – | – |
-| `Predicate<Map<String, Integer>> condition()` | – | – | – | – |
-
-## `DialogTreeMonteCarlo.Option`
-
-```text
-static final record DialogTreeMonteCarlo.Option
-```
-
-Wahlmöglichkeit mit Gewicht und Zustandsänderungen.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `weight` | `double` | relatives Gewicht, muss größer als 0 sein |
-| `effect` | `Map<String, Integer>` | Zustandsvariable auf Zuwachs (kann leer sein) |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Option(double weight, Map<String, Integer> effect)` | Macht die Wirkung unveränderlich. | `weight`<br>`effect` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `double weight()` | – | – | – | – |
-| `Map<String, Integer> effect()` | – | – | – | – |
-
-## `DialogTreeMonteCarlo.Report`
-
-```text
-static final record DialogTreeMonteCarlo.Report
-```
-
-Ergebnis einer Simulation.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `runs` | `int` | Anzahl der Durchläufe |
-| `hits` | `Map<String, Integer>` | Trefferzahl je Ending in der Reihenfolge der Eingabe, zuletzt `NO_ENDING` |
-| `warnings` | `List<String>` | Balance-Warnungen für Endings ohne Treffer |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Report(int runs, Map<String, Integer> hits, List<String> warnings)` | Macht Trefferkarte und Warnungen unveränderlich. | `runs`<br>`hits`<br>`warnings` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int runs()` | – | – | – | – |
-| `Map<String, Integer> hits()` | – | – | – | – |
-| `List<String> warnings()` | – | – | – | – |
-
-## `DialogTreeMonteCarlo.Step`
-
-```text
-static final record DialogTreeMonteCarlo.Step
-```
-
-Entscheidungspunkt mit mindestens einer Option.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `options` | `List<DialogTreeMonteCarlo.Option>` | Optionen |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Step(List<DialogTreeMonteCarlo.Option> options)` | Macht die Optionsliste unveränderlich und prüft, dass sie nicht leer ist. | `options` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `List<DialogTreeMonteCarlo.Option> options()` | – | – | – | – |
-
-## `DocSandboxRunner`
-
-```text
-final class DocSandboxRunner
-```
-
-Doku-Sandbox-Runner für eingebettete vJava-Beispiele (`#3239`). Jeder `vjava`-Block aus den Markdown-Dateien unter `docs` wird mit `VJavaParser` übersetzt. Fragmente (mit `<!-- verify: skip -->` markiert) werden wie im Referenzgenerator in ein `label`-Gerüst gelegt, falls der Block ohne Gerüst nicht übersetzbar ist. Die Ausgabe ist der SHA-256 der kanonischen Darstellung von `de.swfdtf.parser.VJavaAst.ScriptFileAst`; sie ist deterministisch, weil der Parser keine Zufallswerte und keine Zeitstempel verwendet. Der lokale Worker `startWorker()` hört nur auf die Loopback-Adresse und bietet eine interaktive HTML-Oberfläche (`GET /`), die eingebetteten Snippets als JSON (`GET /snippets`), den Text-Digest (`POST /run`) sowie eine deterministische PNG-Szenenvorschau (`POST /preview`) über `PngImageCodec`. Er ist keine Netzwerkdienst-Schnittstelle: Eingaben sind nicht vertrauenswürdig, es gibt ein Größenlimit von `{@value #MAX_BODY_BYTES}` Byte, und Antworten enthalten nur Digest, Vorschau-PNG oder Fehlermeldung.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `MAX_BODY_BYTES` | `int` | `1048576` | Größenlimit für einen eingehenden Snippet-Body in Byte. |
-| `PREVIEW_WIDTH` | `int` | `240` | Breite der deterministischen Szenenvorschau in Pixeln. |
-| `PREVIEW_HEIGHT` | `int` | `135` | Höhe der deterministischen Szenenvorschau in Pixeln. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<DocSandboxRunner.Outcome> runAll(Path docsDir)` | Führt alle `vjava`-Blöcke der Markdown-Dateien in `docsDir` und ihren Unterordnern aus. | `docsDir`: Dokumentationsordner | Ergebnisse in Dateireihenfolge und Blockreihenfolge | `IOException`: bei Lesefehlern |
-| `static List<DocSandboxRunner.Block> vjavaBlocks(Path docsDir)` | Sammelt alle `vjava`-Blöcke der Markdown-Dateien in `docsDir` mit Unterordnern. Die Einrückung des Zauns wird je Zeile abgezogen, wie es CommonMark vorsieht; so stehen Blöcke in Listen korrekt am Zeilenanfang. | `docsDir`: Dokumentationsordner | Blöcke in Dateireihenfolge und Blockreihenfolge | `IOException`: bei Lesefehlern |
-| `static DocSandboxRunner.Outcome run(String location, String source)` | Übersetzt ein einzelnes Snippet und liefert den Digest oder die Fehlermeldung. | `location`: Herkunft für die Ausgabe<br>`source`: vJava-Quelltext | Ergebnis, nie `null` | – |
-| `static byte[] previewPng(String source)` | Rendert für ein gültiges vJava-Snippet eine deterministische `{@value #PREVIEW_WIDTH}`×`{@value #PREVIEW_HEIGHT}` PNG-Szenenvorschau ohne OpenGL oder `java.awt`. | `source`: vJava-Quelltext | deterministische PNG-Bytes | `IllegalArgumentException`: wenn das Snippet nicht übersetzt werden kann |
-| `static HttpServer startWorker()` | Startet den lokalen Worker auf `127.0.0.1` mit zufälligem freien Port und Dokumentationsordner `docs`. | – | laufender Server; Aufrufer ruft `HttpServer#stop(int)` | `IOException`: wenn der Port nicht gebunden werden kann |
-| `static HttpServer startWorker(Path docsDir, int port)` | Startet den lokalen Worker auf `127.0.0.1` mit konfigurierbarem Dokumentationsordner und Port. | `docsDir`: Dokumentationsordner für `GET /` und `GET /snippets`<br>`port`: Port (`0` für zufälligen freien Port) | laufender Server; Aufrufer ruft `HttpServer#stop(int)` | `IOException`: wenn der Port nicht gebunden werden kann |
-| `static void main(String[] args)` | Kommandozeileneinstieg zum Start des lokalen Sandbox-Workers. | `args`: optional `[--docs <Ordner>] [--port <Port>]` | – | `IOException`: bei Start- oder Lesefehlern |
-
-## `DocSandboxRunner.Block`
-
-```text
-static final record DocSandboxRunner.Block
-```
-
-Ein vJava-Block aus der Dokumentation.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `location` | `String` | Herkunft, z. B. `sprachreferenz.md:42` |
-| `source` | `String` | Quelltext ohne Zaun-Einrückung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Block(String location, String source)` | – | `location`<br>`source` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String location()` | – | – | – | – |
-| `String source()` | – | – | – | – |
-
-## `DocSandboxRunner.Outcome`
-
-```text
-static final record DocSandboxRunner.Outcome
-```
-
-Ergebnis eines Snippet-Laufs.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `location` | `String` | Herkunft, z. B. `sprachreferenz.md:42` |
-| `digest` | `String` | SHA-256 der kanonischen Ausgabe, `null` bei Fehler |
-| `error` | `String` | Fehlermeldung, `null` bei Erfolg |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Outcome(String location, String digest, String error)` | – | `location`<br>`digest`<br>`error` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `String location()` | – | – | – | – |
-| `String digest()` | – | – | – | – |
-| `String error()` | – | – | – | – |
-
-## `DocSnippetVerifier`
-
-```text
-final class DocSnippetVerifier
-```
-
-Prüft die Codeblöcke der Dokumentation gegen die aktuelle Engine-API (#3240). `` ```java ``-Blöcke werden mit dem JDK-Compiler gegen den Laufzeit-Klassenpfad übersetzt; Imports stehen oben, der restliche Inhalt wird in eine Klasse gelegt. `` ```vjava ``-Blöcke laufen durch den `VJavaLinter`. Ein Block, dem unmittelbar eine Zeile `<!-- verify: skip ... -->` vorausgeht, ist ein bewusst unvollständiges Fragment und wird nicht geprüft; die Anzahl wird ausgegeben.
-
-**Felder und Konstanten**
-
-| Name | Typ | Wert | Beschreibung |
-| :--- | :--- | :--- | :--- |
-| `SKIP_MARKER` | `String` | `"<!-- verify: skip"` | Markierung, die einen Block als nicht prüfbares Fragment kennzeichnet. |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<DocSnippetVerifier.Snippet> extract(Path markdown)` | Extrahiert alle `java`- und `vjava`-Blöcke einer Markdown-Datei. | `markdown`: Datei | Blöcke, auch übersprungene (ohne Marker-Auswertung hier, siehe `verifyAll(Path)`) | `IOException`: bei Lesefehlern |
-| `static DocSnippetVerifier.Result verifyAll(Path docsDir)` | Prüft alle `.md`-Dateien in `docsDir` und seinen Unterordnern. | `docsDir`: Dokumentationsordner | Ergebnis mit Fehlschlägen | `IOException`: bei Lese- oder Schreibfehlern im Arbeitsverzeichnis |
-| `static void main(String[] args)` | Einstieg für Gradle (`verifyDocSnippets`). Beendet den Prozess mit 1 bei Fehlschlägen. | `args`: optional: Dokumentationsordner (Standard: `docs`) | – | `IOException`: bei Lesefehlern |
-
-## `DocSnippetVerifier.Failure`
-
-```text
-static final record DocSnippetVerifier.Failure
-```
-
-Ein fehlgeschlagener Block mit Diagnose.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `snippet` | `DocSnippetVerifier.Snippet` | betroffener Block |
-| `message` | `String` | Fehlermeldung |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Failure(DocSnippetVerifier.Snippet snippet, String message)` | – | `snippet`<br>`message` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `DocSnippetVerifier.Snippet snippet()` | – | – | – | – |
-| `String message()` | – | – | – | – |
-
-## `DocSnippetVerifier.Result`
-
-```text
-static final record DocSnippetVerifier.Result
-```
-
-Ergebnis eines Laufs über alle Markdown-Dateien.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `checked` | `int` | Anzahl geprüfter Blöcke |
-| `skipped` | `int` | Anzahl als Fragment übersprungener Blöcke |
-| `failures` | `List<DocSnippetVerifier.Failure>` | fehlgeschlagene Blöcke |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Result(int checked, int skipped, List<DocSnippetVerifier.Failure> failures)` | – | `checked`<br>`skipped`<br>`failures` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `int checked()` | – | – | – | – |
-| `int skipped()` | – | – | – | – |
-| `List<DocSnippetVerifier.Failure> failures()` | – | – | – | – |
-
-## `DocSnippetVerifier.Snippet`
-
-```text
-static final record DocSnippetVerifier.Snippet
-```
-
-Ein extrahierter Codeblock.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `file` | `Path` | Markdown-Datei |
-| `line` | `int` | Zeilennummer der öffnenden Zeile |
-| `lang` | `String` | Sprache (`java` oder `vjava`) |
-| `code` | `String` | Blockinhalt |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Snippet(Path file, int line, String lang, String code)` | – | `file`<br>`line`<br>`lang`<br>`code` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path file()` | – | – | – | – |
-| `int line()` | – | – | – | – |
-| `String lang()` | – | – | – | – |
-| `String code()` | – | – | – | – |
-
-## `DocTestRunner`
-
-```text
-final class DocTestRunner
-```
-
-Führt die Code-Blöcke (`` ```vjava ``) in `///`-Dokumentationskommentaren als Tests aus (`#5364`). Jedes Beispiel wird mit dem echten Parser, Typprüfer und Interpreter der Kernsprache als Funktionsrumpf im Modul seiner Datei übersetzt und ausgeführt; es sieht also alle Deklarationen dieser Datei. Eine Zeile `ausdruck // => wert` prüft zusätzlich die Textdarstellung des Ergebnisses. Fehler werden mit Datei und Zeilennummer im Original gemeldet.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `static List<DocTestRunner.Example> extract(Path file, String source)` | Sammelt die Beispiele eines Quelltexts. | `file`: Quelldatei<br>`source`: Quelltext | Beispiele in Dokumentreihenfolge | – |
-| `static DocTestRunner.Report run(Path root)` | Führt alle Beispiele aller `.vjava`-Dateien aus. | `root`: Datei oder Verzeichnis (rekursiv) | Ergebnis | `IOException`: bei Lesefehlern |
-| `static void main(String[] args)` | Kommandozeileneinstieg: `DocTestRunner <datei\|verzeichnis>`. | `args`: Argumente | – | `IOException`: bei Lesefehlern |
-
-## `DocTestRunner.Example`
-
-```text
-static final record DocTestRunner.Example
-```
-
-Ein Beispiel aus einem Doc-Kommentar.
-
-**Komponenten**
-
-| Name | Typ | Beschreibung |
-| :--- | :--- | :--- |
-| `file` | `Path` | Quelldatei |
-| `fenceLine` | `int` | 1-basierte Zeile des öffnenden Zauns |
-| `lines` | `List<String>` | Code-Zeilen (Zeile `i` steht in der Datei bei `fenceLine + 1 + i`) |
-| `closed` | `boolean` | ob der Zaun geschlossen wurde |
-
-**Konstruktoren**
-
-| Signatur | Beschreibung | Argumente | Exceptions |
-| :--- | :--- | :--- | :--- |
-| `Example(Path file, int fenceLine, List<String> lines, boolean closed)` | Kopiert die Zeilen. | `file`<br>`fenceLine`<br>`lines`<br>`closed` | – |
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `final String toString()` | – | – | – | – |
-| `final int hashCode()` | – | – | – | – |
-| `final boolean equals(Object o)` | – | `o` | – | – |
-| `Path file()` | – | – | – | – |
-| `int fenceLine()` | – | – | – | – |
-| `List<String> lines()` | – | – | – | – |
-| `boolean closed()` | – | – | – | – |
