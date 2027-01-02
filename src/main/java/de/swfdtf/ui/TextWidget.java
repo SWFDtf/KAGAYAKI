@@ -5,6 +5,7 @@ import de.swfdtf.graphics.RenderPipeline2D;
 import de.swfdtf.graphics.StyledTextLayout;
 import de.swfdtf.graphics.TextTagParser;
 import de.swfdtf.graphics.TextureManager;
+import de.swfdtf.graphics.VerticalTextRenderer;
 import de.swfdtf.math.Rect2f;
 import de.swfdtf.math.Vec2f;
 
@@ -36,6 +37,7 @@ public class TextWidget extends UiNode {
     private float fontSize = DEFAULT_FONT_SIZE;
     private float lineSpacing = DEFAULT_LINE_SPACING;
     private String colorHex = ThemePalette.TEXT_PRIMARY;
+    private boolean vertical;
     private boolean dropShadow = false;
     private float typewriterCps = 0.0f;
     private FontManager customFontManager;
@@ -423,6 +425,10 @@ public class TextWidget extends UiNode {
         float wrapW = inner.width() > 0.0f && !overflowFade && !marquee ? inner.width() : Float.POSITIVE_INFINITY;
         StyledTextLayout layout = ensureLayout(wrapW, fontManager, true);
         int visibleChars = typewriter != null ? typewriter.getVisibleCharCount() : -1;
+        if (vertical) {
+            VerticalTextRenderer.render(pipeline, verticalLayout(fontManager, true), visibleChars, getAlpha());
+            return;
+        }
         float originX = inner.x();
         if ((overflowFade || marquee) && inner.width() > 0.0f) {
             float textWidth = 0.0f;
@@ -446,6 +452,40 @@ public class TextWidget extends UiNode {
             }
         }
         layout.render(pipeline, textureManager, originX, inner.y(), elapsedSeconds, visibleChars, getAlpha());
+    }
+
+    /**
+     * Senkrechter Satz (Tategaki, {@code #2700}): Spalten laufen im Inhaltsfeld von rechts nach links.
+     *
+     * @param value senkrecht
+     * @return {@code this}
+     */
+    public TextWidget setVertical(boolean value) {
+        this.vertical = value;
+        return this;
+    }
+
+    /**
+     * Ob senkrecht gesetzt wird.
+     *
+     * @return senkrecht
+     */
+    public boolean isVertical() {
+        return vertical;
+    }
+
+    /** Breite aller Spalten bei dieser Spaltenhöhe. */
+    float verticalWidth(float height) {
+        VerticalTextRenderer.Layout layout = VerticalTextRenderer.layout(parsedText,
+                UiRenderSupport.resolveFontManager(customFontManager), fontSize, 0.0f, 0.0f, height, colorHex, false);
+        return layout.columns() * layout.pitch();
+    }
+
+    VerticalTextRenderer.Layout verticalLayout(FontManager fonts, boolean uploadGl) {
+        Rect2f inner = getContentBounds();
+        return VerticalTextRenderer.layout(parsedText, UiRenderSupport.resolveFontManager(
+                fonts != null ? fonts : customFontManager), fontSize, inner.right(), inner.y(), inner.height(),
+                colorHex, uploadGl);
     }
 
     /**

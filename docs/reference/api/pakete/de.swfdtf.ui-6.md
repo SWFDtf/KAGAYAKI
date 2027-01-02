@@ -1070,6 +1070,8 @@ Rich-text UI widget powered by `TextTagParser` and `StyledTextLayout`, supportin
 | `void shiftReveal(double seconds)` | Shifts the typewriter reveal of the current text against its audio (`#2109`). | `seconds`: positive holds the reveal back, negative starts it that much ahead | – | – |
 | `void alignToVoice(List<ForcedAlignment.Word> words)` | Koppelt den Typewriter an Wort-Zeitstempel der Sprachausgabe (`#2689`). Nach `setText` und `setTypewriterCps` aufrufen. | `words`: Zeitstempel; passen sie nicht zum Text, bleibt es beim Tempo in Zeichen je Sekunde | – | – |
 | `void update(double dt)` | – | `dt` | – | – |
+| `TextWidget setVertical(boolean value)` | Senkrechter Satz (Tategaki, `#2700`): Spalten laufen im Inhaltsfeld von rechts nach links. | `value`: senkrecht | `this` | – |
+| `boolean isVertical()` | Ob senkrecht gesetzt wird. | – | senkrecht | – |
 | `TextWidget setOverflowFade(boolean enabled)` | Zeigt den Text einzeilig und blendet Überlänge am Leseende aus, bei Rechts-nach-links-Text also links (`#2708`). | `enabled`: einschalten | `this` | – |
 | `TextWidget setMarquee(boolean enabled)` | Laufschrift für überlange einzeilige Titel (`#2783`): Lesepause, dann rollt der Text in Leserichtung bis zum Ende, Pause, von vorn. Rechts-nach-links-Text beginnt rechtsbündig. | `enabled`: einschalten | `this` | – |
 

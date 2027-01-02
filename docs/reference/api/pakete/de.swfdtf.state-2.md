@@ -1,4 +1,4 @@
-# `de.swfdtf.state`: InputTape.ReplayResult bis QuestGraph.Builder
+# `de.swfdtf.state`: InputTape.ReplayResult bis QuestGraph
 
 <!-- Erzeugt von ./gradlew generateApiReference. Nicht von Hand ändern. -->
 
@@ -1881,6 +1881,10 @@ Tier 4 cross-save user preferences persisted as human-readable JSON in `saves/pr
 | `void setCaptionOpacity(float value)` | Setzt die Deckkraft der Untertitel-Box. | `value`: 0 bis 1; negativ folgt der Vorgabe | – | – |
 | `boolean isCaptionSpeakerPrefix()` | Sprechername vor dem Untertitel (`#2753`). | – | an oder aus | – |
 | `void setCaptionSpeakerPrefix(boolean value)` | Schaltet den Sprechernamen vor Untertiteln. | `value`: an oder aus | – | – |
+| `boolean isVerticalReading()` | Lesemodus Tategaki statt Yokogaki (`#2750`). | – | Vorgabe des Spielers | – |
+| `void setVerticalReading(boolean value)` | Wählt Tategaki oder Yokogaki. | `value`: senkrecht | – | – |
+| `boolean isVerticalTextActive()` | Ob jetzt senkrecht gesetzt wird: gewählt und Japanisch oder Chinesisch aktiv. | – | senkrecht | – |
+| `static boolean supportsVerticalText(String language)` | Ob die Sprache senkrecht geschrieben werden kann. | `language`: Sprachname oder Kürzel | Japanisch oder Chinesisch | – |
 | `boolean isClickRipples()` | Ringe um Mausklicks (`#1979`). | – | an oder aus | – |
 | `void setClickRipples(boolean value)` | Schaltet die Klick-Ringe. | `value`: an oder aus | – | – |
 | `boolean isBionicReading()` | Lesehilfe: Wortanfänge fett (`#2773`). | – | `true`, wenn eingeschaltet | – |
@@ -2628,19 +2632,3 @@ Unveränderlicher, validierter Quest-/Missions-DAG (`#4026`): ein `NodeKind#STAR
 | `List<QuestGraph.Edge> edges()` | Liefert alle Kanten in Deklarationsreihenfolge. | – | Kanten | – |
 | `List<QuestGraph.Edge> outgoing(String nodeId)` | Liefert die ausgehenden Kanten eines Knotens in Deklarationsreihenfolge (Priorität). | `nodeId`: Knoten-ID | Kanten | – |
 | `List<String> endings()` | Liefert alle Enden. | – | Knoten-IDs | – |
-
-## `QuestGraph.Builder`
-
-```text
-static final class QuestGraph.Builder
-```
-
-Builder mit Validierung beim `build()`.
-
-**Methoden**
-
-| Signatur | Beschreibung | Argumente | Rückgabe | Exceptions |
-| :--- | :--- | :--- | :--- | :--- |
-| `QuestGraph.Builder node(String nodeId, QuestGraph.NodeKind kind, String title)` | Fügt einen Knoten hinzu. | `nodeId`: Knoten-ID<br>`kind`: Art<br>`title`: Titel | dieser Builder | – |
-| `QuestGraph.Builder edge(String from, String to, QuestPrecondition gate)` | Fügt eine Kante hinzu. | `from`: Quelle<br>`to`: Ziel<br>`gate`: Bedingung (`null` = immer) | dieser Builder | – |
-| `QuestGraph build()` | Validiert und baut den Graphen: bekannte Kantenenden, genau ein Start, mindestens ein Ende, Enden ohne ausgehende Kanten, keine Kanten in den Start, alle Knoten vom Start erreichbar, zyklenfrei. | – | Graph | `IllegalArgumentException`: bei Strukturfehlern<br>`IllegalStateException`: bei Zyklen (Meldung enthält den Zykluspfad) |

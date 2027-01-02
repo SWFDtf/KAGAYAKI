@@ -819,6 +819,7 @@ public class AdvDialogueScreen extends Screen {
 
         String lineText = prompt.interpolatedText() != null ? prompt.interpolatedText() : "";
         float cps = prefs.getTextSpeedCps();
+        dialogueText.setVertical(prefs.isVerticalTextActive());
         dialogueText.setText(InlineGlossaryLink.apply(lineText, glossary.get()));
         dialogueText.setTypewriterCps(cps);
         if (prompt.voicePath() != null && !prompt.voicePath().isBlank()

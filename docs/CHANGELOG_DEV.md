@@ -4,6 +4,12 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 9] Senkrechter Satz
+
+- In den Einstellungen wählbar (nur Japanisch und Chinesisch): Tategaki für Dialog, NVL und Verlauf.
+- Im Verlauf rollt das Mausrad spaltenweise, Bild auf und ab ebenso.
+- Doppellesungen, Zhuyin mit Tonzeichen und Kanbun-Marken (`{kunten=レ}読{/kunten}`) sitzen neben den Zeichen.
+
 ## [Kapitel 9] Schriften und Kontrast prüfen
 
 - `Shift+K` im Studio zeigt Titel-, Oberflächen- und Dialogschrift vor den Textbox-Gründen mit WCAG-Stufe.

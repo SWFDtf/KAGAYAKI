@@ -4331,6 +4331,21 @@ Paket `de.swfdtf.graphics`. Darstellungsart einer Zelle.
 | `VERTICAL_FORM` | Aufrecht mit der `vert`-Glyphe. |
 | `TATECHUYOKO` | Tatechuyoko: mehrere Zeichen nebeneinander in einer Zelle. |
 
+## `VerticalTextRenderer.Role`
+
+Paket `de.swfdtf.graphics`. Rolle eines Zeichens.
+
+**Werte**
+
+| Wert | Bedeutung |
+| :--- | :--- |
+| `BASE` | Grundtext. |
+| `OVER` | Lesehilfe rechts. |
+| `UNDER` | Lesehilfe links. |
+| `ZHUYIN` | Zhuyin-Zeichen. |
+| `TONE` | Zhuyin-Ton neben der Zhuyin-Spalte. |
+| `KUNTEN` | Lesemarke. |
+
 ## `VideoPlayer.State`
 
 Paket `de.swfdtf.graphics`. Playback lifecycle state of a `VideoPlayer`.

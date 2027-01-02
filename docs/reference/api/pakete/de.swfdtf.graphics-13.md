@@ -1952,6 +1952,7 @@ Parser for KAGAYAKI Visual Novel rich text strings supporting `[variable]` inter
 | Name | Typ | Wert | Beschreibung |
 | :--- | :--- | :--- | :--- |
 | `OBJECT_REPLACEMENT_CHAR` | `char` | `￼` | Unicode Object Replacement Character inserted into `ParsedRichText#plainText()` at the character position of each `{image=...}` inline image span. |
+| `KUNTEN_MARK` | `String` | `""` | Kennzeichnet in der Lesung eine Lesemarke (`{kunten=レ}`, `#2712`). |
 
 **Methoden**
 

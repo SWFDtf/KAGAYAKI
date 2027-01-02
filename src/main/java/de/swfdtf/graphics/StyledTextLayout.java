@@ -1646,6 +1646,8 @@ public final class StyledTextLayout {
                         spanIdx++;
                     }
 
+                    // Quer gesetzt stehen Marke und Doppellesung (#2655, #2712) als eine Zeile über der Basis.
+                    rubyReading = rubyReading.replace(TextTagParser.KUNTEN_MARK, "").replace("|", " · ");
                     float baseW = measureStyledCharsWidth(rubyBaseChars);
                     float effBaseSize = fontManager.scaleFontSize(firstStyle.resolveFontSize(baseFontSize));
                     float rubySize = Math.max(6.0f, effBaseSize * RUBY_FONT_SCALE);
