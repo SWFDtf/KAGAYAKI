@@ -645,6 +645,10 @@ tasks.register('checkNarrative', JavaExec) {
 }
 
 // #3262: ./gradlew auditLocalization -Pl10nProject=/pfad (Standard demo/project); nicht in check.
+tasks.named('check') {
+    dependsOn 'auditLocalization'
+}
+
 tasks.register('auditLocalization', JavaExec) {
     group = 'verification'
     description = 'Audits translation completeness, orphans and placeholder/ICU types (#3262).'
