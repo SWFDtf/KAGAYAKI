@@ -165,12 +165,24 @@ public final class ColorGlyphDecoder {
 
     // ------------------------------------------------------------------ COLR / CPAL
 
+    private int paletteNumber;
+
+    /**
+     * Wählt eine der {@code CPAL}-Paletten der Schrift für die folgenden Glyphen ({@code #2778}).
+     *
+     * @param number Nummer der Palette; jenseits der vorhandenen gilt die letzte
+     */
+    public void selectPalette(int number) {
+        int palettes = cpal == null ? 1 : u16(cpal, 4);
+        this.paletteNumber = Math.clamp(number, 0, Math.max(0, palettes - 1));
+    }
+
     private int[] palette(int paletteIndex) {
         if (cpal == null || paletteIndex == 0xFFFF) {
             return new int[] {255, 255, 255, 255};
         }
         int entries = u16(cpal, 2);
-        int firstRecord = u16(cpal, 12);
+        int firstRecord = u16(cpal, 12 + paletteNumber * 2);
         long recordsOffset = u32(cpal, 8);
         int pos = (int) recordsOffset + (firstRecord + Math.min(paletteIndex, entries - 1)) * 4;
         return new int[] {u8(cpal, pos + 2), u8(cpal, pos + 1), u8(cpal, pos), u8(cpal, pos + 3)};

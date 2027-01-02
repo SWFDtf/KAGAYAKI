@@ -127,6 +127,19 @@ public final class ThemePalette {
         }
 
         /**
+         * Palette einer Farbschrift zu diesem Theme ({@code #2778}): hell, dunkel, kontrastreich.
+         *
+         * @return Nummer der {@code CPAL}-Palette
+         */
+        public int colorFontPalette() {
+            return switch (this) {
+                case DAYLIGHT -> 0;
+                case DARK_SLATE -> 1;
+                case MIDNIGHT_HIGH_CONTRAST -> 2;
+            };
+        }
+
+        /**
          * Returns the human-readable theme display name.
          *
          * @return human-readable theme display name

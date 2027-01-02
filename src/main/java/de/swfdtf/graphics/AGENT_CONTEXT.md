@@ -90,6 +90,7 @@ LWJGL-3 / OpenGL-3.3-Core-Grafik-, Animations-, Transitions-, Partikel-, Video- 
 | `RaggednessAnalyzer` | `final class` | `#2718`: Flattersatz, Witwen und Schusterjungen eines Absatzes. |
 | `ScriptTypographyProfile` | `record` | `#2759`: Zeilenhöhe und Laufweite je Schriftsystem. |
 | `OptimalParagraphBreaker` | `final class` | `#2654`, `#2665`: Knuth-Plass-Umbruch und Blocksatz, noch nicht im Renderer. |
+| `LongS` | `final class` (paketintern) | `#2779`: langes ſ bei `{ot=hist}`. |
 | `WordBreaks` | `final class` (paketintern) | `#2629`: UAX-#14-Umbrüche im Wort für `StyledTextLayout`, im Web-Build ersetzt. |
 | `BiDiRtlTextEngine` (+ `Line`) | `final class` / `record` | Arabische Formung, Umbruch, UAX-#9-Umordnung; von `StyledTextLayout` benutzt (`#1883`). |
 | `ATLTransform` | `final class` | Deklarative ATL-Transformations-Timeline (`fromAst`, `Builder`) mit `set`, `linear`/`ease*`/`cubicBezier`-Interpolation, `pause`, `repeat`, `parallel`, `block`, `choice`, `crop` und `matrixcolor`-Ausdrücken gegen `Transform2D`. |

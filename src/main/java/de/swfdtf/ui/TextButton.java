@@ -29,6 +29,7 @@ public class TextButton extends UiNode {
     private float fontSize = DEFAULT_FONT_SIZE;
     private float hoverScale = 1.0f;
     private boolean reduceMotion = false;
+    private boolean capHeightCentering;
 
     private StyledTextLayout cachedLabelLayout;
     private boolean labelDirty = true;
@@ -155,6 +156,28 @@ public class TextButton extends UiNode {
      */
     public boolean isReduceMotion() {
         return reduceMotion;
+    }
+
+    /**
+     * Zentriert eine einzeilige Beschriftung an der Versalhöhe statt an der Zeilenbox ({@code #2709}).
+     *
+     * @param capHeightCentering {@code true} für die optische Mitte
+     * @return {@code this}
+     */
+    public TextButton setCapHeightCentering(boolean capHeightCentering) {
+        this.capHeightCentering = capHeightCentering;
+        return this;
+    }
+
+    /** Oberkante des Textblocks im Innenbereich: mittig, auf Wunsch an der Versalhöhe. */
+    float labelTop(StyledTextLayout layout, Rect2f inner) {
+        if (capHeightCentering && layout.getLines().size() == 1 && !layout.getGlyphQuads().isEmpty()) {
+            StyledTextLayout.GlyphQuad first = layout.getGlyphQuads().get(0);
+            float capHeight = -first.atlas().getGlyph('H').y0()
+                    * first.effectiveSizePx() / first.atlas().getBaseSize();
+            return inner.y() + (inner.height() + capHeight) * 0.5f - layout.getLines().get(0).baselineY();
+        }
+        return inner.y() + Math.max(0.0f, (inner.height() - layout.getTotalHeight()) * 0.5f);
     }
 
     /**
@@ -359,9 +382,7 @@ public class TextButton extends UiNode {
         if (layout.getLines().isEmpty()) {
             return Float.NaN;
         }
-        float top = getContentBounds().y() - getBounds().y();
-        return top + Math.max(0.0f, (getContentBounds().height() - layout.getTotalHeight()) * 0.5f)
-                + layout.getLines().get(0).baselineY();
+        return labelTop(layout, getContentBounds()) - getBounds().y() + layout.getLines().get(0).baselineY();
     }
 
     @Override
@@ -386,7 +407,7 @@ public class TextButton extends UiNode {
         );
         Rect2f inner = getContentBounds();
         float tx = inner.x() + Math.max(0.0f, (inner.width() - layout.getTotalWidth()) * 0.5f);
-        float ty = inner.y() + Math.max(0.0f, (inner.height() - layout.getTotalHeight()) * 0.5f);
+        float ty = labelTop(layout, inner);
         layout.render(pipeline, textureManager, tx, ty, elapsedSeconds, -1, getAlpha());
     }
 }

@@ -2031,10 +2031,24 @@ public final class StyledTextLayout {
             if (currentWord.isEmpty()) {
                 return;
             }
+            longS(currentWord);
             List<StyledChar> copy = fontManager.isBionicReading() && !isRaw(currentWord.get(0).style())
                     ? bionic(currentWord) : List.copyOf(currentWord);
             currentWord.clear();
             atoms.add(new WordAtom(copy, measureStyledCharsWidth(copy)));
+        }
+
+        /** {@code {ot=hist}}: langes s nach {@link LongS}; ohne {@code ſ} in der Schrift bleibt es rund. */
+        private void longS(List<StyledChar> word) {
+            int[] codepoints = word.stream().mapToInt(StyledChar::codepoint).toArray();
+            for (int i = 0; i < codepoints.length; i++) {
+                StyledChar c = word.get(i);
+                if (!c.style().featureSet().isEnabled("hist") || LongS.apply(codepoints, i) == codepoints[i]) {
+                    continue;
+                }
+                word.set(i, new StyledChar(LongS.LONG_S, c.charIndex(), c.style(), c.resolvedColorRgba(),
+                        c.hasGradient()));
+            }
         }
 
         /** Die erste Hälfte der Buchstaben eines Wortes fett, aufgerundet ({@code #2773}). */
