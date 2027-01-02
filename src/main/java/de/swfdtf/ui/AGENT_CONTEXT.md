@@ -13,6 +13,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 - `de.swfdtf.state` (`StateStore`, `PersistentAccess`, `PreferencesState`, `LocalizationManager`, `SaveManager`, `SaveSlotData`, `HistoryLog`, `GalleryManager`, `EndingsManager`, `AchievementManager`; `SignalNode`, `SignalBinding` in `UiSignalBindings`)
 - `de.swfdtf.audio` (`AudioEngine`, `LipSyncAnalyzer`, `TextToSpeechService`)
 - `de.swfdtf.liveops` (`InstalledMod`, `ModConflicts`, `ModLibrary`, `ModOverlay` in `ModMenuScreen`)
+- `de.swfdtf.ai` (`AiCreditsSection` in `CreditsScreen` für `#6043`)
 - Externe Bibliotheken: `org.lwjgl.glfw.GLFW`, `org.lwjgl.opengl.GL11`, `org.lwjgl.stb.STBImage`, `org.lwjgl.system.*`, `com.google.gson.*`.
 
 ## Enthaltene Typen
@@ -222,7 +223,7 @@ Vollständiges Dark-Slate-UI-, Screen-Management-, Widget-, `screen`-AST-Builder
 | `WrapBox` | `class` | Responsiver Flexbox-ähnlicher Wrap-Container (`#0376`) für automatische Zeilenumbrüche über `horizontalSpacing`/`verticalSpacing`. |
 | `SegmentedControl` | `class` | Animiertes Segmented Control (`#0407`) für mehrstufige Optionen (`Windowed/Fullscreen`, `2D/3D`) mit `reduceMotion`-Support. |
 | `ContextMenuOverlay` | `class` | Rechtsklick-Kontextmenü-Overlay (`#0421`) innerhalb von `1920x1080` mit sofortiger Schließung bei Klick außerhalb oder `Escape`. |
-| `CreditsScreen` | `class` | Vertikal scrollender Credits-Screen (`#0374`) mit 4x-Fast-Forward und automatischem Rückkehr-Callback. |
+| `CreditsScreen` | `class` | Vertikal scrollender Credits-Screen (`#0374`) mit 4x-Fast-Forward, automatischem Rückkehr-Callback und automatischem `AiCreditsSection`-Abschnitt aus `.vmeta`-Herkunftsdaten (`#6043`, in `GameRuntimeCoordinator` registriert). |
 | `SplashScreen` | `class` | Kaltstart-Lade- und Splash-Overlay (`#0382`) mit KAGAYAKI-Banner, `EngineVersion`, Fortschrittsbalken und Skip-Option. |
 | `ChapterBannerOverlay` | `class` | Transiente Kapitel-Titel-Einblendung (`#0366`) mit automatischem Fade-Out und Skip-Abbruch. |
 | `ProgressSpinnerModal` | `class` | Modales Asynchron-Fortschritts-Overlay (`#0404`) für lange Export-/Scan-Aufgaben ohne Loop-Blockierung. |

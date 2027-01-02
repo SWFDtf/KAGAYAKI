@@ -80,7 +80,7 @@ das NavMesh (ORCA kennt keine statischen Hindernisse).
 | `LocalMockAiProvider` | `final class` | Lokaler deterministischer Referenz-Anbieter (Text, PPM-Bild, WAV, Transkript) (`#6022`). |
 | `HttpAiProvider` | `final class` | Entfernter Anbieter über HTTP/JSON, injizierbarer `HttpClient` (`#6022`). |
 | `AiProjectPolicy` | `record` | Projektfreigabe: Cloud nur bei `cloudAllowed` + namentlicher Freigabe; `LOCAL_ONLY` (`#6022`). |
-| `AiProviderRegistry` | `final class` | Zugangsstelle mit Freigabeprüfung vor jedem Aufruf, Fähigkeitsabfrage, lokale Anbieter zuerst (`#6022`). |
+| `AiProviderRegistry` | `final class` | Zugangsstelle mit Freigabeprüfung vor jedem Aufruf, Fähigkeitsabfrage, lokale Anbieter zuerst; umschließt Cloud-Anbieter bei konfigurierter Governance automatisch mit `CloudRequestGuard` (`#6022`, `#6042`, `#6044`). |
 | `AiAccessDeniedException` | `final class` | Kein freigegebener Anbieter (`#6022`). |
 | `AiEditKind` | `enum` | `GENERATED`/`MODIFIED` mit C2PA-Aktion und IPTC-`digitalSourceType` (`#6025`). |
 | `AiProvenance` | `record` | Herkunftsdaten in der `.vmeta` (`applyTo`, `from`, `recordFor`, `writeAsset`) (`#6025`). |

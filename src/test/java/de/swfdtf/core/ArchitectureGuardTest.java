@@ -85,7 +85,7 @@ class ArchitectureGuardTest {
             )),
             Map.entry("de.swfdtf.ui", Set.of(
                     "de.swfdtf.core", "de.swfdtf.math", "de.swfdtf.graphics",
-                    "de.swfdtf.audio", "de.swfdtf.state", "de.swfdtf.parser", "de.swfdtf.liveops",
+                    "de.swfdtf.audio", "de.swfdtf.state", "de.swfdtf.parser", "de.swfdtf.liveops", "de.swfdtf.ai",
                     "de.swfdtf.graphics.stage3d", "de.swfdtf.graphics.stage3d.render"
             )),
             Map.entry("de.swfdtf.tools", Set.of("de.swfdtf.graphics.stage3d",

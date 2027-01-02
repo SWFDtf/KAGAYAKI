@@ -4,6 +4,27 @@ Dieses Dokument protokolliert chronologisch abgeschlossene Teilmodule, Architekt
 
 ---
 
+## [Kapitel 26] KI-Governance, Abspann-Hinweis und XR-Bausteine (#6042–#6044, #6052, #6055, #6061–#6064, #6066)
+
+- Abgehakt (noch nicht kompiliert/getestet, zur Prüfung durch den Nutzer): `#6042`, `#6043`, `#6044`, `#6052`,
+  `#6055`, `#6061`, `#6062`, `#6063`, `#6064`, `#6066`.
+- `de.swfdtf.ai`: `AiProviderRegistry` umschließt Cloud-Anbieter bei aktivierter Governance automatisch mit
+  `CloudRequestGuard` (auch über `providersFor()`), protokolliert abgelehnte Projektfreigaben und erzwingt
+  `trainingOptOut` sowie Monatsbudgets (`#6042`, `#6044`; Beleg: `AiProviderGovernanceTest`).
+- `de.swfdtf.ui`: `CreditsScreen` ergänzt automatisch den Abschnitt `AiCreditsSection.HEADING` aus
+  `.vmeta`-Sidecars des Projekts und ist in `GameRuntimeCoordinator` registriert (`#6043`; Beleg:
+  `CreditsScreenAiNoticeTest`); `ArchitectureGuardTest` erlaubt `ui → ai`.
+- `de.swfdtf.xr`: neue eigenständige Bausteine `XrDepthLayer`/`XrDepthLayerStage` (`#6052`),
+  `XrHeadLockedSubtitles` (`#6055`), `XrPlayProfile`/`XrPlayProfileLayout` (`#6061`),
+  `XrSceneComfortAnalyzer` (`#6062`), `XrSpatialAnchor`/`XrSpatialAnchorStore` (`#6063`),
+  `XrRoomPlane`/`XrSurfacePlacer` (`#6064`) und `XrWristMenu` (`#6066`) mit je eigenem JUnit-Test.
+- Offen: `#6023` (kein natives `lwjgl-openxr`/echte Laufzeit), `#6024` (kein GL-Multiview-Backend),
+  `#6025` (kein binäres C2PA/JUMBF/X.509/`c2patool`), `#6029` (echtes Headset), `#6035` (GGUF-Laufzeit/7B-Modell),
+  `#6036`/`#6039` (Sprachmodell), `#6038` (Wörterbuch), `#6046`/`#6047` (lokale TTS-/Bildmodelle),
+  `#6049` (Hardware-Encoder < 5 ms), `#6053` (Live2D-Modell), `#6054` (echte HRTF-Lokalisation),
+  `#6056`–`#6059` (GPU-/Headset-/Studio-Integration), `#6060` (Parser-Anbindung offen), `#6065` (WebXR-Emulator),
+  `#6222` (erst als allerletztes Ziel).
+
 ## [Kapitel 8] Formate, Aufzeichnungen, Anordnung und Barrierefreiheit
 
 - Abgehakt: #2452, #2473, #2484, #2494, #2499, #2505, #2525, #2526, #2543, #2568, #2572, #2576, #2582, #2586, #2590.

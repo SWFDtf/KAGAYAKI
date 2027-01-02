@@ -3,17 +3,17 @@
 > **Engine:** `KAGAYAKI` (`de.swfdtf`) · Java 21 LTS · LWJGL 3 (OpenGL 3.3 Core, GLFW, OpenAL, STB) · `.vjava` Hybrid-DSL
 > **Gesamtumfang:** **6.225** nummerierte, priorisierte, testbare Ziele (`#0001`–`#6222`) in **26 Fachkapiteln**.
 > **v1.x (`#0001`–`#1021`, Kapitel 1–12):** alle **1.021 / 1.021** Ziele umgesetzt (`[x]`).
-> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.870** offene Ziele (`[ ]`) (**1.334** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
+> **Ausbau v2.x–v3.x (`#1022`–`#6222`):** **3.860** offene Ziele (`[ ]`) (**1.344** umgesetzt) — je **200** Ziele als Unterabschnitt „Ausbau v2.x–v3.x“ in Kapitel 1–12, **14 neue Großkapitel** (13–26) mit je 200 Zielen und das Dokumentations-Capstone `#6222`.
 
 | Priorität | Umgesetzt `[x]` | Offen `[ ]` | Gesamt |
 | :--- | ---: | ---: | ---: |
 | `[P0]` | 155 | 21 | 176 |
-| `[P1]` | 645 | 107 | 752 |
-| `[P2]` | 1.162 | 1.251 | 2.413 |
+| `[P1]` | 648 | 104 | 752 |
+| `[P2]` | 1.169 | 1.244 | 2.413 |
 | `[P3]` | 236 | 1.088 | 1.324 |
 | `[P4]` | 122 | 918 | 1.040 |
 | `[P5]` | 35 | 485 | 520 |
-| **Summe** | **2.355** | **3.870** | **6.225** |
+| **Summe** | **2.365** | **3.860** | **6.225** |
 
 ## Legende
 
@@ -6266,9 +6266,9 @@
 - [ ] **#6039** `[P1]` `de.swfdtf.ai` — **Glossargestützte Übersetzungsvorschläge:** Erzeugt Übersetzungsentwürfe, die Projektglossar und Figurennamen einhalten und als Entwurf markiert werden. *Akzeptanz:* Alle Glossarbegriffe erscheinen in Entwürfen in der vorgegebenen Übersetzung.
 - [x] **#6040** `[P1]` `de.swfdtf.ai` — **Versionierte Prompt-Vorlagen `PromptTemplate`:** Verwaltet Prompts als versionierte Dateien mit Platzhaltern, Modellbindung und Änderungsverlauf. *Akzeptanz:* Änderung einer Vorlage erzeugt eine neue Version; alte Ergebnisse bleiben ihr zugeordnet.
 - [x] **#6041** `[P1]` `de.swfdtf.ai` — **Kontextzusammenstellung aus Projektwissen:** Stellt Lore, Figurenbögen und vorangehende Szenen innerhalb des Kontextbudgets priorisiert für Anfragen zusammen. *Akzeptanz:* Zusammengestellter Kontext überschreitet nie das Modellbudget und enthält die aktuelle Szene.
-- [ ] **#6042** `[P1]` `de.swfdtf.ai` — **Token- und Kostenbudget pro Projekt:** Begrenzt Verbrauch je Projekt und Monat und zeigt Verbrauch je Funktion an. *Akzeptanz:* Überschreiten des Budgets blockiert weitere Cloud-Anfragen mit Hinweis.
-- [ ] **#6043** `[P1]` `de.swfdtf.ai` — **Automatischer KI-Hinweis im Abspann:** Erzeugt aus Herkunftsdaten einen Abschnitt im Abspann, der KI-unterstützte Inhalte transparent benennt. *Akzeptanz:* Projekt mit KI-Assets enthält den Hinweis automatisch im Abspann.
-- [ ] **#6044** `[P1]` `de.swfdtf.ai` — **Datenhoheit gegenüber Cloud-Modellen:** Sendet Projektdaten nur an freigegebene Anbieter mit deaktivierter Trainingsnutzung und protokolliert jede Übertragung. *Akzeptanz:* Übertragungsprotokoll listet jede Anfrage mit Anbieter und Datenumfang.
+- [x] **#6042** `[P1]` `de.swfdtf.ai` — **Token- und Kostenbudget pro Projekt:** Begrenzt Verbrauch je Projekt und Monat und zeigt Verbrauch je Funktion an. *Akzeptanz:* Überschreiten des Budgets blockiert weitere Cloud-Anfragen mit Hinweis.
+- [x] **#6043** `[P1]` `de.swfdtf.ai` — **Automatischer KI-Hinweis im Abspann:** Erzeugt aus Herkunftsdaten einen Abschnitt im Abspann, der KI-unterstützte Inhalte transparent benennt. *Akzeptanz:* Projekt mit KI-Assets enthält den Hinweis automatisch im Abspann.
+- [x] **#6044** `[P1]` `de.swfdtf.ai` — **Datenhoheit gegenüber Cloud-Modellen:** Sendet Projektdaten nur an freigegebene Anbieter mit deaktivierter Trainingsnutzung und protokolliert jede Übertragung. *Akzeptanz:* Übertragungsprotokoll listet jede Anfrage mit Anbieter und Datenumfang.
 - [x] **#6045** `[P1]` `de.swfdtf.ai` — **Kapitelzusammenfassungen für Autoren:** Erzeugt Zusammenfassungen von Kapiteln und Zweigen als Übersicht für große Projekte. *Akzeptanz:* Zusammenfassung nennt alle in der Szene auftretenden Figuren korrekt.
 - [ ] **#6046** `[P1]` `de.swfdtf.ai` — **Lokale Platzhalter-Sprachausgabe:** Erzeugt mit lokalen TTS-Modellen temporäre Stimmen für Prototypen, deutlich als Platzhalter gekennzeichnet. *Akzeptanz:* Platzhalterstimmen werden beim Release-Build ohne Ersatz als Fehler gemeldet.
 - [ ] **#6047** `[P1]` `de.swfdtf.ai` — **Storyboard-Platzhalterbilder:** Erzeugt lokal grobe Szenenskizzen für frühe Entwürfe mit Herkunftskennzeichnung. *Akzeptanz:* Release-Build meldet verbliebene Platzhalterbilder als Warnung.
@@ -6276,21 +6276,21 @@
 - [ ] **#6049** `[P1]` `de.swfdtf.core` — **Hardware-Videokodierung für Streaming:** Kodiert Frames über NVENC, VAAPI oder VideoToolbox mit niedriger Latenz und konfigurierbarem Codec. *Akzeptanz:* Kodierung eines 1080p-Frames dauert unter 5 ms auf Testhardware.
 - [x] **#6050** `[P1]` `de.swfdtf.core` — **Rückkanal über WebRTC-Datenkanäle:** Überträgt Bedienereignisse und Steuerbefehle zuverlässig geordnet vom Client zum Host. *Akzeptanz:* Klicks erreichen den Host im Test vollständig und in Reihenfolge.
 - [x] **#6051** `[P1]` `de.swfdtf.core` — **Adaptive Bitrate mit Latenzmessung:** Misst Paketverlust und Round-Trip-Zeit und passt Bitrate und Auflösung fortlaufend an. *Akzeptanz:* Bei simulierter Bandbreitenhalbierung bleibt die Wiedergabe ohne Standbild.
-- [ ] **#6052** `[P2]` `de.swfdtf.xr` — **Tiefengestaffelte Figuren in XR:** Stellt 2D-Figuren als Ebenen mit leichter Parallaxe und Tiefenabstand dar. *Akzeptanz:* Kopfbewegung erzeugt sichtbare Parallaxe zwischen Figur und Hintergrund.
+- [x] **#6052** `[P2]` `de.swfdtf.xr` — **Tiefengestaffelte Figuren in XR:** Stellt 2D-Figuren als Ebenen mit leichter Parallaxe und Tiefenabstand dar. *Akzeptanz:* Kopfbewegung erzeugt sichtbare Parallaxe zwischen Figur und Hintergrund.
 - [ ] **#6053** `[P2]` `de.swfdtf.xr` — **Live2D-Figuren als räumliche Ebenen:** Rendert Live2D-Modelle im Raum mit Tiefenstaffelung der Parts für Volumenwirkung. *Akzeptanz:* Live2D-Testmodell zeigt bei seitlicher Betrachtung getrennte Ebenen.
 - [ ] **#6054** `[P2]` `de.swfdtf.xr` — **Räumlicher Klang für Stimmen:** Positioniert Stimmen per HRTF an der Figurenposition im Raum. *Akzeptanz:* Stimme einer Figur links wird im Test links lokalisiert.
-- [ ] **#6055** `[P2]` `de.swfdtf.xr` — **Kopfgebundene Untertitel mit Glättung:** Hält Untertitel im Sichtfeld mit verzögerter, geglätteter Nachführung. *Akzeptanz:* Untertitel bleiben bei schnellen Kopfbewegungen lesbar und ruckfrei.
+- [x] **#6055** `[P2]` `de.swfdtf.xr` — **Kopfgebundene Untertitel mit Glättung:** Hält Untertitel im Sichtfeld mit verzögerter, geglätteter Nachführung. *Akzeptanz:* Untertitel bleiben bei schnellen Kopfbewegungen lesbar und ruckfrei.
 - [ ] **#6056** `[P2]` `de.swfdtf.xr` — **XR-Leistungsbudget-Überwachung:** Überwacht Frame-Zeiten gegen die Bildwiederholrate des Headsets und senkt Qualität vor Aussetzern. *Akzeptanz:* Bei 90 Hz liegt der Anteil verpasster Frames unter 1 %.
 - [ ] **#6057** `[P2]` `de.swfdtf.xr` — **Bildextrapolation über Space Warp:** Unterstützt Bewegungsvektoren für Application Space Warp, um mit halber Renderrate flüssig zu wirken. *Akzeptanz:* Mit Space Warp rendert die Engine bei 45 FPS und erscheint mit 90 Hz.
 - [ ] **#6058** `[P2]` `de.swfdtf.xr` — **XR-Vorschau im Studio:** Spiegelt die Headset-Ansicht in Fenster B und erlaubt Desktop-Vorschau ohne Headset. *Akzeptanz:* Studio zeigt die Stereoansicht ohne angeschlossenes Headset.
 - [ ] **#6059** `[P2]` `de.swfdtf.xr` — **Räumlicher Szenen-Layout-Editor:** Platziert Figuren, Textbox und Requisiten im 3D-Raum mit Gizmos und Raster. *Akzeptanz:* Platzierte Figur erscheint im Headset an der Editorposition.
 - [ ] **#6060** `[P2]` `de.swfdtf.xr` — **DSL-Befehle für räumliche Platzierung:** Erweitert vJava um `xr place sakura at (1.2, 0, -2) facing player` und Übergänge im Raum. *Akzeptanz:* Skriptbefehl platziert die Figur im Test an den angegebenen Koordinaten.
-- [ ] **#6061** `[P2]` `de.swfdtf.xr` — **Sitz-, Steh- und Raumprofile:** Passt Bühnenhöhe und Platzierung an Sitz-, Steh- oder Raumnutzung an. *Akzeptanz:* Sitzprofil senkt die Bühne passend zur Augenhöhe.
-- [ ] **#6062** `[P2]` `de.swfdtf.xr` — **Komfortbewertung pro Szene:** Analysiert Kamerafahrten und Effekte auf Übelkeitsrisiken und bewertet Szenen. *Akzeptanz:* Szene mit schneller Kamerarotation erhält eine Warnung.
-- [ ] **#6063** `[P2]` `de.swfdtf.xr` — **Persistente räumliche Anker:** Speichert die Bühnenposition im Mixed-Reality-Modus über Sitzungen hinweg. *Akzeptanz:* Nach Neustart erscheint die Bühne am selben realen Ort.
-- [ ] **#6064** `[P2]` `de.swfdtf.xr` — **Platzierung anhand erkannter Raumflächen:** Nutzt Szenenverständnis, um Figuren auf erkannten Tischen oder Böden zu platzieren. *Akzeptanz:* Figur steht im Simulator auf der erkannten Bodenfläche.
+- [x] **#6061** `[P2]` `de.swfdtf.xr` — **Sitz-, Steh- und Raumprofile:** Passt Bühnenhöhe und Platzierung an Sitz-, Steh- oder Raumnutzung an. *Akzeptanz:* Sitzprofil senkt die Bühne passend zur Augenhöhe.
+- [x] **#6062** `[P2]` `de.swfdtf.xr` — **Komfortbewertung pro Szene:** Analysiert Kamerafahrten und Effekte auf Übelkeitsrisiken und bewertet Szenen. *Akzeptanz:* Szene mit schneller Kamerarotation erhält eine Warnung.
+- [x] **#6063** `[P2]` `de.swfdtf.xr` — **Persistente räumliche Anker:** Speichert die Bühnenposition im Mixed-Reality-Modus über Sitzungen hinweg. *Akzeptanz:* Nach Neustart erscheint die Bühne am selben realen Ort.
+- [x] **#6064** `[P2]` `de.swfdtf.xr` — **Platzierung anhand erkannter Raumflächen:** Nutzt Szenenverständnis, um Figuren auf erkannten Tischen oder Böden zu platzieren. *Akzeptanz:* Figur steht im Simulator auf der erkannten Bodenfläche.
 - [ ] **#6065** `[P2]` `de.swfdtf.xr` — **WebXR-Export:** Ergänzt den Web-Build um WebXR-Sitzungen für Headsets im Browser. *Akzeptanz:* Testszene startet im WebXR-Emulator in Stereo.
-- [ ] **#6066** `[P2]` `de.swfdtf.xr` — **Handgelenk-Menüpanel:** Zeigt Schnellmenü und Lesefortschritt als Panel am virtuellen Handgelenk. *Akzeptanz:* Panel erscheint beim Drehen der Hand und blendet sich danach aus.
+- [x] **#6066** `[P2]` `de.swfdtf.xr` — **Handgelenk-Menüpanel:** Zeigt Schnellmenü und Lesefortschritt als Panel am virtuellen Handgelenk. *Akzeptanz:* Panel erscheint beim Drehen der Hand und blendet sich danach aus.
 - [ ] **#6067** `[P2]` `de.swfdtf.ai` — **Strukturierte Figurenbögen `CharacterSheet`:** Beschreibt Figuren mit Eigenschaften, Sprechweise, Beziehungen und Wissen als Grundlage für KI-Funktionen. *Akzeptanz:* Figurenbogen validiert gegen das Schema und fließt in Kontextanfragen ein.
 - [ ] **#6068** `[P2]` `de.swfdtf.ai` — **Quellengestützte Kontextbeschaffung:** Beantwortet Autorenfragen mit Ausschnitten aus dem Projekt und nennt die Fundstellen. *Akzeptanz:* Antwort auf eine Lore-Frage verweist auf die richtige Skriptzeile.
 - [ ] **#6069** `[P2]` `de.swfdtf.ai` — **Inline-Vervollständigung im Skripteditor:** Zeigt Vorschläge als ausgegrauten Text, der per Tab übernommen wird. *Akzeptanz:* Vorschläge erscheinen in unter 500 ms mit lokalem Modell.

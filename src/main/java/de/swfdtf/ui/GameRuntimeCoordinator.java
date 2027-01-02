@@ -126,6 +126,7 @@ public final class GameRuntimeCoordinator implements GameHost {
     private PreferencesScreen preferencesScreen;
     private ControlsScreen controlsScreen;
     private AboutScreen aboutScreen;
+    private CreditsScreen creditsScreen;
     private HistoryLogScreen historyLogScreen;
     private GalleryScreen galleryScreen;
     private MusicRoomScreen musicRoomScreen;
@@ -430,6 +431,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         this.preferencesScreen.setFontManager(fontManager);
         this.controlsScreen = new ControlsScreen(screenManager, keybindingRemapper);
         this.aboutScreen = new AboutScreen(session, screenManager);
+        this.creditsScreen = new CreditsScreen(api.getConfig().projectDir().toAbsolutePath().normalize());
         this.historyLogScreen = new HistoryLogScreen(session, screenManager, audioEngine);
         this.galleryScreen = new GalleryScreen(session, screenManager);
         this.musicRoomScreen = new MusicRoomScreen(session, screenManager, audioEngine);
@@ -462,6 +464,7 @@ public final class GameRuntimeCoordinator implements GameHost {
         registerHidden(preferencesScreen);
         registerHidden(controlsScreen);
         registerHidden(aboutScreen);
+        registerHidden(creditsScreen);
         registerHidden(historyLogScreen);
         registerHidden(galleryScreen);
         registerHidden(musicRoomScreen);
